@@ -1,5 +1,175 @@
 [
   {
+    "id": "kubernetes-statefulset-persistent-storage",
+    "title": "Persistent Data in Kubernetes: StatefulSets, PVCs, and StorageClasses",
+    "summary": "Build a small StatefulSet, provision a per-Pod volume with a PVC, and verify that its data survives Pod replacement while learning what storage does not protect.",
+    "thumbnail": "/images/kubernetes-statefulset-persistent-storage-thumbnail.webp",
+    "topics": [
+      {
+        "id": "kubernetes",
+        "name": "Kubernetes",
+        "color": "blue"
+      },
+      {
+        "id": "persistent-storage",
+        "name": "Persistent Storage",
+        "color": "green"
+      },
+      {
+        "id": "containerization",
+        "name": "Containerization",
+        "color": "orange"
+      }
+    ],
+    "updatedDate": "2026-11-29",
+    "publishedDate": "2026-11-27",
+    "source": "blog",
+    "category": {
+      "id": "programming",
+      "name": "Programming",
+      "color": "blue",
+      "icon": "code"
+    },
+    "readingTimeMin": 3,
+    "searchText": "persistent data in kubernetes statefulsets pvcs and storageclasses build a small statefulset provision a per pod volume with a pvc and verify that its data survives pod replacement while learning what storage does not protect kubernetes persistent storage containerization"
+  },
+  {
+    "id": "helm-multi-environment-chart",
+    "title": "One Helm Chart, Multiple Environments",
+    "summary": "Build one Helm chart, tune it with development and production values, deploy isolated releases, inspect revisions, and roll back safely.",
+    "thumbnail": "/images/helm-multi-environment-chart-thumbnail.webp",
+    "topics": [
+      {
+        "id": "helm",
+        "name": "Helm",
+        "color": "blue"
+      },
+      {
+        "id": "kubernetes",
+        "name": "Kubernetes",
+        "color": "blue"
+      },
+      {
+        "id": "containerization",
+        "name": "Containerization",
+        "color": "orange"
+      }
+    ],
+    "updatedDate": "2026-11-29",
+    "publishedDate": "2026-11-26",
+    "source": "blog",
+    "category": {
+      "id": "programming",
+      "name": "Programming",
+      "color": "blue",
+      "icon": "code"
+    },
+    "readingTimeMin": 4,
+    "searchText": "one helm chart multiple environments build one helm chart tune it with development and production values deploy isolated releases inspect revisions and roll back safely helm kubernetes containerization"
+  },
+  {
+    "id": "kubernetes-configmap-secret-namespace",
+    "title": "Configuration with ConfigMaps, Secrets, and Namespaces",
+    "summary": "Separate ordinary settings from credentials, scope Kubernetes resources with namespaces, and verify how environment variables and mounted files receive updates.",
+    "thumbnail": "/images/kubernetes-configmap-secret-namespace-thumbnail.webp",
+    "topics": [
+      {
+        "id": "kubernetes",
+        "name": "Kubernetes",
+        "color": "blue"
+      },
+      {
+        "id": "configuration",
+        "name": "Configuration",
+        "color": "blue"
+      },
+      {
+        "id": "security",
+        "name": "Security",
+        "color": "blue"
+      }
+    ],
+    "updatedDate": "2026-11-29",
+    "publishedDate": "2026-11-25",
+    "source": "blog",
+    "category": {
+      "id": "programming",
+      "name": "Programming",
+      "color": "blue",
+      "icon": "code"
+    },
+    "readingTimeMin": 4,
+    "searchText": "configuration with configmaps secrets and namespaces separate ordinary settings from credentials scope kubernetes resources with namespaces and verify how environment variables and mounted files receive updates kubernetes configuration security"
+  },
+  {
+    "id": "kubernetes-probes-resource-limits",
+    "title": "Prepare an App for Production: Health Probes and Resource Limits",
+    "summary": "Configure Kubernetes startup, liveness, and readiness probes, then set CPU and memory requests and limits using measured application behavior.",
+    "thumbnail": "/images/kubernetes-probes-resource-limits-thumbnail.webp",
+    "topics": [
+      {
+        "id": "kubernetes",
+        "name": "Kubernetes",
+        "color": "blue"
+      },
+      {
+        "id": "monitoring",
+        "name": "Monitoring",
+        "color": "purple"
+      },
+      {
+        "id": "containerization",
+        "name": "Containerization",
+        "color": "orange"
+      }
+    ],
+    "updatedDate": "2026-11-29",
+    "publishedDate": "2026-11-24",
+    "source": "blog",
+    "category": {
+      "id": "programming",
+      "name": "Programming",
+      "color": "blue",
+      "icon": "code"
+    },
+    "readingTimeMin": 4,
+    "searchText": "prepare an app for production health probes and resource limits configure kubernetes startup liveness and readiness probes then set cpu and memory requests and limits using measured application behavior kubernetes monitoring containerization"
+  },
+  {
+    "id": "kubernetes-kind-first-app",
+    "title": "Kubernetes First Steps: Deploy Your First App to a Local Cluster",
+    "summary": "Create a local kind cluster, deploy an NGINX app with a Deployment and ClusterIP Service, test it with port-forward, and clean up.",
+    "thumbnail": "/images/kubernetes-kind-first-app-thumbnail.webp",
+    "topics": [
+      {
+        "id": "kubernetes",
+        "name": "Kubernetes",
+        "color": "blue"
+      },
+      {
+        "id": "containerization",
+        "name": "Containerization",
+        "color": "orange"
+      },
+      {
+        "id": "beginner-guide",
+        "name": "Beginner Guide",
+        "color": "orange"
+      }
+    ],
+    "updatedDate": "2026-11-29",
+    "publishedDate": "2026-11-23",
+    "source": "blog",
+    "category": {
+      "id": "programming",
+      "name": "Programming",
+      "color": "blue",
+      "icon": "code"
+    },
+    "readingTimeMin": 3,
+    "searchText": "kubernetes first steps deploy your first app to a local cluster create a local kind cluster deploy an nginx app with a deployment and clusterip service test it with port forward and clean up kubernetes containerization beginner guide"
+  },
+  {
     "id": "captain-tsubasa-2-world-fighters",
     "title": "Captain Tsubasa 2: World Fighters",
     "summary": "A detailed breakdown of Captain Tsubasa 2: World Fighters from Bandai Namco’s official page and community tracking, covering platforms, gameplay scale, known details, and open questions before launch.",

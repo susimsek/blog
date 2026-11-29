@@ -137,7 +137,8 @@ const main = async () => {
 
       if (!post.title || typeof post.title !== 'string') fail(errors, `${postsFile}: ${post.id} missing title`);
       if (!post.summary || typeof post.summary !== 'string') fail(errors, `${postsFile}: ${post.id} missing summary`);
-      if (!isValidDate(post.date)) fail(errors, `${postsFile}: ${post.id} invalid date: ${post.date}`);
+      const publishedDate = post.publishedDate ?? post.date;
+      if (!isValidDate(publishedDate)) fail(errors, `${postsFile}: ${post.id} invalid publishedDate: ${publishedDate}`);
 
       if (typeof post.title === 'string' && /[()]/.test(post.title)) {
         warn(warnings, `${postsFile}: ${post.id} title should not contain parentheses: ${post.title}`);
