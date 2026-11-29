@@ -125,6 +125,177 @@ kubectl get pvc data-ledger-0
       <media:thumbnail url="https://suaybsimsek.com/images/kubernetes-statefulset-persistent-storage-thumbnail.webp" />
     </item>
     <item>
+      <title><![CDATA[Kubernetes’te Pod Yerleşimi: Node Affinity, Taints ve Tolerations]]></title>
+      <link>https://suaybsimsek.com/tr/posts/kubernetes-pod-placement-affinity-taints-tolerations</link>
+      <description><![CDATA[Kubernetes Pod yerleşimini required ve preferred node affinity ile yönetin; NoSchedule taint ve eşleşen toleration davranışını test edin.]]></description>
+      <pubDate>Fri, 27 Nov 2026 00:00:00 GMT</pubDate>
+      <atom:updated>2026-11-29T00:00:00.000Z</atom:updated>
+      <guid isPermaLink="true">https://suaybsimsek.com/tr/posts/kubernetes-pod-placement-affinity-taints-tolerations</guid>
+      <content:encoded><![CDATA[<p>Kubernetes bir Pod’u yerleştirmeden önce zamanlama kısıtlarını ve düğümdeki kullanılabilir kapasiteyi denetler. Node affinity bu seçimi daraltabilir veya bir düğümü tercih edebilir; taint’ler ise toleration tanımlanmamış iş yüklerini dışarıda tutar. Bu rehberde iki mekanizmayı izole bir worker üzerinde test edip yalnızca eklediğimiz değişiklikleri kaldıracağız.</p>
+<h2>🌟 Neler Öğreneceksiniz?</h2>
+<p>Bir worker’a label ekleyecek, required ve preferred node affinity davranışlarını karşılaştıracak ve <code>NoSchedule</code> taint’inin yeni Pod’ları nasıl etkilediğini göreceksiniz. Son Pod çifti farkı açıkça gösterir: eşleşen toleration’ı olmayan Pod <code>Pending</code> kalırken, toleration tanımlanan Pod taint’li düğümü kullanabilir. Düğümü seçen required affinity’dir; toleration yalnızca bu yerleşime izin verir.</p>
+<h2>📋 Gereksinimler</h2>
+<ul>
+<li>Yeterli boş CPU ve belleğe sahip, <code>Ready</code> durumunda ve zamanlamaya açık en az bir worker içeren izole bir Kubernetes kümesi.</li>
+<li>Bu kümeye bağlı bir <code>kubectl</code> context’i; namespace oluşturma, seçilen düğüme label ve taint ekleme ve Pod oluşturma izinleri.</li>
+<li>Kümeden <code>registry.k8s.io/pause:3.10</code> imajına ağ erişimi.</li>
+<li>Bash uyumlu bir terminal. Aşağıda tanımlanan shell değişkenlerini aynı terminal oturumunda kullanın.</li>
+</ul>
+<p>Node label veya taint komutlarını paylaşılan ya da üretim kümesinde çalıştırmayın. Pod’lar geçici bir namespace içinde olsa da bu alıştırma düğüm seviyesinde değişiklik yapar.</p>
+<h2>🛠️ Adım 1: Worker Seçin ve İzole Bir Namespace Oluşturun</h2>
+<p>Değişiklik yapmadan önce etkin context’i kontrol edin. <code>NODE</code> değerini <code>kubectl get nodes</code> çıktısındaki taintsiz bir worker’ın tam adıyla ayarlayın; kümenizde adı farklıysa <code>kind-worker</code> yerine kendi düğüm adınızı yazın. Seçtiğiniz worker’da önceden taint varsa, <code>Ready</code> değilse, cordon edilmişse veya <code>tutorial-scheduling</code> label’ı zaten kullanılıyorsa durup başka bir worker seçin.</p>
+<pre><code class="language-bash">kubectl config current-context
+kubectl get nodes
+
+NODE=kind-worker
+kubectl get node "$NODE" -o wide
+kubectl get node "$NODE" -o jsonpath='{.spec.unschedulable}{"\n"}{.spec.taints}{"\n"}{.metadata.labels.tutorial-scheduling}{"\n"}'
+
+NS="scheduling-lab-$(date +%s)"
+kubectl create namespace "$NS"
+</code></pre>
+<p>Seçilen düğüm <code>Ready</code> olmalıdır. İlk jsonpath satırı boş veya <code>false</code>, taint listesi boş veya <code>[]</code>, label kontrolü ise boş olmalıdır. Namespace oluşturma komutu <code>created</code> sonucu vermelidir. Sonuçlar farklıysa uygun ve izole bir worker ile kullanılmamış bir label anahtarı seçmeden devam etmeyin.</p>
+<h2>🛠️ Adım 2: Required ve Preferred Node Affinity’yi Karşılaştırın</h2>
+<p>Seçilen worker’a label ekleyin, ardından aşağıdaki iki Pod tanımını <code>affinity-pods.yaml</code> dosyasına kaydedin. Required kuralı sert bir filtredir; preferred kuralı puanlamayı etkiler ancak yerleşimi garanti etmez.</p>
+<pre><code class="language-bash">kubectl label node "$NODE" tutorial-scheduling=target
+</code></pre>
+<pre><code class="language-yaml">apiVersion: v1
+kind: Pod
+metadata:
+  name: affinity-required
+spec:
+  affinity:
+    nodeAffinity:
+      requiredDuringSchedulingIgnoredDuringExecution:
+        nodeSelectorTerms:
+          - matchExpressions:
+              - key: tutorial-scheduling
+                operator: In
+                values:
+                  - target
+  containers:
+    - name: pause
+      image: registry.k8s.io/pause:3.10
+      resources:
+        requests:
+          cpu: 10m
+          memory: 16Mi
+---
+apiVersion: v1
+kind: Pod
+metadata:
+  name: affinity-preferred
+spec:
+  affinity:
+    nodeAffinity:
+      preferredDuringSchedulingIgnoredDuringExecution:
+        - weight: 80
+          preference:
+            matchExpressions:
+              - key: tutorial-scheduling
+                operator: In
+                values:
+                  - target
+  containers:
+    - name: pause
+      image: registry.k8s.io/pause:3.10
+      resources:
+        requests:
+          cpu: 10m
+          memory: 16Mi
+</code></pre>
+<p>Manifesti uygulayın ve scheduler’ın her Pod’u nereye yerleştirdiğine bakın:</p>
+<pre><code class="language-bash">kubectl apply -n "$NS" -f affinity-pods.yaml
+kubectl get pods -n "$NS" -o wide
+</code></pre>
+<p>İki Pod da <code>Running</code> olmalı ve <code>1/1</code> hazır görünmelidir. <code>affinity-required</code>, label olmayan tüm düğümleri dışladığı için <code>$NODE</code> üzerinde çalışmalıdır. <code>affinity-preferred</code> bu düğümü tercih eder; ancak diğer zamanlama kısıtları ve puanlar nedeniyle scheduler başka bir uygun düğümü seçebilir. Zamanlamaya uygun tek worker varsa iki Pod da <code>$NODE</code> üzerinde olur.</p>
+<p>Bir <code>nodeSelectorTerm</code> içindeki tüm <code>matchExpressions</code> koşulları sağlanmalıdır; ayrı terimler alternatiflerdir. Pod hem <code>nodeSelector</code> hem node affinity tanımlıyorsa iki gereksinim grubu da karşılanmalıdır. Preferred affinity ağırlıkları 1 ile 100 arasında belirlenir ve diğer scheduler puanlarıyla birlikte node skoruna katkı sağlar. <code>IgnoredDuringExecution</code> eki de önemlidir: Pod çalışmaya başladıktan sonra node label’ının değiştirilmesi, çalışan Pod’u tek başına tahliye etmez. Scheduler eklentileri ve puanları küme yapılandırmasına bağlıdır; Kubernetes sürümü ve dağıtımına göre farklılık gösterebilir. Bir tercihin kazanacağına güvenmeden önce hedef kümenin yapılandırmasını doğrulayın. Ağırlık bir puan katkısıdır; yüzde veya yerleşim garantisi değildir. Operatörleri ve puanlama davranışını <a href="https://kubernetes.io/docs/concepts/scheduling-eviction/assign-pod-node/">resmî node affinity belgelerinde</a> inceleyebilirsiniz.</p>
+<h2>🛠️ Adım 3: Taint Ekleyip Eşleşen Toleration’ı Test Edin</h2>
+<p>İlk iki Pod zamanlandıktan sonra worker’a taint ekleyin. <code>NoSchedule</code>, eşleşen toleration yoksa scheduler’ın yeni Pod’ları bu düğüme yerleştirmesini engeller; düğümde zaten çalışan Pod’ları tahliye etmez. <code>PreferNoSchedule</code> yumuşak bir kaçınma tercihidir. <code>NoExecute</code> ise çalışan Pod’ları tahliye edebileceğinden bu alıştırmada kullanılmamalıdır.</p>
+<pre><code class="language-bash">kubectl taint node "$NODE" tutorial-reserved=demo:NoSchedule
+</code></pre>
+<p>Sonraki iki Pod’u <code>taint-pods.yaml</code> dosyasına kaydedin. Toleration’ı olmayan Pod’un başka, taint’siz bir düğüme yerleşmemesi için ikisi de worker label’ını required affinity ile seçer. Yalnızca <code>placement-allowed</code>, taint ile tam olarak eşleşen anahtar, değer ve effect tanımına sahiptir.</p>
+<pre><code class="language-yaml">apiVersion: v1
+kind: Pod
+metadata:
+  name: placement-blocked
+spec:
+  affinity:
+    nodeAffinity:
+      requiredDuringSchedulingIgnoredDuringExecution:
+        nodeSelectorTerms:
+          - matchExpressions:
+              - key: tutorial-scheduling
+                operator: In
+                values:
+                  - target
+  containers:
+    - name: pause
+      image: registry.k8s.io/pause:3.10
+      resources:
+        requests:
+          cpu: 10m
+          memory: 16Mi
+---
+apiVersion: v1
+kind: Pod
+metadata:
+  name: placement-allowed
+spec:
+  affinity:
+    nodeAffinity:
+      requiredDuringSchedulingIgnoredDuringExecution:
+        nodeSelectorTerms:
+          - matchExpressions:
+              - key: tutorial-scheduling
+                operator: In
+                values:
+                  - target
+  tolerations:
+    - key: tutorial-reserved
+      operator: Equal
+      value: demo
+      effect: NoSchedule
+  containers:
+    - name: pause
+      image: registry.k8s.io/pause:3.10
+      resources:
+        requests:
+          cpu: 10m
+          memory: 16Mi
+</code></pre>
+<p>Pod’ları oluşturun, durumlarını ve node atamalarını inceleyin:</p>
+<pre><code class="language-bash">kubectl apply -n "$NS" -f taint-pods.yaml
+kubectl get pods -n "$NS" -o wide
+kubectl describe pod -n "$NS" placement-allowed
+</code></pre>
+<p><code>placement-blocked</code>, required affinity’si taint’li düğümü seçtiği ve eşleşen toleration içermediği için <code>Pending</code> kalmalıdır. <code>placement-allowed</code> ise <code>$NODE</code> üzerinde <code>Running</code> olmalıdır. Worker’ı seçen node affinity’dir; toleration yalnızca eşleşen <code>NoSchedule</code> taint’inin engelini kaldırır. Toleration tek başına Pod’u bir düğüme çekmez. Kubernetes, eşleşen toleration’ı olmayan taint’leri filtreler; dolayısıyla başka bir taint zamanlamayı hâlâ engelleyebilir. Üç effect’in nasıl işlendiği <a href="https://kubernetes.io/docs/concepts/scheduling-eviction/taint-and-toleration/">taint ve toleration belgelerinde</a> açıklanır.</p>
+<h2>🧪 Adım 4: Pending Pod’un Nedenini Bulun</h2>
+<p>Karşılanmayan kısıtı belirlemek için Pod olaylarını ve node durumunu inceleyin. Scheduler mesajları kümedeki diğer düğümlere ve kısıtlara bağlı olarak değişebilir; <code>FailedScheduling</code> olayı genellikle ilgili filtreyi belirtir.</p>
+<pre><code class="language-bash">kubectl describe pod -n "$NS" placement-blocked
+kubectl get events -n "$NS" --sort-by=.metadata.creationTimestamp
+kubectl get node "$NODE" -L tutorial-scheduling
+kubectl describe node "$NODE"
+</code></pre>
+<p>Bu testte <code>untolerated taint</code> ifadesinden söz eden bir <code>FailedScheduling</code> olayı beklenir. Affinity uyuşmazlığı, label’ın eksik veya farklı yazılmış olabileceğini gösterir. CPU ya da bellek yetersizliği, zamanlamaya kapalı bir node veya başka bir toleration gerektiren taint de Pod’u Pending bırakabilir. Pod’un required affinity ve toleration değerlerini node’un label ve taint’leriyle karşılaştırın; olayı susturmak için tüm taint’lere izin veren geniş kapsamlı bir toleration eklemeyin. Ek kontroller için <a href="https://kubernetes.io/docs/tasks/debug/debug-application/debug-pods/">resmî Pod hata ayıklama rehberine</a> bakın. Pod’un zamanlama kurallarını değiştirecekseniz manifesti güncelleyin ve alıştırma Pod’unu yeniden oluşturun.</p>
+<h2>🛠️ Adım 5: Lab Kaynaklarını ve Node Değişikliklerini Kaldırın</h2>
+<p>Önce bu çalıştırma için oluşturduğunuz benzersiz namespace’i, ardından worker’a eklediğiniz tam taint ve label’ı kaldırın. Bu komutlar diğer namespace’lere, label’lara ve taint’lere dokunmaz.</p>
+<pre><code class="language-bash">kubectl delete namespace "$NS" --wait=true
+kubectl taint node "$NODE" tutorial-reserved=demo:NoSchedule-
+kubectl label node "$NODE" tutorial-scheduling-
+</code></pre>
+<p>Özel label’ın kaldırıldığını ve alıştırma taint’inin artık görünmediğini doğrulayın. Çıktıdaki diğer node taint’leri kümeye ait olabilir; bunları değiştirmeyin.</p>
+<pre><code class="language-bash">kubectl get node "$NODE" -o jsonpath='{.metadata.labels.tutorial-scheduling}{"\n"}{.spec.taints}{"\n"}'
+</code></pre>
+<p>İlk satır boş olmalı; taint listesinde <code>tutorial-reserved=demo:NoSchedule</code> bulunmamalıdır.</p>
+<hr>
+<h2>🏁 Sonuç</h2>
+<p>Required node affinity aday düğümleri filtreler, preferred affinity uygun düğümlere öncelik verir, taint’ler ise eşleşen toleration yoksa Pod’ları dışarıda tutar. Bu alıştırmada worker’ı affinity seçti, toleration da Pod’un <code>NoSchedule</code> taint’inden geçmesine izin verdi. Bu kuralları üretimde kullanmadan önce node label ve taint’lerini küme genelindeki politikalarla birlikte gözden geçirin, kapasite ve arıza alanı gereksinimlerini doğrulayın ve uygun node bulunmadığında replica davranışını test edin.</p>]]></content:encoded>
+      <category><![CDATA[Kubernetes]]></category>
+      <category><![CDATA[Kubernetes Zamanlama]]></category>
+      <media:thumbnail url="https://suaybsimsek.com/images/kubernetes-pod-placement-affinity-taints-tolerations-thumbnail.webp" />
+    </item>
+    <item>
       <title><![CDATA[Helm ile Tek Chart, Çok Ortam]]></title>
       <link>https://suaybsimsek.com/tr/posts/helm-multi-environment-chart</link>
       <description><![CDATA[Tek bir Helm chart oluşturun; geliştirme ve üretim values dosyalarıyla ayarlayın, release’leri ayırın, revision geçmişini inceleyip güvenle geri alın.]]></description>
@@ -259,6 +430,154 @@ kubectl get deployments -n web-prod
       <category><![CDATA[Helm]]></category>
       <category><![CDATA[Konteynerizasyon]]></category>
       <media:thumbnail url="https://suaybsimsek.com/images/helm-multi-environment-chart-thumbnail.webp" />
+    </item>
+    <item>
+      <title><![CDATA[Kubernetes Job ve CronJob ile Tek Seferlik ve Zamanlanmış İşler]]></title>
+      <link>https://suaybsimsek.com/tr/posts/kubernetes-jobs-cronjobs</link>
+      <description><![CDATA[Kubernetes Job ve CronJob oluşturup doğrulayın; yeniden deneme, eşzamanlılık ve kaçırılan zamanları yönetin, tamamlanan işleri temizleyin.]]></description>
+      <pubDate>Thu, 26 Nov 2026 00:00:00 GMT</pubDate>
+      <atom:updated>2026-11-29T00:00:00.000Z</atom:updated>
+      <guid isPermaLink="true">https://suaybsimsek.com/tr/posts/kubernetes-jobs-cronjobs</guid>
+      <content:encoded><![CDATA[<p>Rapor üretme, sınırlı veri taşıma ve bakım işleri genellikle sürekli çalışan bir iş yükü değil, tamamlanınca duran bir süreç gerektirir. Kubernetes Job bu süreci izler; CronJob ise belirli bir takvime göre Job oluşturur. Bu öğreticide ikisini de kurup yeniden deneme, çakışma ve kaçırılan çalıştırmaların doğruluğu nasıl etkilediğini inceleyeceğiz.</p>
+<h2>🌟 Neler Oluşturacağız</h2>
+<p>Dört iş birimli ve aynı anda en fazla iki Pod çalıştıran indeksli bir Job, ardından UTC'de her dakika küçük bir görev başlatan CronJob oluşturacaksınız. İkisi de <code>batch/v1</code> kullanacak. Durumlarını inceleyecek, zamanlamayı duraklatacak ve örnek kaynakları kaldıracaksınız.</p>
+<p>Denetleyiciler Pod'ları yönetir, ancak uygulamanın yan etkilerinin doğruluğunu garanti etmez. Yeniden deneme işi tekrarlayabilir; bu nedenle görev birden fazla kez çağrılmaya dayanıklı olmalıdır.</p>
+<h2>📋 Gereksinimler</h2>
+<ul>
+<li>Job, CronJob, Pod ve Namespace oluşturma yetkisi olan bir Kubernetes kümesi ve <code>kubectl</code> bağlamı.</li>
+<li>Aşağıda kullanılan ve Kubernetes v1.27'den beri kararlı olan CronJob <code>.spec.timeZone</code> alanı için v1.27 veya üzeri bir küme.</li>
+<li>Herkese açık <code>busybox:1.37.0</code> imajını çekme erişimi.</li>
+<li><code>kubectl</code> komutlarını çalıştırabilen ve öğretici Namespace'ini inceleyip silebilen bir kabuk.</li>
+</ul>
+<p>Devam etmeden önce seçili kümeyi doğrulayın:</p>
+<pre><code class="language-bash">kubectl version
+kubectl config current-context
+</code></pre>
+<p>Sunucu sürümü v1.27 veya üzeri olmalı; bağlam da kullanmak istediğiniz üretim dışı kümeyi göstermelidir.</p>
+<h2>🛠️ Adım 1: Yalıtılmış Bir Namespace Oluşturun</h2>
+<p>Temizliğin ilgisiz iş yüklerini etkilememesi için alıştırma kaynaklarını bir arada tutun:</p>
+<pre><code class="language-bash">kubectl create namespace batch-lab
+kubectl get namespace batch-lab
+</code></pre>
+<p>Namespace durumu <code>Active</code> olmalıdır. Aşağıdaki komutlar geçerli varsayılan Namespace'e güvenmek yerine hedefi açıkça belirtir.</p>
+<h2>🧪 Adım 2: Sınırlandırılmış Bir Job Tanımlayın</h2>
+<p>Aşağıdaki bildirimi <code>indexed-job.yaml</code> adıyla kaydedin. İndeksli tamamlama her Pod'a sabit bir iş birimi indeksi verir. Komut bu indeksi yazdırır; örneği uyarlarken gerçek ve sınırları belirli görevinizi kullanın.</p>
+<pre><code class="language-yaml">apiVersion: batch/v1
+kind: Job
+metadata:
+  name: report-work
+  namespace: batch-lab
+spec:
+  completionMode: Indexed
+  completions: 4
+  parallelism: 2
+  backoffLimit: 2
+  activeDeadlineSeconds: 120
+  ttlSecondsAfterFinished: 600
+  template:
+    spec:
+      restartPolicy: Never
+      containers:
+        - name: worker
+          image: busybox:1.37.0
+          command: ['sh', '-c']
+          args:
+            - echo "Processing work unit ${JOB_COMPLETION_INDEX}"; sleep 5
+          env:
+            - name: JOB_COMPLETION_INDEX
+              valueFrom:
+                fieldRef:
+                  fieldPath: metadata.annotations['batch.kubernetes.io/job-completion-index']
+</code></pre>
+<p>Job'ı oluşturup başarı koşulunu bekleyin:</p>
+<pre><code class="language-bash">kubectl apply -f indexed-job.yaml
+kubectl wait -n batch-lab --for=condition=Complete job/report-work --timeout=180s
+kubectl get job report-work -n batch-lab
+kubectl get pods -n batch-lab -l batch.kubernetes.io/job-name=report-work
+</code></pre>
+<p>Job <code>4/4</code> tamamlanma göstermeli, dört Pod da <code>Succeeded</code> durumuna geçmelidir. Amaç aynı anda ikiden fazla Pod çalıştırmamaktır; zamanlayıcı kısıtları fiilî eşzamanlılığı azaltabilir. İndeksli mod, 0 ile 3 arasındaki her indeksin tamamlanmasını ister. İndeksli olmayan sıradan bir Job ise herhangi dört başarılı Pod'u eşdeğer tamamlanma olarak sayar.</p>
+<h2>🛠️ Adım 3: Yeniden Deneme, Zaman Sınırı ve Temizleme Davranışını Ayarlayın</h2>
+<p>Bir Pod başarısız olduğunda Job denetleyicisi yerine yenisini oluşturabilir. <code>backoffLimit</code>, yeniden denemeleri sınırlar; belirtilmezse belgelenen varsayılan değer 6'dır. <code>restartPolicy: Never</code> kullanıldığında başarısız Pod'lar bu sınıra sayılır. Bekleme aralıkları yaklaşık 10 saniyeden başlayarak üstel biçimde artar ve 10 dakikada sınırlanır. Örnek, sınırsız yeniden denemeyi önlemek için sınırı 2 yapar.</p>
+<p><code>activeDeadlineSeconds</code>, her Pod'un süresini değil Job'ın toplam etkin süresini sınırlar. Süre dolunca Kubernetes çalışan Pod'ları sonlandırır ve Job'ı <code>DeadlineExceeded</code> nedeniyle başarısız işaretler. Bu zaman sınırı <code>backoffLimit</code> değerine üstün gelir; dolayısıyla deneme hakkı kalsa bile süre bütçesi bitince yeniden deneme durur.</p>
+<p><code>completions</code> başarılı iş birimlerinin sayısıdır; <code>parallelism</code> ise denetleyicinin aynı anda çalıştırmaya uğraştığı iş birimi sayısının üst sınırıdır. Paralelliği artırmak toplu işi hızlandırabilir, ancak kaynak kullanımını ve paylaşılan sistemlere eşzamanlı erişimi de artırır. Kubernetes tam olarak bir kez çalıştırma garantisi vermez: tek tamamlanmalı bir Job bile hata yönetimi sırasında aynı programı birden fazla kez başlatabilir. Yeniden denenebilir yan etkileri en az bir kez gerçekleşebilecekmiş gibi ele alın; yazma işlemlerini idempotent tasarlayın veya iş birimi indeksi ile yapılan işin kimliği gibi kalıcı bir tekilleştirme anahtarı kullanın.</p>
+<p>Job <code>Complete</code> ya da <code>Failed</code> durumuna geçtiğinde <code>ttlSecondsAfterFinished</code>, TTL-after-finished denetleyicisinden Job'ı ve bağlı Pod'larını belirtilen gecikme sonunda silmesini ister. Buradaki süre 600 saniyedir. Bu arada tamamlanan nesneyi <code>kubectl describe job report-work -n batch-lab</code> ile inceleyin; uzun süreli çalıştırma geçmişi olarak kullanmayın.</p>
+<h2>▶️ Adım 4: Aynı Tür İşi CronJob ile Zamanlayın</h2>
+<p>Bildirimi <code>daily-summary.yaml</code> olarak kaydedin. Adı yalnızca örnektir; doğrulamayı kolaylaştırmak için zamanlama her dakika çalışır. Üretimde görevin süresine ve ihtiyacına uygun bir aralık seçin.</p>
+<pre><code class="language-yaml">apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: daily-summary
+  namespace: batch-lab
+spec:
+  schedule: '*/1 * * * *'
+  timeZone: Etc/UTC
+  concurrencyPolicy: Forbid
+  startingDeadlineSeconds: 120
+  successfulJobsHistoryLimit: 2
+  failedJobsHistoryLimit: 2
+  jobTemplate:
+    spec:
+      backoffLimit: 1
+      activeDeadlineSeconds: 60
+      ttlSecondsAfterFinished: 900
+      template:
+        spec:
+          restartPolicy: Never
+          containers:
+            - name: summary
+              image: busybox:1.37.0
+              command: ['sh', '-c']
+              args:
+                - echo 'Scheduled summary started'; date -u; sleep 5
+</code></pre>
+<p>Uygulayıp oluşturduğu Job'ları izleyin:</p>
+<pre><code class="language-bash">kubectl apply -f daily-summary.yaml
+kubectl get cronjob daily-summary -n batch-lab
+kubectl get jobs -n batch-lab --watch
+</code></pre>
+<p>CronJob, <code>*/1 * * * *</code> zamanlamasıyla görünmelidir. Sonraki UTC dakikasındaki planlı çalıştırmada sonuna zaman damgası eklenmiş bir Job oluşmalı ve <code>1/1</code> tamamlanmaya ulaşmalıdır. Başarılı çalıştırmayı gördükten sonra izlemeyi Ctrl-C ile durdurun. <code>kubectl get cronjob</code> son zamanlamayı gösterir; Job oluşmazsa son olayları görmek için <code>kubectl describe cronjob daily-summary -n batch-lab</code> çalıştırın.</p>
+<p>CronJob Job oluşturur; Pod'larını ise bu Job yönetir. İç içe Job ayarları bir yeniden deneme, 60 saniyelik etkin süre sınırı ve 900 saniyelik TTL kullanır. CronJob geçmiş sınırları en fazla iki başarılı ve iki başarısız tamamlanmış Job tutar. Geçmiş sınırları tamamlanmış Job'ları sayıya, TTL ise tamamlanma sonrasındaki geçen süreye göre siler. Bu örnekte her dakika çalışan işlerde iki öğelik geçmiş sınırı eski Job'ları normalde TTL'den önce kaldırır; 900 saniyelik TTL bağımsız bir temizlik güvencesidir. İki ayarı birlikte seçin.</p>
+<h2>🧪 Adım 5: Çakışmayı, Gecikmeleri ve Kaçırılan Çalıştırmaları Yönetin</h2>
+<p><code>concurrencyPolicy</code>, bu CronJob'ın oluşturduğu Job'lar için geçerlidir:</p>
+<ul>
+<li><code>Allow</code> çakışmaya izin verir ve varsayılan değerdir.</li>
+<li><code>Forbid</code>, önceki Job etkin durumdayken yeni çalıştırmayı atlar. Bu zamanlama kaçırılmış sayılır.</li>
+<li><code>Replace</code>, etkin Job'ı sonlandırıp yenisini başlatır; yalnızca çalışan görevin yarıda kesilmesi kabul edilebiliyorsa kullanın.</li>
+</ul>
+<p>Bu politikalar, aynı uygulamayı çalıştıran farklı CronJob'lar arasında eşgüdüm sağlamaz. Örnek <code>Forbid</code> kullanır; böylece uzun süren bir özet işi sonraki çalıştırmayla çakışmaz.</p>
+<p><code>.spec.timeZone</code>, cron ifadesine tanımlı bir saat dilimi verir. CronJob saat dilimi desteği Kubernetes v1.27'den beri kararlıdır. Alan belirtilmezse denetleyici yöneticisinin yerel saat dilimi kullanılır; bu ayar kümeden kümeye değişebilir. <code>schedule</code> içine <code>TZ</code> veya <code>CRON_TZ</code> yazmak yerine <code>timeZone</code> alanını kullanın.</p>
+<p><code>startingDeadlineSeconds: 120</code>, kaçırılmış bir çalıştırmanın başlatılabileceği en uzun gecikmeyi belirler. Daha eski zamanlamalar atlanır, sonraki planlı çalışmalar devam eder. Denetleyicinin sayım aralığında 100'den fazla zamanlama kaçırılırsa denetleyici bir telafi Job'ı başlatmaz ve "Too many missed start times" hatasını kaydeder. Bu durum sonraki planlı çalıştırmaları durdurmaz. <code>startingDeadlineSeconds</code> tanımlıysa denetleyici bu pencere içindeki kaçırılmış zamanlamaları sayar; tanımlı değilse son zamanlamadan itibaren sayım yapar. CronJob yaklaşık bir zamanlayıcıdır: denetleyici gecikmeleri veya hataları nedeniyle planlanan bir görev hiç çalışmayabilir ya da birden fazla çalışabilir. Görevi yinelenmeye dayanıklı tutun ve tekrarlanan yan etkilerin önemli olduğu durumlarda uygulama düzeyinde çalıştırma anahtarı kaydedin.</p>
+<p>Çalışan Job'ı sonlandırmadan sonraki başlatmaları duraklatın:</p>
+<pre><code class="language-bash">kubectl patch cronjob daily-summary -n batch-lab \
+  --type=merge -p '{"spec":{"suspend":true}}'
+kubectl get cronjob daily-summary -n batch-lab \
+  -o jsonpath='{.spec.suspend}{"\n"}'
+</code></pre>
+<p>İkinci komut <code>true</code> yazmalıdır; duraklatma sırasında yeni zamanlanmış Job oluşmamalıdır. Mevcut Job'lar çalışmaya devam eder. Zamanlamayı yeniden başlatmak için:</p>
+<pre><code class="language-bash">kubectl patch cronjob daily-summary -n batch-lab \
+  --type=merge -p '{"spec":{"suspend":false}}'
+</code></pre>
+<p>Duraklatılmış zamanlar kaçırılmış sayılır. Başlangıç süresi sınırı olmadan devam edildiğinde Kubernetes en son kaçırılan çalıştırmayı hemen başlatabilir, ancak önceki tüm çalıştırmaları başlatmaz. Örnekteki 120 saniyelik sınırla daha eski kaçırılmış zamanlar pencerenin dışında kalır ve atlanır. Geçmiş sınırları yalnızca tamamlanmış Job'lara uygulanır; etkin bir çalıştırmayı durdurmaz.</p>
+<h3>Resmi Belgeler</h3>
+<p>Bu birincil kaynaklar, öğreticide kullanılan denetleyici davranışlarını ve API alanlarını açıklar.</p>
+<ul>
+<li><a href="https://kubernetes.io/docs/concepts/workloads/controllers/job/">Kubernetes Job kaynakları</a></li>
+<li><a href="https://kubernetes.io/docs/concepts/workloads/controllers/cron-jobs/">Kubernetes CronJob kaynakları</a></li>
+<li><a href="https://kubernetes.io/docs/reference/kubernetes-api/batch/job-v1/">Job API başvurusu</a></li>
+<li><a href="https://kubernetes.io/docs/reference/kubernetes-api/batch/cron-job-v1/">CronJob API başvurusu</a></li>
+</ul>
+<h2>🛠️ Adım 6: Öğretici Kaynaklarını Kaldırın</h2>
+<p>İhtiyacınız olan çıktıları inceledikten sonra ayrılmış Namespace'i silin:</p>
+<pre><code class="language-bash">kubectl delete namespace batch-lab
+kubectl get namespace batch-lab
+</code></pre>
+<p>Silme komutu Namespace'in silinmek üzere olduğunu bildirmeli; Kubernetes kapsamdaki kaynakları kaldırdıktan sonra son sorgu <code>NotFound</code> döndürür. Namespace silme işlemi CronJob'ı durdurur ve Job ile Pod'larını da kaldırır; bu Namespace'i ilgisiz iş yükleri için kullanmayın.</p>
+<hr>
+<h2>🏁 Sonuç</h2>
+<p>Job sonlu bir işi tamamlanana kadar izler; CronJob ise bu Job'ları takvime göre oluşturur. Yeniden deneme sınırları, zaman aşımı, çakışma politikaları ve saklama süreleri denetleyici davranışını belirler; yinelenen çalıştırmaların yan etkilerini önlemek uygulama düzeyinde idempotent işlem tasarımına bağlıdır. Üretime geçmeden önce gerçek bağımlı sistem üzerinde yinelenen ve geciken çalıştırmaları deneyin; kaynak isteklerini, alarmları ve saklama süresini kurtarma gereksinimlerine göre belirleyin.</p>]]></content:encoded>
+      <category><![CDATA[Kubernetes]]></category>
+      <category><![CDATA[Kubernetes Toplu İşler]]></category>
+      <media:thumbnail url="https://suaybsimsek.com/images/kubernetes-jobs-cronjobs-thumbnail.webp" />
     </item>
     <item>
       <title><![CDATA[ConfigMap, Secret ve Namespace ile Yapılandırma Yönetimi]]></title>
@@ -412,6 +731,247 @@ kubectl rollout status deployment/config-demo -n demo
       <media:thumbnail url="https://suaybsimsek.com/images/kubernetes-configmap-secret-namespace-thumbnail.webp" />
     </item>
     <item>
+      <title><![CDATA[Kubernetes Güvenliği: RBAC, ServiceAccount ve NetworkPolicy]]></title>
+      <link>https://suaybsimsek.com/tr/posts/kubernetes-rbac-serviceaccount-networkpolicy</link>
+      <description><![CDATA[Ad alanı kapsamlı RBAC ile ayrı bir ServiceAccount oluşturun, gereksiz API kimlik bilgilerini bağlamayın ve DNS çıkışına izin veren bir NetworkPolicy ile trafiği sınırlayın.]]></description>
+      <pubDate>Wed, 25 Nov 2026 00:00:00 GMT</pubDate>
+      <atom:updated>2026-11-29T00:00:00.000Z</atom:updated>
+      <guid isPermaLink="true">https://suaybsimsek.com/tr/posts/kubernetes-rbac-serviceaccount-networkpolicy</guid>
+      <content:encoded><![CDATA[<p>Bir Pod’un ServiceAccount’u Kubernetes API kimliğini belirler; NetworkPolicy ise seçilen Pod’ların ağ trafiğini denetler. Bu kontroller farklı ihtiyaçları karşılar: API erişimi dar kapsamlı olsa bile iş yükünün ağ sınırları ayrıca tanımlanmalıdır. Bu rehberde ikisini yalıtılmış bir ad alanında kurup izin verilen ve engellenen erişimleri doğrulayacağız.</p>
+<h2>🌟 Neler Oluşturacağız?</h2>
+<p>Yalnızca tek bir ad alanındaki, adı belirli bir ConfigMap’i okuyabilen <code>config-reader</code> ServiceAccount’u oluşturacağız. Kubernetes API’sini çağırmayan örnek web ve frontend Pod’ları için ayrı kimlikler kullanacağız; bu Pod’lara API kimlik bilgileri otomatik bağlanmayacak. Bir NetworkPolicy, frontend’den API’ye gelen trafiğe ve API Pod’undan DNS’e giden trafiğe izin verecek.</p>
+<p>Örnekler, Kubernetes’in <a href="https://kubernetes.io/docs/concepts/security/rbac-good-practices/">RBAC en az yetki ilkesi</a>, <a href="https://kubernetes.io/docs/concepts/security/service-accounts/">ServiceAccount</a> ve <a href="https://kubernetes.io/docs/concepts/services-networking/network-policies/">NetworkPolicy</a> belgeleriyle uyumludur. NetworkPolicy’nin uygulanması kümenin ağ eklentisine bağlıdır; nesneyi oluşturmak tek başına trafiğin filtrelendiğini garanti etmez.</p>
+<h2>📋 Gereksinimler</h2>
+<ul>
+<li>Çalışan bir Kubernetes kümesi ve kümeye bağlı bir <code>kubectl</code> context’i.</li>
+<li>Ad alanı, ad alanı kapsamlı RBAC nesneleri, Deployment, Service ve NetworkPolicy oluşturma izni. RBAC taklit kontrolleri için sınanan ServiceAccount’u taklit etme izni de gerekir.</li>
+<li>Kubernetes NetworkPolicy kurallarını uygulayan bir CNI/ağ eklentisi ve Pod ile ad alanı etiketlerini inceleme izni.</li>
+<li>Örnek <code>nginx</code> ve <code>busybox</code> imajlarını çekebilme erişimi.</li>
+</ul>
+<p>Geçici iş yükü imajları trafik testlerini bağımsız kılar. Gerçek bir dağıtımda bunları onaylı ve sabitlenmiş imajlarla değiştirin.</p>
+<h2>🛠️ Adım 1: Ad Alanı ve Sınırlı Bir Kimlik Oluşturun</h2>
+<p>Yalıtılmış bir ad alanı, ConfigMap ve bu ConfigMap’i gerçekten okuması gereken bir bileşen için özel bir kimlikle başlayın. Role yalnızca adı belirtilen nesne üzerinde <code>get</code> izni verir; listeleme, Secret okuma veya küme genelinde yetki vermez. Örnekte joker (<code>*</code>) izinleri ya da <code>cluster-admin</code> yetkisi kullanılmaz; RoleBinding yalnızca bu ad alanındaki Role’ü yine aynı ad alanındaki ServiceAccount’a bağlar.</p>
+<pre><code class="language-sh">kubectl create namespace rbac-netpol-demo --dry-run=client -o yaml | kubectl apply -f -
+kubectl label namespace rbac-netpol-demo purpose=security-tutorial --overwrite
+</code></pre>
+<p>Ad alanı kapsamındaki nesneleri oluşturun:</p>
+<pre><code class="language-yaml">apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: app-settings
+  namespace: rbac-netpol-demo
+data:
+  LOG_LEVEL: info
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: config-reader
+  namespace: rbac-netpol-demo
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: read-app-settings
+  namespace: rbac-netpol-demo
+rules:
+  - apiGroups: ['']
+    resources: ['configmaps']
+    resourceNames: ['app-settings']
+    verbs: ['get']
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: config-reader-settings
+  namespace: rbac-netpol-demo
+subjects:
+  - kind: ServiceAccount
+    name: config-reader
+    namespace: rbac-netpol-demo
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: read-app-settings
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: web
+  namespace: rbac-netpol-demo
+automountServiceAccountToken: false
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: frontend
+  namespace: rbac-netpol-demo
+automountServiceAccountToken: false
+</code></pre>
+<p>YAML’ı <code>security-identity.yaml</code> adıyla kaydedip uygulayın:</p>
+<pre><code class="language-sh">kubectl apply -f security-identity.yaml
+</code></pre>
+<p>API’yi çağıran bir Pod, sınırlı kimliği <code>spec.serviceAccountName: config-reader</code> ile seçer; çağıranın API kimlik bilgilerine ihtiyacı olduğu için otomatik bağlama varsayılan değerinde bırakılmıştır. Örnek web ve frontend konteynerleri Kubernetes API’sini kullanmadığından ayrı ServiceAccount’lara atanır; bu hesaplarda kimlik bilgilerinin otomatik bağlanması kapalıdır ve RoleBinding bulunmaz. Genel olarak API’yi çağırmayan bir iş yüküne API kimlik bilgisi bağlamayın. Kubernetes bu seçeneği <a href="https://kubernetes.io/docs/tasks/configure-pod-container/configure-service-account/">ServiceAccount ve Pod ayarları</a> üzerinden sunar; Pod üzerindeki <code>automountServiceAccountToken</code> değeri, ServiceAccount’taki değere üstün gelir.</p>
+<p>API’yi çağıran iş yüklerinde ayrı bir ServiceAccount kullanın ve yalnızca gereken fiil ve kaynaklara izin verin. Kubernetes v1.22 ve sonrasında otomatik bağlanan kimlik bilgileri kısa ömürlü, döndürülen projected token’lardır; daha eski sürümlerde uzun ömürlü Secret tabanlı token’lar kullanılabilir. <a href="https://kubernetes.io/docs/concepts/security/service-accounts/">ServiceAccount sürüm ayrıntılarını</a> inceleyin; bir entegrasyon özellikle gerektirmedikçe eski tip uzun ömürlü token oluşturmayın.</p>
+<h2>🧪 Adım 2: RBAC Sınırını Doğrulayın</h2>
+<p>Hem beklenen izni hem de yakındaki ret durumlarını kontrol etmek için ServiceAccount kimliğiyle <code>kubectl auth can-i</code> kullanın. Bu komutlar yetkilendirme sorgusudur; hesabın token’ıyla bir süreç başlatmayı gerektirmez.</p>
+<pre><code class="language-sh">kubectl auth can-i get configmap/app-settings \
+  --as=system:serviceaccount:rbac-netpol-demo:config-reader \
+  -n rbac-netpol-demo
+kubectl auth can-i list configmaps \
+  --as=system:serviceaccount:rbac-netpol-demo:config-reader \
+  -n rbac-netpol-demo
+kubectl auth can-i get secrets \
+  --as=system:serviceaccount:rbac-netpol-demo:config-reader \
+  -n rbac-netpol-demo
+kubectl auth can-i get configmap/app-settings \
+  --as=system:serviceaccount:rbac-netpol-demo:config-reader \
+  -n default
+</code></pre>
+<p>İlk sonuç <code>yes</code>, kalan üç sonuç <code>no</code> olmalıdır. Komutlar bu yanıtları vermek yerine yetki hatası döndürürse, mevcut kullanıcı ServiceAccount’u taklit etme iznine sahip olmayabilir. Devam etmeden önce <code>kubectl get role,rolebinding -n rbac-netpol-demo</code> ile rolü ve bağlamayı inceleyin.</p>
+<h2>▶️ Adım 3: Örnek İş Yüklerini Başlatın</h2>
+<p>API Deployment’ı bir Service arkasında NGINX çalıştırır; küçük bir BusyBox Pod’u frontend istemcisi olur. Her ikisi de yukarıda oluşturulan, Kubernetes API’sinden bağımsız hesapları kullanır; bu nedenle Pod tanımlarına API kimlik bilgileri otomatik olarak bağlanmaz.</p>
+<p>Bu manifesti <code>security-workloads.yaml</code> adıyla kaydedip uygulayın:</p>
+<pre><code class="language-yaml">apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: api
+  namespace: rbac-netpol-demo
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: api
+  template:
+    metadata:
+      labels:
+        app: api
+    spec:
+      serviceAccountName: web
+      containers:
+        - name: nginx
+          image: nginx:stable-alpine
+          ports:
+            - name: http
+              containerPort: 80
+              protocol: TCP
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: api
+  namespace: rbac-netpol-demo
+spec:
+  selector:
+    app: api
+  ports:
+    - name: http
+      port: 80
+      targetPort: 80
+      protocol: TCP
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: frontend
+  namespace: rbac-netpol-demo
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: frontend
+  template:
+    metadata:
+      labels:
+        app: frontend
+    spec:
+      serviceAccountName: frontend
+      containers:
+        - name: client
+          image: busybox:1.36.1
+          command: ['sh', '-c', 'sleep 3600']
+</code></pre>
+<pre><code class="language-sh">kubectl apply -f security-workloads.yaml
+kubectl rollout status deployment/api -n rbac-netpol-demo
+kubectl rollout status deployment/frontend -n rbac-netpol-demo
+kubectl get pods -n rbac-netpol-demo --show-labels
+</code></pre>
+<p>İki rollout da tamamlanmalı; Pod’larda <code>app=api</code> ve <code>app=frontend</code> etiketleri görünmelidir. Politika bu etiketleri kullanır. Kendi iş yükünüzde etiketler farklıysa seçicileri canlı etiketlerle eşleşecek şekilde değiştirin.</p>
+<h2>🛠️ Adım 4: Yalnızca Gerekli Ağ Yollarına İzin Verin</h2>
+<p>Politikayı uygulamadan önce kümenin DNS ad alanını ve Pod etiketlerini inceleyin. Aşağıdaki örnek yaygın olan <code>kube-system</code> ad alanı ile <code>k8s-app=kube-dns</code> Pod etiketini kullanır. Dağıtımlar DNS Pod’larını farklı etiketleyebilir; eşleştiğini varsaymak yerine iki seçiciyi de kümenizde doğrulayın ve gerekirse düzenleyin.</p>
+<pre><code class="language-sh">kubectl get namespace kube-system --show-labels
+kubectl get pods -n kube-system --show-labels
+</code></pre>
+<p>Yalnızca <code>app=api</code> Pod’larını seçen, aynı ad alanındaki <code>app=frontend</code> Pod’larından HTTP girişine ve seçilen DNS Pod’larına UDP ve TCP 53 numaralı porttan çıkışa izin veren politikayı uygulayın:</p>
+<pre><code class="language-yaml">apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: api-ingress-and-dns-egress
+  namespace: rbac-netpol-demo
+spec:
+  podSelector:
+    matchLabels:
+      app: api
+  policyTypes:
+    - Ingress
+    - Egress
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels:
+              app: frontend
+      ports:
+        - protocol: TCP
+          port: 80
+  egress:
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: kube-system
+          podSelector:
+            matchLabels:
+              k8s-app: kube-dns
+      ports:
+        - protocol: UDP
+          port: 53
+        - protocol: TCP
+          port: 53
+</code></pre>
+<p>Dosyayı <code>api-network-policy.yaml</code> adıyla kaydedip uygulayın ve inceleyin:</p>
+<pre><code class="language-sh">kubectl apply -f api-network-policy.yaml
+kubectl describe networkpolicy api-ingress-and-dns-egress -n rbac-netpol-demo
+</code></pre>
+<p>DNS eşindeki iki seçici birlikte değerlendirilir: trafik, seçilen ad alanında seçilen etikete sahip Pod’lara gitmelidir. <code>namespaceSelector</code> içermeyen frontend <code>podSelector</code> da yalnızca politikanın kendi ad alanında eşleşir. Birden fazla politikanın giriş ve çıkış izinleri toplanır; etkin kuralları değerlendirirken bu Pod’ları seçen tüm politikaları inceleyin.</p>
+<h2>🧪 Adım 5: Trafiği Sınayın ve Örneği Temizleyin</h2>
+<p>Önce izin verilen HTTP yolunu ve seçilen API Pod’undan DNS sorgusunu deneyin:</p>
+<pre><code class="language-sh">kubectl exec -n rbac-netpol-demo deployment/frontend -- \
+  wget -qO- -T 3 http://api/
+kubectl exec -n rbac-netpol-demo deployment/api -- \
+  nslookup kubernetes.default.svc.cluster.local
+</code></pre>
+<p>HTTP isteği NGINX karşılama sayfasını, DNS sorgusu ise küme içi bir DNS yanıtını döndürmelidir. Şimdi giriş kuralının seçmediği bir istemci başlatın:</p>
+<pre><code class="language-sh">kubectl run untrusted \
+  --namespace rbac-netpol-demo \
+  --image=busybox:1.36.1 \
+  --restart=Never \
+  --labels=app=untrusted \
+  --command -- sleep 3600
+kubectl wait --for=condition=Ready pod/untrusted -n rbac-netpol-demo --timeout=90s
+kubectl exec -n rbac-netpol-demo untrusted -- wget -qO- -T 3 http://api/
+</code></pre>
+<p>Son isteğin hata vermesi veya zaman aşımına uğraması beklenir. Başarılı olursa CNI eklentisinin NetworkPolicy uyguladığını, politikanın API Pod’unu seçtiğini ve frontend ile DNS seçicilerinin canlı etiketlerle eşleştiğini kontrol edin. Kuralı uygulayan bir ağ eklentisi olmadan NetworkPolicy nesnesi trafiği filtrelemez.</p>
+<p>Test istemcisini silin, ardından bu rehberde oluşturulan tüm kaynakları kaldırmak için ad alanını silin:</p>
+<pre><code class="language-sh">kubectl delete pod untrusted -n rbac-netpol-demo --ignore-not-found
+kubectl delete namespace rbac-netpol-demo
+</code></pre>
+<hr>
+<h2>🏁 Sonuç</h2>
+<p>Bu kurulum, API yetkilendirmesini ad alanıyla sınırlar; ConfigMap okuması gereken kimliği API kimlik bilgisine ihtiyaç duymayan iş yüklerinden ayırır ve API Pod’unun ağ yollarını frontend HTTP trafiği ile DNS’e indirger. Üretime taşımadan önce etkin RBAC izinlerini ve canlı etiketleri doğrulayın, CNI ile NetworkPolicy uygulamasını sınayın ve örnek imajları onaylı, değişmez imaj referanslarıyla değiştirin.</p>]]></content:encoded>
+      <category><![CDATA[Kubernetes]]></category>
+      <category><![CDATA[Güvenlik]]></category>
+      <media:thumbnail url="https://suaybsimsek.com/images/kubernetes-rbac-serviceaccount-networkpolicy-thumbnail.webp" />
+    </item>
+    <item>
       <title><![CDATA[Uygulamayı Üretime Hazırlamak: Health Check ve Kaynak Limitleri]]></title>
       <link>https://suaybsimsek.com/tr/posts/kubernetes-probes-resource-limits</link>
       <description><![CDATA[Kubernetes startup, liveness ve readiness probe’larını yapılandırın; CPU ve bellek isteklerini ve limitlerini uygulamanın ölçülen davranışına göre belirleyin.]]></description>
@@ -538,6 +1098,186 @@ kubectl get pod -l app=checkout-api -o yaml
       <media:thumbnail url="https://suaybsimsek.com/images/kubernetes-probes-resource-limits-thumbnail.webp" />
     </item>
     <item>
+      <title><![CDATA[Kubernetes’te Ölçekleme ve Kesintisiz Yayın: HPA ve PodDisruptionBudget]]></title>
+      <link>https://suaybsimsek.com/tr/posts/kubernetes-hpa-poddisruptionbudget</link>
+      <description><![CDATA[CPU istekleri tanımlı bir Deployment, autoscaling/v2 HPA ve policy/v1 PDB kurun; ölçeklemeyi, rolling update davranışını ve gönüllü tahliye sınırlarını doğrulayın.]]></description>
+      <pubDate>Tue, 24 Nov 2026 00:00:00 GMT</pubDate>
+      <atom:updated>2026-11-24T00:00:00.000Z</atom:updated>
+      <guid isPermaLink="true">https://suaybsimsek.com/tr/posts/kubernetes-hpa-poddisruptionbudget</guid>
+      <content:encoded><![CDATA[<p>CPU tabanlı otomatik ölçekleme ile kesinti koruması farklı sorunları çözer. Bu öğreticide küçük bir HTTP iş yükü dağıtacak, ölçülen CPU kullanımına göre çoğaltacak ve gönüllü pod tahliyelerine bir bütçe koyarak her denetimin nerede geçerli olduğunu göreceksiniz.</p>
+<h2>🌟 Neler Kuracaksınız</h2>
+<p>Deployment iki pod ile başlar ve HorizontalPodAutoscaler (HPA) için kullanım oranı tabanı sağlayan CPU isteklerini tanımlar. <code>autoscaling/v2</code> kullanan HPA, Deployment'ı iki ile sekiz replika arasında ölçekleyebilir; ardından <code>policy/v1</code> PodDisruptionBudget (PDB), gönüllü bir tahliye sırasında seçili podlardan en fazla birinin kullanılamamasına izin verir. Bu ayarlar birbirini tamamlar ancak hiçbiri kapasite ayırmaz veya uygulamayı kesintilere karşı bağışık hâle getirmez.</p>
+<h2>📋 Gereksinimler</h2>
+<ul>
+<li>Geçerli <code>kubectl</code> bağlamı olan ve geçerli namespace içinde Deployment, Service, HPA, PDB ve pod oluşturabilen bir Kubernetes kümesi.</li>
+<li>İş yükünün ölçeklenmesi için yeterli CPU ve bellek kapasitesi; rolling update sırasında geçici bir ek pod için de yer.</li>
+<li>Gerçek eviction davranışını denemek için geçici, çok node'lu bir küme ve güvenle drain edebileceğiniz bir node. Aşağıdaki kuru çalıştırma node'u boşaltmayı gerektirmez.</li>
+<li><code>metrics.k8s.io</code> API'sini sağlayan çalışan bir Kaynak Metrikleri API'si. Bunu genellikle Metrics Server sağlar. HPA, metrikler olmadan CPU kullanım oranını hesaplayamaz. API'nin ve işlevinin ayrıntıları için <a href="https://kubernetes.io/docs/tasks/debug/debug-cluster/resource-metrics-pipeline/">kaynak metrikleri hattı belgesine</a> bakın. Kurulum ve yapılandırma küme sağlayıcısına bağlıdır.</li>
+<li><code>kubectl</code> komutlarını çalıştırabileceğiniz bir terminal. Manifestleri uygulamadan önce bağlamı doğrulayın:</li>
+</ul>
+<pre><code class="language-bash">kubectl config current-context
+kubectl get nodes
+</code></pre>
+<p>Bağlam hedeflediğiniz kümeyi göstermeli ve düğümler <code>Ready</code> olmalıdır. Örneklerde Kubernetes belgelerindeki <code>registry.k8s.io/hpa-example</code> imajı kullanılır; örnek iş yükü için <a href="https://kubernetes.io/docs/tasks/run-application/horizontal-pod-autoscale-walkthrough/">HPA öğreticisine</a> bakın.</p>
+<h2>🛠️ Adım 1: CPU İstekleri Tanımlı Bir İş Yükü Dağıtın</h2>
+<p>Bir Deployment ve küme içi Service oluşturun. Readiness probe, HTTP uç noktası yanıt vermeden yeni pod'a trafik gönderilmesini önler. Rolling update ayarları, hizmet veren bir replikayı bilerek kapatmak yerine geçici olarak ek bir pod kapasitesi gerektirir.</p>
+<pre><code class="language-bash">kubectl apply -f - &#x3C;&#x3C;'EOF'
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: hpa-demo
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: hpa-demo
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxSurge: 1
+      maxUnavailable: 0
+  template:
+    metadata:
+      labels:
+        app: hpa-demo
+    spec:
+      containers:
+        - name: web
+          image: registry.k8s.io/hpa-example
+          ports:
+            - name: http
+              containerPort: 80
+          resources:
+            requests:
+              cpu: 200m
+              memory: 64Mi
+            limits:
+              cpu: 500m
+              memory: 128Mi
+          readinessProbe:
+            httpGet:
+              path: /
+              port: http
+            periodSeconds: 5
+            timeoutSeconds: 2
+            failureThreshold: 3
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: hpa-demo
+spec:
+  selector:
+    app: hpa-demo
+  ports:
+    - name: http
+      port: 80
+      targetPort: http
+EOF
+
+kubectl rollout status deployment/hpa-demo --timeout=120s
+kubectl get pods -l app=hpa-demo
+</code></pre>
+<p>Beklenen sonuç: rollout tamamlanır ve iki pod <code>Ready</code> olur. HPA'nın CPU kullanım oranı CPU isteğine göre ölçülür; limit veya düğüm kapasitesine göre değil. Pod metriğine CPU kullanımı katılan her container için gerçekçi bir istek belirleyin. CPU isteği olmayan container'larda kullanım oranı güvenilir biçimde hesaplanamaz.</p>
+<p>Örnekteki <code>200m</code> değeri gösterim içindir; ölçüm sonucu veya genel bir öneri değildir. Kendi servisinizin isteğini temsili yük testleri ya da geçmiş izleme verileriyle belirleyin; <code>kubectl top</code> tek bir ana ait ölçümdür ve normal yoğunluk zirvelerini tek başına göstermez. İstek değerini değiştirdikten sonra ilerleyen HPA adımında CPU metriğinin sayısal hedef ürettiğini doğrulayın.</p>
+<h2>🧪 Adım 2: Kaynak Metrikleri API'sini Doğrulayın</h2>
+<p>HPA'yı oluşturmadan önce metrikleri kontrol edin. Kaynak Metrikleri API'sini yaygın olarak Metrics Server sağlar; ancak bazı kümelerde sağlayıcıya özgü bir çözüm vardır. Ağ erişimi veya kubelet sertifikaları konusunda varsayımlarla genel bir Metrics Server manifesti uygulamak yerine küme sağlayıcınızın kurulum talimatlarını izleyin.</p>
+<pre><code class="language-bash">kubectl get apiservice v1beta1.metrics.k8s.io
+kubectl top nodes
+kubectl top pods -l app=hpa-demo
+</code></pre>
+<p>Beklenen sonuç: APIService kullanılabilir durumdadır ve <code>kubectl top</code> yakın zamana ait CPU ile bellek ölçümlerini gösterir. APIService yoksa veya <code>kubectl top</code> Metrics API'nin kullanılamadığını bildiriyorsa önce bu ön koşulu giderin. API pod metriklerini döndürene kadar HPA durumu <code>&#x3C;unknown></code> kalabilir.</p>
+<h2>🛠️ Adım 3: HPA'yı Yapılandırın</h2>
+<p>Aşağıdaki hedef, her pod'un istediği CPU'nun yüzde 60'ıdır. <code>200m</code> istek için bu, pod başına ortalama yaklaşık <code>120m</code> CPU'ya karşılık gelir. Denetleyici ölçülen kullanım ile hedefi düzenli olarak karşılaştırır ve Deployment replika sayısını sınırlar içinde ayarlar; CPU isteğinin kendisini değiştirmez.</p>
+<pre><code class="language-bash">kubectl apply -f - &#x3C;&#x3C;'EOF'
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: hpa-demo
+spec:
+  scaleTargetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: hpa-demo
+  minReplicas: 2
+  maxReplicas: 8
+  metrics:
+    - type: Resource
+      resource:
+        name: cpu
+        target:
+          type: Utilization
+          averageUtilization: 60
+EOF
+
+kubectl get hpa hpa-demo
+kubectl describe hpa hpa-demo
+</code></pre>
+<p>Beklenen sonuç: hedef <code>60%</code>, replika aralığı 2–8 olarak görünür ve metrikler geldikten sonra CPU değeri belirir. Başlangıçta replika sayısı iki kalabilir. HPA ölçeği yönetmeye başladıktan sonra sürekli kullanılan deklaratif kaynaktan sabit <code>spec.replicas</code> değerini çıkarın veya alan sahipliğini bilinçli yönetin; iki replikayı sabitleyen manifesti yeniden uygulamak HPA'nın ölçeğini sıfırlayabilir. HPA yönetirken Deployment'ı elle ölçeklemeyin. Metrik davranışı ve ölçekleme ayrıntıları için resmi <a href="https://kubernetes.io/docs/concepts/workloads/autoscaling/horizontal-pod-autoscale/">Horizontal Pod Autoscaling belgesine</a> bakın.</p>
+<h2>▶️ Adım 4: Yük Oluşturup Ölçeklemeyi Gözlemleyin</h2>
+<p>Örnek uç nokta istekleri yanıtlarken CPU kullanır. Aynı namespace içindeki bir pod'dan istek döngüsü başlatın, ardından HPA'yı ve seçtiği podları izleyin. HPA kararları belirli aralıklarla alındığından denetleyicinin birkaç ölçüm toplaması için yükü çalışır durumda tutun.</p>
+<pre><code class="language-bash">kubectl run load-generator \
+  --image=busybox:1.36 \
+  --restart=Never \
+  -- /bin/sh -c 'while true; do wget -q -O- http://hpa-demo >/dev/null; done'
+
+kubectl top pods -l app=hpa-demo
+kubectl get hpa hpa-demo --watch
+</code></pre>
+<p>Beklenen sonuç: hedefin üzerindeki sürekli CPU kullanımı, istenen ve çalışan replika sayılarını ikinin üzerine çıkarır; sayı sekizi aşmaz. Kesin sayı ve zamanlama kümeye, iş yüküne, metriklere ve HPA denetim döngüsü ayarlarına bağlıdır. İzlemeyi Ctrl-C ile durdurun; bu işlem yük üreticiyi durdurmaz. Sayı ikide kalırsa <code>kubectl describe hpa hpa-demo</code>, <code>kubectl top pods</code>, pod'ların hazır olma durumları ve eksik metrik ya da zamanlama kısıtları için HPA olaylarını inceleyin.</p>
+<h2>🛠️ Adım 5: PodDisruptionBudget Ekleyin</h2>
+<p>Bu PDB yalnızca örnek Deployment'ın podlarını seçer. <code>maxUnavailable: 1</code>, gönüllü bir tahliye nedeniyle seçili podlardan en fazla birinin aynı anda kullanılamamasına izin verir. İki replikalık alt sınırda kabul edilen tahliye sırasında bir sağlıklı pod kalabilir; bu, isteklerin her zaman başarılı olacağı anlamına gelmez.</p>
+<pre><code class="language-bash">kubectl apply -f - &#x3C;&#x3C;'EOF'
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: hpa-demo-pdb
+spec:
+  maxUnavailable: 1
+  selector:
+    matchLabels:
+      app: hpa-demo
+EOF
+
+kubectl get pdb hpa-demo-pdb
+kubectl describe pdb hpa-demo-pdb
+</code></pre>
+<p>Beklenen sonuç: <code>currentHealthy</code> Ready podları yansıtır; <code>desiredHealthy</code>, iş yükünün hedef replika sayısı ve bütçeye göre belirlenir; <code>disruptionsAllowed</code> ise en fazla bir olur. Pod'lar hazır değilken veya zaten kesintiye uğramışken bu değer sıfır olabilir. PDB; normal düğüm boşaltma gibi Eviction API'sini kullanan gönüllü işlemlerde uygulanır. İstem dışı kayıpları önlemez ve pod'u doğrudan silmek tahliye denetimlerini atlayabilir. Ayrıntılar için <a href="https://kubernetes.io/docs/concepts/workloads/pods/disruptions/">Pod kesintileri</a> ve <a href="https://kubernetes.io/docs/tasks/run-application/configure-pdb/">PDB yapılandırma</a> belgelerine bakın.</p>
+<h2>🧪 Adım 6: Rollout ve Tahliye Denetimlerini Yapın</h2>
+<p>Deployment'ı yeniden başlatarak rolling update politikasını deneyin, ardından rollout ve bütçe durumlarını inceleyin. Deployment rollout'u PDB tarafından engellenmez; Deployment stratejisindeki <code>maxSurge</code> ve <code>maxUnavailable</code> değerleriyle yönetilir. Rollout sırasında kullanılamayan podlar PDB durumunu yine etkiler; bu nedenle eşzamanlı bir düğüm boşaltma işlemi için daha az tahliye izni kalabilir.</p>
+<pre><code class="language-bash">kubectl rollout restart deployment/hpa-demo
+kubectl rollout status deployment/hpa-demo --timeout=180s
+kubectl get deployment hpa-demo
+kubectl describe pdb hpa-demo-pdb
+</code></pre>
+<p>Beklenen sonuç: kümede ek surge pod'u ve yeni podları zamanlayacak kapasite varsa ve readiness denetimleri başarılı olursa rollout tamamlanır ve istenen replikalar kullanılabilir duruma gelir. Güncelleme sırasında PDB'nin izin verdiği kesinti sayısı kısa süreliğine düşebilir. HPA ölçeklemesi, PDB politikası, readiness ve Deployment rollout ayarları ayrı denetimlerdir; uygulamanın kullanılabilirlik gereksinimleri için hepsini yapılandırın.</p>
+<p>Düğümü değiştirmeden veya pod silmeden tahliye yolunu incelemek için bir test kümesinde sunucu taraflı kuru çalıştırma yapabilirsiniz:</p>
+<pre><code class="language-bash">NODE=$(kubectl get pod -l app=hpa-demo -o jsonpath='{.items[0].spec.nodeName}')
+kubectl drain "$NODE" --ignore-daemonsets --dry-run=server
+</code></pre>
+<p>Kuru çalıştırma, drain işleminin neleri deneyeceğini bildirir; ancak gerçek drain'in tamamlanacağını kanıtlamaz. Düğümdeki diğer podlar, eşzamanlı kesintiler ve küme kapasitesi de sonucu etkiler. Gerçek drain sırasında PDB'de kullanılabilir kesinti yoksa tahliye reddedilebilir veya bekleyebilir. Buna karşılık PDB sıfır kesinti garantisi veremez: düğüm ya da bölge arızaları istem dışıdır, kalan pod sağlıksız veya aşırı yüklü olabilir ve yedek podları zamanlayacak yer bulunmayabilir. API'nin politika alanları ve durumuyla ilgili ayrıntılar için <a href="https://kubernetes.io/docs/reference/kubernetes-api/policy/pod-disruption-budget-v1/"><code>policy/v1</code> PDB başvurusuna</a> bakın.</p>
+<p>Gerçek eviction testini yalnızca geçici bir kümede, node üzerindeki diğer iş yüklerinin etkilenmesi güvenliyse yapın. Önce node'daki tüm podları inceleyin; <code>drain</code> yalnızca bu örneğe değil node üzerindeki uygun tüm iş yüklerine uygulanır. Etkiyi doğruladıktan sonra drain komutunu çalıştırın; işlem PDB nedeniyle durursa bile node'u yeniden zamanlamaya açın:</p>
+<pre><code class="language-bash">kubectl drain "$NODE" --ignore-daemonsets
+kubectl uncordon "$NODE"
+</code></pre>
+<p>HPA, <code>disruptionsAllowed</code> yerine yapılandırılmış metriklere tepki verir; drain engellendi diye yeni replika eklemez. İstem dışı kesintiler PDB tarafından önlenemez, ancak bütçede sayılır ve sonraki tahliyeler için kullanılabilir pod sayısını azaltabilir.</p>
+<h2>🛠️ Adım 7: Örnek Kaynakları Temizleyin</h2>
+<p>Yük üreticiyi ve PDB'yi iş yükünden önce silin. Bütçeyi önce kaldırmak, örneği temizlerken tahliye politikasının kaynaklara bağlı kalmasını önler.</p>
+<pre><code class="language-bash">kubectl delete pod load-generator --ignore-not-found
+kubectl delete hpa hpa-demo --ignore-not-found
+kubectl delete pdb hpa-demo-pdb --ignore-not-found
+kubectl delete service hpa-demo --ignore-not-found
+kubectl delete deployment hpa-demo --ignore-not-found
+</code></pre>
+<p>Beklenen sonuç: örnek kaynakların her biri silinir veya bulunamadığı bildirilir. Bu temizlik, kümenin paylaşılan Metrics Server bileşenini kaldırmaz ya da değiştirmez.</p>
+<hr>
+<h2>🏁 Sonuç</h2>
+<p>Deployment'ın CPU istekleri, HPA'nın kullanım oranı kararlarını anlamlı kılar; rollout stratejisi ve PDB ise planlı değişikliklerin farklı türlerini yönetir. Üretime geçmeden önce hedefi ve replika aralığını yük altında sınayın, zamanlama için boş kapasiteyi doğrulayın ve gerçek kullanılabilirlik gereksinimlerinize göre düğüm boşaltma provası yapın.</p>]]></content:encoded>
+      <category><![CDATA[Kubernetes]]></category>
+      <category><![CDATA[Kubernetes Otomatik Ölçekleme]]></category>
+      <media:thumbnail url="https://suaybsimsek.com/images/kubernetes-hpa-poddisruptionbudget-thumbnail.webp" />
+    </item>
+    <item>
       <title><![CDATA[Kubernetes'e İlk Adım: Yerel Kümede İlk Uygulamanı Yayına Al]]></title>
       <link>https://suaybsimsek.com/tr/posts/kubernetes-kind-first-app</link>
       <description><![CDATA[kind ile yerel küme oluşturun; Deployment ve ClusterIP Service kullanarak NGINX dağıtın, port-forward ile test edin ve kaynakları temizleyin.]]></description>
@@ -644,6 +1384,206 @@ kubectl get service hello-nginx
       <category><![CDATA[Konteynerizasyon]]></category>
       <category><![CDATA[Başlangıç Rehberi]]></category>
       <media:thumbnail url="https://suaybsimsek.com/images/kubernetes-kind-first-app-thumbnail.webp" />
+    </item>
+    <item>
+      <title><![CDATA[Kubernetes’te Trafik Yönlendirme: Service, DNS ve Ingress/Gateway API]]></title>
+      <link>https://suaybsimsek.com/tr/posts/kubernetes-service-dns-ingress-gateway-api</link>
+      <description><![CDATA[Namespace kapsamlı bir ClusterIP Service oluşturun, Kubernetes DNS ile bulun ve HTTP trafiğini Ingress controller veya Gateway API ile yönlendirin.]]></description>
+      <pubDate>Mon, 23 Nov 2026 00:00:00 GMT</pubDate>
+      <atom:updated>2026-11-29T00:00:00.000Z</atom:updated>
+      <guid isPermaLink="true">https://suaybsimsek.com/tr/posts/kubernetes-service-dns-ingress-gateway-api</guid>
+      <content:encoded><![CDATA[<p>Kubernetes Service, değişebilen Pod'lar için küme içinde sabit bir adres sağlar; DNS ise diğer iş yüklerinin bu adrese adla erişmesini mümkün kılar. Ingress ve Gateway API farklı bir ihtiyacı karşılar: kümeye giren HTTP trafiğinin bir Service'e nasıl ulaşacağını tanımlar. Bu öğreticide bileşenleri ayrılmış tek bir Namespace içinde kuracak ve manifest'lerin dışında kalan controller gereksinimlerini açıklayacağız.</p>
+<h2>🌟 Bu Öğreticide Neler Oluşturacaksınız</h2>
+<p>Bir web Deployment'ını <code>ClusterIP</code> Service arkasında çalıştıracak, başka bir Pod'dan Service'i DNS ile bulup çağıracak ve Ingress ile Gateway API kullanarak HTTP yönlendirmesini karşılaştıracaksınız. Service ve rota kaynakları aynı Namespace'te oluşturulur; küme genelindeki controller sınıflarının platform tarafından önceden sağlanması gerekir.</p>
+<h2>📋 Gereksinimler</h2>
+<ul>
+<li>Kubernetes kümesi, çalışan bir <code>kubectl</code> bağlamı ve Namespace ile ad alanı kapsamındaki iş yüklerini oluşturma yetkisi.</li>
+<li><code>traffic-demo</code> Namespace'i kullanılmıyor ve bu rehbere ayrılmış olmalı; temizlik komutu Namespace'in tamamını siler.</li>
+<li><code>nginx:stable</code> ve <code>busybox:1.36</code> imajlarını çekebilen bir konteyner çalışma ortamı.</li>
+<li>Service keşif denemesi için etkin küme DNS'i; standart Kubernetes kümelerinde bulunur.</li>
+<li>Ingress adımı için kurulu bir Ingress controller ve gerçek <code>IngressClass</code> adı. Tek başına Ingress nesnesi trafiği yönlendirmez.</li>
+<li>Gateway API adımı için Gateway API CRD'leri, uyumlu bir controller ve mevcut bir <code>GatewayClass</code> adı. <code>Gateway</code> veya <code>HTTPRoute</code> uygulamak bunları kurmaz.</li>
+<li>Küme dışından yönlendirme denemesi yapacaksanız controller veya ortam tarafından sunulan bir HTTP uç noktası.</li>
+</ul>
+<p>Örneklerde <code>traffic-demo</code> adlı ayrılmış Namespace kullanılacak. Ingress ve Gateway API controller'larının kurulumu platforma göre değiştiğinden, belirli bir uygulama veya sınıf adı varsayılmıyor.</p>
+<h2>🛠️ Adım 1: Ayrılmış Bir Namespace Hazırlayın</h2>
+<p>Namespace, örnek Deployment, Service, Ingress, Gateway ve HTTPRoute kaynaklarını aynı adlı diğer nesnelerden ayırır. Namespace nesnesi küme kapsamındadır; sonraki adımlarda oluşturulan uygulama ve yönlendirme kaynakları ad alanı kapsamındadır.</p>
+<p>Namespace'i oluşturup etkin olduğunu doğrulayın:</p>
+<pre><code class="language-bash">kubectl create namespace traffic-demo
+kubectl get namespace traffic-demo
+</code></pre>
+<p>İkinci komutta <code>traffic-demo</code> için <code>Active</code> durumunu görmelisiniz. Aşağıdaki komutlar geçerli bağlamın varsayılan Namespace'ine bağlı kalmamak için açıkça <code>-n traffic-demo</code> kullanır.</p>
+<h2>🛠️ Adım 2: Deployment ve ClusterIP Service Oluşturun</h2>
+<p>Deployment, Pod'lara <code>app.kubernetes.io/name: web</code> etiketini verir. Service bu etiketi seçer; <code>port</code> istemcilerin kullandığı Service portu, <code>targetPort</code> ise seçilen her Pod'daki portun adıdır.</p>
+<p>Aşağıdaki manifest'i <code>web.yaml</code> adıyla kaydedin:</p>
+<pre><code class="language-yaml">apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: web
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: web
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: web
+    spec:
+      containers:
+        - name: nginx
+          image: nginx:stable
+          ports:
+            - name: http
+              containerPort: 80
+              protocol: TCP
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: web
+spec:
+  type: ClusterIP
+  selector:
+    app.kubernetes.io/name: web
+  ports:
+    - name: http
+      protocol: TCP
+      port: 80
+      targetPort: http
+</code></pre>
+<p>Manifest'i uygulayıp iki kopyanın da hazır olmasını bekleyin:</p>
+<pre><code class="language-bash">kubectl apply -n traffic-demo -f web.yaml
+kubectl rollout status deployment/web -n traffic-demo
+kubectl get pods,service -n traffic-demo -o wide
+kubectl get endpointslices -n traffic-demo -l kubernetes.io/service-name=web
+</code></pre>
+<p>Dağıtım iki hazır Pod ile tamamlanmalıdır. Service'in türü <code>ClusterIP</code> olmalı ve atanmış bir küme IP'si görünmelidir; EndpointSlice hazır Pod adreslerini listelemelidir. Service yeniden oluşturulursa IP değişebilir. Bu yüzden istemciler bu adresi kaydetmek yerine DNS adını kullanmalıdır.</p>
+<h2>🧪 Adım 3: Service'i DNS ile Bulup Çağırın</h2>
+<p>Küme DNS'i Service kayıtlarını yayımlar; Service sanal IP'si ve seçilmiş uç noktaları ise ağ trafiğinin iletilmesini sağlar. Aynı Namespace'teki bir Pod <code>web</code> kısa adını kullanabilir. Farklı Namespace'teki bir Pod adı <code>web.traffic-demo</code> veya <code>web.traffic-demo.svc</code> biçiminde kapsamlandırmalıdır.</p>
+<p>Aynı Namespace'te geçici bir tanılama Pod'u başlatıp Service'i sorgulayın ve çağırın:</p>
+<pre><code class="language-bash">kubectl run dns-check -n traffic-demo --rm -i --restart=Never \
+  --image=busybox:1.36 -- sh -c \
+  'nslookup web &#x26;&#x26; nslookup web.traffic-demo.svc.cluster.local &#x26;&#x26; wget -qO- http://web/'
+</code></pre>
+<p>DNS sorgusu <code>kubectl get service</code> çıktısındaki küme IP'sini döndürmeli, HTTP isteği ise NGINX karşılama sayfasının HTML içeriğini göstermelidir. Varsayılan küme etki alanı <code>cluster.local</code> olduğundan tam ad çoğunlukla <code>web.traffic-demo.svc.cluster.local</code> olur; kümeler farklı bir etki alanı yapılandırabilir. Service'in Namespace'i içindeki kısa ad, bu etki alanını sabitleme ihtiyacını ortadan kaldırır.</p>
+<h2>🛠️ Adım 4: Ingress ile HTTP İsteklerini Yönlendirin</h2>
+<p>Ingress, eşleşen HTTP host ve yol kurallarını bir Service'e yönlendirir. Proxy veya yük dengeleyici kurmaz: kaynağı izleyen bir Ingress controller ve hangi controller'ın işleyeceğini belirten bir <code>IngressClass</code> gerekir. Örneği uygulamadan önce kümedeki sınıfları bulun:</p>
+<pre><code class="language-bash">kubectl get ingressclass
+</code></pre>
+<p>Aşağıdaki içeriği <code>web-ingress.yaml</code> adıyla kaydedin ve <code>replace-with-installed-class</code> ifadesini platformunuzun bildirdiği sınıf adıyla değiştirin:</p>
+<pre><code class="language-yaml">apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: web
+spec:
+  ingressClassName: replace-with-installed-class
+  rules:
+    - host: web.example.test
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: web
+                port:
+                  number: 80
+</code></pre>
+<p>Aynı Namespace'e uygulayıp controller durumunu inceleyin:</p>
+<pre><code class="language-bash">kubectl apply -n traffic-demo -f web-ingress.yaml
+kubectl get ingress web -n traffic-demo -o wide
+kubectl describe ingress web -n traffic-demo
+</code></pre>
+<p>Kural, <code>web.example.test</code> host'una ve <code>/</code> ile başlayan yollara ait istekleri 80 numaralı Service <code>web</code> portuna gönderir. Çalışan controller Ingress'in <code>ADDRESS</code> sütununda bir adres yayımlayabilir; bazı ortamlarda controller adresi başka yerden alınır. Gerçek HTTP uç noktasına, host başlığını koruyarak bir istek gönderin:</p>
+<pre><code class="language-bash">CONTROLLER_ADDRESS=denetleyici-adresiyle-degistir
+curl --fail --show-error \
+  --header 'Host: web.example.test' \
+  "http://${CONTROLLER_ADDRESS}/"
+</code></pre>
+<p><code>CONTROLLER_ADDRESS</code> değişkenine ortamınızın verdiği erişilebilir IP adresini veya ana makine adını atayın. Başarılı bir rota NGINX karşılama sayfasını döndürür. Hiçbir controller Ingress'i sahiplenmediyse veya sınıf adı yanlışsa nesne oluşturulabilir, ancak trafik yönlendirilmez. Ingress oluşturmak <code>web.example.test</code> için otomatik olarak herkese açık bir DNS kaydı da oluşturmaz.</p>
+<p><code>networking.k8s.io/v1</code> Ingress API'si genel kullanıma açıktır ve desteklenmeye devam eder; ancak Kubernetes'te geliştirilmesi dondurulmuştur ve kaldırılması planlanmıyor. Eski Ingress beta API sürümleri artık sunulmaz.</p>
+<h2>🛠️ Adım 5: Rotayı Gateway API ile Tanımlayın</h2>
+<p>Gateway API, altyapı sahipliğini uygulama yönlendirmesinden ayırır. <code>Gateway</code>, controller tarafından yönetilen bir dinleyiciyi temsil eder; <code>HTTPRoute</code> host/yol kurallarını bu dinleyiciye bağlar ve Service arka ucunu belirtir. Kubernetes'in güncel Gateway API özeti temel <code>GatewayClass</code>, <code>Gateway</code> ve <code>HTTPRoute</code> <code>v1</code> API'lerini kararlı olarak listeler; controller'ların belirli özelliklere desteği yine de farklılık gösterebilir.</p>
+<p>Gateway API, Ingress'ten sonra geliştirilen ve bir controller tarafından uygulanan API'dir; mevcut kaynakları otomatik dönüştüren yerleşik bir ikame değildir. Ingress kullanılabilir olmaya devam eder, ancak özellik seti dondurulmuştur; yalnızca Gateway API çıktığı için mevcut kurulumları taşımak gerekmez. Yeni bir rota veya geçiş planlarken API'lerin aynı davranacağını varsaymak yerine controller'ın desteklediği özellikleri ve eşdeğerliği doğrulayın. Önce CRD'ler ve uyumlu bir Gateway controller kurulmalıdır. <code>GatewayClass</code> küme kapsamlı olduğundan bu örnek onu oluşturmaz. Önceden kurulu sınıfları listeleyip controller'ınızın desteklediği birini seçin:</p>
+<pre><code class="language-bash">kubectl get gatewayclass
+kubectl get crd gateways.gateway.networking.k8s.io httproutes.gateway.networking.k8s.io
+</code></pre>
+<p>Aşağıdaki içeriği <code>web-gateway.yaml</code> adıyla kaydedin ve sınıf yer tutucusunu mevcut bir <code>GatewayClass</code> adıyla değiştirin:</p>
+<pre><code class="language-yaml">apiVersion: gateway.networking.k8s.io/v1
+kind: Gateway
+metadata:
+  name: web
+spec:
+  gatewayClassName: replace-with-installed-class
+  listeners:
+    - name: http
+      protocol: HTTP
+      port: 80
+      hostname: web.example.test
+      allowedRoutes:
+        namespaces:
+          from: Same
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: web
+spec:
+  parentRefs:
+    - name: web
+      sectionName: http
+  hostnames:
+    - web.example.test
+  rules:
+    - matches:
+        - path:
+            type: PathPrefix
+            value: /
+      backendRefs:
+        - name: web
+          port: 80
+</code></pre>
+<p>Her iki kaynak da ad alanı kapsamındadır ve <code>traffic-demo</code> içindeki Service ile birlikte uygulanır:</p>
+<pre><code class="language-bash">kubectl apply -n traffic-demo -f web-gateway.yaml
+kubectl get gateway,httproute -n traffic-demo
+kubectl describe gateway web -n traffic-demo
+kubectl describe httproute web -n traffic-demo
+</code></pre>
+<p>İşleme tamamlandığında Gateway ve rota için <code>Accepted=True</code>, rota için <code>ResolvedRefs=True</code> koşullarını; controller bildiriyorsa Gateway için <code>Programmed=True</code> koşulunu arayın. Gateway uygulamaya bağlı olarak bir adres almalı veya bir uç nokta sunmalıdır. Bu adrese <code>Host: web.example.test</code> başlığıyla istek gönderin:</p>
+<pre><code class="language-bash">GATEWAY_ADDRESS=gateway-adresiyle-degistir
+curl --fail --show-error \
+  --header 'Host: web.example.test' \
+  "http://${GATEWAY_ADDRESS}/"
+</code></pre>
+<p><code>GATEWAY_ADDRESS</code> değişkenine Gateway durumunda görünen adresi veya controller'ın belgelediği uç noktayı atayın. Başarılı yanıt aynı NGINX sayfasını döndürür. Koşullardan biri yoksa veya <code>False</code> ise rotayı etkin kabul etmeden önce controller'ın desteklediği API özelliklerini, sınıf adını ve olayları inceleyin.</p>
+<p>Buradaki trafik yolu istemci → controller yönetimindeki Gateway altyapısı ve dinleyicisi → eşleşen HTTPRoute → Service <code>web</code> → seçilen Pod'lardır. Ingress'te controller proxy'si Ingress kurallarını değerlendirip isteği referans verilen Service'e iletir. Her iki durumda da Service küme içindeki kararlı arka uç olarak kalır; DNS keşfi, dışarıya bir ana makine adı ve adres yayımlamaktan ayrı bir konudur.</p>
+<h2>🧪 Adım 6: Sonuçları İnceleyip Temizleyin</h2>
+<p>Service ve DNS denemesi HTTP ingress controller'larından bağımsızdır. Ingress ve Gateway API denemeleri ilgili controller, sınıf ve erişilebilir bir uç nokta gerektirir. Service sorunuyla rota/controller sorununu ayırmak için şu kontrolleri kullanın:</p>
+<pre><code class="language-bash">kubectl get deployment,service,endpointslices -n traffic-demo
+kubectl get ingress -n traffic-demo
+kubectl get gateway,httproute -n traffic-demo
+</code></pre>
+<p>Deployment hazır, Service'in uç noktaları mevcut ve yapılandırılan yönlendirme kaynaklarının controller durumları başarılı olmalıdır. Ingress kontrolünü API kullanılıyorsa, Gateway kontrolünü ise CRD'ler kurulduktan sonra çalıştırın. DNS çözülüyor ancak yanıt alınamıyorsa önce Service'in EndpointSlice kaynağını inceleyin. Service bir Pod'dan çalıştığı halde dış yönlendirme çalışmıyorsa controller ve rota durumuna bakın.</p>
+<p>İşiniz bittiğinde ayrılmış öğretici Namespace'ini ve içindeki tüm ad alanı kapsamlı kaynakları silin:</p>
+<pre><code class="language-bash">kubectl delete namespace traffic-demo
+</code></pre>
+<p>Bu komutu yalnızca <code>traffic-demo</code> içinde saklamanız gereken kaynak yoksa çalıştırın. Küme genelindeki controller, CRD, <code>IngressClass</code> veya <code>GatewayClass</code> kaynaklarını kaldırmaz.</p>
+<h3>Resmi Belgeler</h3>
+<p>Bu Kubernetes kaynakları Service seçicilerini, DNS keşfini, Ingress davranışını ve Gateway API kaynaklarıyla geçişi açıklar:</p>
+<ul>
+<li><a href="https://kubernetes.io/docs/concepts/services-networking/service/">Services</a></li>
+<li><a href="https://kubernetes.io/docs/concepts/services-networking/dns-pod-service/">Service ve Pod'lar için DNS</a></li>
+<li><a href="https://kubernetes.io/docs/concepts/services-networking/ingress/">Ingress</a></li>
+<li><a href="https://kubernetes.io/docs/concepts/services-networking/gateway/">Gateway API</a></li>
+<li><a href="https://gateway-api.sigs.k8s.io/">Gateway API proje belgeleri</a></li>
+</ul>
+<hr>
+<h2>🏁 Sonuç</h2>
+<p><code>ClusterIP</code> Service ve DNS adı iş yüklerine küme içinde kararlı bir hedef sunar; Ingress veya Gateway API kuralları ise controller tarafından yönetilen giriş noktasından bu Service'e HTTP trafiği taşır. Üretim öncesinde controller özellik desteğini ve durumunu doğrulayın, TLS ile DNS'i bilinçli yapılandırın ve iş yüküne readiness, kaynak ve ağ politikaları ekleyin.</p>]]></content:encoded>
+      <category><![CDATA[Kubernetes]]></category>
+      <category><![CDATA[Kubernetes Ağ İletişimi]]></category>
+      <media:thumbnail url="https://suaybsimsek.com/images/kubernetes-service-dns-ingress-gateway-api-thumbnail.webp" />
     </item>
     <item>
       <title><![CDATA[Spring Boot ile gRPC]]></title>

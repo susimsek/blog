@@ -34,6 +34,35 @@
     "searchText": "persistent data in kubernetes statefulsets pvcs and storageclasses build a small statefulset provision a per pod volume with a pvc and verify that its data survives pod replacement while learning what storage does not protect kubernetes persistent storage containerization"
   },
   {
+    "id": "kubernetes-pod-placement-affinity-taints-tolerations",
+    "title": "Pod Placement in Kubernetes: Node Affinity, Taints, and Tolerations",
+    "summary": "Constrain Kubernetes Pod placement with required and preferred node affinity, then test a NoSchedule taint and matching toleration.",
+    "thumbnail": "/images/kubernetes-pod-placement-affinity-taints-tolerations-thumbnail.webp",
+    "topics": [
+      {
+        "id": "kubernetes",
+        "name": "Kubernetes",
+        "color": "blue"
+      },
+      {
+        "id": "kubernetes-scheduling",
+        "name": "Kubernetes Scheduling",
+        "color": "brown"
+      }
+    ],
+    "updatedDate": "2026-11-29",
+    "publishedDate": "2026-11-27",
+    "source": "blog",
+    "category": {
+      "id": "programming",
+      "name": "Programming",
+      "color": "blue",
+      "icon": "code"
+    },
+    "readingTimeMin": 4,
+    "searchText": "pod placement in kubernetes node affinity taints and tolerations constrain kubernetes pod placement with required and preferred node affinity then test a noschedule taint and matching toleration kubernetes kubernetes scheduling"
+  },
+  {
     "id": "helm-multi-environment-chart",
     "title": "One Helm Chart, Multiple Environments",
     "summary": "Build one Helm chart, tune it with development and production values, deploy isolated releases, inspect revisions, and roll back safely.",
@@ -66,6 +95,35 @@
     },
     "readingTimeMin": 4,
     "searchText": "one helm chart multiple environments build one helm chart tune it with development and production values deploy isolated releases inspect revisions and roll back safely kubernetes helm containerization"
+  },
+  {
+    "id": "kubernetes-jobs-cronjobs",
+    "title": "Kubernetes Jobs and CronJobs for One-Off and Scheduled Tasks",
+    "summary": "Build and verify a Kubernetes Job and CronJob, tune retries and concurrency, handle missed schedules safely, and clean up completed work.",
+    "thumbnail": "/images/kubernetes-jobs-cronjobs-thumbnail.webp",
+    "topics": [
+      {
+        "id": "kubernetes",
+        "name": "Kubernetes",
+        "color": "blue"
+      },
+      {
+        "id": "kubernetes-batch-jobs",
+        "name": "Kubernetes Batch Jobs",
+        "color": "purple"
+      }
+    ],
+    "updatedDate": "2026-11-29",
+    "publishedDate": "2026-11-26",
+    "source": "blog",
+    "category": {
+      "id": "programming",
+      "name": "Programming",
+      "color": "blue",
+      "icon": "code"
+    },
+    "readingTimeMin": 5,
+    "searchText": "kubernetes jobs and cronjobs for one off and scheduled tasks build and verify a kubernetes job and cronjob tune retries and concurrency handle missed schedules safely and clean up completed work kubernetes kubernetes batch jobs"
   },
   {
     "id": "kubernetes-configmap-secret-namespace",
@@ -102,6 +160,35 @@
     "searchText": "configuration with configmaps secrets and namespaces separate ordinary settings from credentials scope kubernetes resources with namespaces and verify how environment variables and mounted files receive updates kubernetes configuration security"
   },
   {
+    "id": "kubernetes-rbac-serviceaccount-networkpolicy",
+    "title": "Kubernetes Security: RBAC, ServiceAccount, and NetworkPolicy",
+    "summary": "Create a dedicated ServiceAccount with namespace-scoped RBAC, disable unused API credentials, and restrict workload traffic with an ingress and DNS-aware egress NetworkPolicy.",
+    "thumbnail": "/images/kubernetes-rbac-serviceaccount-networkpolicy-thumbnail.webp",
+    "topics": [
+      {
+        "id": "kubernetes",
+        "name": "Kubernetes",
+        "color": "blue"
+      },
+      {
+        "id": "security",
+        "name": "Security",
+        "color": "yellow"
+      }
+    ],
+    "updatedDate": "2026-11-29",
+    "publishedDate": "2026-11-25",
+    "source": "blog",
+    "category": {
+      "id": "programming",
+      "name": "Programming",
+      "color": "blue",
+      "icon": "code"
+    },
+    "readingTimeMin": 4,
+    "searchText": "kubernetes security rbac serviceaccount and networkpolicy create a dedicated serviceaccount with namespace scoped rbac disable unused api credentials and restrict workload traffic with an ingress and dns aware egress networkpolicy kubernetes security"
+  },
+  {
     "id": "kubernetes-probes-resource-limits",
     "title": "Prepare an App for Production: Health Probes and Resource Limits",
     "summary": "Configure Kubernetes startup, liveness, and readiness probes, then set CPU and memory requests and limits using measured application behavior.",
@@ -136,6 +223,35 @@
     "searchText": "prepare an app for production health probes and resource limits configure kubernetes startup liveness and readiness probes then set cpu and memory requests and limits using measured application behavior kubernetes monitoring containerization"
   },
   {
+    "id": "kubernetes-hpa-poddisruptionbudget",
+    "title": "Kubernetes Scaling and Safer Deployments with HPA and PodDisruptionBudget",
+    "summary": "Build a CPU-aware Deployment with an autoscaling/v2 HPA and a policy/v1 PDB, then validate scaling, rolling updates, and voluntary eviction limits.",
+    "thumbnail": "/images/kubernetes-hpa-poddisruptionbudget-thumbnail.webp",
+    "topics": [
+      {
+        "id": "kubernetes",
+        "name": "Kubernetes",
+        "color": "blue"
+      },
+      {
+        "id": "kubernetes-autoscaling",
+        "name": "Kubernetes Autoscaling",
+        "color": "green"
+      }
+    ],
+    "updatedDate": "2026-11-24",
+    "publishedDate": "2026-11-24",
+    "source": "blog",
+    "category": {
+      "id": "programming",
+      "name": "Programming",
+      "color": "blue",
+      "icon": "code"
+    },
+    "readingTimeMin": 6,
+    "searchText": "kubernetes scaling and safer deployments with hpa and poddisruptionbudget build a cpu aware deployment with an autoscaling v2 hpa and a policy v1 pdb then validate scaling rolling updates and voluntary eviction limits kubernetes kubernetes autoscaling"
+  },
+  {
     "id": "kubernetes-kind-first-app",
     "title": "Kubernetes First Steps: Deploy Your First App to a Local Cluster",
     "summary": "Create a local kind cluster, deploy an NGINX app with a Deployment and ClusterIP Service, test it with port-forward, and clean up.",
@@ -168,6 +284,79 @@
     },
     "readingTimeMin": 3,
     "searchText": "kubernetes first steps deploy your first app to a local cluster create a local kind cluster deploy an nginx app with a deployment and clusterip service test it with port forward and clean up kubernetes containerization beginner guide"
+  },
+  {
+    "id": "kubernetes-service-dns-ingress-gateway-api",
+    "title": "Routing Traffic in Kubernetes: Services, DNS, Ingress, and Gateway API",
+    "summary": "Build a namespace-scoped ClusterIP Service, resolve it through Kubernetes DNS, then route HTTP traffic with an Ingress controller or Gateway API.",
+    "thumbnail": "/images/kubernetes-service-dns-ingress-gateway-api-thumbnail.webp",
+    "topics": [
+      {
+        "id": "kubernetes",
+        "name": "Kubernetes",
+        "color": "blue"
+      },
+      {
+        "id": "kubernetes-networking",
+        "name": "Kubernetes Networking",
+        "color": "cyan"
+      }
+    ],
+    "updatedDate": "2026-11-29",
+    "publishedDate": "2026-11-23",
+    "source": "blog",
+    "category": {
+      "id": "programming",
+      "name": "Programming",
+      "color": "blue",
+      "icon": "code"
+    },
+    "readingTimeMin": 6,
+    "searchText": "routing traffic in kubernetes services dns ingress and gateway api build a namespace scoped clusterip service resolve it through kubernetes dns then route http traffic with an ingress controller or gateway api kubernetes kubernetes networking"
+  },
+  {
+    "id": "spring-boot-grpc",
+    "title": "Spring Boot gRPC",
+    "summary": "Learn how to build a secured gRPC API with Spring Boot using protobuf contracts, JWT authentication, validation, JPA, and in-process testing.",
+    "thumbnail": "/images/spring-boot-grpc-thumbnail.webp",
+    "topics": [
+      {
+        "id": "java",
+        "name": "Java",
+        "color": "red"
+      },
+      {
+        "id": "spring-boot",
+        "name": "Spring Boot",
+        "color": "green"
+      },
+      {
+        "id": "grpc",
+        "name": "gRPC",
+        "color": "cyan"
+      },
+      {
+        "id": "security",
+        "name": "Security",
+        "color": "yellow"
+      },
+      {
+        "id": "validation",
+        "name": "Validation",
+        "color": "orange"
+      }
+    ],
+    "readingTimeMin": 7,
+    "searchText": "spring boot grpc learn how to build a secured grpc api with spring boot using protobuf contracts jwt authentication validation jpa and in process testing java spring boot grpc security validation",
+    "updatedDate": "2026-08-04",
+    "publishedDate": "2026-08-04",
+    "source": "blog",
+    "category": {
+      "id": "programming",
+      "name": "Programming",
+      "color": "blue",
+      "icon": "code"
+    }
   },
   {
     "id": "captain-tsubasa-2-world-fighters",
@@ -235,50 +424,6 @@
       "name": "Gaming",
       "color": "red",
       "icon": "gamepad"
-    }
-  },
-  {
-    "id": "spring-boot-grpc",
-    "title": "Spring Boot gRPC",
-    "summary": "Learn how to build a secured gRPC API with Spring Boot using protobuf contracts, JWT authentication, validation, JPA, and in-process testing.",
-    "thumbnail": "/images/spring-boot-grpc-thumbnail.webp",
-    "topics": [
-      {
-        "id": "java",
-        "name": "Java",
-        "color": "red"
-      },
-      {
-        "id": "spring-boot",
-        "name": "Spring Boot",
-        "color": "green"
-      },
-      {
-        "id": "grpc",
-        "name": "gRPC",
-        "color": "cyan"
-      },
-      {
-        "id": "security",
-        "name": "Security",
-        "color": "yellow"
-      },
-      {
-        "id": "validation",
-        "name": "Validation",
-        "color": "orange"
-      }
-    ],
-    "readingTimeMin": 7,
-    "searchText": "spring boot grpc learn how to build a secured grpc api with spring boot using protobuf contracts jwt authentication validation jpa and in process testing java spring boot grpc security validation",
-    "updatedDate": "2026-08-04",
-    "publishedDate": "2026-08-04",
-    "source": "blog",
-    "category": {
-      "id": "programming",
-      "name": "Programming",
-      "color": "blue",
-      "icon": "code"
     }
   },
   {

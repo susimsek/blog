@@ -34,6 +34,35 @@
     "searchText": "kubernetes te kalici veri statefulset pvc ve storageclass statefulset ile pod basina pvc olusturun varsayilan storageclass on kosulunu anlayin ve pod yenilendiginde verinin korundugunu dogrulayin kubernetes kalici depolama konteynerizasyon"
   },
   {
+    "id": "kubernetes-pod-placement-affinity-taints-tolerations",
+    "title": "Kubernetes’te Pod Yerleşimi: Node Affinity, Taints ve Tolerations",
+    "summary": "Kubernetes Pod yerleşimini required ve preferred node affinity ile yönetin; NoSchedule taint ve eşleşen toleration davranışını test edin.",
+    "thumbnail": "/images/kubernetes-pod-placement-affinity-taints-tolerations-thumbnail.webp",
+    "topics": [
+      {
+        "id": "kubernetes",
+        "name": "Kubernetes",
+        "color": "blue"
+      },
+      {
+        "id": "kubernetes-scheduling",
+        "name": "Kubernetes Zamanlama",
+        "color": "brown"
+      }
+    ],
+    "updatedDate": "2026-11-29",
+    "publishedDate": "2026-11-27",
+    "source": "blog",
+    "category": {
+      "id": "programming",
+      "name": "Programlama",
+      "color": "blue",
+      "icon": "code"
+    },
+    "readingTimeMin": 4,
+    "searchText": "kubernetes te pod yerlesimi node affinity taints ve tolerations kubernetes pod yerlesimini required ve preferred node affinity ile yonetin noschedule taint ve eslesen toleration davranisini test edin kubernetes kubernetes zamanlama"
+  },
+  {
     "id": "helm-multi-environment-chart",
     "title": "Helm ile Tek Chart, Çok Ortam",
     "summary": "Tek bir Helm chart oluşturun; geliştirme ve üretim values dosyalarıyla ayarlayın, release’leri ayırın, revision geçmişini inceleyip güvenle geri alın.",
@@ -66,6 +95,35 @@
     },
     "readingTimeMin": 4,
     "searchText": "helm ile tek chart cok ortam tek bir helm chart olusturun gelistirme ve uretim values dosyalariyla ayarlayin release leri ayirin revision gecmisini inceleyip guvenle geri alin kubernetes helm konteynerizasyon"
+  },
+  {
+    "id": "kubernetes-jobs-cronjobs",
+    "title": "Kubernetes Job ve CronJob ile Tek Seferlik ve Zamanlanmış İşler",
+    "summary": "Kubernetes Job ve CronJob oluşturup doğrulayın; yeniden deneme, eşzamanlılık ve kaçırılan zamanları yönetin, tamamlanan işleri temizleyin.",
+    "thumbnail": "/images/kubernetes-jobs-cronjobs-thumbnail.webp",
+    "topics": [
+      {
+        "id": "kubernetes",
+        "name": "Kubernetes",
+        "color": "blue"
+      },
+      {
+        "id": "kubernetes-batch-jobs",
+        "name": "Kubernetes Toplu İşler",
+        "color": "purple"
+      }
+    ],
+    "updatedDate": "2026-11-29",
+    "publishedDate": "2026-11-26",
+    "source": "blog",
+    "category": {
+      "id": "programming",
+      "name": "Programlama",
+      "color": "blue",
+      "icon": "code"
+    },
+    "readingTimeMin": 5,
+    "searchText": "kubernetes job ve cronjob ile tek seferlik ve zamanlanmis isler kubernetes job ve cronjob olusturup dogrulayin yeniden deneme eszamanlilik ve kacirilan zamanlari yonetin tamamlanan isleri temizleyin kubernetes kubernetes toplu isler"
   },
   {
     "id": "kubernetes-configmap-secret-namespace",
@@ -102,6 +160,35 @@
     "searchText": "configmap secret ve namespace ile yapilandirma yonetimi siradan ayarlari kimlik bilgilerinden ayirin kubernetes kaynaklarini namespace ile kapsamlandirin ve ortam degiskeni ile dosya guncellemelerini dogrulayin kubernetes yapilandirma guvenlik"
   },
   {
+    "id": "kubernetes-rbac-serviceaccount-networkpolicy",
+    "title": "Kubernetes Güvenliği: RBAC, ServiceAccount ve NetworkPolicy",
+    "summary": "Ad alanı kapsamlı RBAC ile ayrı bir ServiceAccount oluşturun, gereksiz API kimlik bilgilerini bağlamayın ve DNS çıkışına izin veren bir NetworkPolicy ile trafiği sınırlayın.",
+    "thumbnail": "/images/kubernetes-rbac-serviceaccount-networkpolicy-thumbnail.webp",
+    "topics": [
+      {
+        "id": "kubernetes",
+        "name": "Kubernetes",
+        "color": "blue"
+      },
+      {
+        "id": "security",
+        "name": "Güvenlik",
+        "color": "yellow"
+      }
+    ],
+    "updatedDate": "2026-11-29",
+    "publishedDate": "2026-11-25",
+    "source": "blog",
+    "category": {
+      "id": "programming",
+      "name": "Programlama",
+      "color": "blue",
+      "icon": "code"
+    },
+    "readingTimeMin": 4,
+    "searchText": "kubernetes guvenligi rbac serviceaccount ve networkpolicy ad alani kapsamli rbac ile ayri bir serviceaccount olusturun gereksiz api kimlik bilgilerini baglamayin ve dns cikisina izin veren bir networkpolicy ile trafigi sinirlayin kubernetes guvenlik"
+  },
+  {
     "id": "kubernetes-probes-resource-limits",
     "title": "Uygulamayı Üretime Hazırlamak: Health Check ve Kaynak Limitleri",
     "summary": "Kubernetes startup, liveness ve readiness probe’larını yapılandırın; CPU ve bellek isteklerini ve limitlerini uygulamanın ölçülen davranışına göre belirleyin.",
@@ -136,6 +223,35 @@
     "searchText": "uygulamayi uretime hazirlamak health check ve kaynak limitleri kubernetes startup liveness ve readiness probe larini yapilandirin cpu ve bellek isteklerini ve limitlerini uygulamanin olculen davranisina gore belirleyin kubernetes izleme konteynerizasyon"
   },
   {
+    "id": "kubernetes-hpa-poddisruptionbudget",
+    "title": "Kubernetes’te Ölçekleme ve Kesintisiz Yayın: HPA ve PodDisruptionBudget",
+    "summary": "CPU istekleri tanımlı bir Deployment, autoscaling/v2 HPA ve policy/v1 PDB kurun; ölçeklemeyi, rolling update davranışını ve gönüllü tahliye sınırlarını doğrulayın.",
+    "thumbnail": "/images/kubernetes-hpa-poddisruptionbudget-thumbnail.webp",
+    "topics": [
+      {
+        "id": "kubernetes",
+        "name": "Kubernetes",
+        "color": "blue"
+      },
+      {
+        "id": "kubernetes-autoscaling",
+        "name": "Kubernetes Otomatik Ölçekleme",
+        "color": "green"
+      }
+    ],
+    "updatedDate": "2026-11-24",
+    "publishedDate": "2026-11-24",
+    "source": "blog",
+    "category": {
+      "id": "programming",
+      "name": "Programlama",
+      "color": "blue",
+      "icon": "code"
+    },
+    "readingTimeMin": 5,
+    "searchText": "kubernetes te olcekleme ve kesintisiz yayin hpa ve poddisruptionbudget cpu istekleri tanimli bir deployment autoscaling v2 hpa ve policy v1 pdb kurun olceklemeyi rolling update davranisini ve gonullu tahliye sinirlarini dogrulayin kubernetes kubernetes otomatik olcekleme"
+  },
+  {
     "id": "kubernetes-kind-first-app",
     "title": "Kubernetes'e İlk Adım: Yerel Kümede İlk Uygulamanı Yayına Al",
     "summary": "kind ile yerel küme oluşturun; Deployment ve ClusterIP Service kullanarak NGINX dağıtın, port-forward ile test edin ve kaynakları temizleyin.",
@@ -168,6 +284,79 @@
     },
     "readingTimeMin": 3,
     "searchText": "kubernetes e ilk adim yerel kumede ilk uygulamani yayina al kind ile yerel kume olusturun deployment ve clusterip service kullanarak nginx dagitin port forward ile test edin ve kaynaklari temizleyin kubernetes konteynerizasyon baslangic rehberi"
+  },
+  {
+    "id": "kubernetes-service-dns-ingress-gateway-api",
+    "title": "Kubernetes’te Trafik Yönlendirme: Service, DNS ve Ingress/Gateway API",
+    "summary": "Namespace kapsamlı bir ClusterIP Service oluşturun, Kubernetes DNS ile bulun ve HTTP trafiğini Ingress controller veya Gateway API ile yönlendirin.",
+    "thumbnail": "/images/kubernetes-service-dns-ingress-gateway-api-thumbnail.webp",
+    "topics": [
+      {
+        "id": "kubernetes",
+        "name": "Kubernetes",
+        "color": "blue"
+      },
+      {
+        "id": "kubernetes-networking",
+        "name": "Kubernetes Ağ İletişimi",
+        "color": "cyan"
+      }
+    ],
+    "updatedDate": "2026-11-29",
+    "publishedDate": "2026-11-23",
+    "source": "blog",
+    "category": {
+      "id": "programming",
+      "name": "Programlama",
+      "color": "blue",
+      "icon": "code"
+    },
+    "readingTimeMin": 5,
+    "searchText": "kubernetes te trafik yonlendirme service dns ve ingress gateway api namespace kapsamli bir clusterip service olusturun kubernetes dns ile bulun ve http trafigini ingress controller veya gateway api ile yonlendirin kubernetes kubernetes ag iletisimi"
+  },
+  {
+    "id": "spring-boot-grpc",
+    "title": "Spring Boot ile gRPC",
+    "summary": "Protobuf sözleşmeleri, JWT kimlik doğrulama, doğrulama, JPA ve in-process test desteğiyle Spring Boot üzerinde güvenli bir gRPC API geliştirmeyi öğrenin.",
+    "thumbnail": "/images/spring-boot-grpc-thumbnail.webp",
+    "topics": [
+      {
+        "id": "java",
+        "name": "Java",
+        "color": "red"
+      },
+      {
+        "id": "spring-boot",
+        "name": "Spring Boot",
+        "color": "green"
+      },
+      {
+        "id": "grpc",
+        "name": "gRPC",
+        "color": "cyan"
+      },
+      {
+        "id": "security",
+        "name": "Güvenlik",
+        "color": "yellow"
+      },
+      {
+        "id": "validation",
+        "name": "Doğrulama",
+        "color": "orange"
+      }
+    ],
+    "readingTimeMin": 6,
+    "searchText": "spring boot ile grpc protobuf sozlesmeleri jwt kimlik dogrulama dogrulama jpa ve in process test destegiyle spring boot uzerinde guvenli bir grpc api gelistirmeyi ogrenin java spring boot grpc guvenlik dogrulama",
+    "updatedDate": "2026-08-04",
+    "publishedDate": "2026-08-04",
+    "source": "blog",
+    "category": {
+      "id": "programming",
+      "name": "Programlama",
+      "color": "blue",
+      "icon": "code"
+    }
   },
   {
     "id": "captain-tsubasa-2-world-fighters",
@@ -235,50 +424,6 @@
       "name": "Oyun",
       "color": "red",
       "icon": "gamepad"
-    }
-  },
-  {
-    "id": "spring-boot-grpc",
-    "title": "Spring Boot ile gRPC",
-    "summary": "Protobuf sözleşmeleri, JWT kimlik doğrulama, doğrulama, JPA ve in-process test desteğiyle Spring Boot üzerinde güvenli bir gRPC API geliştirmeyi öğrenin.",
-    "thumbnail": "/images/spring-boot-grpc-thumbnail.webp",
-    "topics": [
-      {
-        "id": "java",
-        "name": "Java",
-        "color": "red"
-      },
-      {
-        "id": "spring-boot",
-        "name": "Spring Boot",
-        "color": "green"
-      },
-      {
-        "id": "grpc",
-        "name": "gRPC",
-        "color": "cyan"
-      },
-      {
-        "id": "security",
-        "name": "Güvenlik",
-        "color": "yellow"
-      },
-      {
-        "id": "validation",
-        "name": "Doğrulama",
-        "color": "orange"
-      }
-    ],
-    "readingTimeMin": 6,
-    "searchText": "spring boot ile grpc protobuf sozlesmeleri jwt kimlik dogrulama dogrulama jpa ve in process test destegiyle spring boot uzerinde guvenli bir grpc api gelistirmeyi ogrenin java spring boot grpc guvenlik dogrulama",
-    "updatedDate": "2026-08-04",
-    "publishedDate": "2026-08-04",
-    "source": "blog",
-    "category": {
-      "id": "programming",
-      "name": "Programlama",
-      "color": "blue",
-      "icon": "code"
     }
   },
   {
