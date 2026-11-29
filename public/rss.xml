@@ -9,8 +9,8 @@
     <generator><![CDATA[Şuayb's Blog RSS Generator]]></generator>
     <ttl>60</ttl>
     <pubDate>Fri, 27 Nov 2026 00:00:00 GMT</pubDate>
-    <lastBuildDate>Sun, 29 Nov 2026 00:00:00 GMT</lastBuildDate>
-    <atom:updated>2026-11-29T00:00:00.000Z</atom:updated>
+    <lastBuildDate>Mon, 30 Nov 2026 00:00:00 GMT</lastBuildDate>
+    <atom:updated>2026-11-30T00:00:00.000Z</atom:updated>
     <language>en-US</language>
     <copyright><![CDATA[© 2026 Şuayb Şimşek. All rights reserved.]]></copyright>
     <image>
@@ -296,6 +296,221 @@ kubectl label node "$NODE" tutorial-scheduling-
       <media:thumbnail url="https://suaybsimsek.com/images/kubernetes-pod-placement-affinity-taints-tolerations-thumbnail.webp" />
     </item>
     <item>
+      <title><![CDATA[Package and Publish Helm Charts to an OCI Registry]]></title>
+      <link>https://suaybsimsek.com/posts/helm-package-publish-oci-registry</link>
+      <description><![CDATA[Package a versioned Helm chart, validate and render it, authenticate safely, publish it to an OCI registry, then pull and verify the exact chart version.]]></description>
+      <pubDate>Fri, 27 Nov 2026 00:00:00 GMT</pubDate>
+      <atom:updated>2026-11-30T00:00:00.000Z</atom:updated>
+      <guid isPermaLink="true">https://suaybsimsek.com/posts/helm-package-publish-oci-registry</guid>
+      <content:encoded><![CDATA[<p>A Helm chart is useful beyond the cluster where it was developed: teams can validate it, package a versioned archive, and distribute that artifact through an OCI-compatible registry. This tutorial takes a small chart from local checks to a registry reference, then pulls the same version back for inspection. The commands use placeholders for registry access and do not perform a live upload.</p>
+<h2>🌟 How Helm Charts Fit an OCI Registry</h2>
+<p>An OCI registry stores Helm chart artifacts alongside other OCI-compatible content. Helm derives the artifact name from <code>name</code> in <code>Chart.yaml</code> and its tag from the chart's semantic <code>version</code>. That is why the <code>helm push</code> destination is the registry and namespace path only: Helm appends the chart name and version itself. For downloads and inspection, include the chart name in the OCI reference and select its version with <code>--version</code>.</p>
+<p>Treat a chart version as a release artifact. Changing a chart template or its default values changes the chart package, so increment <code>version</code> before packaging a new release. <code>appVersion</code> describes the application version and is informational; it does not set the OCI tag. See the <a href="https://helm.sh/docs/topics/registries/">Helm OCI registry guide</a> and <a href="https://helm.sh/docs/topics/charts/">chart structure reference</a> for the full rules.</p>
+<h2>📋 Prerequisites</h2>
+<ul>
+<li>Helm 3.8 or later, where OCI support is enabled by default. Check with <code>helm version</code>.</li>
+<li>A shell, Git, and basic familiarity with Helm charts and Kubernetes manifests.</li>
+<li>Access to an OCI registry that supports Helm artifacts, plus a token with permission to push and pull from the target namespace. No Kubernetes cluster is needed for the packaging and rendering steps.</li>
+<li>A secure way to inject the registry token into your environment, such as a CI secret store or a password manager. Do not put a real token in a chart, shell script, source file, or command-line argument.</li>
+</ul>
+<h2>🛠️ Step 1: Create a Chart with a Release Version</h2>
+<p>Generate a starter chart and move into its directory:</p>
+<pre><code class="language-bash">helm create web-api
+cd web-api
+</code></pre>
+<p>Open <code>Chart.yaml</code> and set stable chart identity and version metadata. For this walkthrough, the relevant fields are:</p>
+<pre><code class="language-yaml">apiVersion: v2
+name: web-api
+description: A Helm chart for a small web API
+type: application
+version: 0.1.0
+appVersion: '1.8.0'
+</code></pre>
+<p>Keep <code>name</code> aligned with the chart directory and use a valid semantic chart version. Increment <code>version</code> whenever the packaged chart changes, even when the application image version does not. Update <code>appVersion</code> when the application release changes; it is not a substitute for the chart version. The <a href="https://helm.sh/docs/topics/charts/">Helm chart guide</a> describes these fields and the files that can be included in a chart.</p>
+<h2>🧪 Step 2: Lint, Render, and Package Locally</h2>
+<p>Run the chart checks before creating a distributable archive:</p>
+<pre><code class="language-bash">helm lint .
+helm template web-api-preview . --namespace preview > ../rendered.yaml
+</code></pre>
+<p><code>helm lint</code> should finish with a chart-passed message and no errors. <code>helm template</code> renders the Kubernetes manifests locally; it does not contact a cluster or create resources. Review <code>../rendered.yaml</code> for the expected image, ports, labels, resource settings, and namespace. The generated starter chart can contain example configuration, so remove or adjust anything the application does not use before publishing. See the official references for <a href="https://helm.sh/docs/helm/helm_lint/"><code>helm lint</code></a> and <a href="https://helm.sh/docs/helm/helm_template/"><code>helm template</code></a>.</p>
+<p>Move back to the parent directory, create an artifact directory, and package the chart:</p>
+<pre><code class="language-bash">cd ..
+mkdir -p dist
+helm package ./web-api --destination ./dist
+helm show chart ./dist/web-api-0.1.0.tgz
+</code></pre>
+<p>The package command should report that it saved <code>dist/web-api-0.1.0.tgz</code>. <code>helm show chart</code> should display the chart name <code>web-api</code>, chart version <code>0.1.0</code>, and application version <code>1.8.0</code>. The archive name follows the chart name and <code>version</code> in <code>Chart.yaml</code>; the OCI version tag will use that same chart version. Read the <a href="https://helm.sh/docs/helm/helm_package/"><code>helm package</code> reference</a> if you need to exclude files or use packaging options.</p>
+<h2>🛠️ Step 3: Configure Registry Access Without Exposing a Token</h2>
+<p>Set non-secret registry coordinates and username for the shell session. Replace the sample host and namespace with values for your registry; create the namespace in the registry first if that provider requires it.</p>
+<pre><code class="language-bash">export HELM_REGISTRY_HOST='ghcr.io'
+export HELM_REGISTRY_NAMESPACE='OWNER/helm-charts'
+export HELM_REGISTRY_USER='REGISTRY_USERNAME'
+</code></pre>
+<p>Inject <code>HELM_REGISTRY_TOKEN</code> from your CI secret store or another secure credential provider. Avoid typing the token into a command, saving it in shell history, or committing it to a <code>.env</code> file. Helm supports reading the token from standard input:</p>
+<pre><code class="language-bash">printf '%s' "$HELM_REGISTRY_TOKEN" |
+  helm registry login "$HELM_REGISTRY_HOST" \
+    --username "$HELM_REGISTRY_USER" \
+    --password-stdin
+</code></pre>
+<p>On success, Helm reports that it logged in to the registry. The login argument is the registry host, not an <code>oci://</code> URL or a chart path. Use a token scoped to the required repository actions, protect the local Helm credential configuration, and log out when a shared runner or workstation no longer needs the session. The <a href="https://helm.sh/docs/topics/registries/#authenticating-to-a-registry">registry guide</a> documents the supported login flow.</p>
+<h2>▶️ Step 4: Push the Packaged Chart</h2>
+<p>Push the <code>.tgz</code> archive to the OCI namespace. Do not append <code>/web-api</code> or <code>:0.1.0</code> to this push target:</p>
+<pre><code class="language-bash">helm push ./dist/web-api-0.1.0.tgz \
+  "oci://$HELM_REGISTRY_HOST/$HELM_REGISTRY_NAMESPACE"
+</code></pre>
+<p>Helm reads the chart name and semantic version from the package and should print a reference similar to:</p>
+<pre><code class="language-text">Pushed: ghcr.io/OWNER/helm-charts/web-api:0.1.0
+Digest: sha256:&#x3C;registry-manifest-digest>
+</code></pre>
+<p>The exact host, path, and digest depend on the registry. Record the returned digest with the release evidence. The digest identifies the pushed OCI manifest; it is not the same value as a checksum of the local <code>.tgz</code> file. OCI tag mutability depends on registry policy, so configure the registry to prevent replacement of release tags where supported and never reuse a chart version for changed content. For any change to the chart package, increment <code>version</code>, package it again, and publish a new version. See the official <a href="https://helm.sh/docs/topics/registries/#the-push-subcommand"><code>helm push</code> instructions</a>.</p>
+<h2>🧪 Step 5: Pull and Verify the Published Version</h2>
+<p>Download the chart by its full OCI name and the exact version. Unlike the push destination, a pull reference includes the chart basename:</p>
+<pre><code class="language-bash">mkdir -p downloaded
+helm pull \
+  "oci://$HELM_REGISTRY_HOST/$HELM_REGISTRY_NAMESPACE/web-api" \
+  --version 0.1.0 \
+  --destination ./downloaded
+</code></pre>
+<p>Helm should report the pulled chart and a digest. Confirm the local archive is present, then inspect both its metadata and rendered manifests:</p>
+<pre><code class="language-bash">helm show chart ./downloaded/web-api-0.1.0.tgz
+helm template web-api-preview ./downloaded/web-api-0.1.0.tgz \
+  --namespace preview > ./downloaded/rendered.yaml
+</code></pre>
+<p>The chart metadata should still show <code>web-api</code> at version <code>0.1.0</code>, and rendering should produce the same Kubernetes resource kinds and configuration you reviewed before packaging. For a direct registry inspection, these commands accept the same chart reference and version:</p>
+<pre><code class="language-bash">helm show chart \
+  "oci://$HELM_REGISTRY_HOST/$HELM_REGISTRY_NAMESPACE/web-api" \
+  --version 0.1.0
+
+helm template web-api-preview \
+  "oci://$HELM_REGISTRY_HOST/$HELM_REGISTRY_NAMESPACE/web-api" \
+  --version 0.1.0 \
+  --namespace preview
+</code></pre>
+<p>The direct commands should display the chart metadata and render manifests without installing anything into a cluster. In a deployment pipeline, keep the selected version and the registry digest together in the promotion record, and verify the artifact again after copying it between registries. Do not rebuild the chart separately for each environment.</p>
+<h2>🛠️ Step 6: Promote Deliberately and Clean Up</h2>
+<p>Promote the validated artifact through your registry's supported copy or replication workflow. Preserve its version and verify the destination digest; do not silently rebuild or overwrite the same release tag. Consumers should request an explicit chart version rather than whichever tag happens to be latest. Registry retention and tag-immutability settings should match the organization's rollback and audit requirements.</p>
+<p>This walkthrough creates no Kubernetes resources, so there is no cluster cleanup step. Remove only the local files created for the exercise when you no longer need them, then clear the Helm registry login from a shared environment:</p>
+<pre><code class="language-bash">rm -f ./dist/web-api-0.1.0.tgz ./downloaded/web-api-0.1.0.tgz \
+  ./downloaded/rendered.yaml ./rendered.yaml
+helm registry logout "$HELM_REGISTRY_HOST"
+</code></pre>
+<p>Deleting the local archive does not remove the chart from the registry. Use the registry's retention or deletion controls only according to its release policy.</p>
+<hr>
+<h2>🏁 Conclusion</h2>
+<p>The chart's <code>Chart.yaml</code> version controls its package filename and OCI tag, while the registry digest identifies the published manifest. Validate and render the chart before packaging, authenticate through standard input, push to the namespace path, and pull an explicit version to verify what consumers will receive. Before using this flow in production, enforce registry tag and retention policies and add the same checks to CI.</p>]]></content:encoded>
+      <category><![CDATA[Kubernetes]]></category>
+      <category><![CDATA[Helm]]></category>
+      <category><![CDATA[Containerization]]></category>
+      <media:thumbnail url="https://suaybsimsek.com/images/helm-package-publish-oci-registry-thumbnail.webp" />
+    </item>
+    <item>
+      <title><![CDATA[Test Terraform Modules with terraform test and Mock Providers]]></title>
+      <link>https://suaybsimsek.com/posts/terraform-test-modules-provider-mocks</link>
+      <description><![CDATA[Test Terraform modules with fmt, validate, plan, terraform test, and mock providers; keep fast checks separate from credentialed integration tests and clean up safely.]]></description>
+      <pubDate>Fri, 27 Nov 2026 00:00:00 GMT</pubDate>
+      <atom:updated>2026-11-30T00:00:00.000Z</atom:updated>
+      <guid isPermaLink="true">https://suaybsimsek.com/posts/terraform-test-modules-provider-mocks</guid>
+      <content:encoded><![CDATA[<p>Terraform configurations are executable infrastructure plans, so a syntax check alone cannot prove that a module uses its inputs correctly. This tutorial builds a small S3 bucket module and tests its planned configuration with Terraform's native test framework and a mocked AWS provider. The same workflow also shows where formatting, validation, planning, and real-provider integration tests belong.</p>
+<h2>🌟 What You Will Test</h2>
+<p>Use fast, deterministic tests to check module behavior before credentials or cloud accounts enter the picture. Then add a separate integration stage only when the behavior depends on a real provider or service.</p>
+<ul>
+<li><code>terraform fmt</code> checks consistent HCL formatting.</li>
+<li><code>terraform validate</code> checks configuration structure and types after initialization.</li>
+<li><code>terraform test</code> runs assertions from <code>.tftest.hcl</code> files.</li>
+<li><code>mock_provider</code> supplies predictable provider behavior without making cloud API calls.</li>
+<li>A real <code>terraform plan</code> or <code>apply</code> remains a separate, credentialed check.</li>
+</ul>
+<p>Mocked tests do not prove that AWS accepts a resource, that permissions are sufficient, or that an API behaves as expected. Keep at least one controlled integration test for those boundaries when the module's risk justifies it.</p>
+<h2>📋 Prerequisites</h2>
+<p>The sample targets Terraform 1.7 or later because that release introduced provider mocking. Install Terraform, use a shell, and have network access to download the AWS provider plugin. No AWS account or AWS credentials are needed for the mocked test.</p>
+<p>You should be comfortable with a Terraform root module, resources, variables, and outputs. For the exact test language, see <a href="https://developer.hashicorp.com/terraform/language/tests">Terraform tests</a>; for provider doubles and generated values, see <a href="https://developer.hashicorp.com/terraform/language/tests/mocking">Mock providers</a>.</p>
+<h2>🛠️ Step 1: Create a Small Module to Test</h2>
+<p>Start with a resource whose input-to-configuration relationship is easy to assert. Create <code>main.tf</code> in an empty directory:</p>
+<pre><code class="language-hcl">terraform {
+  required_version = ">= 1.7.0"
+
+  required_providers {
+    aws = {
+      source  = "hashicorp/aws"
+      version = "~> 5.0"
+    }
+  }
+}
+
+provider "aws" {
+  region = "us-east-1"
+}
+
+variable "bucket_name" {
+  type        = string
+  description = "Name assigned to the example S3 bucket."
+}
+
+resource "aws_s3_bucket" "example" {
+  bucket = var.bucket_name
+
+  tags = {
+    ManagedBy = "Terraform"
+  }
+}
+
+output "bucket_name" {
+  value = aws_s3_bucket.example.bucket
+}
+</code></pre>
+<p>The example pins the AWS provider to the 5.x minor-compatible range; <code>terraform init</code> records the selected version in <code>.terraform.lock.hcl</code>. Commit that lock file so local and CI runs use the same provider build. In a real module, choose the provider range that matches the versions you support.</p>
+<h2>🛠️ Step 2: Write a Test with a Mock Provider</h2>
+<p>Place the test under <code>tests/bucket.tftest.hcl</code>. Terraform discovers <code>.tftest.hcl</code> files in the root and its default <code>tests</code> directory. <code>mock_provider "aws" {}</code> prevents the run from configuring a live AWS provider, while the assertion verifies a value that comes directly from the module's planned resource.</p>
+<pre><code class="language-hcl">mock_provider "aws" {}
+
+run "uses_the_requested_bucket_name" {
+  command = plan
+
+  variables {
+    bucket_name = "example-test-bucket"
+  }
+
+  assert {
+    condition     = aws_s3_bucket.example.bucket == "example-test-bucket"
+    error_message = "The bucket must use the configured bucket_name."
+  }
+}
+</code></pre>
+<p>This is deliberately a plan test: it checks the configuration without creating infrastructure. Mock providers can also generate fake computed attributes or accept overrides, but those values are test fixtures, not evidence that a real AWS API will return the same result.</p>
+<h2>🧪 Step 3: Run the Test and Check Both Outcomes</h2>
+<p>Initialize without contacting a configured remote backend, then validate and run the test:</p>
+<pre><code class="language-sh">terraform init -backend=false
+terraform validate
+terraform test
+</code></pre>
+<p>Initialization downloads the provider plugin; validation should report that the configuration is valid. The test should finish with one passing run and no failures. Output wording can differ by Terraform version, but the run name should appear as successful.</p>
+<p>To verify the failure path, temporarily change the expected bucket name in the assertion to <code>not-the-configured-name</code> and run <code>terraform test</code> again. Terraform should mark the run failed, print the custom <code>error_message</code>, and exit with a non-zero status. Restore the original expected value afterward. A test that has never failed under a deliberately broken expectation may not be wired into the command you think CI runs.</p>
+<h2>🧪 Step 4: Add Static Checks and a Plan Gate</h2>
+<p>Formatting and validation catch different classes of mistakes from test assertions. Run the formatting check recursively, initialize, and validate before any plan:</p>
+<pre><code class="language-sh">terraform fmt -check -recursive
+terraform init -backend=false -input=false
+terraform validate
+terraform test
+</code></pre>
+<p><code>terraform fmt -check</code> exits non-zero when files need formatting; it does not rewrite them. <code>terraform validate</code> checks syntax, references, and types, but it does not contact remote services or confirm that a deployment will succeed. <code>terraform test</code> runs the assertions, including the mocked plan above.</p>
+<p>For a module whose plan needs provider credentials or reads remote data, add a separate plan job with short-lived credentials and a reviewed variable set:</p>
+<pre><code class="language-sh">terraform init -input=false
+terraform plan -input=false -out=tfplan
+</code></pre>
+<p>Treat this as a credentialed environment check, not a unit test. A plan can read from a provider and may expose sensitive values in logs or saved plan artifacts, so restrict access and retention. Do not make untrusted pull-request code inherit deployment credentials.</p>
+<h2>▶️ Step 5: Separate Real-Provider Integration Tests</h2>
+<p>Mocking answers whether your configuration expresses the expected intent. It cannot verify real permissions, provider API compatibility, or service-side constraints. For those questions, use a dedicated test account or isolated project, tightly scoped credentials, disposable names, and explicit spending limits.</p>
+<p>Terraform's test framework can run real apply operations. By default, a <code>run</code> block uses <code>command = apply</code>; after a test file completes, Terraform attempts to destroy the resources it created. Cleanup can fail, so inspect the output and retain a manual cleanup procedure. Do not run apply-based tests against a production account or a shared state file.</p>
+<p>Keep mocked unit-style tests and real-provider tests distinct in CI. Run the mocked suite on ordinary changes; run integration tests only in a protected job with the required credentials and cleanup monitoring. This keeps routine feedback fast while preserving a place to test real provider behavior.</p>
+<hr>
+<h2>🏁 Conclusion</h2>
+<p><code>terraform fmt</code>, <code>terraform validate</code>, plan-based <code>terraform test</code>, and provider mocks give module changes a repeatable fast-feedback loop. Add real-provider tests only for behavior mocks cannot establish, and isolate their credentials, state, costs, and cleanup. Before production use, exercise the module in a disposable account and confirm that both creation and teardown succeed.</p>]]></content:encoded>
+      <category><![CDATA[Terraform]]></category>
+      <category><![CDATA[Infrastructure as Code]]></category>
+      <category><![CDATA[Testing]]></category>
+      <media:thumbnail url="https://suaybsimsek.com/images/terraform-test-modules-provider-mocks-thumbnail.webp" />
+    </item>
+    <item>
       <title><![CDATA[One Helm Chart, Multiple Environments]]></title>
       <link>https://suaybsimsek.com/posts/helm-multi-environment-chart</link>
       <description><![CDATA[Build one Helm chart, tune it with development and production values, deploy isolated releases, inspect revisions, and roll back safely.]]></description>
@@ -578,6 +793,214 @@ kubectl get namespace batch-lab
       <category><![CDATA[Kubernetes]]></category>
       <category><![CDATA[Kubernetes Batch Jobs]]></category>
       <media:thumbnail url="https://suaybsimsek.com/images/kubernetes-jobs-cronjobs-thumbnail.webp" />
+    </item>
+    <item>
+      <title><![CDATA[Helm Chart Dependencies: Subcharts, Conditions, and Lock Files]]></title>
+      <link>https://suaybsimsek.com/posts/helm-chart-dependencies-library-charts</link>
+      <description><![CDATA[Declare Helm subcharts with version constraints, aliases, and conditions; use Chart.lock to reproduce dependency builds, then lint and compare rendered output.]]></description>
+      <pubDate>Thu, 26 Nov 2026 00:00:00 GMT</pubDate>
+      <atom:updated>2026-11-30T00:00:00.000Z</atom:updated>
+      <guid isPermaLink="true">https://suaybsimsek.com/posts/helm-chart-dependencies-library-charts</guid>
+      <content:encoded><![CDATA[<p>A Helm chart can depend on other charts instead of copying their templates into every application. This tutorial adds an optional <code>hello-world</code> subchart to a parent chart, scopes its values with an alias, and records a repeatable dependency resolution in <code>Chart.lock</code>. The examples render manifests locally; they do not create cluster resources.</p>
+<h2>🌟 What Chart Dependencies Provide</h2>
+<p>A dependency packages another chart inside a parent chart. The parent can then install and manage the dependency as part of one release, while its templates and defaults remain maintained separately. This is useful when a component is tightly coupled to the application release, but it also couples their upgrade and rollback lifecycle.</p>
+<p>Helm declares dependencies in <code>Chart.yaml</code>. A dependency entry names a chart, a repository, and a version or version constraint. Optional fields such as <code>alias</code> and <code>condition</code> control the name exposed to the parent and whether Helm includes the chart. See the <a href="https://helm.sh/docs/topics/charts/">Helm chart dependency reference</a>.</p>
+<h2>📋 Prerequisites</h2>
+<ul>
+<li>Helm 3 or later installed and available as <code>helm</code>.</li>
+<li>A shell with <code>grep</code> for the rendered-output checks.</li>
+<li>Basic familiarity with Helm charts, YAML, and Kubernetes resources.</li>
+<li>Internet access to retrieve the pinned <code>hello-world</code> chart from the Helm project's example chart repository.</li>
+</ul>
+<h2>🛠️ Step 1: Create a Parent Chart</h2>
+<p>Create a starter chart named <code>checkout</code>. Helm generates a parent chart with a <code>Chart.yaml</code>, <code>values.yaml</code>, templates, and a test template.</p>
+<pre><code class="language-bash">helm create checkout
+</code></pre>
+<p>Open <code>checkout/Chart.yaml</code> and add the dependency below under the chart's existing metadata. Keep the generated <code>apiVersion</code>, <code>name</code>, and chart <code>version</code>; replace any existing <code>dependencies</code> section rather than creating a second one.</p>
+<pre><code class="language-yaml">dependencies:
+  - name: hello-world
+    version: '0.1.0'
+    repository: 'https://helm.github.io/examples'
+    alias: cache
+    condition: cache.enabled
+</code></pre>
+<p>This example pins the <code>hello-world</code> chart, maintained in the <a href="https://github.com/helm/examples">Helm project's examples repository</a>, to version <code>0.1.0</code>. Helm also accepts semantic-version constraints such as <code>~0.1.0</code>, which permits compatible patch releases below <code>0.2.0</code>. A broader constraint gives <code>helm dependency update</code> more versions to select from, so commit the resulting lock file and review changes whenever the constraint or lock is updated.</p>
+<h2>🛠️ Step 2: Scope and Gate the Subchart</h2>
+<p>An alias provides the dependency's parent-facing name. Since this dependency is aliased as <code>cache</code>, configure it beneath <code>cache:</code> in the parent chart's <code>values.yaml</code>; the child's original name, <code>hello-world</code>, is not the values key.</p>
+<pre><code class="language-yaml">cache:
+  enabled: false
+  replicaCount: 2
+</code></pre>
+<p>The <code>condition</code> points at <code>cache.enabled</code>, so the subchart is disabled by default and can be enabled with a values file or <code>--set cache.enabled=true</code>. The <code>replicaCount</code> setting is scoped to this child chart because it is nested under <code>cache</code>; the parent chart's own replica count remains unchanged. Child values stay under the alias, except values deliberately shared through Helm's <code>global</code> key. Check the dependency's own values schema before setting more options; a parent's values are not automatically copied into a child's scope.</p>
+<h2>🛠️ Step 3: Resolve Dependencies and Create the Lock File</h2>
+<p>Register the chart repository, then run <code>helm dependency update</code> from the repository root. The command reads the constraints in <code>Chart.yaml</code>, resolves a matching chart version, downloads the chart archive into <code>checkout/charts/</code>, and writes <code>checkout/Chart.lock</code>.</p>
+<pre><code class="language-bash">helm repo add helm-examples https://helm.github.io/examples
+helm dependency update ./checkout
+</code></pre>
+<p>The lock file records the resolved dependency details and a digest of the dependency declarations. Commit both <code>Chart.yaml</code> and <code>Chart.lock</code>; do not edit the lock by hand. The downloaded archive is what Helm uses to render locally. If you need builds to work without reaching the chart repository, also retain or publish the dependency archive through your approved artifact process.</p>
+<p>For a checkout or CI build, register the repository and use the lock file instead of resolving versions again:</p>
+<pre><code class="language-bash">helm repo add helm-examples https://helm.github.io/examples
+helm dependency build ./checkout
+helm dependency list ./checkout
+</code></pre>
+<p><code>build</code> reconstructs <code>charts/</code> from <code>Chart.lock</code> without renegotiating versions. <code>update</code> intentionally resolves dependencies again from <code>Chart.yaml</code> and refreshes the lock. Run <code>update</code> when you mean to change dependency resolution; use <code>build</code> for repeatable builds. If there is no lock file, <code>build</code> behaves like <code>update</code>, so it is not a substitute for committing the lock. These semantics are documented in <a href="https://helm.sh/docs/helm/helm_dependency_build/"><code>helm dependency build</code></a> and <a href="https://helm.sh/docs/helm/helm_dependency_update/"><code>helm dependency update</code></a>.</p>
+<h2>🧪 Step 4: Lint and Compare Both Renderings</h2>
+<p>Lint the chart and inspect its declared dependencies before installing anything. The first render uses the default disabled condition; the second explicitly enables the aliased <code>hello-world</code> chart and overrides its replica count.</p>
+<pre><code class="language-bash">helm lint --strict ./checkout
+helm dependency list ./checkout
+
+helm template checkout ./checkout > /tmp/checkout-disabled.yaml
+helm template checkout ./checkout --set cache.enabled=true --set cache.replicaCount=2 > /tmp/checkout-enabled.yaml
+</code></pre>
+<p>Lint should finish without errors, and the dependency list should show the <code>hello-world</code> dependency at <code>0.1.0</code>. The disabled rendering should contain only the parent chart's resources. The enabled rendering should include the child's Deployment as well, with its replica count set to two while the parent Deployment remains at one. Compare the number of Deployment documents in each output:</p>
+<pre><code class="language-bash">grep -c '^kind: Deployment$' /tmp/checkout-disabled.yaml
+grep -c '^kind: Deployment$' /tmp/checkout-enabled.yaml
+grep -n '^  replicas:' /tmp/checkout-enabled.yaml
+</code></pre>
+<p>The Deployment counts should be <code>1</code> and <code>2</code>. The last command should show replica values <code>2</code> for the child and <code>1</code> for the parent. <code>helm template</code> renders manifests on the local machine and does not contact a Kubernetes cluster. Review the rendered names, image references, resource requests, and Secrets before using a dependency in a real release. Do not put credentials in committed values files.</p>
+<h2>🛠️ Step 5: Choose the Right Release Boundary</h2>
+<p>An umbrella chart is appropriate when the parent application and its dependency are normally deployed, upgraded, and rolled back together. The parent release then provides one values interface and a single operation for the grouped resources. That convenience also creates a shared lifecycle: changing a subchart can affect the whole release, and a rollback returns the release's chart configuration rather than undoing arbitrary external side effects.</p>
+<p>Keep independently operated systems in separate releases. Databases, shared caches, observability stacks, and services owned by another team often need their own access controls, maintenance windows, persistence policies, and upgrade cadence. A dependency is packaging and release orchestration, not a guarantee that the child is isolated or production-ready.</p>
+<p>The walkthrough rendered locally, so it created no cluster resources. If the chart was only for this exercise, remove its working files after saving anything you want to keep:</p>
+<pre><code class="language-bash">helm repo remove helm-examples # only if you added it for this tutorial
+rm -rf ./checkout /tmp/checkout-disabled.yaml /tmp/checkout-enabled.yaml
+</code></pre>
+<hr>
+<h2>🏁 Conclusion</h2>
+<p>The parent chart now declares an aliased, optional dependency, while <code>Chart.lock</code> captures the selected version for repeatable builds. Keep version changes deliberate, validate both enabled and disabled renderings in CI, and use a separate release whenever a component needs an independent operational lifecycle.</p>]]></content:encoded>
+      <category><![CDATA[Kubernetes]]></category>
+      <category><![CDATA[Helm]]></category>
+      <category><![CDATA[Containerization]]></category>
+      <media:thumbnail url="https://suaybsimsek.com/images/helm-chart-dependencies-library-charts-thumbnail.webp" />
+    </item>
+    <item>
+      <title><![CDATA[Terraform Workspaces vs Separate State for Environments]]></title>
+      <link>https://suaybsimsek.com/posts/terraform-workspaces-environment-state</link>
+      <description><![CDATA[Learn how CLI workspaces isolate Terraform state, build a staging and production lab, verify the target before applying, and decide when separate roots are safer.]]></description>
+      <pubDate>Thu, 26 Nov 2026 00:00:00 GMT</pubDate>
+      <atom:updated>2026-11-30T00:00:00.000Z</atom:updated>
+      <guid isPermaLink="true">https://suaybsimsek.com/posts/terraform-workspaces-environment-state</guid>
+      <content:encoded><![CDATA[<p>Terraform CLI workspaces let one configuration maintain multiple, separate state instances. That can be useful for short-lived previews or several similar deployments, but it does not create independent credentials or a strong security boundary. This tutorial builds a small local lab, verifies how state changes with the selected workspace, and gives a decision framework for real environments.</p>
+<h2>🌟 What a CLI Workspace Changes</h2>
+<p>A CLI workspace is a named state instance associated with the current Terraform configuration and backend. A new workspace starts without the state tracked by another workspace, even though both use the same configuration files. Selecting a workspace changes which state Terraform reads and updates; it does not change the configuration directory or automatically choose different cloud credentials.</p>
+<p>The <code>default</code> workspace exists from the start and cannot be deleted. These CLI workspaces are not the same feature as HCP Terraform workspaces. Most importantly, workspaces in one working directory share a backend and its access controls, so a workspace name is not an environment security boundary. See the <a href="https://developer.hashicorp.com/terraform/cli/workspaces">Terraform CLI workspace guide</a> for the official use cases and limitations.</p>
+<h2>📋 Prerequisites</h2>
+<ul>
+<li>Terraform CLI 1.4 or later. The lab uses the built-in <code>terraform_data</code> resource, which does not need a cloud provider.</li>
+<li>A terminal with a POSIX-compatible shell for the guarded command in Step 4.</li>
+<li>A new, empty working directory. The example creates state locally and does not need cloud credentials.</li>
+<li>Basic familiarity with Terraform configuration, plans, and state.</li>
+</ul>
+<h2>🛠️ Step 1: Create a Cloud-Free Configuration</h2>
+<p>Create a <code>main.tf</code> file in the empty directory. The <code>terraform_data</code> resource records the currently selected workspace in state; it does not create an external resource.</p>
+<pre><code class="language-hcl">terraform {
+  required_version = ">= 1.4.0"
+}
+
+resource "terraform_data" "environment" {
+  input = {
+    workspace = terraform.workspace
+  }
+}
+
+output "active_workspace" {
+  value = terraform.workspace
+}
+
+output "recorded_workspace" {
+  value = terraform_data.environment.output.workspace
+}
+</code></pre>
+<p>The two outputs make the selected workspace visible and show the value stored by that workspace's resource. The built-in <a href="https://developer.hashicorp.com/terraform/language/resources/terraform-data"><code>terraform_data</code> resource</a> is available without configuring a cloud provider. Because this example has no <code>backend</code> block, Terraform uses its local backend. If you adapt it for an existing project, do not replace or reinitialize that project's backend just to follow the lab.</p>
+<h2>🧪 Step 2: Initialize and Create Two Workspaces</h2>
+<p>Initialize the directory, check the configuration, and create two named state instances:</p>
+<pre><code class="language-bash">terraform init
+terraform fmt -check
+terraform validate
+terraform workspace show
+terraform workspace new staging
+terraform workspace new production
+terraform workspace list
+</code></pre>
+<p>Initialization and validation should succeed. The first <code>workspace show</code> prints <code>default</code>. After the two <code>new</code> commands, the list contains <code>default</code>, <code>staging</code>, and <code>production</code>; the asterisk marks <code>production</code> as selected. Creating a workspace switches to it, while <code>terraform workspace select NAME</code> switches to one that already exists. The <a href="https://developer.hashicorp.com/terraform/cli/commands/workspace">workspace command reference</a> documents these operations.</p>
+<h2>▶️ Step 3: Apply the Same Configuration to Separate State</h2>
+<p>Select <code>staging</code>, review its plan, and apply it interactively:</p>
+<pre><code class="language-bash">terraform workspace select staging
+terraform plan
+terraform apply
+terraform output
+terraform state list
+</code></pre>
+<p>On its first plan, Terraform should propose adding one <code>terraform_data.environment</code> resource. After you approve the apply, the outputs should report <code>staging</code>, and the state list should contain <code>terraform_data.environment</code>.</p>
+<p>Now repeat in <code>production</code>:</p>
+<pre><code class="language-bash">terraform workspace select production
+terraform plan
+terraform apply
+terraform output
+terraform state list
+</code></pre>
+<p>The production plan should also propose one new resource instead of reporting the staging resource as already managed. After approval, its outputs report <code>production</code>. Each workspace has its own state for this configuration, while both runs use the same <code>main.tf</code>. This separation is state isolation only: resources created in a cloud account would still exist independently, and the backend credentials and configuration would still be shared.</p>
+<h2>🛠️ Step 4: Guard Commands Against the Wrong Target</h2>
+<p>Before a deployment command, check the selected workspace against the environment the pipeline or operator intended. This shell guard stops before planning when the selection is unexpected:</p>
+<pre><code class="language-bash">expected_workspace=staging
+actual_workspace="$(terraform workspace show)"
+
+if [ "$actual_workspace" != "$expected_workspace" ]; then
+  printf 'Refusing to continue: expected %s, selected %s\n' \
+    "$expected_workspace" "$actual_workspace" >&#x26;2
+  exit 1
+fi
+
+terraform plan -out=staging.tfplan
+terraform show staging.tfplan
+</code></pre>
+<p>With <code>staging</code> selected, the guard continues and the plan should show no changes after Step 3. With <code>production</code> selected, it exits before running <code>plan</code> and prints both workspace names. Use the expected name supplied by a trusted deployment job rather than copying a value from an unreviewed shell session.</p>
+<p>Review the plan before applying it. If a reviewed saved plan is used, apply that exact file with <code>terraform apply staging.tfplan</code>; do not silently generate a different plan between review and apply. Plan files can contain sensitive values, so keep them out of Git and store them only in access-controlled, short-lived CI artifacts. A workspace check helps prevent operator mistakes but cannot enforce authorization or isolate credentials.</p>
+<h2>🛠️ Step 5: Choose Workspaces or Separate Environment Roots</h2>
+<p>CLI workspaces fit deployments that use the same configuration and backend credentials, differ only in a small set of inputs, and need independent state. Examples include temporary preview instances or several similar test stacks with a controlled lifecycle. Use explicit environment values in the configuration, and make names unique where the provider requires globally unique resource names.</p>
+<p>Prefer separate root configurations and backends when environments need different cloud accounts, credentials, access policies, regions, owners, or approval paths. A production operator should not be able to reach production merely by selecting <code>production</code> in a development directory. Separate roots can share child modules while keeping backend setup and credentials distinct:</p>
+<pre><code class="language-text">environments/
+  development/
+    main.tf
+    backend.tf
+  production/
+    main.tf
+    backend.tf
+modules/
+  application/
+</code></pre>
+<p>Each root is initialized against its intended backend and receives only the credentials allowed for that environment. Keep production credentials and state access restricted, use separate CI identities, and review plans in the environment's own pipeline. The <a href="https://developer.hashicorp.com/terraform/language/state/workspaces">Terraform state workspace documentation</a> and <a href="https://developer.hashicorp.com/terraform/language/backend">backend configuration guide</a> explain why workspaces are not intended for deployments that need distinct credentials or access controls.</p>
+<h2>🧪 Step 6: Clean Up the Lab</h2>
+<p>The lab's <code>terraform_data</code> resource has no cloud-side effects, but remove each state entry before deleting its workspace. Destroy one workspace at a time and confirm the prompt:</p>
+<pre><code class="language-bash">terraform workspace select production
+terraform destroy
+terraform workspace select staging
+terraform destroy
+terraform state list
+</code></pre>
+<p>Each destroy should report one resource removed. The final state list should be empty. Switch to <code>default</code>, then delete the now-empty named workspaces:</p>
+<pre><code class="language-bash">terraform workspace select default
+terraform workspace delete production
+terraform workspace delete staging
+terraform workspace list
+</code></pre>
+<p>The remaining list should contain only <code>default</code>. Deleting a workspace is not a substitute for destroying infrastructure: Terraform refuses to delete a workspace that still tracks resources unless forced, and forcing deletion can orphan resources and lose their state. In a real environment, follow its approved decommission procedure and verify external resources before removing state.</p>
+<h2>🛠️ Further Reading</h2>
+<ul>
+<li><a href="https://developer.hashicorp.com/terraform/cli/workspaces">Terraform CLI workspaces</a></li>
+<li><a href="https://developer.hashicorp.com/terraform/cli/commands/workspace">Terraform workspace commands</a></li>
+<li><a href="https://developer.hashicorp.com/terraform/language/state/workspaces">Workspaces in Terraform state</a></li>
+<li><a href="https://developer.hashicorp.com/terraform/language/backend">Terraform backend configuration</a></li>
+<li><a href="https://developer.hashicorp.com/terraform/tutorials/modules/organize-configuration">Organize configuration with workspaces</a></li>
+</ul>
+<hr>
+<hr>
+<h2>🏁 Conclusion</h2>
+<p>CLI workspaces give one configuration separate state instances, which is convenient when deployments share a backend, credentials, and lifecycle. For environments that need independent access, blast-radius controls, or approvals, use separate root configurations and backends that share reviewed modules. Before production hardening, test that each pipeline identity can access only its intended backend and account.</p>]]></content:encoded>
+      <category><![CDATA[Terraform]]></category>
+      <category><![CDATA[Infrastructure as Code]]></category>
+      <category><![CDATA[Configuration]]></category>
+      <media:thumbnail url="https://suaybsimsek.com/images/terraform-workspaces-environment-state-thumbnail.webp" />
     </item>
     <item>
       <title><![CDATA[Configuration with ConfigMaps, Secrets, and Namespaces]]></title>
@@ -972,6 +1395,211 @@ kubectl delete namespace rbac-netpol-demo
       <media:thumbnail url="https://suaybsimsek.com/images/kubernetes-rbac-serviceaccount-networkpolicy-thumbnail.webp" />
     </item>
     <item>
+      <title><![CDATA[Helm Release Lifecycle: Install, Upgrade, Rollback, and History]]></title>
+      <link>https://suaybsimsek.com/posts/helm-release-lifecycle-upgrade-rollback</link>
+      <description><![CDATA[Install a Helm release, upgrade it with readiness checks, inspect revision history, and roll back a failed change while understanding rollback limits.]]></description>
+      <pubDate>Wed, 25 Nov 2026 00:00:00 GMT</pubDate>
+      <atom:updated>2026-11-30T00:00:00.000Z</atom:updated>
+      <guid isPermaLink="true">https://suaybsimsek.com/posts/helm-release-lifecycle-upgrade-rollback</guid>
+      <content:encoded><![CDATA[<p>A Helm release is an installed instance of a chart, with its own configuration and revision history in a namespace. That history gives operators a practical way to inspect changes and restore an earlier chart revision, but it is not a transaction that can reverse every effect of an application deployment. This walkthrough creates a small release, upgrades it, checks what Helm recorded, and rolls it back.</p>
+<h2>🌟 How Release Revisions Work</h2>
+<p>Helm records a revision when a release is installed, upgraded, or rolled back. An upgrade produces a new revision; rollback also creates a new revision that applies the selected older release configuration. It does not erase the newer revision from history.</p>
+<p>A release is addressed by its name and namespace. This tutorial uses the dedicated <code>helm-lifecycle-lab</code> namespace and the release name <code>web</code>, so the commands do not depend on the current namespace in your kubeconfig. Choose a fresh namespace for the lab to make the initial revision predictable.</p>
+<h2>📋 Prerequisites</h2>
+<ul>
+<li>Helm 3 or later installed as <code>helm</code> and available in <code>PATH</code>.</li>
+<li><code>kubectl</code> configured for a test Kubernetes cluster where you can create a namespace and workloads.</li>
+<li>Permission to create Deployments, Services, and related chart resources in that namespace.</li>
+<li>Network access from the cluster to pull the public <code>nginx</code> image. Replace the example image with an approved, immutable image reference in production.</li>
+</ul>
+<h2>🛠️ Step 1: Create and Check a Starter Chart</h2>
+<p>Create a chart from Helm's starter template, then lint it before installing anything:</p>
+<pre><code class="language-bash">helm create lifecycle-demo
+helm lint ./lifecycle-demo
+</code></pre>
+<p><code>helm create</code> produces a chart with a Deployment, Service, default values, and helper templates. <code>helm lint</code> should finish with a successful chart check. The generated example has more resources than this lab needs, but it provides a concrete chart to install without hand-writing Kubernetes manifests. Review the generated templates and values before adapting a starter chart for an application.</p>
+<h2>▶️ Step 2: Install the First Release</h2>
+<p>Use <code>helm upgrade --install</code> for a command that installs when <code>web</code> is absent and upgrades it when that release already exists. <code>--create-namespace</code> creates the namespace if needed, and <code>--wait</code> asks Helm to wait for Kubernetes resources to become ready:</p>
+<pre><code class="language-bash">helm upgrade --install web ./lifecycle-demo \
+  --namespace helm-lifecycle-lab \
+  --create-namespace \
+  --set image.tag=1.27.5-alpine \
+  --wait \
+  --timeout 5m
+</code></pre>
+<p>The command should complete successfully after the chart resources are ready. Confirm the release and its namespace:</p>
+<pre><code class="language-bash">helm status web --namespace helm-lifecycle-lab
+kubectl get deployments,pods,services --namespace helm-lifecycle-lab
+</code></pre>
+<p>Helm status should show <code>deployed</code>; Kubernetes should show a Deployment with its desired replica available and a Ready pod. If <code>--wait</code> reaches the timeout, Helm reports failure, but that does not prove every created resource has been removed. Inspect the release with <code>helm status</code> and the workload with <code>kubectl describe</code> before deciding what to do next. The timeout bounds Helm's wait; select one appropriate for the workload's startup time.</p>
+<p>The <a href="https://helm.sh/docs/helm/helm_upgrade/">Helm upgrade reference</a> documents the <code>--install</code>, <code>--create-namespace</code>, <code>--wait</code>, and <code>--timeout</code> options. In automation, keep the namespace explicit and review any values passed on the command line.</p>
+<h2>🛠️ Step 3: Apply a Change as a New Revision</h2>
+<p>Change the replica count to create a visible release update. Run the same chart and image configuration, adding <code>--set replicaCount=2</code>:</p>
+<pre><code class="language-bash">helm upgrade --install web ./lifecycle-demo \
+  --namespace helm-lifecycle-lab \
+  --set image.tag=1.27.5-alpine \
+  --set replicaCount=2 \
+  --wait \
+  --timeout 5m
+</code></pre>
+<p>Helm should report a successful upgrade. Check the current release and Kubernetes' observed replica count:</p>
+<pre><code class="language-bash">helm status web --namespace helm-lifecycle-lab
+kubectl get deployments --namespace helm-lifecycle-lab
+</code></pre>
+<p>The Deployment should now report two desired replicas and, after the rollout completes, two available replicas. <code>helm upgrade --install</code> makes repeated deployment commands convenient, but it does not replace reviewing the diff or rendered manifests. Use <code>helm template</code> for local rendering, and review the changes in CI or your deployment process before applying them to a production cluster.</p>
+<h2>🧪 Step 4: Inspect the Release History</h2>
+<p>List the revisions Helm has retained for this release:</p>
+<pre><code class="language-bash">helm history web --namespace helm-lifecycle-lab
+</code></pre>
+<p>For a fresh lab, the output should include revision <code>1</code> for the initial installation and a later revision for the replica-count upgrade. The status column identifies which revision is currently deployed and which revisions have been superseded. History is scoped to both release name and namespace; running the command against a different namespace can return a not-found error even if a release with the same name exists elsewhere.</p>
+<p>Use <code>helm status</code> for the current release state and <code>helm history</code> to choose a rollback target. Do not assume the desired revision number in a long-lived environment: inspect the history, then select the revision that contains the configuration you intend to restore. See the official <a href="https://helm.sh/docs/helm/helm_history/"><code>helm history</code> reference</a>.</p>
+<h2>🧪 Step 5: Roll Back and Verify the Result</h2>
+<p>In this fresh lab, revision <code>1</code> is the initial release. Roll back to it, then inspect the history and workload:</p>
+<pre><code class="language-bash">helm rollback web 1 --namespace helm-lifecycle-lab --wait --timeout 5m
+helm history web --namespace helm-lifecycle-lab
+helm status web --namespace helm-lifecycle-lab
+kubectl get deployments --namespace helm-lifecycle-lab
+</code></pre>
+<p>The rollback should complete after the restored resources are ready. The Deployment should return to one desired replica. History should now contain a new revision whose description indicates it was rolled back to revision <code>1</code>; Helm records the rollback as a change rather than deleting the revisions created before it. In a real release, replace <code>1</code> with the revision you selected from <code>helm history</code>. The <a href="https://helm.sh/docs/helm/helm_rollback/"><code>helm rollback</code> reference</a> describes the command and its revision argument.</p>
+<p>Rollback restores a prior Helm release configuration by applying the resources represented by that revision. It cannot rewind a database migration, undo an email or payment already sent, reverse external infrastructure changes outside the release, or guarantee compatibility with data written by the newer application. Design migrations to remain compatible across the rollback window, and use application-level recovery for effects Helm does not own.</p>
+<h2>▶️ Step 6: Remove Only the Lab Release</h2>
+<p>When finished, uninstall the named release from the namespace used by this tutorial:</p>
+<pre><code class="language-bash">helm uninstall web --namespace helm-lifecycle-lab
+helm list --namespace helm-lifecycle-lab --all
+</code></pre>
+<p>The release should no longer appear in the list. This removes the chart-managed resources for <code>web</code>; it does not delete the namespace. Keeping cleanup scoped to the known release avoids removing unrelated workloads that may share a cluster. If you use a namespace that was not created solely for this lab, do not delete it as a shortcut.</p>
+<hr>
+<h2>🏁 Conclusion</h2>
+<p>Use explicit release names and namespaces, wait for readiness, and inspect history before choosing a rollback target. A rollback creates another revision and restores chart-managed configuration, but application data and external side effects need their own recovery plan. Before using this workflow in production, test rollback with the actual chart, migrations, readiness probes, and deployment permissions.</p>]]></content:encoded>
+      <category><![CDATA[Kubernetes]]></category>
+      <category><![CDATA[Helm]]></category>
+      <category><![CDATA[Containerization]]></category>
+      <media:thumbnail url="https://suaybsimsek.com/images/helm-release-lifecycle-upgrade-rollback-thumbnail.webp" />
+    </item>
+    <item>
+      <title><![CDATA[Terraform Workflow: Plan, Apply, and Drift Detection]]></title>
+      <link>https://suaybsimsek.com/posts/terraform-plan-apply-drift-detection</link>
+      <description><![CDATA[Build a local Terraform lab, run fmt through apply, detect an out-of-band file change with refresh-only mode, and add safer review gates to CI.]]></description>
+      <pubDate>Wed, 25 Nov 2026 00:00:00 GMT</pubDate>
+      <atom:updated>2026-11-30T00:00:00.000Z</atom:updated>
+      <guid isPermaLink="true">https://suaybsimsek.com/posts/terraform-plan-apply-drift-detection</guid>
+      <content:encoded><![CDATA[<p>Terraform plans are useful only when the proposed changes are understood before they run. This tutorial builds a disposable local lab, follows the format-to-apply workflow, and simulates drift without creating cloud resources. You will also see what refresh-only operations change and how CI can make a plan reviewable without applying production changes automatically.</p>
+<h2>🌟 What You Will Learn</h2>
+<p>You will create one local file with Terraform, format and validate its configuration, review a saved plan, and apply that reviewed plan. Then you will edit the file outside Terraform, compare a normal plan with a refresh-only plan, and restore the declared configuration. The same review principles apply to cloud providers, but the example requires only the HashiCorp <code>local</code> provider.</p>
+<h2>📋 Prerequisites</h2>
+<ul>
+<li>Terraform CLI 1.0 or later and a Bash-compatible shell.</li>
+<li>Network access for <code>terraform init</code> to download the <code>hashicorp/local</code> provider.</li>
+<li>A temporary directory in which Terraform can create its state and a <code>managed.txt</code> file.</li>
+</ul>
+<p>The exercise writes only inside a fresh temporary directory. Do not point its commands at a repository, shared working directory, or production Terraform state.</p>
+<h2>🛠️ Step 1: Create an Isolated Terraform Configuration</h2>
+<p>Create a unique directory and use it for the entire tutorial. Keeping state and generated files here makes the cleanup target explicit.</p>
+<pre><code class="language-bash">LAB_DIR="$(mktemp -d "${TMPDIR:-/tmp}/terraform-workflow-lab.XXXXXX")"
+cd "$LAB_DIR"
+printf 'Lab directory: %s\n' "$PWD"
+</code></pre>
+<p>Save the following as <code>main.tf</code>. The local provider creates a small file on this machine; it does not contact a cloud API.</p>
+<pre><code class="language-hcl">terraform {
+  required_version = ">= 1.0"
+
+  required_providers {
+    local = {
+      source  = "hashicorp/local"
+      version = "~> 2.5"
+    }
+  }
+}
+
+resource "local_file" "tutorial" {
+  filename        = "${path.module}/managed.txt"
+  content         = "Managed value: version one\n"
+  file_permission = "0600"
+}
+</code></pre>
+<p>Commit the generated <code>.terraform.lock.hcl</code> alongside configuration in a real project. It records the selected provider version and checksums so later initializations can use the same provider build.</p>
+<h2>🛠️ Step 2: Format, Initialize, and Validate</h2>
+<p>Run formatting before initializing providers, then install the provider and check that Terraform can parse and validate the configuration.</p>
+<pre><code class="language-bash">terraform fmt -check -recursive
+terraform init -input=false
+terraform validate
+</code></pre>
+<p><code>fmt -check</code> exits successfully when no formatting changes are needed; otherwise run <code>terraform fmt -recursive</code>, inspect the diff, and repeat the check. <code>init</code> should install <code>hashicorp/local</code> and create <code>.terraform.lock.hcl</code>. <code>validate</code> should print <code>Success! The configuration is valid.</code> It checks configuration structure, not whether a real deployment is safe.</p>
+<p>For the command roles and execution workflow, see HashiCorp's <a href="https://developer.hashicorp.com/terraform/cli/run">Terraform CLI run documentation</a> and <a href="https://developer.hashicorp.com/terraform/cli/commands/plan"><code>terraform plan</code> reference</a>.</p>
+<h2>🛠️ Step 3: Create and Review a Plan</h2>
+<p>Save the proposed changes in a plan file rather than relying on a plan printed much earlier in a long-running workflow.</p>
+<pre><code class="language-bash">terraform plan -input=false -lock-timeout=5m -out=tfplan
+terraform show -no-color tfplan
+</code></pre>
+<p>The first plan should show one resource to add: <code>local_file.tutorial</code>. Review the full output, including any replacement or destroy actions, before proceeding. For a change-free run, Terraform reports <code>No changes.</code> and the plan contains no infrastructure changes.</p>
+<p>A saved plan is not just a harmless summary. It can contain configuration values, planned values, and sensitive data in cleartext, even when normal CLI output marks some values as sensitive. Restrict access to <code>tfplan</code>, avoid uploading it to public artifacts or logs, set a short retention period, and delete it after the run. Treat <code>terraform show</code> output with the same care. HashiCorp documents the saved-plan workflow in its <a href="https://developer.hashicorp.com/terraform/tutorials/cli/plan">CLI plan tutorial</a>.</p>
+<h2>▶️ Step 4: Apply the Reviewed Plan and Verify the Result</h2>
+<p>After the review or required approval, apply the exact plan file and inspect the file Terraform manages.</p>
+<pre><code class="language-bash">terraform apply tfplan
+cat managed.txt
+</code></pre>
+<p>Terraform should report one resource added, and the file should contain <code>Managed value: version one</code>. Applying a saved plan does not prompt for another approval; it executes that plan immediately. In this local exercise, you have just inspected it. In a team pipeline, put an explicit reviewer or protected-environment approval between plan creation and apply. Never rely on <code>-auto-approve</code> as a substitute for reviewing a production plan.</p>
+<p>To check the result with a fresh plan, run <code>terraform plan</code>. It should report <code>No changes.</code> Terraform refreshes managed objects during planning, compares that observation with state and configuration, and proposes the actions needed to reconcile them.</p>
+<h2>🧪 Step 5: Detect Drift and Choose How to Reconcile It</h2>
+<p>Change the managed file outside Terraform to simulate an operator or another tool changing a resource. A normal plan detects the difference and proposes returning the file to its declared content.</p>
+<pre><code class="language-bash">printf 'Changed outside Terraform\n' > managed.txt
+terraform plan
+</code></pre>
+<p>The plan should report an update or replacement for <code>local_file.tutorial</code>. Do not apply it yet: first decide whether the external change is accidental or should become the new desired configuration.</p>
+<p>Use refresh-only mode to inspect the change without asking Terraform to restore the configured value:</p>
+<pre><code class="language-bash">terraform plan -refresh-only -out=drift.tfplan
+terraform show -no-color drift.tfplan
+</code></pre>
+<p>The plan should identify that an object changed outside Terraform. A refresh-only plan proposes updating Terraform's state to reflect the observed file; it does not change the file to match <code>main.tf</code>. It also does not write the updated state until you apply the refresh-only plan.</p>
+<p>For this lab, accept the observation once to see the distinction, then restore the configuration's declared content:</p>
+<pre><code class="language-bash">terraform apply -refresh-only
+cat managed.txt
+terraform plan -out=restore.tfplan
+terraform show -no-color restore.tfplan
+terraform apply restore.tfplan
+cat managed.txt
+</code></pre>
+<p>The refresh-only apply should report no resources added, changed, or destroyed, and <code>cat</code> should still show <code>Changed outside Terraform</code>: only state was updated. The subsequent normal plan should propose restoring <code>Managed value: version one</code>; after applying that reviewed plan, the file should contain the declared value again. If the external change is intentional, update the Terraform configuration to represent it before the next normal apply. See HashiCorp's <a href="https://developer.hashicorp.com/terraform/tutorials/state/resource-drift">resource drift tutorial</a> for remote-resource examples.</p>
+<h2>🛠️ Step 6: Handle Plan Results in CI Without Auto-Applying</h2>
+<p>CI can fail on invalid configuration and distinguish a clean plan from one that needs human review. <code>-detailed-exitcode</code> returns <code>0</code> when there are no changes, <code>1</code> for an error, and <code>2</code> when changes are present. Because <code>2</code> is not an error, handle it explicitly instead of allowing a shell's default error handling to misclassify it.</p>
+<pre><code class="language-bash">set +e
+terraform plan -input=false -lock-timeout=5m -detailed-exitcode -out=tfplan
+plan_status=$?
+set -e
+
+case "$plan_status" in
+  0) echo "No changes." ;;
+  2) echo "Changes are ready for review; do not apply before approval." ;;
+  *) exit "$plan_status" ;;
+esac
+</code></pre>
+<p>Make a status-<code>2</code> plan available only to authorized reviewers, then require a protected approval before a separate apply job consumes it. Keep plan artifacts private and short-lived because they may expose secrets. Pin provider versions with the lock file, use a backend that supports state locking for shared state, and never let concurrent production jobs apply independently.</p>
+<p>State locking protects against conflicting Terraform operations only when the selected backend supports it. It does not block a person or another system from changing the infrastructure after planning. A saved plan is a snapshot, not a transaction or a guarantee that the remote objects will remain unchanged until apply. Keep the plan-to-apply interval short; if Terraform reports stale state or the environment changes, generate and review a new plan.</p>
+<h2>🛠️ Step 7: Destroy the Lab and Remove Its Files</h2>
+<p>Destroy the managed file through Terraform first. Review the proposed deletion and confirm it; this command targets only the isolated configuration.</p>
+<pre><code class="language-bash">terraform destroy
+</code></pre>
+<p>Then leave the directory and remove only the generated lab path. Check the path before deletion so the command cannot target an arbitrary directory.</p>
+<pre><code class="language-bash">case "$LAB_DIR" in
+  "${TMPDIR:-/tmp}"/terraform-workflow-lab.*)
+    cd "${TMPDIR:-/tmp}"
+    rm -rf -- "$LAB_DIR"
+    ;;
+  *)
+    printf 'Unexpected lab path; not deleting: %s\n' "$LAB_DIR" >&#x26;2
+    exit 1
+    ;;
+esac
+</code></pre>
+<hr>
+<h2>🏁 Conclusion</h2>
+<p><code>fmt</code>, <code>init</code>, and <code>validate</code> establish a reproducible configuration; <code>plan</code> makes intended actions reviewable; and <code>apply</code> performs the approved change. Refresh-only mode records observed drift in state without changing the managed object, while a normal plan reconciles that object with configuration. For production, use locked shared state, protect plan artifacts, require human approval, and re-plan whenever the state or infrastructure may have changed.</p>]]></content:encoded>
+      <category><![CDATA[Terraform]]></category>
+      <category><![CDATA[Infrastructure as Code]]></category>
+      <category><![CDATA[Testing]]></category>
+      <media:thumbnail url="https://suaybsimsek.com/images/terraform-plan-apply-drift-detection-thumbnail.webp" />
+    </item>
+    <item>
       <title><![CDATA[Prepare an App for Production: Health Probes and Resource Limits]]></title>
       <link>https://suaybsimsek.com/posts/kubernetes-probes-resource-limits</link>
       <description><![CDATA[Configure Kubernetes startup, liveness, and readiness probes, then set CPU and memory requests and limits using measured application behavior.]]></description>
@@ -1276,6 +1904,243 @@ kubectl delete deployment hpa-demo --ignore-not-found
       <category><![CDATA[Kubernetes]]></category>
       <category><![CDATA[Kubernetes Autoscaling]]></category>
       <media:thumbnail url="https://suaybsimsek.com/images/kubernetes-hpa-poddisruptionbudget-thumbnail.webp" />
+    </item>
+    <item>
+      <title><![CDATA[Helm Configuration: Values Precedence and Secret-Safe Deployments]]></title>
+      <link>https://suaybsimsek.com/posts/helm-secrets-configuration-values</link>
+      <description><![CDATA[Set clear Helm values precedence, validate chart configuration with JSON Schema, and keep credentials out of values files, command history, rendered manifests, and release access.]]></description>
+      <pubDate>Tue, 24 Nov 2026 00:00:00 GMT</pubDate>
+      <atom:updated>2026-11-30T00:00:00.000Z</atom:updated>
+      <guid isPermaLink="true">https://suaybsimsek.com/posts/helm-secrets-configuration-values</guid>
+      <content:encoded><![CDATA[<p>Helm configuration becomes hard to reason about when defaults, environment files, and command-line overrides all contribute values. A chart can also make a deployment less secure if credentials are treated like ordinary configuration. This tutorial builds a small chart, proves its precedence rules, validates its contract, and keeps the example free of secrets.</p>
+<h2>🌟 What Values Validation Solves</h2>
+<p>Helm starts with a chart's <code>values.yaml</code>, then merges user-supplied overrides. When multiple <code>-f</code> files define the same key, the rightmost file wins; command-line <code>--set</code> values take precedence over those files. A chart's <code>values.schema.json</code> can reject invalid configuration during operations such as <code>helm lint</code>, <code>helm template</code>, <code>helm install</code>, and <code>helm upgrade</code>.</p>
+<p>Schema validation checks shape and allowed values, not confidentiality. Helm release records can contain submitted values and rendered manifests, so credentials should enter through a dedicated secret-management path rather than chart values. The examples below use only non-sensitive settings.</p>
+<h2>📋 Prerequisites</h2>
+<ul>
+<li>Helm CLI installed; verify it with <code>helm version</code>.</li>
+<li>A shell, text editor, and permission to create files in a working directory.</li>
+<li>No Kubernetes cluster is required: <code>helm lint</code> and <code>helm template</code> validate and render locally.</li>
+<li>Familiarity with YAML and basic Kubernetes resources.</li>
+</ul>
+<h2>🛠️ Step 1: Create a Small Configuration Chart</h2>
+<p>Create a minimal chart whose settings are ordinary application configuration. The output will be a ConfigMap, not a Secret.</p>
+<pre><code class="language-bash">mkdir -p safe-config/templates
+</code></pre>
+<p>Create <code>safe-config/Chart.yaml</code>:</p>
+<pre><code class="language-yaml">apiVersion: v2
+name: safe-config
+description: A small chart for validating non-sensitive application settings
+type: application
+version: 0.1.0
+appVersion: '1.0.0'
+</code></pre>
+<p>Create <code>safe-config/values.yaml</code> with the chart defaults:</p>
+<pre><code class="language-yaml">app:
+  environment: development
+  logLevel: info
+
+service:
+  port: 8080
+</code></pre>
+<p>Create <code>safe-config/templates/configmap.yaml</code> to render those values:</p>
+<pre><code class="language-yaml">apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ .Release.Name }}-config
+data:
+  APP_ENV: {{ .Values.app.environment | quote }}
+  LOG_LEVEL: {{ .Values.app.logLevel | quote }}
+  SERVICE_PORT: {{ .Values.service.port | quote }}
+</code></pre>
+<p>These keys are public configuration, such as an environment label, a logging level, and a port. Do not add passwords, tokens, private keys, or connection strings containing credentials to this file.</p>
+<h2>🛠️ Step 2: Define a Typed Values Contract</h2>
+<p>Add <code>safe-config/values.schema.json</code>. It describes the supported keys, types, and range so a typo or unsupported value fails early.</p>
+<pre><code class="language-json">{
+  "$schema": "https://json-schema.org/draft-07/schema#",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["app", "service"],
+  "properties": {
+    "app": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["environment", "logLevel"],
+      "properties": {
+        "environment": {
+          "type": "string",
+          "enum": ["development", "staging", "production"]
+        },
+        "logLevel": {
+          "type": "string",
+          "enum": ["debug", "info", "warn", "error"]
+        }
+      }
+    },
+    "service": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["port"],
+      "properties": {
+        "port": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 65535
+        }
+      }
+    }
+  }
+}
+</code></pre>
+<p>The schema intentionally rejects unknown keys. When the chart evolves, update the schema and defaults together so users get a clear validation error instead of a silently ignored setting. Helm documents this mechanism in <a href="https://helm.sh/docs/topics/charts/">Chart structure and <code>values.schema.json</code></a>.</p>
+<h2>🛠️ Step 3: Add a Non-Secret Environment Overlay</h2>
+<p>Place <code>values-production.yaml</code> next to the chart directory. It changes the deployment environment and log level without duplicating the chart defaults.</p>
+<pre><code class="language-yaml">app:
+  environment: production
+  logLevel: error
+</code></pre>
+<p>Values files are merged from left to right, so if two files set <code>app.logLevel</code>, the value in the later file wins. The chart's built-in <code>values.yaml</code> remains the baseline; <code>-f</code> files overlay it. This is useful for separating common chart defaults from reviewed, environment-specific configuration. See the <a href="https://helm.sh/docs/chart_template_guide/values_files/">Helm values files guide</a> for the merge rules.</p>
+<h2>🧪 Step 4: Verify Precedence and Schema Validation</h2>
+<p>Lint the chart, then render the production overlay with a command-line override:</p>
+<pre><code class="language-bash">helm lint -f ./values-production.yaml --set app.logLevel=warn ./safe-config
+
+helm template storefront ./safe-config \
+  --namespace storefront \
+  -f ./values-production.yaml \
+  --set app.logLevel=warn
+</code></pre>
+<p>Both commands should complete successfully. In the rendered ConfigMap, expect <code>APP_ENV: "production"</code>, <code>LOG_LEVEL: "warn"</code>, and <code>SERVICE_PORT: "8080"</code>. The overlay replaces the default environment and log level; <code>--set</code> then replaces the overlay's <code>error</code> log level. The <a href="https://helm.sh/docs/helm/helm_install/">Helm install documentation</a> describes file ordering and command-line overrides.</p>
+<p>Now try an unsupported value. Create <code>values-invalid.yaml</code>:</p>
+<pre><code class="language-yaml">app:
+  environment: production
+  logLevel: trace
+
+service:
+  port: 8080
+</code></pre>
+<p>Run the following command:</p>
+<pre><code class="language-bash">helm template storefront ./safe-config -f ./values-invalid.yaml
+</code></pre>
+<p>It should exit with an error identifying <code>app.logLevel</code> as outside the schema's allowed values. Fix the input to <code>warn</code> or another permitted value; do not bypass validation to make an invalid configuration render.</p>
+<h2>🛠️ Step 5: Keep Credentials Out of Helm Values</h2>
+<p>Do not put credentials in <code>values.yaml</code>, environment overlays, <code>--set</code>, or <code>--set-file</code>. Command-line values may be captured in shell history, process inspection, terminal recordings, or CI logs. Values supplied to a release can also be retrievable from its release record, and credentials rendered into a manifest may appear in that stored manifest. <code>helm get values &#x3C;release></code> is an inspection command, not a secret-protection mechanism.</p>
+<p>Kubernetes Secret data is Base64-encoded, not encrypted by that encoding. Apply encryption at rest in the cluster, restrict Secret and Helm release access with least-privilege RBAC, and avoid printing secret-bearing manifests in CI. A chart's JSON Schema only validates inputs; it does not redact or encrypt them.</p>
+<p>Instead, obtain credentials from a managed secret store or another approved secret-management system. A controller or deployment integration can materialize a Kubernetes Secret, while the chart receives only a non-sensitive reference such as an existing Secret name. Configure the application to read the value from the mounted Secret or an approved injection mechanism. Keep the secret value out of Git, rendered templates, command arguments, and logs.</p>
+<h2>🧪 Step 6: Review the Release Boundary</h2>
+<p>Before promoting a chart, render the exact values used by the deployment and review the output for accidental credentials:</p>
+<pre><code class="language-bash">helm lint ./safe-config -f ./values-production.yaml
+helm template storefront ./safe-config \
+  --namespace storefront \
+  -f ./values-production.yaml > rendered.yaml
+</code></pre>
+<p>The result should contain only the intended ConfigMap and the three non-sensitive keys. This example uses <code>helm template</code>, so it creates no cluster resources and needs no cleanup. If you adapt it to install a release, inspect the rendered output first and remove the demo resources with <code>helm uninstall storefront --namespace storefront</code> when finished.</p>
+<h2>🛠️ Further Reading</h2>
+<ul>
+<li><a href="https://helm.sh/docs/chart_template_guide/values_files/">Helm: Values files</a></li>
+<li><a href="https://helm.sh/docs/topics/charts/">Helm: Chart structure and schema validation</a></li>
+<li><a href="https://helm.sh/docs/helm/helm_install/">Helm: Install command and value precedence</a></li>
+<li><a href="https://kubernetes.io/docs/concepts/security/secrets-good-practices/">Kubernetes: Good practices for Secrets</a></li>
+</ul>
+<hr>
+<hr>
+<h2>🏁 Conclusion</h2>
+<p>Layered values make configuration predictable, while <code>values.schema.json</code> turns the chart's expectations into an executable contract. Keep credentials outside Helm inputs and rendered manifests, then restrict access to the secret store and release records as part of production hardening.</p>]]></content:encoded>
+      <category><![CDATA[Kubernetes]]></category>
+      <category><![CDATA[Helm]]></category>
+      <category><![CDATA[Security]]></category>
+      <media:thumbnail url="https://suaybsimsek.com/images/helm-secrets-configuration-values-thumbnail.webp" />
+    </item>
+    <item>
+      <title><![CDATA[Terraform State and Remote Backends: Migration, Locking, and Security]]></title>
+      <link>https://suaybsimsek.com/posts/terraform-state-remote-backends-locking</link>
+      <description><![CDATA[Understand Terraform state, move a local workspace to a locked remote backend, verify the migration, and protect state files and backend credentials in team workflows.]]></description>
+      <pubDate>Tue, 24 Nov 2026 00:00:00 GMT</pubDate>
+      <atom:updated>2026-11-30T00:00:00.000Z</atom:updated>
+      <guid isPermaLink="true">https://suaybsimsek.com/posts/terraform-state-remote-backends-locking</guid>
+      <content:encoded><![CDATA[<p>Terraform state connects addresses in configuration to real infrastructure objects. A local state file is convenient for a solo experiment, but it is a poor coordination point once several people or automation jobs work on the same environment. This guide backs up a local state, migrates it to a locked S3 backend, and checks that the new location is usable without changing infrastructure.</p>
+<h2>🌟 Why Remote State Matters</h2>
+<p>State is Terraform's record of the objects it manages, including resource addresses, provider metadata, and values returned by providers. Terraform uses that record to compare configuration with infrastructure and decide what an operation should do. Losing or replacing state does not delete cloud resources, but it can leave Terraform unable to manage them safely.</p>
+<p>A remote backend stores state in a shared service instead of a workstation. Backends that support locking can also prevent two operations from writing the same state concurrently. State may contain passwords, tokens, or other sensitive values even when the corresponding configuration marks them as sensitive, so remote storage needs access control, encryption, and a recovery plan. See the <a href="https://developer.hashicorp.com/terraform/language/state">Terraform state documentation</a> and <a href="https://developer.hashicorp.com/terraform/language/backend">backend overview</a>.</p>
+<h2>📋 Prerequisites</h2>
+<ul>
+<li>Terraform installed and the project initialized with the expected provider versions.</li>
+<li>An existing local state and the correct Terraform workspace selected.</li>
+<li>An S3 bucket created for state in the intended account and region. Keep it separate from resources managed by the state it stores.</li>
+<li>AWS credentials supplied through a profile, environment, or workload identity. The identity needs access to the state object and, when locking is enabled, its lock object.</li>
+<li>AWS CLI and <code>jq</code> for the verification commands below.</li>
+</ul>
+<p>Do not put credentials in the backend block, a committed <code>.tfvars</code> file, or a command that will be saved in shell history. The S3 backend uses the standard AWS credential chain. Its <a href="https://developer.hashicorp.com/terraform/language/backend/s3">official documentation</a> lists the required permissions and configuration options.</p>
+<h2>🛠️ Step 1: Confirm the Workspace and Back Up State</h2>
+<p>Run these commands from the root module directory. The workspace and state listing help catch an accidental migration from the wrong environment.</p>
+<pre><code class="language-sh">terraform workspace show
+terraform state list
+</code></pre>
+<p>Review the output against the environment you intend to migrate. Then write a protected backup outside the repository. State can contain secrets, so do not print the backup into a ticket or commit it.</p>
+<p><code>terraform state pull</code> backs up only the currently selected workspace. If this configuration has several workspaces, repeat the backup for each one and keep a record of the workspace name; <code>terraform init -migrate-state</code> can prompt to migrate multiple workspace states.</p>
+<pre><code class="language-sh">umask 077
+backup="$HOME/terraform-state-backup-$(date +%Y%m%d%H%M%S).json"
+terraform state pull > "$backup"
+test -s "$backup"
+printf 'State backup saved to %s\n' "$backup"
+</code></pre>
+<p>The final command prints the path only; it does not expose state contents. Keep this file in an access-controlled location for the migration window, and remove it according to your organization's retention policy after the remote copy and recovery process have been verified. Terraform documents the state commands in its <a href="https://developer.hashicorp.com/terraform/cli/commands/state">CLI reference</a>.</p>
+<h2>🛠️ Step 2: Prepare the S3 Backend</h2>
+<p>Create and secure the bucket before changing Terraform configuration. Enable versioning so an earlier state object can be recovered, block public access, and apply your organization's encryption requirements. For a bucket that already exists, the following AWS CLI commands enable versioning and public-access blocking; substitute your bucket name:</p>
+<pre><code class="language-sh">export STATE_BUCKET='company-terraform-state-example'
+
+aws s3api put-bucket-versioning \
+  --bucket "$STATE_BUCKET" \
+  --versioning-configuration Status=Enabled
+
+aws s3api put-public-access-block \
+  --bucket "$STATE_BUCKET" \
+  --public-access-block-configuration \
+  BlockPublicAcls=true,IgnorePublicAcls=true,BlockPublicPolicy=true,RestrictPublicBuckets=true
+
+aws sts get-caller-identity
+</code></pre>
+<p>The identity command should return the AWS account and principal that will access state. Confirm the bucket's encryption, lifecycle, and audit settings separately; the exact policy depends on the account's controls. Grant only the required state-object actions and lock-object actions. Do not grant broad bucket administration to routine Terraform users.</p>
+<p>Add the backend declaration to the root module. This example uses native S3 lock files, which require Terraform 1.10 or later. The bucket and key are identifiers, not credentials.</p>
+<pre><code class="language-hcl">terraform {
+  required_version = ">= 1.10.0"
+
+  backend "s3" {
+    bucket       = "company-terraform-state-example"
+    key          = "platform/production/terraform.tfstate"
+    region       = "eu-west-1"
+    encrypt      = true
+    use_lockfile = true
+  }
+}
+</code></pre>
+<p>Backend blocks do not support normal Terraform input variables. Keep environment-specific values in reviewed backend configuration or separate root modules, and provide credentials through the AWS credential chain. The S3 backend's <code>use_lockfile</code> setting is opt-in. DynamoDB-based S3 locking is deprecated in current documentation; do not introduce it as the default for a new setup.</p>
+<h2>🛠️ Step 3: Migrate State to the Remote Backend</h2>
+<p>With the configuration saved and the backup checked, initialize the directory with migration enabled:</p>
+<pre><code class="language-sh">terraform init -migrate-state
+</code></pre>
+<p>Terraform detects the backend change and may ask whether to copy the existing workspace state. Read the prompt and confirm only when the displayed source and destination match this migration. Do not use <code>-reconfigure</code> here: it discards the existing backend association instead of migrating its state. Avoid <code>-force-copy</code> for a manual migration because it suppresses the confirmation prompts. The <a href="https://developer.hashicorp.com/terraform/cli/commands/init">init command reference</a> describes these options.</p>
+<p>If initialization fails, stop and inspect the error before retrying. Check the bucket name, region, AWS identity, permissions, and backend configuration. Do not run <code>apply</code> against an empty or unexpected state to make the error go away.</p>
+<h2>🧪 Step 4: Verify State and the Planned Changes</h2>
+<p>First confirm that Terraform can read the selected workspace and its resource addresses from the new backend:</p>
+<pre><code class="language-sh">terraform workspace show
+terraform state list
+terraform state pull | jq '{version, terraform_version, serial, lineage}'
+</code></pre>
+<p>The workspace should be the one you migrated, and the resource addresses should match the pre-migration listing. The final command prints state metadata rather than resource values. Then inspect a plan without applying it:</p>
+<pre><code class="language-sh">terraform plan -lock-timeout=5m
+</code></pre>
+<p>When configuration and real infrastructure are already in sync, expect <code>No changes</code>. If Terraform proposes unexpected creates, updates, or destroys, stop. Check that you selected the right workspace and backend key, and compare the address listing with the backup before taking further action. A non-empty plan can reflect real drift, but it can also indicate that Terraform is reading a different state.</p>
+<h2>🛠️ Step 5: Use Locking and Protect Recovery Paths</h2>
+<p>When the backend supports locking, Terraform acquires a lock for operations that could write state. The lock makes concurrent writers wait or fail instead of silently overwriting each other's updates. <code>-lock-timeout=5m</code> asks Terraform to wait for up to five minutes when another operation holds the lock; it does not make a stale lock safe to remove. Avoid <code>-lock=false</code> for normal team workflows.</p>
+<p>If an operation reports that a lock is held, identify the process or CI job that owns it and confirm whether it is still running. Do not delete a lock object manually. Use <code>terraform force-unlock</code> only when you have verified that the owning operation has stopped and that the lock ID belongs to this state; otherwise a concurrent operation can corrupt coordination. See <a href="https://developer.hashicorp.com/terraform/language/state/locking">Terraform state locking</a>.</p>
+<p>Keep bucket versioning and a protected backup as separate recovery controls. If recovery is needed, pause all writers, identify the correct state version and workspace, preserve the current remote object, then follow a reviewed restore procedure and inspect a plan before any apply. Restrict access to state and saved plan files: marking an output or variable <code>sensitive</code> hides it from ordinary CLI display, but does not guarantee that its value is absent from state or a plan file.</p>
+<hr>
+<h2>🏁 Conclusion</h2>
+<p>A remote backend gives a team a shared state location, while backend-supported locking coordinates writers and versioning supports recovery. Back up the correct workspace, migrate with <code>terraform init -migrate-state</code>, and verify both resource addresses and a no-change plan before relying on the new backend. For production hardening, review the bucket policy, encryption key access, audit trail, retention, and tested recovery procedure with the infrastructure owners.</p>]]></content:encoded>
+      <category><![CDATA[Terraform]]></category>
+      <category><![CDATA[Infrastructure as Code]]></category>
+      <category><![CDATA[Security]]></category>
+      <media:thumbnail url="https://suaybsimsek.com/images/terraform-state-remote-backends-locking-thumbnail.webp" />
     </item>
     <item>
       <title><![CDATA[Kubernetes First Steps: Deploy Your First App to a Local Cluster]]></title>
@@ -1584,6 +2449,424 @@ kubectl get gateway,httproute -n traffic-demo
       <category><![CDATA[Kubernetes]]></category>
       <category><![CDATA[Kubernetes Networking]]></category>
       <media:thumbnail url="https://suaybsimsek.com/images/kubernetes-service-dns-ingress-gateway-api-thumbnail.webp" />
+    </item>
+    <item>
+      <title><![CDATA[Helm Chart Anatomy: Templates, Values, and Schema Validation]]></title>
+      <link>https://suaybsimsek.com/posts/helm-chart-structure-templates-values-schema</link>
+      <description><![CDATA[Build a small Helm chart from its metadata, values, helpers, and templates, then validate configuration and inspect the rendered Kubernetes resources.]]></description>
+      <pubDate>Mon, 23 Nov 2026 00:00:00 GMT</pubDate>
+      <atom:updated>2026-11-30T00:00:00.000Z</atom:updated>
+      <guid isPermaLink="true">https://suaybsimsek.com/posts/helm-chart-structure-templates-values-schema</guid>
+      <content:encoded><![CDATA[<p>A Helm chart is a versioned package of Kubernetes manifests, not just a collection of YAML files. Its metadata, default values, templates, and validation schema work together to produce resources for a particular release. This tutorial builds a small NGINX chart so you can follow each part from source files to rendered manifests.</p>
+<h2>🌟 What Makes Up a Helm Chart?</h2>
+<p>The chart directory is the unit Helm validates, renders, packages, and installs. <code>Chart.yaml</code> identifies the package, <code>values.yaml</code> supplies defaults, and files under <code>templates/</code> turn those values into Kubernetes resources. A <code>values.schema.json</code> file can reject invalid configuration before the rendered manifests are used.</p>
+<p>Helm templates use Go's template syntax plus Helm objects and functions. The template receives release-specific context such as <code>.Release.Name</code>, while <code>.Values</code> contains the merged configuration. Keeping the resource structure in templates and environment-specific choices in values makes changes easier to review without copying whole manifests. See the <a href="https://helm.sh/docs/topics/charts/">chart format reference</a> and the <a href="https://helm.sh/docs/chart_template_guide/">template guide</a> for the complete model.</p>
+<h2>📋 Prerequisites</h2>
+<ul>
+<li>Helm CLI installed; verify it with <code>helm version</code>.</li>
+<li><code>kubectl</code> and access to a Kubernetes cluster only for the optional install-and-cleanup step. Chart creation, linting, and rendering work without a cluster.</li>
+<li>A terminal with permission to create files in the current directory.</li>
+<li>Familiarity with YAML and basic Kubernetes Deployments and Services.</li>
+</ul>
+<h2>🛠️ Step 1: Create the Chart Metadata and Defaults</h2>
+<p>Create the chart directory and its template folder. A chart using the current chart format declares <code>apiVersion: v2</code>; the chart version is separate from the application version.</p>
+<pre><code class="language-bash">mkdir -p tiny-web/templates
+</code></pre>
+<p>Add the package metadata:</p>
+<pre><code class="language-yaml">apiVersion: v2
+name: tiny-web
+description: A small NGINX web application chart
+type: application
+version: 0.1.0
+appVersion: '1.0.0'
+</code></pre>
+<p><code>version</code> tracks changes to the chart package. <code>appVersion</code> is informational application metadata and does not automatically select the container image; the image is configured explicitly below.</p>
+<p>Create the chart's default values:</p>
+<pre><code class="language-yaml">replicaCount: 2
+
+nameOverride: ''
+fullnameOverride: ''
+
+image:
+  repository: nginx
+  tag: stable-alpine
+  pullPolicy: IfNotPresent
+
+service:
+  type: ClusterIP
+  port: 80
+
+resources:
+  requests:
+    cpu: 50m
+    memory: 64Mi
+  limits:
+    cpu: 250m
+    memory: 128Mi
+</code></pre>
+<p>These defaults make the chart render two replicas behind an internal Service. <code>stable-alpine</code> is convenient for a local exercise, but a production chart should use an image digest reviewed by the team so a tag change cannot silently alter the deployed image.</p>
+<h2>🛠️ Step 2: Add Reusable Helpers and Resource Templates</h2>
+<p>Named templates keep repeated labels and resource names consistent. Put helper definitions in <code>_helpers.tpl</code>; Helm parses this file but does not render it as a Kubernetes resource by itself.</p>
+<pre><code class="language-gotemplate">{{- define "tiny-web.name" -}}
+{{- default .Chart.Name .Values.nameOverride | trunc 63 | trimSuffix "-" -}}
+{{- end -}}
+
+{{- define "tiny-web.fullname" -}}
+{{- if .Values.fullnameOverride -}}
+{{- .Values.fullnameOverride | trunc 63 | trimSuffix "-" -}}
+{{- else -}}
+{{- printf "%s-%s" .Release.Name (include "tiny-web.name" .) | trunc 63 | trimSuffix "-" -}}
+{{- end -}}
+{{- end -}}
+
+{{- define "tiny-web.labels" -}}
+helm.sh/chart: {{ printf "%s-%s" .Chart.Name .Chart.Version | replace "+" "_" }}
+app.kubernetes.io/name: {{ include "tiny-web.name" . }}
+app.kubernetes.io/instance: {{ .Release.Name }}
+app.kubernetes.io/version: {{ .Chart.AppVersion | quote }}
+app.kubernetes.io/managed-by: {{ .Release.Service }}
+{{- end -}}
+
+{{- define "tiny-web.selectorLabels" -}}
+app.kubernetes.io/name: {{ include "tiny-web.name" . }}
+app.kubernetes.io/instance: {{ .Release.Name }}
+{{- end -}}
+</code></pre>
+<p>The selector helper deliberately contains only labels that stay stable for the life of a release. Kubernetes requires a Deployment's selector to match its Pod template labels; putting a changing chart version in the selector can make a later upgrade invalid.</p>
+<p>Add a Deployment template that consumes the values and helpers:</p>
+<pre><code class="language-yaml">apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "tiny-web.fullname" . }}
+  labels:
+    {{- include "tiny-web.labels" . | nindent 4 }}
+spec:
+  replicas: {{ .Values.replicaCount }}
+  selector:
+    matchLabels:
+      {{- include "tiny-web.selectorLabels" . | nindent 6 }}
+  template:
+    metadata:
+      labels:
+        {{- include "tiny-web.selectorLabels" . | nindent 8 }}
+    spec:
+      containers:
+        - name: {{ include "tiny-web.name" . }}
+          image: "{{ .Values.image.repository }}:{{ .Values.image.tag }}"
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          ports:
+            - name: http
+              containerPort: 80
+              protocol: TCP
+          resources:
+            {{- toYaml .Values.resources | nindent 12 }}
+</code></pre>
+<p>Add a Service using the same selector labels. Its <code>port</code> is the client-facing port; <code>targetPort: http</code> resolves to the named container port above.</p>
+<pre><code class="language-yaml">apiVersion: v1
+kind: Service
+metadata:
+  name: {{ include "tiny-web.fullname" . }}
+  labels:
+    {{- include "tiny-web.labels" . | nindent 4 }}
+spec:
+  type: {{ .Values.service.type }}
+  ports:
+    - name: http
+      port: {{ .Values.service.port }}
+      targetPort: http
+      protocol: TCP
+  selector:
+    {{- include "tiny-web.selectorLabels" . | nindent 4 }}
+</code></pre>
+<p>The <code>include</code> function returns the helper output so it can be indented with <code>nindent</code>. That makes it more useful in YAML templates than the older <code>template</code> action, which writes output directly. Keep the whitespace-trimming markers (<code>{{-</code> and <code>-}}</code>) deliberate; careless trimming can join YAML lines and make rendered resources invalid.</p>
+<h2>🛠️ Step 3: Define and Check the Values Schema</h2>
+<p>The chart can validate user-supplied configuration with <code>values.schema.json</code>. Helm applies this JSON Schema to the final merged values during <code>helm lint</code>, <code>helm template</code>, <code>helm install</code>, and <code>helm upgrade</code>, so a bad override is caught before the cluster receives the resources.</p>
+<p>Create a schema for the values used by this chart:</p>
+<pre><code class="language-json">{
+  "$schema": "https://json-schema.org/draft-07/schema#",
+  "type": "object",
+  "required": ["replicaCount", "image", "service", "resources"],
+  "properties": {
+    "replicaCount": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "nameOverride": {
+      "type": "string"
+    },
+    "fullnameOverride": {
+      "type": "string"
+    },
+    "image": {
+      "type": "object",
+      "required": ["repository", "tag", "pullPolicy"],
+      "properties": {
+        "repository": { "type": "string", "minLength": 1 },
+        "tag": { "type": "string", "minLength": 1 },
+        "pullPolicy": {
+          "type": "string",
+          "enum": ["Always", "IfNotPresent", "Never"]
+        }
+      },
+      "additionalProperties": false
+    },
+    "service": {
+      "type": "object",
+      "required": ["type", "port"],
+      "properties": {
+        "type": {
+          "type": "string",
+          "enum": ["ClusterIP", "NodePort", "LoadBalancer"]
+        },
+        "port": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 65535
+        }
+      },
+      "additionalProperties": false
+    },
+    "resources": {
+      "type": "object",
+      "required": ["requests", "limits"],
+      "properties": {
+        "requests": { "$ref": "#/definitions/resourceQuantities" },
+        "limits": { "$ref": "#/definitions/resourceQuantities" }
+      },
+      "additionalProperties": false
+    }
+  },
+  "definitions": {
+    "resourceQuantities": {
+      "type": "object",
+      "required": ["cpu", "memory"],
+      "properties": {
+        "cpu": { "type": "string", "minLength": 1 },
+        "memory": { "type": "string", "minLength": 1 }
+      },
+      "additionalProperties": false
+    }
+  },
+  "additionalProperties": false
+}
+</code></pre>
+<p>The schema checks types and allowed values; it does not prove that a Kubernetes cluster can schedule the requested resources or pull the image. It also restricts unknown keys here, which helps catch misspellings such as <code>replica_count</code> instead of silently accepting unused configuration.</p>
+<p>Create a valid override and an intentionally invalid one:</p>
+<pre><code class="language-yaml">replicaCount: 3
+
+image:
+  tag: 'stable-alpine'
+
+service:
+  port: 8080
+</code></pre>
+<pre><code class="language-yaml">replicaCount: 'three'
+</code></pre>
+<p>The invalid file is merged with chart defaults, but the resulting <code>replicaCount</code> is a string. Schema validation should reject it and identify <code>replicaCount</code> as the value with the wrong type.</p>
+<h2>🧪 Step 4: Understand Values Precedence</h2>
+<p>Helm merges chart defaults with increasingly specific configuration. In broad terms, parent-chart values override a dependency's defaults, user-supplied values files override chart defaults, and command-line settings override values files. If multiple <code>-f</code> files are passed, the rightmost file wins for keys defined more than once. This ordering is documented in the <a href="https://helm.sh/docs/chart_template_guide/values_files/">values files guide</a>.</p>
+<p>Render with the demo override, then add a one-off command-line value:</p>
+<pre><code class="language-bash">helm template demo ./tiny-web --namespace chart-anatomy-lab \
+  -f values-demo.yaml \
+  --set replicaCount=4
+</code></pre>
+<p>In the rendered Deployment, <code>spec.replicas</code> should be <code>4</code>: the <code>--set</code> value overrides <code>replicaCount: 3</code> from <code>values-demo.yaml</code>. The Service should expose port <code>8080</code>, while the Pods still declare the named container port <code>http</code> on port <code>80</code>. Use committed values files for reviewed configuration; reserve <code>--set</code> for deliberate, small overrides, and use <code>--set-string</code> when a command-line value must remain a string.</p>
+<h2>🧪 Step 5: Lint and Render the Chart Locally</h2>
+<p>Run the chart checks and inspect the output without needing a Kubernetes connection:</p>
+<pre><code class="language-bash">helm lint ./tiny-web --strict
+helm template demo ./tiny-web \
+  --namespace chart-anatomy-lab \
+  -f values-demo.yaml
+</code></pre>
+<p><code>helm lint</code> should report that the chart passes. <code>helm template</code> should print one <code>Deployment</code> named <code>demo-tiny-web</code> with three replicas and one <code>Service</code> named <code>demo-tiny-web</code> on port <code>8080</code>. It renders locally; it does not create a release or contact a cluster. Schema validation also runs here, so verify the invalid example fails as expected:</p>
+<pre><code class="language-bash">helm template demo ./tiny-web \
+  --namespace chart-anatomy-lab \
+  -f values-invalid.yaml
+</code></pre>
+<p>This command should exit with an error that points to the string value at <code>replicaCount</code>. If lint or rendering fails, read the file and line in the diagnostic first; a YAML indentation error, an undefined helper, and a schema mismatch require different fixes.</p>
+<h2>▶️ Step 6: Install, Verify, and Clean Up</h2>
+<p>Only this step needs a cluster. Use a namespace reserved for the exercise so the resources are easy to find and remove:</p>
+<pre><code class="language-bash">helm upgrade --install demo ./tiny-web \
+  --namespace chart-anatomy-lab \
+  --create-namespace
+
+kubectl rollout status deployment/demo-tiny-web \
+  --namespace chart-anatomy-lab
+kubectl get deployment,service \
+  --namespace chart-anatomy-lab
+</code></pre>
+<p>The rollout should complete with two available replicas. The <code>demo-tiny-web</code> Service should be <code>ClusterIP</code> on port <code>80</code>. If the rollout stalls, inspect <code>kubectl describe deployment/demo-tiny-web -n chart-anatomy-lab</code> and the Pod events; successful template rendering alone does not prove an image can be pulled or a workload can become Ready.</p>
+<p>Remove the release when finished. Delete the namespace only if it was created solely for this exercise and contains no other workloads:</p>
+<pre><code class="language-bash">helm uninstall demo --namespace chart-anatomy-lab
+kubectl delete namespace chart-anatomy-lab
+</code></pre>
+<hr>
+<h2>🏁 Conclusion</h2>
+<p>This chart keeps package metadata, defaults, reusable naming and label helpers, Kubernetes resources, and values validation in separate files while rendering them as one release. Before using the pattern in production, pin the image by digest, add probes and workload-specific resource settings, and test the rendered manifests against the Kubernetes versions and policies your cluster actually supports.</p>]]></content:encoded>
+      <category><![CDATA[Kubernetes]]></category>
+      <category><![CDATA[Helm]]></category>
+      <category><![CDATA[Containerization]]></category>
+      <media:thumbnail url="https://suaybsimsek.com/images/helm-chart-structure-templates-values-schema-thumbnail.webp" />
+    </item>
+    <item>
+      <title><![CDATA[Terraform Modules: Inputs, Outputs, and Validation]]></title>
+      <link>https://suaybsimsek.com/posts/terraform-modules-inputs-outputs-validation</link>
+      <description><![CDATA[Build a provider-free Terraform child module with typed inputs, validation, and outputs, then call it from a root module and verify its contract safely.]]></description>
+      <pubDate>Mon, 23 Nov 2026 00:00:00 GMT</pubDate>
+      <atom:updated>2026-11-30T00:00:00.000Z</atom:updated>
+      <guid isPermaLink="true">https://suaybsimsek.com/posts/terraform-modules-inputs-outputs-validation</guid>
+      <content:encoded><![CDATA[<p>A Terraform module is useful when it gives a repeated configuration a clear interface, not merely when files are moved into a subdirectory. This tutorial builds a small child module that accepts a service name, an environment, and string tags, validates those inputs, and returns a normalized name and merged tags. The example uses no provider or cloud account, so you can explore the module contract without creating infrastructure.</p>
+<h2>🌟 What You Will Learn</h2>
+<p>You will separate a root module from a local child module, define typed input variables with validation rules, and expose selected values through outputs. You will also run a valid plan and deliberately submit an invalid environment to see Terraform stop with a useful error.</p>
+<h2>📋 Prerequisites</h2>
+<ul>
+<li>Terraform CLI installed and available as <code>terraform</code>; the example uses standard Terraform 1.x language features.</li>
+<li>A terminal with a POSIX-compatible shell.</li>
+<li>No cloud credentials or provider plugins are needed. The configuration has no resources and only writes a local state file when you apply it.</li>
+</ul>
+<h2>🛠️ Step 1: Create the Root and Child Module Layout</h2>
+<p>The directory where you run Terraform is the root module. A <code>module</code> block in that configuration calls the child module. Start in a new, empty directory so the later local state file cannot be confused with another project.</p>
+<pre><code class="language-bash">mkdir -p terraform-modules-lab/modules/service-labels
+cd terraform-modules-lab
+</code></pre>
+<p>The layout will be:</p>
+<pre><code class="language-text">terraform-modules-lab/
+├── main.tf
+├── outputs.tf
+├── variables.tf
+└── modules/
+    └── service-labels/
+        ├── main.tf
+        ├── outputs.tf
+        └── variables.tf
+</code></pre>
+<p>Terraform loads all <code>.tf</code> files in a module directory together; filenames such as <code>main.tf</code> and <code>variables.tf</code> are conventions that make the interface easier to find.</p>
+<h2>🛠️ Step 2: Define the Child Module Contract</h2>
+<p>The child module owns its input requirements. Type constraints reject values of the wrong shape, while validation blocks enforce rules that a type alone cannot express. Save these three files under <code>modules/service-labels/</code>.</p>
+<pre><code class="language-hcl">variable "service_name" {
+  description = "Lowercase service identifier used in the generated name."
+  type        = string
+
+  validation {
+    condition = (
+      length(var.service_name) >= 2 &#x26;&#x26;
+      length(var.service_name) &#x3C;= 32 &#x26;&#x26;
+      can(regex("^[a-z][a-z0-9-]*[a-z0-9]$", var.service_name))
+    )
+    error_message = "service_name must be 2-32 lowercase letters, digits, or hyphens, start with a letter, and end with a letter or digit."
+  }
+}
+
+variable "environment" {
+  description = "Deployment environment included in the generated name and tags."
+  type        = string
+
+  validation {
+    condition     = contains(["dev", "staging", "prod"], var.environment)
+    error_message = "environment must be one of: dev, staging, prod."
+  }
+}
+
+variable "tags" {
+  description = "Additional string tags to merge with the standard service tags."
+  type        = map(string)
+  default     = {}
+}
+</code></pre>
+<p>An empty <code>tags</code> map is a useful default because callers can omit optional metadata. The child module derives its values from the validated inputs; it does not create a resource or claim that these values have been applied to a cloud object.</p>
+<pre><code class="language-hcl">locals {
+  resource_name = "${var.service_name}-${var.environment}"
+  tags = merge(var.tags, {
+    Service     = var.service_name
+    Environment = var.environment
+  })
+}
+</code></pre>
+<pre><code class="language-hcl">output "resource_name" {
+  description = "Normalized name for a resource managed by the caller."
+  value       = local.resource_name
+}
+
+output "tags" {
+  description = "Caller tags combined with the standard service tags."
+  value       = local.tags
+}
+</code></pre>
+<p>If a caller supplies a <code>Service</code> or <code>Environment</code> key, the later map passed to <code>merge</code> takes precedence. This makes the standard values authoritative while preserving unrelated caller tags.</p>
+<h2>🛠️ Step 3: Call the Module from the Root Module</h2>
+<p>The root module owns defaults and decides how to wire its inputs. The module source is a literal relative path: <code>./modules/service-labels</code>. Local module sources do not use a <code>version</code> argument. Save the following root files beside the <code>modules/</code> directory.</p>
+<pre><code class="language-hcl">variable "service_name" {
+  description = "Service identifier passed to the child module."
+  type        = string
+  default     = "orders-api"
+}
+
+variable "environment" {
+  description = "Deployment environment passed to the child module."
+  type        = string
+  default     = "staging"
+}
+
+variable "tags" {
+  description = "Additional metadata passed to the child module."
+  type        = map(string)
+  default = {
+    owner = "platform"
+  }
+}
+</code></pre>
+<pre><code class="language-hcl">module "service_labels" {
+  source = "./modules/service-labels"
+
+  service_name = var.service_name
+  environment  = var.environment
+  tags         = var.tags
+}
+</code></pre>
+<p>The module call maps caller expressions to child-module variables. This explicit mapping is the module's input boundary; the child does not automatically inherit variables declared by the root. Read <a href="https://developer.hashicorp.com/terraform/language/modules">HashiCorp's module overview</a> and <a href="https://developer.hashicorp.com/terraform/language/block/module">module block reference</a> for module structure and source rules.</p>
+<pre><code class="language-hcl">output "resource_name" {
+  description = "Name calculated by the service_labels child module."
+  value       = module.service_labels.resource_name
+}
+
+output "effective_tags" {
+  description = "Tags calculated by the service_labels child module."
+  value       = module.service_labels.tags
+}
+</code></pre>
+<p>Child outputs are addressed as <code>module.&#x3C;block label>.&#x3C;output name></code>. They are only visible to the caller when that caller declares its own output or uses the value in another expression.</p>
+<h2>🧪 Step 4: Format, Validate, and Inspect the Plan</h2>
+<p>Run the checks from the root module directory. Initialization records the local module dependency; <code>-backend=false</code> keeps this lab independent from any configured remote backend. Since the example declares no providers or resources, Terraform has nothing to download or provision.</p>
+<pre><code class="language-bash">terraform fmt -recursive
+terraform init -backend=false
+terraform validate
+terraform plan -input=false
+</code></pre>
+<p>Formatting should complete without changing the HCL further, initialization should report success, and validation should say the configuration is valid. The plan should contain no resource additions, updates, or destructions. It may show calculated output values; it must not propose cloud infrastructure because the configuration has no resource blocks.</p>
+<p>Apply the no-resource configuration to persist its outputs in the lab's local state, then inspect them:</p>
+<pre><code class="language-bash">terraform apply -input=false -auto-approve
+terraform output
+</code></pre>
+<p>The apply summary should report <code>0 added, 0 changed, 0 destroyed</code>. The output should include <code>resource_name = "orders-api-staging"</code> and an <code>effective_tags</code> map containing <code>owner = "platform"</code>, <code>Service = "orders-api"</code>, and <code>Environment = "staging"</code>.</p>
+<h2>🧪 Step 5: Exercise Validation and Reuse the Interface</h2>
+<p>A module contract is easier to maintain when invalid input fails before infrastructure changes. Override the root value to test the child module's environment rule:</p>
+<pre><code class="language-bash">terraform plan -input=false -var='environment=qa'
+</code></pre>
+<p>Terraform should exit with a non-zero status and show the child module's message that <code>environment</code> must be <code>dev</code>, <code>staging</code>, or <code>prod</code>. The plan does not modify state. Restore a valid input by rerunning the command with <code>-var='environment=prod'</code>, or omit <code>-var</code> to use the root default.</p>
+<p>Try the naming boundary as well:</p>
+<pre><code class="language-bash">terraform plan -input=false -var='service_name=Orders API'
+</code></pre>
+<p>The child validation should reject spaces and uppercase characters. A value such as <code>orders-api</code> passes. Type constraints and validation blocks are documented in <a href="https://developer.hashicorp.com/terraform/language/values/variables">HashiCorp's input variable guide</a>.</p>
+<p>As this interface grows, add an input only when callers need to control that behavior, document defaults and constraints, and keep outputs limited to stable values that callers actually consume. When using a registry module instead of a local path, select a reviewed module version and use a deliberate version constraint; after changing <code>source</code> or the constraint, run <code>terraform init</code> to update the installed module. The <a href="https://developer.hashicorp.com/terraform/language/block/module">module block reference</a> describes source and version behavior.</p>
+<p>This lab creates no infrastructure, but <code>terraform apply</code> writes a local state file. From the lab directory, remove that lab-only state when you are finished:</p>
+<pre><code class="language-bash">rm -f terraform.tfstate terraform.tfstate.backup
+</code></pre>
+<hr>
+<h2>🏁 Conclusion</h2>
+<p>The child module now has a small, explicit API: typed and validated inputs enter through the module block, and named outputs return values the root module can choose to expose. This separation makes reuse and review easier without hiding how a value is calculated. Before publishing a shared module, add automated tests for valid and invalid inputs, document compatibility expectations, and review any provider-specific resources in a disposable environment.</p>]]></content:encoded>
+      <category><![CDATA[Terraform]]></category>
+      <category><![CDATA[Infrastructure as Code]]></category>
+      <media:thumbnail url="https://suaybsimsek.com/images/terraform-modules-inputs-outputs-validation-thumbnail.webp" />
     </item>
     <item>
       <title><![CDATA[Spring Boot gRPC]]></title>

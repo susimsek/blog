@@ -63,6 +63,74 @@
     "searchText": "pod placement in kubernetes node affinity taints and tolerations constrain kubernetes pod placement with required and preferred node affinity then test a noschedule taint and matching toleration kubernetes kubernetes scheduling"
   },
   {
+    "id": "helm-package-publish-oci-registry",
+    "title": "Package and Publish Helm Charts to an OCI Registry",
+    "summary": "Package a versioned Helm chart, validate and render it, authenticate safely, publish it to an OCI registry, then pull and verify the exact chart version.",
+    "thumbnail": "/images/helm-package-publish-oci-registry-thumbnail.webp",
+    "topics": [
+      {
+        "id": "kubernetes",
+        "name": "Kubernetes",
+        "color": "blue"
+      },
+      {
+        "id": "helm",
+        "name": "Helm",
+        "color": "purple"
+      },
+      {
+        "id": "containerization",
+        "name": "Containerization",
+        "color": "orange"
+      }
+    ],
+    "updatedDate": "2026-11-30",
+    "publishedDate": "2026-11-27",
+    "source": "blog",
+    "category": {
+      "id": "programming",
+      "name": "Programming",
+      "color": "blue",
+      "icon": "code"
+    },
+    "readingTimeMin": 5,
+    "searchText": "package and publish helm charts to an oci registry package a versioned helm chart validate and render it authenticate safely publish it to an oci registry then pull and verify the exact chart version kubernetes helm containerization"
+  },
+  {
+    "id": "terraform-test-modules-provider-mocks",
+    "title": "Test Terraform Modules with terraform test and Mock Providers",
+    "summary": "Test Terraform modules with fmt, validate, plan, terraform test, and mock providers; keep fast checks separate from credentialed integration tests and clean up safely.",
+    "thumbnail": "/images/terraform-test-modules-provider-mocks-thumbnail.webp",
+    "topics": [
+      {
+        "id": "terraform",
+        "name": "Terraform",
+        "color": "green"
+      },
+      {
+        "id": "infrastructure-as-code",
+        "name": "Infrastructure as Code",
+        "color": "brown"
+      },
+      {
+        "id": "testing",
+        "name": "Testing",
+        "color": "orange"
+      }
+    ],
+    "updatedDate": "2026-11-30",
+    "publishedDate": "2026-11-27",
+    "source": "blog",
+    "category": {
+      "id": "programming",
+      "name": "Programming",
+      "color": "blue",
+      "icon": "code"
+    },
+    "readingTimeMin": 4,
+    "searchText": "test terraform modules with terraform test and mock providers test terraform modules with fmt validate plan terraform test and mock providers keep fast checks separate from credentialed integration tests and clean up safely terraform infrastructure as code testing"
+  },
+  {
     "id": "helm-multi-environment-chart",
     "title": "One Helm Chart, Multiple Environments",
     "summary": "Build one Helm chart, tune it with development and production values, deploy isolated releases, inspect revisions, and roll back safely.",
@@ -124,6 +192,74 @@
     },
     "readingTimeMin": 5,
     "searchText": "kubernetes jobs and cronjobs for one off and scheduled tasks build and verify a kubernetes job and cronjob tune retries and concurrency handle missed schedules safely and clean up completed work kubernetes kubernetes batch jobs"
+  },
+  {
+    "id": "helm-chart-dependencies-library-charts",
+    "title": "Helm Chart Dependencies: Subcharts, Conditions, and Lock Files",
+    "summary": "Declare Helm subcharts with version constraints, aliases, and conditions; use Chart.lock to reproduce dependency builds, then lint and compare rendered output.",
+    "thumbnail": "/images/helm-chart-dependencies-library-charts-thumbnail.webp",
+    "topics": [
+      {
+        "id": "kubernetes",
+        "name": "Kubernetes",
+        "color": "blue"
+      },
+      {
+        "id": "helm",
+        "name": "Helm",
+        "color": "purple"
+      },
+      {
+        "id": "containerization",
+        "name": "Containerization",
+        "color": "orange"
+      }
+    ],
+    "updatedDate": "2026-11-30",
+    "publishedDate": "2026-11-26",
+    "source": "blog",
+    "category": {
+      "id": "programming",
+      "name": "Programming",
+      "color": "blue",
+      "icon": "code"
+    },
+    "readingTimeMin": 4,
+    "searchText": "helm chart dependencies subcharts conditions and lock files declare helm subcharts with version constraints aliases and conditions use chart lock to reproduce dependency builds then lint and compare rendered output kubernetes helm containerization"
+  },
+  {
+    "id": "terraform-workspaces-environment-state",
+    "title": "Terraform Workspaces vs Separate State for Environments",
+    "summary": "Learn how CLI workspaces isolate Terraform state, build a staging and production lab, verify the target before applying, and decide when separate roots are safer.",
+    "thumbnail": "/images/terraform-workspaces-environment-state-thumbnail.webp",
+    "topics": [
+      {
+        "id": "terraform",
+        "name": "Terraform",
+        "color": "green"
+      },
+      {
+        "id": "infrastructure-as-code",
+        "name": "Infrastructure as Code",
+        "color": "brown"
+      },
+      {
+        "id": "configuration",
+        "name": "Configuration",
+        "color": "cyan"
+      }
+    ],
+    "updatedDate": "2026-11-30",
+    "publishedDate": "2026-11-26",
+    "source": "blog",
+    "category": {
+      "id": "programming",
+      "name": "Programming",
+      "color": "blue",
+      "icon": "code"
+    },
+    "readingTimeMin": 4,
+    "searchText": "terraform workspaces vs separate state for environments learn how cli workspaces isolate terraform state build a staging and production lab verify the target before applying and decide when separate roots are safer terraform infrastructure as code configuration"
   },
   {
     "id": "kubernetes-configmap-secret-namespace",
@@ -189,6 +325,74 @@
     "searchText": "kubernetes security rbac serviceaccount and networkpolicy create a dedicated serviceaccount with namespace scoped rbac disable unused api credentials and restrict workload traffic with an ingress and dns aware egress networkpolicy kubernetes security"
   },
   {
+    "id": "helm-release-lifecycle-upgrade-rollback",
+    "title": "Helm Release Lifecycle: Install, Upgrade, Rollback, and History",
+    "summary": "Install a Helm release, upgrade it with readiness checks, inspect revision history, and roll back a failed change while understanding rollback limits.",
+    "thumbnail": "/images/helm-release-lifecycle-upgrade-rollback-thumbnail.webp",
+    "topics": [
+      {
+        "id": "kubernetes",
+        "name": "Kubernetes",
+        "color": "blue"
+      },
+      {
+        "id": "helm",
+        "name": "Helm",
+        "color": "purple"
+      },
+      {
+        "id": "containerization",
+        "name": "Containerization",
+        "color": "orange"
+      }
+    ],
+    "updatedDate": "2026-11-30",
+    "publishedDate": "2026-11-25",
+    "source": "blog",
+    "category": {
+      "id": "programming",
+      "name": "Programming",
+      "color": "blue",
+      "icon": "code"
+    },
+    "readingTimeMin": 4,
+    "searchText": "helm release lifecycle install upgrade rollback and history install a helm release upgrade it with readiness checks inspect revision history and roll back a failed change while understanding rollback limits kubernetes helm containerization"
+  },
+  {
+    "id": "terraform-plan-apply-drift-detection",
+    "title": "Terraform Workflow: Plan, Apply, and Drift Detection",
+    "summary": "Build a local Terraform lab, run fmt through apply, detect an out-of-band file change with refresh-only mode, and add safer review gates to CI.",
+    "thumbnail": "/images/terraform-plan-apply-drift-detection-thumbnail.webp",
+    "topics": [
+      {
+        "id": "terraform",
+        "name": "Terraform",
+        "color": "green"
+      },
+      {
+        "id": "infrastructure-as-code",
+        "name": "Infrastructure as Code",
+        "color": "brown"
+      },
+      {
+        "id": "testing",
+        "name": "Testing",
+        "color": "orange"
+      }
+    ],
+    "updatedDate": "2026-11-30",
+    "publishedDate": "2026-11-25",
+    "source": "blog",
+    "category": {
+      "id": "programming",
+      "name": "Programming",
+      "color": "blue",
+      "icon": "code"
+    },
+    "readingTimeMin": 5,
+    "searchText": "terraform workflow plan apply and drift detection build a local terraform lab run fmt through apply detect an out of band file change with refresh only mode and add safer review gates to ci terraform infrastructure as code testing"
+  },
+  {
     "id": "kubernetes-probes-resource-limits",
     "title": "Prepare an App for Production: Health Probes and Resource Limits",
     "summary": "Configure Kubernetes startup, liveness, and readiness probes, then set CPU and memory requests and limits using measured application behavior.",
@@ -252,6 +456,74 @@
     "searchText": "kubernetes scaling and safer deployments with hpa and poddisruptionbudget build a cpu aware deployment with an autoscaling v2 hpa and a policy v1 pdb then validate scaling rolling updates and voluntary eviction limits kubernetes kubernetes autoscaling"
   },
   {
+    "id": "helm-secrets-configuration-values",
+    "title": "Helm Configuration: Values Precedence and Secret-Safe Deployments",
+    "summary": "Set clear Helm values precedence, validate chart configuration with JSON Schema, and keep credentials out of values files, command history, rendered manifests, and release access.",
+    "thumbnail": "/images/helm-secrets-configuration-values-thumbnail.webp",
+    "topics": [
+      {
+        "id": "kubernetes",
+        "name": "Kubernetes",
+        "color": "blue"
+      },
+      {
+        "id": "helm",
+        "name": "Helm",
+        "color": "purple"
+      },
+      {
+        "id": "security",
+        "name": "Security",
+        "color": "yellow"
+      }
+    ],
+    "updatedDate": "2026-11-30",
+    "publishedDate": "2026-11-24",
+    "source": "blog",
+    "category": {
+      "id": "programming",
+      "name": "Programming",
+      "color": "blue",
+      "icon": "code"
+    },
+    "readingTimeMin": 4,
+    "searchText": "helm configuration values precedence and secret safe deployments set clear helm values precedence validate chart configuration with json schema and keep credentials out of values files command history rendered manifests and release access kubernetes helm security"
+  },
+  {
+    "id": "terraform-state-remote-backends-locking",
+    "title": "Terraform State and Remote Backends: Migration, Locking, and Security",
+    "summary": "Understand Terraform state, move a local workspace to a locked remote backend, verify the migration, and protect state files and backend credentials in team workflows.",
+    "thumbnail": "/images/terraform-state-remote-backends-locking-thumbnail.webp",
+    "topics": [
+      {
+        "id": "terraform",
+        "name": "Terraform",
+        "color": "green"
+      },
+      {
+        "id": "infrastructure-as-code",
+        "name": "Infrastructure as Code",
+        "color": "brown"
+      },
+      {
+        "id": "security",
+        "name": "Security",
+        "color": "yellow"
+      }
+    ],
+    "updatedDate": "2026-11-30",
+    "publishedDate": "2026-11-24",
+    "source": "blog",
+    "category": {
+      "id": "programming",
+      "name": "Programming",
+      "color": "blue",
+      "icon": "code"
+    },
+    "readingTimeMin": 5,
+    "searchText": "terraform state and remote backends migration locking and security understand terraform state move a local workspace to a locked remote backend verify the migration and protect state files and backend credentials in team workflows terraform infrastructure as code security"
+  },
+  {
     "id": "kubernetes-kind-first-app",
     "title": "Kubernetes First Steps: Deploy Your First App to a Local Cluster",
     "summary": "Create a local kind cluster, deploy an NGINX app with a Deployment and ClusterIP Service, test it with port-forward, and clean up.",
@@ -313,6 +585,69 @@
     },
     "readingTimeMin": 6,
     "searchText": "routing traffic in kubernetes services dns ingress and gateway api build a namespace scoped clusterip service resolve it through kubernetes dns then route http traffic with an ingress controller or gateway api kubernetes kubernetes networking"
+  },
+  {
+    "id": "helm-chart-structure-templates-values-schema",
+    "title": "Helm Chart Anatomy: Templates, Values, and Schema Validation",
+    "summary": "Build a small Helm chart from its metadata, values, helpers, and templates, then validate configuration and inspect the rendered Kubernetes resources.",
+    "thumbnail": "/images/helm-chart-structure-templates-values-schema-thumbnail.webp",
+    "topics": [
+      {
+        "id": "kubernetes",
+        "name": "Kubernetes",
+        "color": "blue"
+      },
+      {
+        "id": "helm",
+        "name": "Helm",
+        "color": "purple"
+      },
+      {
+        "id": "containerization",
+        "name": "Containerization",
+        "color": "orange"
+      }
+    ],
+    "updatedDate": "2026-11-30",
+    "publishedDate": "2026-11-23",
+    "source": "blog",
+    "category": {
+      "id": "programming",
+      "name": "Programming",
+      "color": "blue",
+      "icon": "code"
+    },
+    "readingTimeMin": 4,
+    "searchText": "helm chart anatomy templates values and schema validation build a small helm chart from its metadata values helpers and templates then validate configuration and inspect the rendered kubernetes resources kubernetes helm containerization"
+  },
+  {
+    "id": "terraform-modules-inputs-outputs-validation",
+    "title": "Terraform Modules: Inputs, Outputs, and Validation",
+    "summary": "Build a provider-free Terraform child module with typed inputs, validation, and outputs, then call it from a root module and verify its contract safely.",
+    "thumbnail": "/images/terraform-modules-inputs-outputs-validation-thumbnail.webp",
+    "topics": [
+      {
+        "id": "terraform",
+        "name": "Terraform",
+        "color": "green"
+      },
+      {
+        "id": "infrastructure-as-code",
+        "name": "Infrastructure as Code",
+        "color": "brown"
+      }
+    ],
+    "updatedDate": "2026-11-30",
+    "publishedDate": "2026-11-23",
+    "source": "blog",
+    "category": {
+      "id": "programming",
+      "name": "Programming",
+      "color": "blue",
+      "icon": "code"
+    },
+    "readingTimeMin": 4,
+    "searchText": "terraform modules inputs outputs and validation build a provider free terraform child module with typed inputs validation and outputs then call it from a root module and verify its contract safely terraform infrastructure as code"
   },
   {
     "id": "spring-boot-grpc",
