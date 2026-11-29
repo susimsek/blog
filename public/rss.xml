@@ -125,6 +125,177 @@ kubectl get pvc data-ledger-0
       <media:thumbnail url="https://suaybsimsek.com/images/kubernetes-statefulset-persistent-storage-thumbnail.webp" />
     </item>
     <item>
+      <title><![CDATA[Pod Placement in Kubernetes: Node Affinity, Taints, and Tolerations]]></title>
+      <link>https://suaybsimsek.com/posts/kubernetes-pod-placement-affinity-taints-tolerations</link>
+      <description><![CDATA[Constrain Kubernetes Pod placement with required and preferred node affinity, then test a NoSchedule taint and matching toleration.]]></description>
+      <pubDate>Fri, 27 Nov 2026 00:00:00 GMT</pubDate>
+      <atom:updated>2026-11-29T00:00:00.000Z</atom:updated>
+      <guid isPermaLink="true">https://suaybsimsek.com/posts/kubernetes-pod-placement-affinity-taints-tolerations</guid>
+      <content:encoded><![CDATA[<p>Kubernetes chooses a node only after checking a Pod's scheduling constraints and the node's available capacity. Node affinity can narrow that choice or express a preference, while taints keep workloads away unless they tolerate them. This tutorial tests both mechanisms on a disposable worker and then removes the exact changes it made.</p>
+<h2>🌟 What You Will Learn</h2>
+<p>You will label a worker, compare required and preferred node affinity, and observe how a <code>NoSchedule</code> taint affects newly created Pods. The final pair of Pods makes the distinction visible: one remains <code>Pending</code> without a matching toleration, while another can use the tainted node. Its required affinity chooses the node; the toleration only makes that choice permissible.</p>
+<h2>📋 Prerequisites</h2>
+<ul>
+<li>A disposable Kubernetes cluster with a <code>Ready</code>, schedulable worker that has enough free CPU and memory for two small Pods.</li>
+<li>A <code>kubectl</code> context pointed at that cluster, plus permission to create a namespace, label and taint the selected node, and create Pods.</li>
+<li>Network access from the cluster to <code>registry.k8s.io/pause:3.10</code>.</li>
+<li>A Bash-compatible terminal. Keep the shell variables set below in the same terminal session.</li>
+</ul>
+<p>Do not run the node-label or taint commands against a shared or production cluster. This exercise changes node-level state, even though its Pods live in a temporary namespace.</p>
+<h2>🛠️ Step 1: Select a Worker and Create a Lab Namespace</h2>
+<p>Check the active context before making changes. Set <code>NODE</code> to the exact name of an untainted worker shown by <code>kubectl get nodes</code>; replace <code>kind-worker</code> if your cluster uses another name. Stop and choose another worker if it already has taints, is not <code>Ready</code>, is cordoned, or already uses the <code>tutorial-scheduling</code> label.</p>
+<pre><code class="language-bash">kubectl config current-context
+kubectl get nodes
+
+NODE=kind-worker
+kubectl get node "$NODE" -o wide
+kubectl get node "$NODE" -o jsonpath='{.spec.unschedulable}{"\n"}{.spec.taints}{"\n"}{.metadata.labels.tutorial-scheduling}{"\n"}'
+
+NS="scheduling-lab-$(date +%s)"
+kubectl create namespace "$NS"
+</code></pre>
+<p>The selected node should be <code>Ready</code>; the first jsonpath line should be empty or <code>false</code>, the taint list should be empty or <code>[]</code>, and the label check should print nothing. Namespace creation should report <code>created</code>. If any check differs, do not continue until you have selected a suitable disposable worker and unused label key.</p>
+<h2>🛠️ Step 2: Compare Required and Preferred Node Affinity</h2>
+<p>Add a label to the selected worker, then save the following two Pods in <code>affinity-pods.yaml</code>. The required rule acts as a hard filter; the preferred rule influences scoring but cannot guarantee a placement.</p>
+<pre><code class="language-bash">kubectl label node "$NODE" tutorial-scheduling=target
+</code></pre>
+<pre><code class="language-yaml">apiVersion: v1
+kind: Pod
+metadata:
+  name: affinity-required
+spec:
+  affinity:
+    nodeAffinity:
+      requiredDuringSchedulingIgnoredDuringExecution:
+        nodeSelectorTerms:
+          - matchExpressions:
+              - key: tutorial-scheduling
+                operator: In
+                values:
+                  - target
+  containers:
+    - name: pause
+      image: registry.k8s.io/pause:3.10
+      resources:
+        requests:
+          cpu: 10m
+          memory: 16Mi
+---
+apiVersion: v1
+kind: Pod
+metadata:
+  name: affinity-preferred
+spec:
+  affinity:
+    nodeAffinity:
+      preferredDuringSchedulingIgnoredDuringExecution:
+        - weight: 80
+          preference:
+            matchExpressions:
+              - key: tutorial-scheduling
+                operator: In
+                values:
+                  - target
+  containers:
+    - name: pause
+      image: registry.k8s.io/pause:3.10
+      resources:
+        requests:
+          cpu: 10m
+          memory: 16Mi
+</code></pre>
+<p>Apply the manifest and inspect where the scheduler placed each Pod:</p>
+<pre><code class="language-bash">kubectl apply -n "$NS" -f affinity-pods.yaml
+kubectl get pods -n "$NS" -o wide
+</code></pre>
+<p>Both Pods should become <code>Running</code> with <code>1/1</code> ready. <code>affinity-required</code> must be on <code>$NODE</code>; its required expression excludes every node without the label. <code>affinity-preferred</code> should favor <code>$NODE</code>, but the scheduler may select another eligible node because other scheduling constraints and scores also matter. With just one eligible worker, both will be on <code>$NODE</code>.</p>
+<p>Within one <code>nodeSelectorTerm</code>, all <code>matchExpressions</code> must match; separate terms are alternatives. If a Pod has both <code>nodeSelector</code> and node affinity, both sets of requirements must pass. Preferred affinity weights range from 1 to 100 and contribute to the node's score alongside other scheduler scoring. The <code>IgnoredDuringExecution</code> suffix also matters: changing a node label later does not, by itself, evict a Pod that is already running there. Scheduler plugins and scores depend on cluster configuration and can differ across Kubernetes versions and distributions, so verify the configuration for your target cluster before relying on a preference to win. A weight is a score contribution, not a percentage or placement guarantee. See the official <a href="https://kubernetes.io/docs/concepts/scheduling-eviction/assign-pod-node/">node affinity documentation</a> for the full operator and scoring behavior.</p>
+<h2>🛠️ Step 3: Add a Taint and Test a Matching Toleration</h2>
+<p>Taint the worker only after the first two Pods have been scheduled. <code>NoSchedule</code> prevents the scheduler from placing new Pods there unless they tolerate the taint; it does not evict Pods already running on the node. <code>PreferNoSchedule</code> is a soft avoidance preference, while <code>NoExecute</code> can evict running Pods, so neither is needed for this exercise.</p>
+<pre><code class="language-bash">kubectl taint node "$NODE" tutorial-reserved=demo:NoSchedule
+</code></pre>
+<p>Save the next pair in <code>taint-pods.yaml</code>. Both Pods require the worker's label so the untolerating one cannot simply land on a different untainted node. Only <code>placement-allowed</code> has an exact key, value, and effect match for the taint.</p>
+<pre><code class="language-yaml">apiVersion: v1
+kind: Pod
+metadata:
+  name: placement-blocked
+spec:
+  affinity:
+    nodeAffinity:
+      requiredDuringSchedulingIgnoredDuringExecution:
+        nodeSelectorTerms:
+          - matchExpressions:
+              - key: tutorial-scheduling
+                operator: In
+                values:
+                  - target
+  containers:
+    - name: pause
+      image: registry.k8s.io/pause:3.10
+      resources:
+        requests:
+          cpu: 10m
+          memory: 16Mi
+---
+apiVersion: v1
+kind: Pod
+metadata:
+  name: placement-allowed
+spec:
+  affinity:
+    nodeAffinity:
+      requiredDuringSchedulingIgnoredDuringExecution:
+        nodeSelectorTerms:
+          - matchExpressions:
+              - key: tutorial-scheduling
+                operator: In
+                values:
+                  - target
+  tolerations:
+    - key: tutorial-reserved
+      operator: Equal
+      value: demo
+      effect: NoSchedule
+  containers:
+    - name: pause
+      image: registry.k8s.io/pause:3.10
+      resources:
+        requests:
+          cpu: 10m
+          memory: 16Mi
+</code></pre>
+<p>Create the Pods and check both status and node assignment:</p>
+<pre><code class="language-bash">kubectl apply -n "$NS" -f taint-pods.yaml
+kubectl get pods -n "$NS" -o wide
+kubectl describe pod -n "$NS" placement-allowed
+</code></pre>
+<p><code>placement-blocked</code> should stay <code>Pending</code> because its required affinity selects the tainted node but it has no matching toleration. <code>placement-allowed</code> should become <code>Running</code> and land on <code>$NODE</code>. The node affinity is what selects that worker; the toleration only permits the Pod past its matching <code>NoSchedule</code> taint. A toleration by itself does not attract a Pod to a node. Kubernetes filters out taints without matching tolerations, so other unmatched taints can still prevent scheduling. The <a href="https://kubernetes.io/docs/concepts/scheduling-eviction/taint-and-toleration/">taints and tolerations documentation</a> describes how the three effects are processed.</p>
+<h2>🧪 Step 4: Diagnose a Pod That Remains Pending</h2>
+<p>Use the Pod's events and the node state to identify which constraint is unsatisfied. Scheduler messages vary with the other nodes and constraints in a cluster, but the <code>FailedScheduling</code> event usually names the relevant filter.</p>
+<pre><code class="language-bash">kubectl describe pod -n "$NS" placement-blocked
+kubectl get events -n "$NS" --sort-by=.metadata.creationTimestamp
+kubectl get node "$NODE" -L tutorial-scheduling
+kubectl describe node "$NODE"
+</code></pre>
+<p>For this test, expect a <code>FailedScheduling</code> event that mentions an untolerated taint. An affinity mismatch points to a missing or misspelled label, while insufficient CPU or memory, an unschedulable node, or another untolerated taint can also keep a Pod pending. Compare the Pod's required affinity and tolerations with the node's labels and taints; do not add a broad wildcard toleration just to make the event disappear. The official <a href="https://kubernetes.io/docs/tasks/debug/debug-application/debug-pods/">Pod debugging guide</a> covers additional checks. If you change a Pod's scheduling rules, update the manifest and recreate that tutorial Pod.</p>
+<h2>🛠️ Step 5: Remove the Lab Resources and Node Changes</h2>
+<p>Delete only the unique namespace created for this run, then remove the exact taint and label added to the worker. These commands leave unrelated namespaces, labels, and taints alone.</p>
+<pre><code class="language-bash">kubectl delete namespace "$NS" --wait=true
+kubectl taint node "$NODE" tutorial-reserved=demo:NoSchedule-
+kubectl label node "$NODE" tutorial-scheduling-
+</code></pre>
+<p>Confirm the custom label is gone and the tutorial taint no longer appears. Other node taints in the output may belong to the cluster and should remain untouched.</p>
+<pre><code class="language-bash">kubectl get node "$NODE" -o jsonpath='{.metadata.labels.tutorial-scheduling}{"\n"}{.spec.taints}{"\n"}'
+</code></pre>
+<p>The first line should be empty, and the taint list should not contain <code>tutorial-reserved=demo:NoSchedule</code>.</p>
+<hr>
+<h2>🏁 Conclusion</h2>
+<p>Required node affinity filters candidates, preferred affinity ranks eligible nodes, and taints exclude Pods unless a matching toleration permits placement. In this lab, affinity selected the worker and the toleration only allowed the Pod through its <code>NoSchedule</code> taint. Before using these controls in production, review node labels and taints as shared cluster policy, verify capacity and failure-domain requirements, and test how workload replicas behave when an eligible node is unavailable.</p>]]></content:encoded>
+      <category><![CDATA[Kubernetes]]></category>
+      <category><![CDATA[Kubernetes Scheduling]]></category>
+      <media:thumbnail url="https://suaybsimsek.com/images/kubernetes-pod-placement-affinity-taints-tolerations-thumbnail.webp" />
+    </item>
+    <item>
       <title><![CDATA[One Helm Chart, Multiple Environments]]></title>
       <link>https://suaybsimsek.com/posts/helm-multi-environment-chart</link>
       <description><![CDATA[Build one Helm chart, tune it with development and production values, deploy isolated releases, inspect revisions, and roll back safely.]]></description>
@@ -259,6 +430,154 @@ kubectl get deployments -n web-prod
       <category><![CDATA[Helm]]></category>
       <category><![CDATA[Containerization]]></category>
       <media:thumbnail url="https://suaybsimsek.com/images/helm-multi-environment-chart-thumbnail.webp" />
+    </item>
+    <item>
+      <title><![CDATA[Kubernetes Jobs and CronJobs for One-Off and Scheduled Tasks]]></title>
+      <link>https://suaybsimsek.com/posts/kubernetes-jobs-cronjobs</link>
+      <description><![CDATA[Build and verify a Kubernetes Job and CronJob, tune retries and concurrency, handle missed schedules safely, and clean up completed work.]]></description>
+      <pubDate>Thu, 26 Nov 2026 00:00:00 GMT</pubDate>
+      <atom:updated>2026-11-29T00:00:00.000Z</atom:updated>
+      <guid isPermaLink="true">https://suaybsimsek.com/posts/kubernetes-jobs-cronjobs</guid>
+      <content:encoded><![CDATA[<p>Reports, bounded data migrations, and maintenance tasks often need to run to completion without becoming long-lived workloads. Kubernetes Jobs track that work, while CronJobs create Jobs on a schedule. This tutorial builds both and shows how retries, overlap, and missed runs affect correctness.</p>
+<h2>🌟 What You Will Build</h2>
+<p>You will run an indexed Job with four work units and at most two Pods in parallel, then create a CronJob that starts a small task every minute in UTC. Both use <code>batch/v1</code>. You will inspect their status, pause the schedule, and remove the example resources.</p>
+<p>The controllers manage Pods, not the correctness of application side effects. A retry can repeat work, so the task must tolerate being invoked more than once.</p>
+<h2>📋 Prerequisites</h2>
+<ul>
+<li>A Kubernetes cluster and a <code>kubectl</code> context that can create Jobs, CronJobs, Pods, and a Namespace.</li>
+<li>Kubernetes v1.27 or later for the stable CronJob <code>.spec.timeZone</code> field used below.</li>
+<li>Access to pull the public <code>busybox:1.37.0</code> image.</li>
+<li>A shell with <code>kubectl</code> and permission to inspect and delete the tutorial Namespace.</li>
+</ul>
+<p>Check the selected cluster before continuing:</p>
+<pre><code class="language-bash">kubectl version
+kubectl config current-context
+</code></pre>
+<p>The server version should be v1.27 or newer, and the context should identify the intended non-production cluster.</p>
+<h2>🛠️ Step 1: Create an Isolated Namespace</h2>
+<p>Keep the exercise's resources together so cleanup cannot affect unrelated workloads:</p>
+<pre><code class="language-bash">kubectl create namespace batch-lab
+kubectl get namespace batch-lab
+</code></pre>
+<p>The Namespace should report <code>Active</code>. The commands below name it explicitly rather than relying on the current default Namespace.</p>
+<h2>🧪 Step 2: Define a Bounded Job</h2>
+<p>Save this manifest as <code>indexed-job.yaml</code>. Indexed completion assigns each Pod a stable work-unit index. The command prints that index so the four units are easy to distinguish; replace it with your actual bounded task when adapting the example.</p>
+<pre><code class="language-yaml">apiVersion: batch/v1
+kind: Job
+metadata:
+  name: report-work
+  namespace: batch-lab
+spec:
+  completionMode: Indexed
+  completions: 4
+  parallelism: 2
+  backoffLimit: 2
+  activeDeadlineSeconds: 120
+  ttlSecondsAfterFinished: 600
+  template:
+    spec:
+      restartPolicy: Never
+      containers:
+        - name: worker
+          image: busybox:1.37.0
+          command: ['sh', '-c']
+          args:
+            - echo "Processing work unit ${JOB_COMPLETION_INDEX}"; sleep 5
+          env:
+            - name: JOB_COMPLETION_INDEX
+              valueFrom:
+                fieldRef:
+                  fieldPath: metadata.annotations['batch.kubernetes.io/job-completion-index']
+</code></pre>
+<p>Create it and wait for its success condition:</p>
+<pre><code class="language-bash">kubectl apply -f indexed-job.yaml
+kubectl wait -n batch-lab --for=condition=Complete job/report-work --timeout=180s
+kubectl get job report-work -n batch-lab
+kubectl get pods -n batch-lab -l batch.kubernetes.io/job-name=report-work
+</code></pre>
+<p>The Job should show <code>4/4</code> completions, and its four Pods should finish with <code>Succeeded</code>. No more than two are intended to run at once; scheduling constraints can make the actual concurrency lower. Indexed mode ensures each index from 0 through 3 completes, while an ordinary non-indexed Job counts any four successful Pods as equivalent completions.</p>
+<h2>🛠️ Step 3: Set Retry, Deadline, and Cleanup Behavior</h2>
+<p>When a Pod fails, the Job controller can create a replacement. <code>backoffLimit</code> bounds retries; if omitted, the documented default is 6. With <code>restartPolicy: Never</code>, failed Pods count toward that limit. Retry delays grow exponentially, starting at about 10 seconds and capped at 10 minutes. This example sets the limit to 2 to avoid unbounded retrying.</p>
+<p><code>activeDeadlineSeconds</code> limits the Job's total active duration, not each Pod's duration. When it expires, Kubernetes terminates running Pods and marks the Job failed with <code>DeadlineExceeded</code>. This deadline takes precedence over <code>backoffLimit</code>, so a Job stops retrying when its time budget is exhausted even if retries remain.</p>
+<p><code>completions</code> is the number of successful work units; <code>parallelism</code> is the maximum number the controller tries to run at the same time. Raising parallelism can shorten a batch but also increases resource use and concurrent access to shared systems. Kubernetes does not provide exactly-once execution: even a one-completion Job can start the same program more than once during failure handling. Treat retryable side effects as at-least-once attempts, and make writes idempotent or protect them with a durable deduplication key, such as the work-unit index plus the business operation being performed.</p>
+<p>After a Job reaches <code>Complete</code> or <code>Failed</code>, <code>ttlSecondsAfterFinished</code> asks the TTL-after-finished controller to delete the Job and its dependent Pods after the configured delay. Here the delay is 600 seconds. Until then, inspect the completed object with <code>kubectl describe job report-work -n batch-lab</code>; do not rely on it as long-term run history.</p>
+<h2>▶️ Step 4: Schedule the Same Kind of Work with a CronJob</h2>
+<p>Save this as <code>daily-summary.yaml</code>. The name is illustrative: the schedule runs every minute to make verification practical. For production, choose a cadence that matches the task and its expected duration.</p>
+<pre><code class="language-yaml">apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: daily-summary
+  namespace: batch-lab
+spec:
+  schedule: '*/1 * * * *'
+  timeZone: Etc/UTC
+  concurrencyPolicy: Forbid
+  startingDeadlineSeconds: 120
+  successfulJobsHistoryLimit: 2
+  failedJobsHistoryLimit: 2
+  jobTemplate:
+    spec:
+      backoffLimit: 1
+      activeDeadlineSeconds: 60
+      ttlSecondsAfterFinished: 900
+      template:
+        spec:
+          restartPolicy: Never
+          containers:
+            - name: summary
+              image: busybox:1.37.0
+              command: ['sh', '-c']
+              args:
+                - echo 'Scheduled summary started'; date -u; sleep 5
+</code></pre>
+<p>Apply it and watch the Jobs it creates:</p>
+<pre><code class="language-bash">kubectl apply -f daily-summary.yaml
+kubectl get cronjob daily-summary -n batch-lab
+kubectl get jobs -n batch-lab --watch
+</code></pre>
+<p>The CronJob should appear with schedule <code>*/1 * * * *</code>. Within the next scheduled UTC minute, a Job named with a timestamp suffix should appear and reach <code>1/1</code> completions. Stop the watch with Ctrl-C after observing a successful run. <code>kubectl get cronjob</code> reports the latest schedule time; <code>kubectl describe cronjob daily-summary -n batch-lab</code> shows recent events if no Job appears.</p>
+<p>The CronJob creates Jobs; each Job then manages its Pods. The nested Job settings use one retry, a 60-second active deadline, and a 900-second TTL. The CronJob history limits retain up to two successful and two failed finished Jobs. History limits remove finished Jobs by count, while TTL removes them after a wall-clock delay. In this example, the two-job history limit will normally remove older minute-by-minute Jobs first; the 900-second TTL remains an independent cleanup backstop. Choose both settings deliberately.</p>
+<h2>🧪 Step 5: Control Overlap, Delays, and Missed Runs</h2>
+<p><code>concurrencyPolicy</code> applies to Jobs created by this CronJob:</p>
+<ul>
+<li><code>Allow</code> permits overlap and is the default.</li>
+<li><code>Forbid</code> skips a scheduled start while an earlier Job from this CronJob is active. That time counts as missed.</li>
+<li><code>Replace</code> terminates the active Job and starts a replacement; use it only when interrupting the current task is acceptable.</li>
+</ul>
+<p>These policies do not coordinate separate CronJobs that happen to run the same application. The sample uses <code>Forbid</code> so a slow summary does not overlap its next run.</p>
+<p>The <code>.spec.timeZone</code> value gives the cron expression a defined clock. CronJob time zones have been stable since Kubernetes v1.27. If omitted, the controller manager's local time zone is used, which can vary by cluster. Use the <code>timeZone</code> field rather than putting <code>TZ</code> or <code>CRON_TZ</code> inside <code>schedule</code>.</p>
+<p><code>startingDeadlineSeconds: 120</code> is the latest allowed delay for starting a missed occurrence. Older missed occurrences are skipped; future scheduled runs continue. If more than 100 schedules are missed in the controller's counting window, the controller does not start a catch-up Job and logs a "Too many missed start times" error. This does not stop future scheduled Jobs. When <code>startingDeadlineSeconds</code> is set, the controller counts missed schedules within that window; otherwise it counts from the last schedule time. A CronJob is an approximate scheduler: controller delays or failures can result in a scheduled task running zero or more than once. Keep the task idempotent and record an application-level run key when duplicate effects would matter.</p>
+<p>Pause future starts without terminating a Job already running:</p>
+<pre><code class="language-bash">kubectl patch cronjob daily-summary -n batch-lab \
+  --type=merge -p '{"spec":{"suspend":true}}'
+kubectl get cronjob daily-summary -n batch-lab \
+  -o jsonpath='{.spec.suspend}{"\n"}'
+</code></pre>
+<p>The second command should print <code>true</code>; no new scheduled Jobs should be created while suspended. Existing Jobs continue. Resume future scheduling with:</p>
+<pre><code class="language-bash">kubectl patch cronjob daily-summary -n batch-lab \
+  --type=merge -p '{"spec":{"suspend":false}}'
+</code></pre>
+<p>Suspended times count as missed. When resuming without a starting deadline, Kubernetes may start the most recent missed occurrence immediately, but not all earlier ones. With the sample's 120-second deadline, older missed starts are instead outside the allowed window and are skipped. The history limits apply only to finished Jobs; they do not cancel an active run.</p>
+<h3>Official Documentation</h3>
+<p>These primary references describe the controller behavior and API fields used in this tutorial.</p>
+<ul>
+<li><a href="https://kubernetes.io/docs/concepts/workloads/controllers/job/">Kubernetes Jobs</a></li>
+<li><a href="https://kubernetes.io/docs/concepts/workloads/controllers/cron-jobs/">Kubernetes CronJobs</a></li>
+<li><a href="https://kubernetes.io/docs/reference/kubernetes-api/batch/job-v1/">Job API reference</a></li>
+<li><a href="https://kubernetes.io/docs/reference/kubernetes-api/batch/cron-job-v1/">CronJob API reference</a></li>
+</ul>
+<h2>🛠️ Step 6: Remove the Tutorial Resources</h2>
+<p>Delete the dedicated Namespace after inspecting any output you need:</p>
+<pre><code class="language-bash">kubectl delete namespace batch-lab
+kubectl get namespace batch-lab
+</code></pre>
+<p>The delete request should report that the Namespace is deleted; the final lookup eventually returns <code>NotFound</code> after Kubernetes removes its namespaced resources. Namespace deletion also stops the CronJob and removes its Jobs and Pods, so do not reuse this Namespace for unrelated workloads.</p>
+<hr>
+<h2>🏁 Conclusion</h2>
+<p>A Job tracks finite work through completion, while a CronJob creates those Jobs on a schedule. Retry limits, deadlines, concurrency rules, and retention shape controller behavior, but application-level idempotency is what protects side effects from repeated execution. Before production, test duplicate and delayed runs against the real downstream system and set resource requests, alerts, and retention to match its recovery needs.</p>]]></content:encoded>
+      <category><![CDATA[Kubernetes]]></category>
+      <category><![CDATA[Kubernetes Batch Jobs]]></category>
+      <media:thumbnail url="https://suaybsimsek.com/images/kubernetes-jobs-cronjobs-thumbnail.webp" />
     </item>
     <item>
       <title><![CDATA[Configuration with ConfigMaps, Secrets, and Namespaces]]></title>
@@ -412,6 +731,247 @@ kubectl rollout status deployment/config-demo -n demo
       <media:thumbnail url="https://suaybsimsek.com/images/kubernetes-configmap-secret-namespace-thumbnail.webp" />
     </item>
     <item>
+      <title><![CDATA[Kubernetes Security: RBAC, ServiceAccount, and NetworkPolicy]]></title>
+      <link>https://suaybsimsek.com/posts/kubernetes-rbac-serviceaccount-networkpolicy</link>
+      <description><![CDATA[Create a dedicated ServiceAccount with namespace-scoped RBAC, disable unused API credentials, and restrict workload traffic with an ingress and DNS-aware egress NetworkPolicy.]]></description>
+      <pubDate>Wed, 25 Nov 2026 00:00:00 GMT</pubDate>
+      <atom:updated>2026-11-29T00:00:00.000Z</atom:updated>
+      <guid isPermaLink="true">https://suaybsimsek.com/posts/kubernetes-rbac-serviceaccount-networkpolicy</guid>
+      <content:encoded><![CDATA[<p>A Pod's ServiceAccount determines its Kubernetes API identity, while NetworkPolicy controls selected Pod traffic. These controls solve different problems, so a workload can have narrowly scoped API permissions and still need explicit network boundaries. This tutorial builds both in an isolated namespace and verifies what is allowed and denied.</p>
+<h2>🌟 What You Will Build</h2>
+<p>You will bind a dedicated <code>config-reader</code> ServiceAccount to a Role that can only read one named ConfigMap in one namespace. Separate identities for the sample web and frontend Pods will not mount API credentials because those containers do not call the Kubernetes API. A NetworkPolicy will allow frontend-to-API ingress and DNS egress from the API Pod.</p>
+<p>The examples follow Kubernetes guidance on <a href="https://kubernetes.io/docs/concepts/security/rbac-good-practices/">RBAC least privilege</a>, <a href="https://kubernetes.io/docs/concepts/security/service-accounts/">ServiceAccounts</a>, and <a href="https://kubernetes.io/docs/concepts/services-networking/network-policies/">NetworkPolicies</a>. NetworkPolicy enforcement depends on the cluster's network plugin; creating the object alone does not guarantee that traffic is filtered.</p>
+<h2>📋 Prerequisites</h2>
+<ul>
+<li>A running Kubernetes cluster and a <code>kubectl</code> context pointed at it.</li>
+<li>Permission to create a namespace, namespaced RBAC objects, Deployments, a Service, and NetworkPolicies. The RBAC impersonation checks also require permission to impersonate the tested ServiceAccount.</li>
+<li>A CNI/network plugin that enforces Kubernetes NetworkPolicy, plus permission to inspect labels on Pods and namespaces.</li>
+<li>Access to pull the sample <code>nginx</code> and <code>busybox</code> images.</li>
+</ul>
+<p>The disposable workload images make the traffic checks self-contained. Replace them with approved, pinned images for a real deployment.</p>
+<h2>🛠️ Step 1: Create a Namespace and Scoped Identity</h2>
+<p>Start with an isolated namespace, a ConfigMap, and a dedicated identity for a component that genuinely needs to read that ConfigMap. The Role grants only <code>get</code> on that one named object; it does not grant list access, Secret access, or cluster-wide permissions. No wildcard permissions or <code>cluster-admin</code> access are used, and the RoleBinding connects only this namespace's Role and ServiceAccount.</p>
+<pre><code class="language-sh">kubectl create namespace rbac-netpol-demo --dry-run=client -o yaml | kubectl apply -f -
+kubectl label namespace rbac-netpol-demo purpose=security-tutorial --overwrite
+</code></pre>
+<p>Create the namespaced objects:</p>
+<pre><code class="language-yaml">apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: app-settings
+  namespace: rbac-netpol-demo
+data:
+  LOG_LEVEL: info
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: config-reader
+  namespace: rbac-netpol-demo
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: read-app-settings
+  namespace: rbac-netpol-demo
+rules:
+  - apiGroups: ['']
+    resources: ['configmaps']
+    resourceNames: ['app-settings']
+    verbs: ['get']
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: config-reader-settings
+  namespace: rbac-netpol-demo
+subjects:
+  - kind: ServiceAccount
+    name: config-reader
+    namespace: rbac-netpol-demo
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: read-app-settings
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: web
+  namespace: rbac-netpol-demo
+automountServiceAccountToken: false
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: frontend
+  namespace: rbac-netpol-demo
+automountServiceAccountToken: false
+</code></pre>
+<p>Save the YAML as <code>security-identity.yaml</code> and apply it:</p>
+<pre><code class="language-sh">kubectl apply -f security-identity.yaml
+</code></pre>
+<p>An API-calling Pod selects the scoped identity with <code>spec.serviceAccountName: config-reader</code>; automount remains at its default because this caller needs API credentials. The sample web and frontend containers do not use the Kubernetes API, so their separate ServiceAccounts disable credential automounting and receive no RoleBinding. In general, do not mount API credentials into a workload that does not call the API. Kubernetes documents this opt-out on <a href="https://kubernetes.io/docs/tasks/configure-pod-container/configure-service-account/">ServiceAccounts and Pods</a>; a Pod-level <code>automountServiceAccountToken</code> value takes precedence over the ServiceAccount value.</p>
+<p>For workloads that do call the API, use a dedicated ServiceAccount and grant only the required verbs and resources. In Kubernetes v1.22 and later, automatically mounted credentials use short-lived, rotating projected tokens; older releases may use long-lived Secret-based tokens. See the <a href="https://kubernetes.io/docs/concepts/security/service-accounts/">ServiceAccount version details</a> and avoid creating legacy long-lived tokens unless an integration specifically requires them.</p>
+<h2>🧪 Step 2: Verify the RBAC Boundary</h2>
+<p>Use <code>kubectl auth can-i</code> with the ServiceAccount identity to check both the intended grant and nearby denials. The checks are authorization queries; they do not require launching a process with the account's token.</p>
+<pre><code class="language-sh">kubectl auth can-i get configmap/app-settings \
+  --as=system:serviceaccount:rbac-netpol-demo:config-reader \
+  -n rbac-netpol-demo
+kubectl auth can-i list configmaps \
+  --as=system:serviceaccount:rbac-netpol-demo:config-reader \
+  -n rbac-netpol-demo
+kubectl auth can-i get secrets \
+  --as=system:serviceaccount:rbac-netpol-demo:config-reader \
+  -n rbac-netpol-demo
+kubectl auth can-i get configmap/app-settings \
+  --as=system:serviceaccount:rbac-netpol-demo:config-reader \
+  -n default
+</code></pre>
+<p>The first result should be <code>yes</code>; the remaining three should be <code>no</code>. If the checks are forbidden rather than returning those answers, the current operator identity needs permission to impersonate the ServiceAccount. Inspect the actual binding and role with <code>kubectl get role,rolebinding -n rbac-netpol-demo</code> before proceeding.</p>
+<h2>▶️ Step 3: Start the Sample Workloads</h2>
+<p>The API Deployment runs NGINX behind a Service, while a minimal BusyBox Pod acts as the frontend client. Both use the API-independent accounts created above, so their Pod specs do not receive automatically mounted Kubernetes API credentials.</p>
+<p>Save and apply this manifest as <code>security-workloads.yaml</code>:</p>
+<pre><code class="language-yaml">apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: api
+  namespace: rbac-netpol-demo
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: api
+  template:
+    metadata:
+      labels:
+        app: api
+    spec:
+      serviceAccountName: web
+      containers:
+        - name: nginx
+          image: nginx:stable-alpine
+          ports:
+            - name: http
+              containerPort: 80
+              protocol: TCP
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: api
+  namespace: rbac-netpol-demo
+spec:
+  selector:
+    app: api
+  ports:
+    - name: http
+      port: 80
+      targetPort: 80
+      protocol: TCP
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: frontend
+  namespace: rbac-netpol-demo
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: frontend
+  template:
+    metadata:
+      labels:
+        app: frontend
+    spec:
+      serviceAccountName: frontend
+      containers:
+        - name: client
+          image: busybox:1.36.1
+          command: ['sh', '-c', 'sleep 3600']
+</code></pre>
+<pre><code class="language-sh">kubectl apply -f security-workloads.yaml
+kubectl rollout status deployment/api -n rbac-netpol-demo
+kubectl rollout status deployment/frontend -n rbac-netpol-demo
+kubectl get pods -n rbac-netpol-demo --show-labels
+</code></pre>
+<p>Both rollouts should complete and the Pods should show <code>app=api</code> and <code>app=frontend</code>. Those exact labels will be used by the policy; if your own workload labels differ, change the selectors to match them.</p>
+<h2>🛠️ Step 4: Allow Only the Required Network Paths</h2>
+<p>Before applying the policy, inspect the cluster's DNS namespace and Pod labels. The example below uses the common <code>kube-system</code> namespace and <code>k8s-app=kube-dns</code> Pod label. Distributions can label DNS Pods differently, so verify and adjust both selectors for your cluster rather than assuming they match.</p>
+<pre><code class="language-sh">kubectl get namespace kube-system --show-labels
+kubectl get pods -n kube-system --show-labels
+</code></pre>
+<p>Apply a policy that selects only <code>app=api</code>, permits HTTP ingress from <code>app=frontend</code> Pods in this namespace, and permits DNS egress to the selected DNS Pods over UDP and TCP port 53:</p>
+<pre><code class="language-yaml">apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: api-ingress-and-dns-egress
+  namespace: rbac-netpol-demo
+spec:
+  podSelector:
+    matchLabels:
+      app: api
+  policyTypes:
+    - Ingress
+    - Egress
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels:
+              app: frontend
+      ports:
+        - protocol: TCP
+          port: 80
+  egress:
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: kube-system
+          podSelector:
+            matchLabels:
+              k8s-app: kube-dns
+      ports:
+        - protocol: UDP
+          port: 53
+        - protocol: TCP
+          port: 53
+</code></pre>
+<p>Save it as <code>api-network-policy.yaml</code>, then apply and inspect it:</p>
+<pre><code class="language-sh">kubectl apply -f api-network-policy.yaml
+kubectl describe networkpolicy api-ingress-and-dns-egress -n rbac-netpol-demo
+</code></pre>
+<p>The two selectors in the DNS peer are combined: traffic must be headed to Pods with the selected label in the selected namespace. The frontend <code>podSelector</code> is also namespace-local because no <code>namespaceSelector</code> is present. Ingress and egress permissions from multiple policies are additive, so inspect every policy selecting these Pods when assessing the effective rules.</p>
+<h2>🧪 Step 5: Test Traffic and Remove the Demo</h2>
+<p>First test the allowed HTTP path and the DNS lookup from the selected API Pod:</p>
+<pre><code class="language-sh">kubectl exec -n rbac-netpol-demo deployment/frontend -- \
+  wget -qO- -T 3 http://api/
+kubectl exec -n rbac-netpol-demo deployment/api -- \
+  nslookup kubernetes.default.svc.cluster.local
+</code></pre>
+<p>The HTTP request should return the NGINX welcome page, and the lookup should return a cluster DNS answer. Now launch a client that is not selected by the ingress rule:</p>
+<pre><code class="language-sh">kubectl run untrusted \
+  --namespace rbac-netpol-demo \
+  --image=busybox:1.36.1 \
+  --restart=Never \
+  --labels=app=untrusted \
+  --command -- sleep 3600
+kubectl wait --for=condition=Ready pod/untrusted -n rbac-netpol-demo --timeout=90s
+kubectl exec -n rbac-netpol-demo untrusted -- wget -qO- -T 3 http://api/
+</code></pre>
+<p>That last request should fail or time out. If it succeeds, check that the CNI enforces NetworkPolicy, that the policy selects the API Pod, and that the frontend and DNS selectors match the live labels. A created NetworkPolicy object without an enforcing plugin has no filtering effect.</p>
+<p>Delete the test client and then remove the namespace and all resources created by this tutorial:</p>
+<pre><code class="language-sh">kubectl delete pod untrusted -n rbac-netpol-demo --ignore-not-found
+kubectl delete namespace rbac-netpol-demo
+</code></pre>
+<hr>
+<h2>🏁 Conclusion</h2>
+<p>This setup keeps API authorization namespace-scoped, separates the identity that needs ConfigMap access from workloads that need no API credentials, and limits the API Pod's network paths to frontend HTTP and DNS. Before production use, verify effective RBAC and live selectors, confirm NetworkPolicy enforcement with the cluster's CNI, and replace the sample images with approved immutable image references.</p>]]></content:encoded>
+      <category><![CDATA[Kubernetes]]></category>
+      <category><![CDATA[Security]]></category>
+      <media:thumbnail url="https://suaybsimsek.com/images/kubernetes-rbac-serviceaccount-networkpolicy-thumbnail.webp" />
+    </item>
+    <item>
       <title><![CDATA[Prepare an App for Production: Health Probes and Resource Limits]]></title>
       <link>https://suaybsimsek.com/posts/kubernetes-probes-resource-limits</link>
       <description><![CDATA[Configure Kubernetes startup, liveness, and readiness probes, then set CPU and memory requests and limits using measured application behavior.]]></description>
@@ -538,6 +1098,186 @@ kubectl get pod -l app=checkout-api -o yaml
       <media:thumbnail url="https://suaybsimsek.com/images/kubernetes-probes-resource-limits-thumbnail.webp" />
     </item>
     <item>
+      <title><![CDATA[Kubernetes Scaling and Safer Deployments with HPA and PodDisruptionBudget]]></title>
+      <link>https://suaybsimsek.com/posts/kubernetes-hpa-poddisruptionbudget</link>
+      <description><![CDATA[Build a CPU-aware Deployment with an autoscaling/v2 HPA and a policy/v1 PDB, then validate scaling, rolling updates, and voluntary eviction limits.]]></description>
+      <pubDate>Tue, 24 Nov 2026 00:00:00 GMT</pubDate>
+      <atom:updated>2026-11-24T00:00:00.000Z</atom:updated>
+      <guid isPermaLink="true">https://suaybsimsek.com/posts/kubernetes-hpa-poddisruptionbudget</guid>
+      <content:encoded><![CDATA[<p>CPU-based autoscaling and disruption protection solve different problems. This tutorial deploys a small HTTP workload, scales it from measured CPU usage, and sets a budget for voluntary pod evictions so you can see where each control applies.</p>
+<h2>🌟 What You Will Build</h2>
+<p>The Deployment starts with two pods and declares CPU requests, which give the HorizontalPodAutoscaler (HPA) a baseline for its utilization target. An <code>autoscaling/v2</code> HPA can scale that Deployment from two to eight replicas; a <code>policy/v1</code> PodDisruptionBudget (PDB) then allows at most one selected pod to be unavailable during a voluntary eviction. These settings complement one another, but neither reserves capacity nor makes the application immune to outages.</p>
+<h2>📋 Prerequisites</h2>
+<ul>
+<li>A Kubernetes cluster and a <code>kubectl</code> context with permission to create Deployments, Services, HPAs, PDBs, and pods in the current namespace.</li>
+<li>Enough schedulable CPU and memory for the workload to scale, plus room for one surge pod during a rolling update.</li>
+<li>A disposable multi-node cluster and a node you can safely drain if you want to exercise a real eviction; the dry-run check below does not require draining a node.</li>
+<li>A working Resource Metrics API at <code>metrics.k8s.io</code>, commonly provided by Metrics Server. HPA cannot calculate CPU utilization without metrics; the <a href="https://kubernetes.io/docs/tasks/debug/debug-cluster/resource-metrics-pipeline/">resource metrics pipeline documentation</a> explains the API and its role. Installation and configuration depend on the cluster provider.</li>
+<li>A terminal able to run <code>kubectl</code> commands. Check the context before applying manifests:</li>
+</ul>
+<pre><code class="language-bash">kubectl config current-context
+kubectl get nodes
+</code></pre>
+<p>The context should be the intended cluster and the nodes should be <code>Ready</code>. The examples use the Kubernetes documentation's <code>registry.k8s.io/hpa-example</code> image; see the <a href="https://kubernetes.io/docs/tasks/run-application/horizontal-pod-autoscale-walkthrough/">HPA walkthrough</a> for the sample workload.</p>
+<h2>🛠️ Step 1: Deploy a Workload with CPU Requests</h2>
+<p>Create a Deployment and an internal Service. The readiness probe prevents a new pod from receiving traffic before its HTTP endpoint responds; the rolling-update settings require one extra pod of temporary capacity rather than intentionally taking a serving replica down.</p>
+<pre><code class="language-bash">kubectl apply -f - &#x3C;&#x3C;'EOF'
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: hpa-demo
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: hpa-demo
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxSurge: 1
+      maxUnavailable: 0
+  template:
+    metadata:
+      labels:
+        app: hpa-demo
+    spec:
+      containers:
+        - name: web
+          image: registry.k8s.io/hpa-example
+          ports:
+            - name: http
+              containerPort: 80
+          resources:
+            requests:
+              cpu: 200m
+              memory: 64Mi
+            limits:
+              cpu: 500m
+              memory: 128Mi
+          readinessProbe:
+            httpGet:
+              path: /
+              port: http
+            periodSeconds: 5
+            timeoutSeconds: 2
+            failureThreshold: 3
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: hpa-demo
+spec:
+  selector:
+    app: hpa-demo
+  ports:
+    - name: http
+      port: 80
+      targetPort: http
+EOF
+
+kubectl rollout status deployment/hpa-demo --timeout=120s
+kubectl get pods -l app=hpa-demo
+</code></pre>
+<p>Expected result: the rollout completes and two pods become <code>Ready</code>. HPA CPU utilization is measured relative to CPU requests, not limits or node capacity. Set a realistic request on every container whose CPU use contributes to the pod metric; without a CPU request, utilization for that pod cannot be calculated reliably.</p>
+<p>The sample's <code>200m</code> value is illustrative, not a measurement or a general recommendation. For your service, derive the request from representative load tests or historical monitoring; <code>kubectl top</code> is a point-in-time view and cannot characterize normal peaks on its own. After changing the request, verify in the later HPA step that CPU metrics produce a numeric target.</p>
+<h2>🧪 Step 2: Confirm the Resource Metrics API</h2>
+<p>Check metrics before creating the HPA. Metrics Server is a common provider of the Resource Metrics API, but some clusters use a provider-managed equivalent. Follow the provider's installation instructions rather than applying a generic Metrics Server manifest with assumptions about network access or kubelet certificates.</p>
+<pre><code class="language-bash">kubectl get apiservice v1beta1.metrics.k8s.io
+kubectl top nodes
+kubectl top pods -l app=hpa-demo
+</code></pre>
+<p>Expected result: the APIService is available and <code>kubectl top</code> displays recent CPU and memory measurements. If the APIService is absent or <code>kubectl top</code> reports that the Metrics API is unavailable, fix that prerequisite first. HPA status can remain <code>&#x3C;unknown></code> until the API returns pod metrics.</p>
+<h2>🛠️ Step 3: Configure the HPA</h2>
+<p>The target below is 60% of each pod's requested CPU. With a <code>200m</code> request, that corresponds to about <code>120m</code> CPU per pod on average. The controller periodically compares measured utilization with the target and adjusts the Deployment within the replica bounds; it does not change the CPU request itself.</p>
+<pre><code class="language-bash">kubectl apply -f - &#x3C;&#x3C;'EOF'
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: hpa-demo
+spec:
+  scaleTargetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: hpa-demo
+  minReplicas: 2
+  maxReplicas: 8
+  metrics:
+    - type: Resource
+      resource:
+        name: cpu
+        target:
+          type: Utilization
+          averageUtilization: 60
+EOF
+
+kubectl get hpa hpa-demo
+kubectl describe hpa hpa-demo
+</code></pre>
+<p>Expected result: the target appears as <code>60%</code>, the replica range is 2–8, and a CPU reading becomes available after metrics arrive. The current count can initially stay at two. Once the HPA owns scaling, remove the fixed <code>spec.replicas</code> value from the ongoing declarative source, or manage field ownership deliberately; reapplying a manifest that pins two replicas can reset the HPA's scale. Do not manually scale the Deployment while HPA controls it. See the official <a href="https://kubernetes.io/docs/concepts/workloads/autoscaling/horizontal-pod-autoscale/">Horizontal Pod Autoscaling documentation</a> for metric behavior and scaling details.</p>
+<h2>▶️ Step 4: Generate Load and Observe Scaling</h2>
+<p>The sample endpoint consumes CPU while serving requests. Run a request loop from a pod in the same namespace, then watch the HPA and its selected pods. HPA decisions are periodic, so leave the load running while the controller collects several measurements.</p>
+<pre><code class="language-bash">kubectl run load-generator \
+  --image=busybox:1.36 \
+  --restart=Never \
+  -- /bin/sh -c 'while true; do wget -q -O- http://hpa-demo >/dev/null; done'
+
+kubectl top pods -l app=hpa-demo
+kubectl get hpa hpa-demo --watch
+</code></pre>
+<p>Expected result: sustained CPU above the target causes the desired and current replica counts to rise above two, without exceeding eight. The exact count and timing depend on the cluster, workload, metrics, and HPA control-loop settings. Stop the watch with Ctrl-C; it does not stop the load generator. If the count stays at two, inspect <code>kubectl describe hpa hpa-demo</code>, <code>kubectl top pods</code>, pod readiness, and the HPA events for missing metrics or scheduling constraints.</p>
+<h2>🛠️ Step 5: Add a PodDisruptionBudget</h2>
+<p>This PDB selects exactly the pods managed by the example Deployment. <code>maxUnavailable: 1</code> allows at most one selected pod to be unavailable due to a voluntary eviction at a time. At the two-replica floor, that means one healthy pod may remain during an accepted eviction; it is not a promise that requests will always succeed.</p>
+<pre><code class="language-bash">kubectl apply -f - &#x3C;&#x3C;'EOF'
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: hpa-demo-pdb
+spec:
+  maxUnavailable: 1
+  selector:
+    matchLabels:
+      app: hpa-demo
+EOF
+
+kubectl get pdb hpa-demo-pdb
+kubectl describe pdb hpa-demo-pdb
+</code></pre>
+<p>Expected result: <code>currentHealthy</code> reflects Ready pods, <code>desiredHealthy</code> is based on the workload's intended replicas and budget, and <code>disruptionsAllowed</code> is no more than one. It can be zero while pods are unready or already disrupted. A PDB is enforced for voluntary operations that use the Eviction API, such as a normal node drain. It does not prevent involuntary loss, and deleting a pod directly can bypass eviction checks. See <a href="https://kubernetes.io/docs/concepts/workloads/pods/disruptions/">Pod disruptions</a> and <a href="https://kubernetes.io/docs/tasks/run-application/configure-pdb/">Configure a PDB</a>.</p>
+<h2>🧪 Step 6: Check Rollouts and Evictions</h2>
+<p>Restart the Deployment to exercise its rolling-update policy, then inspect both rollout and budget status. A Deployment rollout is governed by <code>maxSurge</code> and <code>maxUnavailable</code> in the Deployment strategy, not blocked by the PDB. Pods made unavailable during a rollout still affect PDB status, so a concurrent drain may have fewer allowed evictions.</p>
+<pre><code class="language-bash">kubectl rollout restart deployment/hpa-demo
+kubectl rollout status deployment/hpa-demo --timeout=180s
+kubectl get deployment hpa-demo
+kubectl describe pdb hpa-demo-pdb
+</code></pre>
+<p>Expected result: the rollout completes with the desired replicas available, provided the cluster has capacity for the surge pod and replacement pods pass readiness. The PDB's allowed-disruption count may briefly fall during the update. HPA scaling, PDB policy, readiness, and Deployment rollout settings are separate controls; configure all of them for the application's availability needs.</p>
+<p>To inspect the eviction path without changing a node or deleting pods, you can run a server-side dry-run drain in a test cluster:</p>
+<pre><code class="language-bash">NODE=$(kubectl get pod -l app=hpa-demo -o jsonpath='{.items[0].spec.nodeName}')
+kubectl drain "$NODE" --ignore-daemonsets --dry-run=server
+</code></pre>
+<p>The dry run reports what drain would attempt, but it is not proof that a real drain will finish: other pods on the node, concurrent disruptions, and cluster capacity also matter. In a real drain, an eviction can be rejected or wait when the PDB has no disruptions available. Conversely, PDBs cannot guarantee zero downtime: node or zone failures are involuntary, a remaining pod may be unhealthy or overloaded, and replacement pods may have nowhere to schedule. For the API's exact policy fields and status, see the <a href="https://kubernetes.io/docs/reference/kubernetes-api/policy/pod-disruption-budget-v1/"><code>policy/v1</code> PDB reference</a>.</p>
+<p>For an actual eviction test, use only a disposable cluster and a node whose other workloads are safe to disrupt. Inspect every pod on the node first; <code>drain</code> applies to eligible workloads across the node, not just this example. After confirming the impact, run the drain and restore scheduling even if the drain is blocked:</p>
+<pre><code class="language-bash">kubectl drain "$NODE" --ignore-daemonsets
+kubectl uncordon "$NODE"
+</code></pre>
+<p>HPA reacts to its configured metrics, not to <code>disruptionsAllowed</code>; it will not add a replica just because a drain is blocked. Involuntary disruptions cannot be prevented by a PDB, but they count against its budget and can leave fewer pods available for a later eviction.</p>
+<h2>🛠️ Step 7: Remove the Demo Resources</h2>
+<p>Delete the load generator and PDB before the workload. Removing the budget first avoids leaving an eviction policy attached while cleaning up the example.</p>
+<pre><code class="language-bash">kubectl delete pod load-generator --ignore-not-found
+kubectl delete hpa hpa-demo --ignore-not-found
+kubectl delete pdb hpa-demo-pdb --ignore-not-found
+kubectl delete service hpa-demo --ignore-not-found
+kubectl delete deployment hpa-demo --ignore-not-found
+</code></pre>
+<p>Expected result: each example resource is deleted or reported as not found. This cleanup does not uninstall or modify a cluster's shared Metrics Server.</p>
+<hr>
+<h2>🏁 Conclusion</h2>
+<p>The Deployment's CPU requests make utilization-based HPA decisions meaningful, while its rollout strategy and the PDB govern different kinds of planned change. Before production, load-test the target and replica range, verify spare scheduling capacity, and rehearse node drains against the application's real availability requirements.</p>]]></content:encoded>
+      <category><![CDATA[Kubernetes]]></category>
+      <category><![CDATA[Kubernetes Autoscaling]]></category>
+      <media:thumbnail url="https://suaybsimsek.com/images/kubernetes-hpa-poddisruptionbudget-thumbnail.webp" />
+    </item>
+    <item>
       <title><![CDATA[Kubernetes First Steps: Deploy Your First App to a Local Cluster]]></title>
       <link>https://suaybsimsek.com/posts/kubernetes-kind-first-app</link>
       <description><![CDATA[Create a local kind cluster, deploy an NGINX app with a Deployment and ClusterIP Service, test it with port-forward, and clean up.]]></description>
@@ -644,6 +1384,206 @@ kubectl get service hello-nginx
       <category><![CDATA[Containerization]]></category>
       <category><![CDATA[Beginner Guide]]></category>
       <media:thumbnail url="https://suaybsimsek.com/images/kubernetes-kind-first-app-thumbnail.webp" />
+    </item>
+    <item>
+      <title><![CDATA[Routing Traffic in Kubernetes: Services, DNS, Ingress, and Gateway API]]></title>
+      <link>https://suaybsimsek.com/posts/kubernetes-service-dns-ingress-gateway-api</link>
+      <description><![CDATA[Build a namespace-scoped ClusterIP Service, resolve it through Kubernetes DNS, then route HTTP traffic with an Ingress controller or Gateway API.]]></description>
+      <pubDate>Mon, 23 Nov 2026 00:00:00 GMT</pubDate>
+      <atom:updated>2026-11-29T00:00:00.000Z</atom:updated>
+      <guid isPermaLink="true">https://suaybsimsek.com/posts/kubernetes-service-dns-ingress-gateway-api</guid>
+      <content:encoded><![CDATA[<p>A Kubernetes Service gives changing Pods a stable in-cluster address, while DNS lets other workloads find that address by name. Ingress and Gateway API solve a different problem: they describe how HTTP traffic entering a cluster reaches a Service. This tutorial builds those pieces in one dedicated Namespace and shows which controller prerequisites sit outside the manifests.</p>
+<h2>🌟 What You Will Build</h2>
+<p>You will run a small web Deployment behind a <code>ClusterIP</code> Service, resolve and call that Service from another Pod, and compare equivalent HTTP routing resources using Ingress and Gateway API. The Service and route resources are created in one Namespace; cluster-wide controller classes must already be provided by your platform.</p>
+<h2>📋 Prerequisites</h2>
+<ul>
+<li>A Kubernetes cluster, a working <code>kubectl</code> context, and permission to create a Namespace and namespaced workloads.</li>
+<li>The <code>traffic-demo</code> Namespace must be unused and dedicated to this walkthrough; cleanup deletes the entire Namespace.</li>
+<li>A container runtime that can pull <code>nginx:stable</code> and <code>busybox:1.36</code>.</li>
+<li>Cluster DNS enabled, as it is in a standard Kubernetes cluster, for the Service discovery check.</li>
+<li>For the Ingress step, an installed Ingress controller and its actual <code>IngressClass</code> name. An Ingress object alone does not route traffic.</li>
+<li>For the Gateway API step, the Gateway API CRDs, a compatible controller, and an existing <code>GatewayClass</code> name. These are not installed by applying a <code>Gateway</code> or <code>HTTPRoute</code>.</li>
+<li>An HTTP endpoint exposed by your controller or environment if you want to test routing from outside the cluster.</li>
+</ul>
+<p>The examples use the dedicated Namespace <code>traffic-demo</code>. Ingress and Gateway API controller installation is platform-specific, so the tutorial does not assume a particular implementation or class name.</p>
+<h2>🛠️ Step 1: Prepare a Dedicated Namespace</h2>
+<p>The Namespace isolates the sample Deployment, Service, Ingress, Gateway, and HTTPRoute from similarly named objects elsewhere. The Namespace itself is a cluster-level object; the application and routing resources created in the following steps are namespaced.</p>
+<p>Create the Namespace and check that it is active:</p>
+<pre><code class="language-bash">kubectl create namespace traffic-demo
+kubectl get namespace traffic-demo
+</code></pre>
+<p>The second command should show <code>traffic-demo</code> with status <code>Active</code>. The commands below pass <code>-n traffic-demo</code> explicitly so they do not depend on the current context's default Namespace.</p>
+<h2>🛠️ Step 2: Create a Deployment and ClusterIP Service</h2>
+<p>The Deployment applies the stable label <code>app.kubernetes.io/name: web</code> to its Pods. The Service selects that label; its <code>port</code> is the client-facing Service port, while <code>targetPort</code> names the port on each selected Pod.</p>
+<p>Save this manifest as <code>web.yaml</code>:</p>
+<pre><code class="language-yaml">apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: web
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: web
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: web
+    spec:
+      containers:
+        - name: nginx
+          image: nginx:stable
+          ports:
+            - name: http
+              containerPort: 80
+              protocol: TCP
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: web
+spec:
+  type: ClusterIP
+  selector:
+    app.kubernetes.io/name: web
+  ports:
+    - name: http
+      protocol: TCP
+      port: 80
+      targetPort: http
+</code></pre>
+<p>Apply it and wait for both replicas to become ready:</p>
+<pre><code class="language-bash">kubectl apply -n traffic-demo -f web.yaml
+kubectl rollout status deployment/web -n traffic-demo
+kubectl get pods,service -n traffic-demo -o wide
+kubectl get endpointslices -n traffic-demo -l kubernetes.io/service-name=web
+</code></pre>
+<p>The rollout should complete with two ready Pods. The Service should have type <code>ClusterIP</code> and an assigned cluster IP; the EndpointSlice should list the ready Pod addresses. The IP can change if the Service is recreated, so clients should use its DNS name instead of saving that address.</p>
+<h2>🧪 Step 3: Discover and Call the Service Through DNS</h2>
+<p>Cluster DNS publishes Service records, while the Service virtual IP and its selected endpoints handle the network forwarding. A Pod in the same Namespace can use the short name <code>web</code>; a Pod in a different Namespace should qualify it as <code>web.traffic-demo</code> or <code>web.traffic-demo.svc</code>.</p>
+<p>Start a temporary diagnostic Pod in the same Namespace and look up and call the Service:</p>
+<pre><code class="language-bash">kubectl run dns-check -n traffic-demo --rm -i --restart=Never \
+  --image=busybox:1.36 -- sh -c \
+  'nslookup web &#x26;&#x26; nslookup web.traffic-demo.svc.cluster.local &#x26;&#x26; wget -qO- http://web/'
+</code></pre>
+<p>The lookup should return the same cluster IP shown by <code>kubectl get service</code>, and the request should return the NGINX welcome page HTML. The default cluster domain is <code>cluster.local</code>, so the full name is commonly <code>web.traffic-demo.svc.cluster.local</code>; clusters can configure a different domain. The short name within the Service's Namespace avoids hard-coding that domain.</p>
+<h2>🛠️ Step 4: Route HTTP Requests with Ingress</h2>
+<p>Ingress describes HTTP host and path rules that forward matching requests to a Service. It does not install a proxy or load balancer: an Ingress controller must watch the resource, and an <code>IngressClass</code> identifies which controller handles it. Find the class available in your cluster before applying the example:</p>
+<pre><code class="language-bash">kubectl get ingressclass
+</code></pre>
+<p>Save this manifest as <code>web-ingress.yaml</code>, replacing <code>replace-with-installed-class</code> with the exact class name reported by your platform:</p>
+<pre><code class="language-yaml">apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: web
+spec:
+  ingressClassName: replace-with-installed-class
+  rules:
+    - host: web.example.test
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: web
+                port:
+                  number: 80
+</code></pre>
+<p>Apply it in the same Namespace and inspect the controller's status:</p>
+<pre><code class="language-bash">kubectl apply -n traffic-demo -f web-ingress.yaml
+kubectl get ingress web -n traffic-demo -o wide
+kubectl describe ingress web -n traffic-demo
+</code></pre>
+<p>The rule sends requests with host <code>web.example.test</code> and a path beginning with <code>/</code> to Service <code>web</code> on port 80. A working controller may publish an address in the Ingress <code>ADDRESS</code> column; some environments expose the controller address elsewhere. Point a test client at the controller's actual HTTP endpoint while preserving the host header:</p>
+<pre><code class="language-bash">CONTROLLER_ADDRESS=replace-with-controller-address
+curl --fail --show-error \
+  --header 'Host: web.example.test' \
+  "http://${CONTROLLER_ADDRESS}/"
+</code></pre>
+<p>Set <code>CONTROLLER_ADDRESS</code> to the reachable IP address or hostname provided by your environment. A successful route returns the NGINX welcome page. If no controller has claimed the Ingress, or the class name is wrong, the object can exist without any traffic being routed. Creating the Ingress also does not automatically create a public DNS record for <code>web.example.test</code>.</p>
+<p>The <code>networking.k8s.io/v1</code> Ingress API is generally available and remains supported, but Kubernetes has frozen its development and has no plans to remove it. Older Ingress beta API versions are no longer served.</p>
+<h2>🛠️ Step 5: Express the Route with Gateway API</h2>
+<p>Gateway API separates infrastructure ownership from application routing. A <code>Gateway</code> represents a controller-managed listener, and an <code>HTTPRoute</code> attaches host/path rules to it and names a Service backend. The current Kubernetes Gateway API overview lists the core <code>GatewayClass</code>, <code>Gateway</code>, and <code>HTTPRoute</code> <code>v1</code> APIs as stable; controller support for specific features can still differ.</p>
+<p>Gateway API is a controller-provided successor to Ingress, not a built-in replacement that automatically converts existing resources. Ingress remains available, but its feature set is frozen; existing installations do not need to migrate solely because Gateway API exists. For a new route or a migration, compare the controller's supported features and verify parity rather than assuming the two APIs behave identically. The CRDs and a compatible Gateway controller must be installed first. <code>GatewayClass</code> is cluster-scoped, so this example does not create one; inspect the preinstalled classes and use one supported by your controller:</p>
+<pre><code class="language-bash">kubectl get gatewayclass
+kubectl get crd gateways.gateway.networking.k8s.io httproutes.gateway.networking.k8s.io
+</code></pre>
+<p>Save the following as <code>web-gateway.yaml</code>, replacing the class placeholder with an existing <code>GatewayClass</code> name:</p>
+<pre><code class="language-yaml">apiVersion: gateway.networking.k8s.io/v1
+kind: Gateway
+metadata:
+  name: web
+spec:
+  gatewayClassName: replace-with-installed-class
+  listeners:
+    - name: http
+      protocol: HTTP
+      port: 80
+      hostname: web.example.test
+      allowedRoutes:
+        namespaces:
+          from: Same
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: web
+spec:
+  parentRefs:
+    - name: web
+      sectionName: http
+  hostnames:
+    - web.example.test
+  rules:
+    - matches:
+        - path:
+            type: PathPrefix
+            value: /
+      backendRefs:
+        - name: web
+          port: 80
+</code></pre>
+<p>Both objects are namespaced and are applied alongside the Service in <code>traffic-demo</code>:</p>
+<pre><code class="language-bash">kubectl apply -n traffic-demo -f web-gateway.yaml
+kubectl get gateway,httproute -n traffic-demo
+kubectl describe gateway web -n traffic-demo
+kubectl describe httproute web -n traffic-demo
+</code></pre>
+<p>After reconciliation, look for <code>Accepted=True</code> on the Gateway and route, <code>ResolvedRefs=True</code> on the route, and <code>Programmed=True</code> on the Gateway when the controller reports that condition. The Gateway should receive an address or otherwise expose an endpoint according to that implementation. Send a request to that endpoint with <code>Host: web.example.test</code>:</p>
+<pre><code class="language-bash">GATEWAY_ADDRESS=replace-with-gateway-address
+curl --fail --show-error \
+  --header 'Host: web.example.test' \
+  "http://${GATEWAY_ADDRESS}/"
+</code></pre>
+<p>Set <code>GATEWAY_ADDRESS</code> to the address from the Gateway status or the controller's documented endpoint. A successful request returns the same NGINX page. If a condition is absent or false, check the controller's supported API features, class name, and events before treating the route as active.</p>
+<p>The traffic path here is client → controller-managed Gateway infrastructure and listener → matching HTTPRoute → Service <code>web</code> → selected Pods. With Ingress, the controller's proxy evaluates the Ingress rules and then forwards to the referenced Service. In both cases the Service remains the stable in-cluster backend; DNS discovery is separate from publishing an external hostname and address.</p>
+<h2>🧪 Step 6: Review the Results and Clean Up</h2>
+<p>The Service and DNS test are independent of HTTP ingress controllers. Ingress and Gateway API tests require their respective controller, class, and reachable endpoint. Use these checks to distinguish a Service problem from a route/controller problem:</p>
+<pre><code class="language-bash">kubectl get deployment,service,endpointslices -n traffic-demo
+kubectl get ingress -n traffic-demo
+kubectl get gateway,httproute -n traffic-demo
+</code></pre>
+<p>The Deployment should be ready, the Service should have endpoints, and configured routing resources should report controller status. Run the Ingress check when its API is in use, and the Gateway check only after its CRDs are installed. If DNS resolves but the response is unavailable, inspect the Service's EndpointSlice first; if the Service works from a Pod but external routing fails, inspect the controller and route status.</p>
+<p>When finished, remove the dedicated tutorial Namespace and all of its namespaced resources:</p>
+<pre><code class="language-bash">kubectl delete namespace traffic-demo
+</code></pre>
+<p>Run that command only if <code>traffic-demo</code> contains no resources you need to keep. It does not uninstall cluster-wide controllers, CRDs, <code>IngressClass</code>, or <code>GatewayClass</code> resources.</p>
+<h3>Official Documentation</h3>
+<p>These Kubernetes references cover Service selection, DNS discovery, Ingress behavior, and Gateway API resources and migration:</p>
+<ul>
+<li><a href="https://kubernetes.io/docs/concepts/services-networking/service/">Services</a></li>
+<li><a href="https://kubernetes.io/docs/concepts/services-networking/dns-pod-service/">DNS for Services and Pods</a></li>
+<li><a href="https://kubernetes.io/docs/concepts/services-networking/ingress/">Ingress</a></li>
+<li><a href="https://kubernetes.io/docs/concepts/services-networking/gateway/">Gateway API</a></li>
+<li><a href="https://gateway-api.sigs.k8s.io/">Gateway API project documentation</a></li>
+</ul>
+<hr>
+<h2>🏁 Conclusion</h2>
+<p>A <code>ClusterIP</code> Service and its DNS name give workloads a stable internal destination, while Ingress or Gateway API rules direct HTTP traffic from a controller-managed entry point to that Service. Before production, verify controller feature support and status, configure TLS and DNS deliberately, and add the workload's readiness, resource, and network policies.</p>]]></content:encoded>
+      <category><![CDATA[Kubernetes]]></category>
+      <category><![CDATA[Kubernetes Networking]]></category>
+      <media:thumbnail url="https://suaybsimsek.com/images/kubernetes-service-dns-ingress-gateway-api-thumbnail.webp" />
     </item>
     <item>
       <title><![CDATA[Spring Boot gRPC]]></title>

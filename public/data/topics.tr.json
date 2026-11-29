@@ -55,5 +55,9 @@
   { "id": "anime-game", "name": "Anime Oyunu", "color": "purple" },
   { "id": "sports-game", "name": "Spor Oyunu", "color": "blue" },
   { "id": "helm", "name": "Helm", "color": "purple" },
-  { "id": "persistent-storage", "name": "Kalıcı Depolama", "color": "green" }
+  { "id": "persistent-storage", "name": "Kalıcı Depolama", "color": "green" },
+  { "id": "kubernetes-networking", "name": "Kubernetes Ağ İletişimi", "color": "cyan" },
+  { "id": "kubernetes-autoscaling", "name": "Kubernetes Otomatik Ölçekleme", "color": "green" },
+  { "id": "kubernetes-batch-jobs", "name": "Kubernetes Toplu İşler", "color": "purple" },
+  { "id": "kubernetes-scheduling", "name": "Kubernetes Zamanlama", "color": "brown" }
 ]
