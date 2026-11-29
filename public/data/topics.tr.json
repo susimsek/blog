@@ -61,5 +61,15 @@
   { "id": "kubernetes-batch-jobs", "name": "Kubernetes Toplu İşler", "color": "purple" },
   { "id": "kubernetes-scheduling", "name": "Kubernetes Zamanlama", "color": "brown" },
   { "id": "terraform", "name": "Terraform", "color": "green" },
-  { "id": "infrastructure-as-code", "name": "Kod Olarak Altyapı", "color": "brown" }
+  { "id": "infrastructure-as-code", "name": "Kod Olarak Altyapı", "color": "brown" },
+  { "id": "go-modules", "name": "Go Modülleri", "color": "green" },
+  { "id": "dependency-management", "name": "Bağımlılık Yönetimi", "color": "orange" },
+  { "id": "error-handling", "name": "Hata Yönetimi", "color": "yellow" },
+  { "id": "concurrency", "name": "Eşzamanlılık", "color": "purple" },
+  { "id": "fuzz-testing", "name": "Fuzz Testi", "color": "cyan" },
+  { "id": "generics", "name": "Generics", "color": "pink" },
+  { "id": "database", "name": "Veritabanı", "color": "cyan" },
+  { "id": "structured-logging", "name": "Yapılandırılmış Loglama", "color": "green" },
+  { "id": "performance", "name": "Performans", "color": "purple" },
+  { "id": "reliability", "name": "Güvenilirlik", "color": "green" }
 ]
