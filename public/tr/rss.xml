@@ -9,8 +9,8 @@
     <generator><![CDATA[Şuayb's Blog RSS Generator]]></generator>
     <ttl>60</ttl>
     <pubDate>Fri, 27 Nov 2026 00:00:00 GMT</pubDate>
-    <lastBuildDate>Sun, 29 Nov 2026 00:00:00 GMT</lastBuildDate>
-    <atom:updated>2026-11-29T00:00:00.000Z</atom:updated>
+    <lastBuildDate>Mon, 30 Nov 2026 00:00:00 GMT</lastBuildDate>
+    <atom:updated>2026-11-30T00:00:00.000Z</atom:updated>
     <language>tr-TR</language>
     <copyright><![CDATA[© 2026 Şuayb Şimşek. Tüm hakları saklıdır.]]></copyright>
     <image>
@@ -296,6 +296,221 @@ kubectl label node "$NODE" tutorial-scheduling-
       <media:thumbnail url="https://suaybsimsek.com/images/kubernetes-pod-placement-affinity-taints-tolerations-thumbnail.webp" />
     </item>
     <item>
+      <title><![CDATA[Helm Chart’larını OCI Registry’ye Paketleme ve Yayımlama]]></title>
+      <link>https://suaybsimsek.com/tr/posts/helm-package-publish-oci-registry</link>
+      <description><![CDATA[Sürümlenmiş Helm chart’ını paketleyip doğrulayın, güvenli kimlik doğrulamayla OCI registry’ye yayımlayın; ardından tam sürümü çekip içeriğini ve manifestini denetleyin.]]></description>
+      <pubDate>Fri, 27 Nov 2026 00:00:00 GMT</pubDate>
+      <atom:updated>2026-11-30T00:00:00.000Z</atom:updated>
+      <guid isPermaLink="true">https://suaybsimsek.com/tr/posts/helm-package-publish-oci-registry</guid>
+      <content:encoded><![CDATA[<p>Bir Helm chart’ı yalnızca geliştirildiği kümede kullanılmak zorunda değildir: ekipler chart’ı doğrulayabilir, sürümlenmiş bir arşive paketleyebilir ve OCI uyumlu bir registry üzerinden dağıtabilir. Bu rehber küçük bir chart’ı yerel kontrollerden registry referansına taşır, ardından aynı sürümü yeniden çekip incelemeyi gösterir. Komutlarda registry erişimi için yer tutucular kullanılır; gerçek bir yükleme yapılmaz.</p>
+<h2>🌟 Helm Chart’ları OCI Registry’de Nasıl Saklanır?</h2>
+<p>OCI registry, Helm chart artifact’larını diğer OCI uyumlu içeriklerle birlikte saklar. Helm artifact adını <code>Chart.yaml</code> içindeki <code>name</code> alanından, etiketini ise chart’ın anlamsal <code>version</code> değerinden üretir. Bu nedenle <code>helm push</code> hedefinde yalnızca registry ve namespace yolu bulunur: chart adını ve sürümünü Helm kendisi ekler. İndirme ve inceleme işlemlerindeyse OCI referansına chart adını ekleyip sürümü <code>--version</code> ile seçin.</p>
+<p>Chart sürümünü yayın artifact’ının kimliği olarak ele alın. Şablon veya varsayılan değer değişikliği paket içeriğini değiştirdiğinden yeni bir sürüm yayımlamadan önce <code>version</code> değerini artırın. <code>appVersion</code> uygulama sürümünü açıklar ve bilgilendirme amaçlıdır; OCI etiketini belirlemez. Tüm kurallar için <a href="https://helm.sh/docs/topics/registries/">Helm OCI registry rehberine</a> ve <a href="https://helm.sh/docs/topics/charts/">chart yapısı başvurusuna</a> bakın.</p>
+<h2>📋 Gereksinimler</h2>
+<ul>
+<li>OCI desteğinin varsayılan olarak etkin olduğu Helm 3.8 veya üstü. Sürümü <code>helm version</code> ile kontrol edin.</li>
+<li>Bir terminal, Git ve Helm chart’ları ile Kubernetes manifestleri hakkında temel bilgi.</li>
+<li>Helm artifact’larını destekleyen bir OCI registry’ye erişim ve hedef namespace’e yazma/okuma yetkili bir token. Paketleme ve render adımları için Kubernetes kümesi gerekmez.</li>
+<li>Token’ı ortama güvenli biçimde aktarmanın bir yolu; örneğin CI secret store veya parola yöneticisi. Gerçek token’ı chart’a, kabuk betiğine, kaynak dosyasına ya da komut satırı argümanına yazmayın.</li>
+</ul>
+<h2>🛠️ Adım 1: Sürüm Bilgileriyle Chart Oluşturun</h2>
+<p>Başlangıç chart’ı üretip dizinine geçin:</p>
+<pre><code class="language-bash">helm create web-api
+cd web-api
+</code></pre>
+<p><code>Chart.yaml</code> dosyasını açıp chart kimliği ve sürüm bilgilerini ayarlayın. Bu rehberde gerekli alanlar şöyledir:</p>
+<pre><code class="language-yaml">apiVersion: v2
+name: web-api
+description: A Helm chart for a small web API
+type: application
+version: 0.1.0
+appVersion: '1.8.0'
+</code></pre>
+<p><code>name</code> değerini chart dizin adıyla uyumlu tutun ve geçerli bir anlamsal chart sürümü kullanın. Paketlenmiş chart değiştiğinde uygulama image’ının sürümü aynı kalsa bile <code>version</code> değerini artırın. Uygulama sürümü değiştiğinde <code>appVersion</code> alanını güncelleyin; bu alan chart sürümünün yerine geçmez. Alanlar ve chart’a dahil edilebilecek dosyalar için <a href="https://helm.sh/docs/topics/charts/">Helm chart rehberine</a> bakın.</p>
+<h2>🧪 Adım 2: Chart’ı Lint’ten Geçirin, Render Edin ve Paketleyin</h2>
+<p>Dağıtılabilir bir arşiv oluşturmadan önce chart kontrollerini çalıştırın:</p>
+<pre><code class="language-bash">helm lint .
+helm template web-api-preview . --namespace preview > ../rendered.yaml
+</code></pre>
+<p><code>helm lint</code> chart’ın kontrollerden geçtiğini bildirmeli ve hata vermemelidir. <code>helm template</code> Kubernetes manifestlerini yerel olarak render eder; kümeye bağlanmaz veya kaynak oluşturmaz. <code>../rendered.yaml</code> dosyasındaki image, port, etiket, kaynak ayarları ve namespace değerlerini inceleyin. Başlangıç chart’ında uygulamanın kullanmayacağı örnek yapılandırmalar bulunabilir; yayımlamadan önce bunları kaldırın veya uyarlayın. Resmî başvurular: <a href="https://helm.sh/docs/helm/helm_lint/"><code>helm lint</code></a> ve <a href="https://helm.sh/docs/helm/helm_template/"><code>helm template</code></a>.</p>
+<p>Üst dizine dönün, artifact dizinini oluşturun ve chart’ı paketleyin:</p>
+<pre><code class="language-bash">cd ..
+mkdir -p dist
+helm package ./web-api --destination ./dist
+helm show chart ./dist/web-api-0.1.0.tgz
+</code></pre>
+<p>Paketleme komutu <code>dist/web-api-0.1.0.tgz</code> dosyasının kaydedildiğini bildirmelidir. <code>helm show chart</code> çıktısında chart adı <code>web-api</code>, chart sürümü <code>0.1.0</code>, uygulama sürümü <code>1.8.0</code> görünmelidir. Arşiv adı, <code>Chart.yaml</code> içindeki chart adı ve <code>version</code> değerinden türetilir; OCI sürüm etiketi de aynı chart sürümünü kullanır. Dosya filtreleme veya paketleme seçenekleri için <a href="https://helm.sh/docs/helm/helm_package/"><code>helm package</code> başvurusunu</a> inceleyin.</p>
+<h2>🛠️ Adım 3: Token’ı Açığa Çıkarmadan Registry Erişimini Ayarlayın</h2>
+<p>Kabuk oturumu için gizli olmayan registry bilgilerini ve kullanıcı adını tanımlayın. Örnek host ve namespace değerlerini kendi registry’nizdekilerle değiştirin; sağlayıcı gerektiriyorsa namespace’i önceden oluşturun.</p>
+<pre><code class="language-bash">export HELM_REGISTRY_HOST='ghcr.io'
+export HELM_REGISTRY_NAMESPACE='OWNER/helm-charts'
+export HELM_REGISTRY_USER='REGISTRY_USERNAME'
+</code></pre>
+<p><code>HELM_REGISTRY_TOKEN</code> değerini CI secret store’dan veya başka bir güvenli kimlik bilgisi sağlayıcısından aktarın. Token’ı komuta yazmayın, kabuk geçmişinde bırakmayın veya <code>.env</code> dosyasına commit etmeyin. Helm, token’ı standart girdiden okuyabilir:</p>
+<pre><code class="language-bash">printf '%s' "$HELM_REGISTRY_TOKEN" |
+  helm registry login "$HELM_REGISTRY_HOST" \
+    --username "$HELM_REGISTRY_USER" \
+    --password-stdin
+</code></pre>
+<p>Başarılı olduğunda Helm registry’ye giriş yapıldığını bildirir. Login argümanı registry host’udur; <code>oci://</code> adresi veya chart yolu değildir. Yalnızca gerekli repository işlemlerine izin veren bir token kullanın, yerel Helm kimlik bilgisi yapılandırmasını koruyun ve paylaşımlı bir runner veya iş istasyonunda oturum artık gerekmiyorsa çıkış yapın. Desteklenen giriş akışı <a href="https://helm.sh/docs/topics/registries/#authenticating-to-a-registry">registry rehberinde</a> açıklanmıştır.</p>
+<h2>▶️ Adım 4: Paketlenmiş Chart’ı Push Edin</h2>
+<p><code>.tgz</code> arşivini OCI namespace’ine gönderin. Push hedefinin sonuna <code>/web-api</code> veya <code>:0.1.0</code> eklemeyin:</p>
+<pre><code class="language-bash">helm push ./dist/web-api-0.1.0.tgz \
+  "oci://$HELM_REGISTRY_HOST/$HELM_REGISTRY_NAMESPACE"
+</code></pre>
+<p>Helm, paket içindeki chart adı ve anlamsal sürümü okur. Çıktı aşağıdaki gibi bir referans içermelidir:</p>
+<pre><code class="language-text">Pushed: ghcr.io/OWNER/helm-charts/web-api:0.1.0
+Digest: sha256:&#x3C;registry-manifest-digest>
+</code></pre>
+<p>Host, yol ve digest registry’ye göre değişir. Dönen digest’i yayın kanıtıyla birlikte kaydedin. Digest, push edilen OCI manifestini tanımlar; yerel <code>.tgz</code> dosyasının checksum değeriyle aynı değildir. OCI etiketlerinin değiştirilebilirliği registry politikasına bağlıdır; destekleniyorsa yayın etiketlerinin değiştirilmesini engelleyin ve chart sürümünü değişen içerik için tekrar kullanmayın. Chart paketindeki her değişiklikte <code>version</code> değerini artırın, yeniden paketleyin ve yeni sürüm yayımlayın. Resmî <a href="https://helm.sh/docs/topics/registries/#the-push-subcommand"><code>helm push</code> yönergeleri</a> ayrıntıları açıklar.</p>
+<h2>🧪 Adım 5: Yayımlanan Sürümü Çekip Doğrulayın</h2>
+<p>Chart’ı tam OCI adı ve sürümüyle indirin. Push hedefinin aksine pull referansı chart adını içerir:</p>
+<pre><code class="language-bash">mkdir -p downloaded
+helm pull \
+  "oci://$HELM_REGISTRY_HOST/$HELM_REGISTRY_NAMESPACE/web-api" \
+  --version 0.1.0 \
+  --destination ./downloaded
+</code></pre>
+<p>Helm, çekilen chart’ı ve bir digest’i bildirmelidir. Yerel arşivin bulunduğunu doğrulayıp metadata’sını ve render edilmiş manifestleri inceleyin:</p>
+<pre><code class="language-bash">helm show chart ./downloaded/web-api-0.1.0.tgz
+helm template web-api-preview ./downloaded/web-api-0.1.0.tgz \
+  --namespace preview > ./downloaded/rendered.yaml
+</code></pre>
+<p>Chart metadata’sında <code>web-api</code> ve <code>0.1.0</code> sürümü görünmeli; render edilen çıktıda paketlemeden önce incelediğiniz Kubernetes kaynak türleri ve yapılandırmaları bulunmalıdır. Registry’den doğrudan inceleme için aşağıdaki komutlar aynı chart referansını ve sürümü kabul eder:</p>
+<pre><code class="language-bash">helm show chart \
+  "oci://$HELM_REGISTRY_HOST/$HELM_REGISTRY_NAMESPACE/web-api" \
+  --version 0.1.0
+
+helm template web-api-preview \
+  "oci://$HELM_REGISTRY_HOST/$HELM_REGISTRY_NAMESPACE/web-api" \
+  --version 0.1.0 \
+  --namespace preview
+</code></pre>
+<p>Doğrudan komutlar chart metadata’sını göstermeli ve kümeye kurulum yapmadan manifestleri render etmelidir. Dağıtım hattında seçilen sürümü ve registry digest’ini birlikte terfi kaydında tutun; artifact’ı registry’ler arasında kopyaladıktan sonra yeniden doğrulayın. Her ortam için chart’ı baştan derlemeyin.</p>
+<h2>🛠️ Adım 6: Kontrollü Terfi Edin ve Temizlik Yapın</h2>
+<p>Doğrulanmış artifact’ı registry’nizin desteklediği kopyalama veya replikasyon akışıyla terfi ettirin. Sürümü koruyup hedef registry’deki digest’i doğrulayın; aynı yayın etiketini sessizce yeniden derlemeyin veya üzerine yazmayın. Tüketiciler, gelişigüzel <code>latest</code> etiketi yerine açık bir chart sürümü istemelidir. Registry retention ve etiket değişmezliği ayarlarını geri alma ve denetim gereksinimlerinize göre belirleyin.</p>
+<p>Bu rehber Kubernetes kaynağı oluşturmadığından küme temizliği gerekmez. Alıştırma için oluşturduğunuz yerel dosyalara artık ihtiyacınız yoksa yalnızca bunları kaldırıp paylaşımlı ortamda Helm registry oturumunu kapatın:</p>
+<pre><code class="language-bash">rm -f ./dist/web-api-0.1.0.tgz ./downloaded/web-api-0.1.0.tgz \
+  ./downloaded/rendered.yaml ./rendered.yaml
+helm registry logout "$HELM_REGISTRY_HOST"
+</code></pre>
+<p>Yerel arşivi silmek chart’ı registry’den kaldırmaz. Registry’de silme veya retention işlemlerini yalnızca yayın politikanıza uygun şekilde yapın.</p>
+<hr>
+<h2>🏁 Sonuç</h2>
+<p>Chart’ın <code>Chart.yaml</code> sürümü paket dosya adını ve OCI etiketini, registry digest’i ise yayımlanan manifesti tanımlar. Paketlemeden önce chart’ı doğrulayıp render edin, standart girdiyle kimlik doğrulayın, namespace yoluna push edin ve tüketicilerin alacağı içeriği doğrulamak için belirli bir sürümü yeniden çekin. Üretim öncesinde registry etiket ve retention politikalarını zorunlu kılın, aynı kontrolleri CI’a ekleyin.</p>]]></content:encoded>
+      <category><![CDATA[Kubernetes]]></category>
+      <category><![CDATA[Helm]]></category>
+      <category><![CDATA[Konteynerizasyon]]></category>
+      <media:thumbnail url="https://suaybsimsek.com/images/helm-package-publish-oci-registry-thumbnail.webp" />
+    </item>
+    <item>
+      <title><![CDATA[Terraform Modüllerini terraform test ve Sahte Provider’larla Test Etme]]></title>
+      <link>https://suaybsimsek.com/tr/posts/terraform-test-modules-provider-mocks</link>
+      <description><![CDATA[Terraform modüllerini fmt, validate, plan, terraform test ve sahte provider’larla sınayın; hızlı kontrolleri kimlik bilgili entegrasyonlardan ayırıp temizliği güvenceye alın.]]></description>
+      <pubDate>Fri, 27 Nov 2026 00:00:00 GMT</pubDate>
+      <atom:updated>2026-11-30T00:00:00.000Z</atom:updated>
+      <guid isPermaLink="true">https://suaybsimsek.com/tr/posts/terraform-test-modules-provider-mocks</guid>
+      <content:encoded><![CDATA[<p>Terraform yapılandırmaları çalıştırılabilir altyapı planlarıdır; bu nedenle yalnızca sözdizimi kontrolü, bir modülün girdilerini doğru kullandığını kanıtlamaz. Bu rehberde küçük bir S3 bucket modülü oluşturup Terraform’un yerleşik test çatısı ve sahte AWS provider ile planını sınayacağız. Ayrıca biçimlendirme, doğrulama, plan ve gerçek provider entegrasyon testlerinin iş akışındaki yerini göstereceğiz.</p>
+<h2>🌟 Neleri Test Edeceğiz</h2>
+<p>Kimlik bilgileri veya bulut hesabı devreye girmeden önce modül davranışını hızlı ve tekrarlanabilir testlerle denetleyin. Davranış gerçek bir provider’a ya da servise bağlıysa ayrı bir entegrasyon aşaması ekleyin.</p>
+<ul>
+<li><code>terraform fmt</code>, HCL biçimlendirmesinin tutarlı olup olmadığını denetler.</li>
+<li><code>terraform validate</code>, başlatma sonrasında yapılandırmanın yapısını ve türlerini doğrular.</li>
+<li><code>terraform test</code>, <code>.tftest.hcl</code> dosyalarındaki doğrulamaları çalıştırır.</li>
+<li><code>mock_provider</code>, bulut API çağrısı yapmadan öngörülebilir provider davranışı sağlar.</li>
+<li>Gerçek <code>terraform plan</code> veya <code>apply</code> ise kimlik bilgisi gerektiren ayrı bir kontroldür.</li>
+</ul>
+<p>Sahte testler AWS’nin bir kaynağı kabul ettiğini, izinlerin yeterli olduğunu veya API’nin beklendiği gibi davrandığını kanıtlamaz. Modülün riskine göre bu sınırlar için en az bir kontrollü entegrasyon testi bulundurun.</p>
+<h2>📋 Gereksinimler</h2>
+<p>Örnek, provider mocking özelliğinin eklendiği Terraform 1.7 veya üzerini gerektirir. Terraform’u kurun, bir kabuk kullanın ve AWS provider eklentisini indirmek için ağa erişiminiz olsun. Sahte testi çalıştırmak için AWS hesabına veya kimlik bilgilerine gerek yoktur.</p>
+<p>Terraform root modülü, kaynaklar, değişkenler ve çıktılar konusunda temel bilgi beklenir. Test dilinin ayrıntıları için <a href="https://developer.hashicorp.com/terraform/language/tests">Terraform testleri</a>, sahte provider ve üretilen değerler için <a href="https://developer.hashicorp.com/terraform/language/tests/mocking">Mock provider’lar</a> belgelerine bakın.</p>
+<h2>🛠️ Adım 1: Test Edilecek Küçük Bir Modül Oluşturun</h2>
+<p>Girdiden yapılandırmaya giden ilişkiyi kolayca doğrulayabileceğiniz bir kaynakla başlayın. Boş bir dizinde <code>main.tf</code> dosyasını oluşturun:</p>
+<pre><code class="language-hcl">terraform {
+  required_version = ">= 1.7.0"
+
+  required_providers {
+    aws = {
+      source  = "hashicorp/aws"
+      version = "~> 5.0"
+    }
+  }
+}
+
+provider "aws" {
+  region = "us-east-1"
+}
+
+variable "bucket_name" {
+  type        = string
+  description = "Örnek S3 bucket'a verilecek ad."
+}
+
+resource "aws_s3_bucket" "example" {
+  bucket = var.bucket_name
+
+  tags = {
+    ManagedBy = "Terraform"
+  }
+}
+
+output "bucket_name" {
+  value = aws_s3_bucket.example.bucket
+}
+</code></pre>
+<p>Örnek, AWS provider’ı 5.x uyumlu aralığa sabitler; <code>terraform init</code> seçilen sürümü <code>.terraform.lock.hcl</code> dosyasına kaydeder. Yerel ve CI çalıştırmalarının aynı provider sürümünü kullanması için bu kilit dosyasını commit edin. Gerçek bir modülde desteklediğiniz sürümlere uygun aralığı seçin.</p>
+<h2>🛠️ Adım 2: Sahte Provider ile Test Yazın</h2>
+<p>Testi <code>tests/bucket.tftest.hcl</code> yoluna koyun. Terraform, root dizindeki ve varsayılan <code>tests</code> dizinindeki <code>.tftest.hcl</code> dosyalarını bulur. <code>mock_provider "aws" {}</code> çalıştırmanın canlı bir AWS provider’ı yapılandırmasını önler; doğrulama ise planlanan kaynaktan gelen değeri kontrol eder.</p>
+<pre><code class="language-hcl">mock_provider "aws" {}
+
+run "istenen_bucket_adini_kullanir" {
+  command = plan
+
+  variables {
+    bucket_name = "example-test-bucket"
+  }
+
+  assert {
+    condition     = aws_s3_bucket.example.bucket == "example-test-bucket"
+    error_message = "Bucket, yapılandırılan bucket_name değerini kullanmalı."
+  }
+}
+</code></pre>
+<p>Bu test bilerek plan tabanlıdır: altyapı oluşturmadan yapılandırmayı denetler. Sahte provider’lar hesaplanan alanlar için örnek değerler üretebilir veya değerleri geçersiz kılabilir; ancak bu değerler test fikstürüdür, gerçek AWS API’sinin aynı yanıtı vereceğinin kanıtı değildir.</p>
+<h2>🧪 Adım 3: Testi Çalıştırın ve İki Sonucu da Kontrol Edin</h2>
+<p>Uzak bir backend’i başlatmadan modülü initialize edin; sonra doğrulama ve testi çalıştırın:</p>
+<pre><code class="language-sh">terraform init -backend=false
+terraform validate
+terraform test
+</code></pre>
+<p>Initialize adımı provider eklentisini indirir; doğrulama yapılandırmanın geçerli olduğunu bildirmelidir. Test bir başarılı çalıştırma ve sıfır hata ile tamamlanır. Çıktı metni Terraform sürümüne göre değişebilir, ancak çalıştırma adı başarılı görünmelidir.</p>
+<p>Hata yolunu görmek için doğrulamadaki beklenen bucket adını geçici olarak <code>not-the-configured-name</code> yapıp <code>terraform test</code> komutunu yeniden çalıştırın. Terraform çalıştırmayı başarısız işaretlemeli, kendi <code>error_message</code> metnini göstermeli ve sıfırdan farklı çıkış kodu vermelidir. Ardından beklenen değeri geri alın. Bilerek bozuk bir beklentiyle hiç başarısız olmayan bir test, CI’ın gerçekten çalıştırdığını sandığınız komuta bağlı olmayabilir.</p>
+<h2>🧪 Adım 4: Statik Kontroller ve Plan Aşaması Ekleyin</h2>
+<p>Biçimlendirme ve doğrulama, test iddialarından farklı hata türlerini yakalar. Plan almadan önce biçimi yinelemeli olarak denetleyin, modülü başlatın ve doğrulayın:</p>
+<pre><code class="language-sh">terraform fmt -check -recursive
+terraform init -backend=false -input=false
+terraform validate
+terraform test
+</code></pre>
+<p>Dosyalar biçimlendirme gerektiriyorsa <code>terraform fmt -check</code> sıfırdan farklı çıkar; dosyaları kendisi değiştirmez. <code>terraform validate</code> sözdizimini, referansları ve türleri denetler; ancak uzak servislere bağlanmaz ve dağıtımın başarılı olacağını doğrulamaz. <code>terraform test</code>, yukarıdaki sahte plan dahil test doğrulamalarını çalıştırır.</p>
+<p>Planı provider kimlik bilgisi gerektiren veya uzaktaki verileri okuyan bir modüle ayrı bir iş olarak ekleyin. Kısa ömürlü kimlik bilgileri ve gözden geçirilmiş değişkenlerle çalıştırın:</p>
+<pre><code class="language-sh">terraform init -input=false
+terraform plan -input=false -out=tfplan
+</code></pre>
+<p>Bu aşamayı birim testi değil, kimlik bilgisi kullanan ortam kontrolü olarak değerlendirin. Plan provider’dan veri okuyabilir; hassas değerler loglara veya saklanan plan dosyalarına girebilir. Erişimi ve saklama süresini kısıtlayın; güvenilmeyen pull request kodlarına dağıtım kimlik bilgilerini vermeyin.</p>
+<h2>▶️ Adım 5: Gerçek Provider Entegrasyon Testlerini Ayırın</h2>
+<p>Mocking, yapılandırmanızın beklenen niyeti ifade edip etmediğini yanıtlar. Gerçek izinleri, provider API uyumluluğunu veya servis tarafındaki kısıtları doğrulayamaz. Bu sınırlar için özel bir test hesabı ya da izole proje, kapsamı sınırlı kimlik bilgileri, geçici kaynak adları ve açık harcama limitleri kullanın.</p>
+<p>Terraform test çatısı gerçek <code>apply</code> işlemleri çalıştırabilir. Varsayılan olarak <code>run</code> bloğu <code>command = apply</code> kullanır; test dosyası tamamlandıktan sonra Terraform oluşturduğu kaynakları silmeye çalışır. Temizlik başarısız olabilir; çıktıyı inceleyin ve elle temizlik prosedürünü hazır tutun. Apply tabanlı testleri üretim hesabında veya paylaşılan state dosyasında çalıştırmayın.</p>
+<p>Sahte birim tarzı testlerle gerçek provider testlerini CI’da birbirinden ayırın. Sahte testleri olağan değişikliklerde, entegrasyon testlerini ise gerekli kimlik bilgilerine ve temizlik takibine sahip korumalı bir işte çalıştırın. Böylece rutin geri bildirim hızlı kalırken gerçek provider davranışını sınayacak bir aşama da korunur.</p>
+<hr>
+<h2>🏁 Sonuç</h2>
+<p><code>terraform fmt</code>, <code>terraform validate</code>, plan tabanlı <code>terraform test</code> ve sahte provider’lar modül değişiklikleri için tekrarlanabilir, hızlı bir geri bildirim döngüsü sağlar. Mock’ların kanıtlayamadığı davranışlar için gerçek provider testleri ekleyin; kimlik bilgilerini, state’i, maliyeti ve temizliği yalıtın. Üretim öncesinde modülü geçici bir hesapta çalıştırıp hem kaynakların oluştuğunu hem de silindiğini doğrulayın.</p>]]></content:encoded>
+      <category><![CDATA[Terraform]]></category>
+      <category><![CDATA[Kod Olarak Altyapı]]></category>
+      <category><![CDATA[Test]]></category>
+      <media:thumbnail url="https://suaybsimsek.com/images/terraform-test-modules-provider-mocks-thumbnail.webp" />
+    </item>
+    <item>
       <title><![CDATA[Helm ile Tek Chart, Çok Ortam]]></title>
       <link>https://suaybsimsek.com/tr/posts/helm-multi-environment-chart</link>
       <description><![CDATA[Tek bir Helm chart oluşturun; geliştirme ve üretim values dosyalarıyla ayarlayın, release’leri ayırın, revision geçmişini inceleyip güvenle geri alın.]]></description>
@@ -578,6 +793,218 @@ kubectl get namespace batch-lab
       <category><![CDATA[Kubernetes]]></category>
       <category><![CDATA[Kubernetes Toplu İşler]]></category>
       <media:thumbnail url="https://suaybsimsek.com/images/kubernetes-jobs-cronjobs-thumbnail.webp" />
+    </item>
+    <item>
+      <title><![CDATA[Helm Chart Bağımlılıkları: Alt Chart’lar, Koşullar ve Kilit Dosyası]]></title>
+      <link>https://suaybsimsek.com/tr/posts/helm-chart-dependencies-library-charts</link>
+      <description><![CDATA[Helm alt chart’larını sürüm kısıtları, takma adlar ve koşullarla tanımlayın; bağımlılık derlemelerini Chart.lock ile tekrarlanabilir kılıp lint ve render çıktısını karşılaştırın.]]></description>
+      <pubDate>Thu, 26 Nov 2026 00:00:00 GMT</pubDate>
+      <atom:updated>2026-11-30T00:00:00.000Z</atom:updated>
+      <guid isPermaLink="true">https://suaybsimsek.com/tr/posts/helm-chart-dependencies-library-charts</guid>
+      <content:encoded><![CDATA[<p>Bir Helm chart’ı, başka chart’ların şablonlarını her uygulamada kopyalamak yerine onları bağımlılık olarak kullanabilir. Bu eğitimde üst chart’a isteğe bağlı bir <code>hello-world</code> alt chart’ı ekleyecek, değerlerini bir takma ad altında gruplayacak ve tekrarlanabilir bağımlılık çözümlemesini <code>Chart.lock</code> ile kaydedeceğiz. Örnekler manifestleri yerel ortamda render eder; Kubernetes kümesinde kaynak oluşturmaz.</p>
+<h2>🌟 Chart Bağımlılıkları Ne Sağlar?</h2>
+<p>Bir bağımlılık, başka bir chart’ı üst chart’ın içine paketler. Böylece üst chart bu bağımlılığı kendi release’inin parçası olarak kurup yönetebilir; bağımlılığın şablonları ve varsayılanları ayrı tutulur. Bu yaklaşım, bir bileşenin uygulama release’iyle sıkı biçimde bağlı olduğu durumlarda kullanışlıdır; ancak bileşenlerin yükseltme ve geri alma yaşam döngülerini de birbirine bağlar.</p>
+<p>Helm bağımlılıkları <code>Chart.yaml</code> içinde tanımlar. Her bağımlılık girdisi chart adını, deposunu ve sürümünü ya da sürüm kısıtını belirtir. <code>alias</code> ve <code>condition</code> gibi isteğe bağlı alanlar, üst chart’ın kullanacağı adı ve Helm’in chart’ı ekleyip eklemeyeceğini belirler. Ayrıntılar için <a href="https://helm.sh/docs/topics/charts/">Helm chart bağımlılıkları başvurusuna</a> bakın.</p>
+<h2>📋 Gereksinimler</h2>
+<ul>
+<li><code>helm</code> komutuyla erişilebilen Helm 3 veya üzeri.</li>
+<li>Render edilmiş çıktıyı kontrol etmek için <code>grep</code> içeren bir shell.</li>
+<li>Helm chart’ları, YAML ve Kubernetes kaynakları hakkında temel bilgi.</li>
+<li>Sabitlenen <code>hello-world</code> chart’ını Helm projesinin örnek chart deposundan indirmek için internet erişimi.</li>
+</ul>
+<h2>🛠️ Adım 1: Üst Chart’ı Oluşturun</h2>
+<p><code>checkout</code> adında bir başlangıç chart’ı oluşturun. Helm; <code>Chart.yaml</code>, <code>values.yaml</code>, şablonlar ve bir test şablonu içeren üst chart’ı üretir.</p>
+<pre><code class="language-bash">helm create checkout
+</code></pre>
+<p><code>checkout/Chart.yaml</code> dosyasını açın ve aşağıdaki bağımlılığı mevcut chart metadatasının altına ekleyin. Üretilen <code>apiVersion</code>, <code>name</code> ve chart <code>version</code> alanlarını koruyun; dosyada zaten <code>dependencies</code> bölümü varsa ikinci bir bölüm açmak yerine onu değiştirin.</p>
+<pre><code class="language-yaml">dependencies:
+  - name: hello-world
+    version: '0.1.0'
+    repository: 'https://helm.github.io/examples'
+    alias: cache
+    condition: cache.enabled
+</code></pre>
+<p>Bu örnek, <a href="https://github.com/helm/examples">Helm projesinin örnek deposunda</a> tutulan <code>hello-world</code> chart’ının <code>0.1.0</code> sürümünü sabitler. Helm, <code>~0.1.0</code> gibi anlamsal sürüm kısıtlarını da kabul eder; bu ifade <code>0.2.0</code> altındaki uyumlu yama sürümlerine izin verir. Daha geniş bir kısıt, <code>helm dependency update</code> komutunun seçebileceği sürüm sayısını artırır. Bu yüzden oluşan kilit dosyasını commit edin ve kısıt ya da kilit güncellendiğinde değişikliği inceleyin.</p>
+<h2>🛠️ Adım 2: Alt Chart’ın Değerlerini Gruplayın ve Koşul Ekleyin</h2>
+<p>Takma ad, bağımlılığın üst chart’a görünen adını belirler. Bu bağımlılığa <code>cache</code> takma adı verildiğinden, <code>values.yaml</code> dosyasında ayarları <code>cache:</code> altında tanımlayın; alt chart’ın asıl adı olan <code>hello-world</code>, değer anahtarı olarak kullanılmaz.</p>
+<pre><code class="language-yaml">cache:
+  enabled: false
+  replicaCount: 2
+</code></pre>
+<p><code>condition</code>, <code>cache.enabled</code> yolunu izlediği için alt chart varsayılan olarak devre dışıdır. Bir değer dosyasıyla veya <code>--set cache.enabled=true</code> seçeneğiyle etkinleştirebilirsiniz. <code>replicaCount</code>, <code>cache</code> altında tanımlandığı için yalnızca alt chart’ın değerini değiştirir; üst chart’ın replica sayısı aynı kalır. Helm’in <code>global</code> anahtarıyla bilerek paylaşılan değerler dışında, alt chart’ın değerleri kendi takma adı altında kalır. Ek ayarları belirlemeden önce bağımlılığın kendi değer şemasını kontrol edin; üst chart’ın değerleri alt chart kapsamına kendiliğinden aktarılmaz.</p>
+<h2>🛠️ Adım 3: Bağımlılıkları Çözümleyip Kilit Dosyasını Oluşturun</h2>
+<p>Chart deposunu kaydedin ve ardından depo kök dizininden <code>helm dependency update</code> komutunu çalıştırın. Komut, <code>Chart.yaml</code> içindeki kısıtları okur, uygun chart sürümünü çözümler, chart arşivini <code>checkout/charts/</code> dizinine indirir ve <code>checkout/Chart.lock</code> dosyasını yazar.</p>
+<pre><code class="language-bash">helm repo add helm-examples https://helm.github.io/examples
+helm dependency update ./checkout
+</code></pre>
+<p>Kilit dosyası çözümlenen bağımlılık ayrıntılarını ve bağımlılık tanımlarının özetini kaydeder. Hem <code>Chart.yaml</code> hem <code>Chart.lock</code> dosyasını commit edin; kilit dosyasını elle düzenlemeyin. İndirilen arşiv yerel render işlemlerinde kullanılır. Chart deposuna erişilemeyen ortamlarda derleme gerekirse arşivi de onaylı artifact sürecinizle saklayın veya yayımlayın.</p>
+<p>Bir checkout veya CI derlemesinde depoyu kaydedip sürümleri yeniden çözümlemek yerine kilit dosyasını kullanın:</p>
+<pre><code class="language-bash">helm repo add helm-examples https://helm.github.io/examples
+helm dependency build ./checkout
+helm dependency list ./checkout
+</code></pre>
+<p><code>build</code>, sürümleri yeniden müzakere etmeden <code>Chart.lock</code> içindeki duruma göre <code>charts/</code> dizinini oluşturur. <code>update</code> ise <code>Chart.yaml</code> üzerinden bağımlılıkları yeniden çözümler ve kilidi yeniler. Bağımlılık çözümlemesini değiştirmek istediğinizde <code>update</code>, tekrarlanabilir derlemelerde <code>build</code> kullanın. Kilit dosyası yoksa <code>build</code>, <code>update</code> gibi davranır; bu nedenle kilidi commit etmenin yerini tutmaz. Bu davranışlar <a href="https://helm.sh/docs/helm/helm_dependency_build/"><code>helm dependency build</code></a> ve <a href="https://helm.sh/docs/helm/helm_dependency_update/"><code>helm dependency update</code></a> belgelerinde açıklanır.</p>
+<h2>🧪 Adım 4: Lint Çalıştırıp İki Render Çıktısını Karşılaştırın</h2>
+<p>Herhangi bir kurulum yapmadan önce chart’ı lint edin ve tanımlı bağımlılıkları inceleyin. İlk render varsayılan devre dışı koşulu kullanır; ikinci render ise takma ad verilen <code>hello-world</code> chart’ını ve replica sayısı ayarını açıkça etkinleştirir.</p>
+<pre><code class="language-bash">helm lint --strict ./checkout
+helm dependency list ./checkout
+
+helm template checkout ./checkout > /tmp/checkout-disabled.yaml
+helm template checkout ./checkout --set cache.enabled=true --set cache.replicaCount=2 > /tmp/checkout-enabled.yaml
+</code></pre>
+<p>Lint hatasız tamamlanmalı, bağımlılık listesinde <code>hello-world</code> bağımlılığının <code>0.1.0</code> sürümü görünmelidir. Devre dışı render yalnızca üst chart’ın kaynaklarını içermeli. Etkin çıktıda alt chart’ın Deployment’ı da bulunmalı; replica sayısı iki, üst chart’ın Deployment’ındaki replica sayısı ise bir kalmalıdır. Her çıktıda kaç Deployment belgesi olduğunu karşılaştırın:</p>
+<pre><code class="language-bash">grep -c '^kind: Deployment$' /tmp/checkout-disabled.yaml
+grep -c '^kind: Deployment$' /tmp/checkout-enabled.yaml
+grep -n '^  replicas:' /tmp/checkout-enabled.yaml
+</code></pre>
+<p>Deployment sayıları <code>1</code> ve <code>2</code> olmalıdır. Son komut alt chart için <code>2</code>, üst chart için <code>1</code> replica değeri göstermelidir. <code>helm template</code> manifestleri yerel makinede üretir ve Kubernetes kümesine bağlanmaz. Gerçek bir release’te kullanmadan önce render edilen adları, imaj başvurularını, kaynak isteklerini ve Secret’ları inceleyin. Kimlik bilgilerini commit edilen değer dosyalarına koymayın.</p>
+<h2>🛠️ Adım 5: Doğru Release Sınırını Seçin</h2>
+<p>Üst chart, uygulama ve bağımlılığının genellikle birlikte dağıtıldığı, yükseltildiği ve geri alındığı durumlarda uygundur. Böylece tek bir değer arayüzü ve birlikte gruplanan kaynaklar için tek bir işlem elde edilir. Bunun karşılığında ortak bir yaşam döngüsü oluşur: alt chart’taki değişiklik tüm release’i etkileyebilir ve geri alma, release’in chart yapılandırmasını önceki sürüme döndürür; rastgele dış yan etkileri geri almaz.</p>
+<p>Bağımsız işletilen sistemleri ayrı release’lerde tutun. Veritabanları, paylaşılan önbellekler, gözlemlenebilirlik yığınları ve başka bir ekibin sahip olduğu servislerin ayrı erişim kontrollerine, bakım aralıklarına, kalıcılık politikalarına ve yükseltme takvimlerine ihtiyacı olabilir. Bağımlılık kullanmak paketleme ve release orkestrasyonudur; alt bileşenin yalıtıldığı veya üretime hazır olduğu anlamına gelmez.</p>
+<p>Bu eğitim yalnızca yerel render yaptı; Kubernetes kaynakları oluşturmadı. Chart’ı sadece alıştırma için oluşturduysanız, saklamak istediğiniz dosyaları ayırdıktan sonra çalışma dosyalarını silebilirsiniz:</p>
+<pre><code class="language-bash">helm repo remove helm-examples # yalnızca bu eğitim için eklediyseniz
+rm -rf ./checkout /tmp/checkout-disabled.yaml /tmp/checkout-enabled.yaml
+</code></pre>
+<hr>
+<h2>🏁 Sonuç</h2>
+<p>Üst chart artık takma ad verilmiş, isteğe bağlı bir bağımlılık tanımlıyor; <code>Chart.lock</code> ise seçilen sürümün tekrarlanabilir derlemelerde kullanılmasını sağlıyor. Sürüm değişikliklerini bilinçli yapın, CI’da bağımlılığın etkin ve devre dışı render çıktılarını doğrulayın ve bileşenin bağımsız operasyon yaşam döngüsü gerekiyorsa ayrı release kullanın.</p>]]></content:encoded>
+      <category><![CDATA[Kubernetes]]></category>
+      <category><![CDATA[Helm]]></category>
+      <category><![CDATA[Konteynerizasyon]]></category>
+      <media:thumbnail url="https://suaybsimsek.com/images/helm-chart-dependencies-library-charts-thumbnail.webp" />
+    </item>
+    <item>
+      <title><![CDATA[Terraform Workspace’leri mi Ortamlar için Ayrı State’ler mi?]]></title>
+      <link>https://suaybsimsek.com/tr/posts/terraform-workspaces-environment-state</link>
+      <description><![CDATA[CLI workspace’lerinin Terraform state’ini nasıl ayırdığını öğrenin; staging ve production laboratuvarı kurun, apply öncesi hedefi doğrulayın ve ayrı root kullanımını değerlendirin.]]></description>
+      <pubDate>Thu, 26 Nov 2026 00:00:00 GMT</pubDate>
+      <atom:updated>2026-11-30T00:00:00.000Z</atom:updated>
+      <guid isPermaLink="true">https://suaybsimsek.com/tr/posts/terraform-workspaces-environment-state</guid>
+      <content:encoded><![CDATA[<p>Terraform CLI workspace’leri, tek bir yapılandırmanın birden fazla ve birbirinden ayrı state örneğini yönetmesini sağlar. Bu özellik kısa ömürlü önizleme ortamları veya birbirine benzeyen dağıtımlar için kullanışlı olabilir; ancak bağımsız kimlik bilgileri ya da güçlü bir güvenlik sınırı oluşturmaz. Bu rehberde küçük bir yerel laboratuvar kuracak, seçili workspace’e göre state’in nasıl değiştiğini doğrulayacak ve gerçek ortamlar için doğru ayrımı seçeceksiniz.</p>
+<h2>🌟 CLI Workspace Ne Değiştirir?</h2>
+<p>CLI workspace, geçerli Terraform yapılandırması ve backend ile ilişkili adlandırılmış bir state örneğidir. Yeni workspace, diğer workspace’in izlediği state’i görmeden başlar; buna rağmen iki workspace de aynı yapılandırma dosyalarını kullanır. Workspace seçmek Terraform’un okuyup güncelleyeceği state’i değiştirir, yapılandırma dizinini veya kullanılacak bulut kimlik bilgilerini kendiliğinden değiştirmez.</p>
+<p>Başlangıçta silinemeyen <code>default</code> workspace’i bulunur. Bu CLI workspace’leri, HCP Terraform workspace özelliğiyle aynı şey değildir. En önemlisi, aynı çalışma dizinindeki workspace’ler backend’i ve onun erişim denetimlerini paylaşır. Dolayısıyla workspace adı, ortamlar arasında güvenlik sınırı değildir. Resmi kullanım alanları ve sınırlamalar için <a href="https://developer.hashicorp.com/terraform/cli/workspaces">Terraform CLI workspace kılavuzuna</a> bakın.</p>
+<h2>📋 Gereksinimler</h2>
+<ul>
+<li>Terraform CLI 1.4 veya üzeri. Laboratuvar, bulut sağlayıcısı gerektirmeyen yerleşik <code>terraform_data</code> kaynağını kullanır.</li>
+<li>
+<ol start="4">
+<li>Adımdaki korumalı komutu çalıştırmak için POSIX uyumlu kabuğu olan bir terminal.</li>
+</ol>
+</li>
+<li>Yeni ve boş bir çalışma dizini. Örnek state’i yerel backend’de tutar, bulut kimlik bilgilerine ihtiyaç duymaz.</li>
+<li>Terraform yapılandırması, planlar ve state hakkında temel bilgi.</li>
+</ul>
+<h2>🛠️ Adım 1: Bulut Kaynağı Oluşturmayan Bir Yapılandırma Kurun</h2>
+<p>Boş dizinde <code>main.tf</code> adında bir dosya oluşturun. <code>terraform_data</code> kaynağı, seçili workspace’i state içine kaydeder; dışarıda bir altyapı kaynağı oluşturmaz.</p>
+<pre><code class="language-hcl">terraform {
+  required_version = ">= 1.4.0"
+}
+
+resource "terraform_data" "environment" {
+  input = {
+    workspace = terraform.workspace
+  }
+}
+
+output "active_workspace" {
+  value = terraform.workspace
+}
+
+output "recorded_workspace" {
+  value = terraform_data.environment.output.workspace
+}
+</code></pre>
+<p>İki çıktı, seçili workspace’i görünür kılar ve o workspace’in kaynağında tutulan değeri gösterir. Yerleşik <a href="https://developer.hashicorp.com/terraform/language/resources/terraform-data"><code>terraform_data</code> kaynağı</a>, bir bulut sağlayıcısı yapılandırmadan kullanılabilir. Örnekte <code>backend</code> bloğu bulunmadığı için Terraform yerel backend’i kullanır. Mevcut bir projeye uyarlarken yalnızca bu laboratuvarı izlemek için projenin backend’ini değiştirmeyin veya yeniden başlatmayın.</p>
+<h2>🧪 Adım 2: Başlatın ve İki Workspace Oluşturun</h2>
+<p>Dizini başlatın, yapılandırmayı denetleyin ve adlandırılmış iki state örneği oluşturun:</p>
+<pre><code class="language-bash">terraform init
+terraform fmt -check
+terraform validate
+terraform workspace show
+terraform workspace new staging
+terraform workspace new production
+terraform workspace list
+</code></pre>
+<p>Başlatma ve doğrulama başarılı olmalıdır. İlk <code>workspace show</code> komutu <code>default</code> yazar. İki <code>new</code> komutundan sonra listede <code>default</code>, <code>staging</code> ve <code>production</code> görünür; yıldız seçili olan <code>production</code> workspace’ini belirtir. Workspace oluşturmak aynı zamanda o workspace’e geçer. Var olan bir workspace’e geçmek için <code>terraform workspace select NAME</code> komutunu kullanın. Bu işlemlerin ayrıntıları <a href="https://developer.hashicorp.com/terraform/cli/commands/workspace">workspace komutları referansında</a> yer alır.</p>
+<h2>▶️ Adım 3: Aynı Yapılandırmayı Ayrı State’lere Uygulayın</h2>
+<p><code>staging</code> workspace’ini seçin, planını inceleyin ve onay isteyecek şekilde uygulayın:</p>
+<pre><code class="language-bash">terraform workspace select staging
+terraform plan
+terraform apply
+terraform output
+terraform state list
+</code></pre>
+<p>İlk plan, bir <code>terraform_data.environment</code> kaynağının eklenmesini önermelidir. Apply işlemini onayladıktan sonra çıktılarda <code>staging</code>, state listesinde ise <code>terraform_data.environment</code> görünmelidir.</p>
+<p>Şimdi <code>production</code> için tekrarlayın:</p>
+<pre><code class="language-bash">terraform workspace select production
+terraform plan
+terraform apply
+terraform output
+terraform state list
+</code></pre>
+<p>Production planı, staging kaynağının zaten yönetildiğini bildirmek yerine yeni bir kaynak eklemeyi önermelidir. Onaydan sonra çıktılarda <code>production</code> görünür. Her workspace bu yapılandırma için kendi state’ine sahiptir; iki çalıştırma da aynı <code>main.tf</code> dosyasını kullanır. Bu yalnızca state ayrımıdır. Bulut hesabında oluşturulan kaynaklar fiziksel olarak varlığını sürdürür; backend yapılandırması ve kimlik bilgileri de paylaşılır.</p>
+<h2>🛠️ Adım 4: Yanlış Hedefe Komut Gönderilmesini Önleyin</h2>
+<p>Dağıtım komutundan önce seçili workspace’i pipeline’ın veya operatörün hedeflediği ortamla karşılaştırın. Bu kabuk kontrolü, seçim beklenenden farklıysa plan çalıştırılmadan durur:</p>
+<pre><code class="language-bash">expected_workspace=staging
+actual_workspace="$(terraform workspace show)"
+
+if [ "$actual_workspace" != "$expected_workspace" ]; then
+  printf 'Devam edilmiyor: beklenen %s, seçili %s\n' \
+    "$expected_workspace" "$actual_workspace" >&#x26;2
+  exit 1
+fi
+
+terraform plan -out=staging.tfplan
+terraform show staging.tfplan
+</code></pre>
+<p><code>staging</code> seçiliyken kontrol devam eder ve 3. Adım sonrasında planda değişiklik görünmemelidir. <code>production</code> seçiliyken kontrol, <code>plan</code> komutunu çalıştırmadan çıkar ve iki workspace adını yazar. Beklenen adı, incelenmemiş bir kabuk oturumundan kopyalamak yerine güvenilir dağıtım işinden alın.</p>
+<p>Apply öncesinde planı inceleyin. İncelenmiş bir kayıtlı plan kullanıyorsanız <code>terraform apply staging.tfplan</code> ile tam olarak o dosyayı uygulayın; inceleme ile uygulama arasında sessizce yeni plan üretmeyin. Plan dosyaları hassas değerler içerebilir. Bunları Git’e eklemeyin; yalnızca erişimi kısıtlı, kısa ömürlü CI çıktılarında saklayın. Workspace kontrolü operatör hatalarını azaltır, fakat yetkilendirme uygulayamaz ve kimlik bilgilerini birbirinden ayıramaz.</p>
+<h2>🛠️ Adım 5: Workspace mi, Ortamlar için Ayrı Root’lar mı?</h2>
+<p>CLI workspace’leri aynı yapılandırmayı ve backend kimlik bilgilerini kullanan, küçük girdi farkları bulunan ve state’leri bağımsız tutulması gereken dağıtımlar için uygundur. Kısa ömürlü önizleme ortamları veya yaşam döngüsü kontrollü, birbirine benzeyen test kümeleri buna örnek olabilir. Yapılandırmada ortam değerlerini açıkça kullanın; sağlayıcının istediği yerlerde kaynak adlarını benzersiz üretin.</p>
+<p>Ortamlar farklı bulut hesapları, kimlik bilgileri, erişim politikaları, bölgeler, sahipler veya onay akışları gerektiriyorsa ayrı root yapılandırmaları ve backend’ler tercih edin. Bir operatörün geliştirme dizininde yalnızca <code>production</code> seçerek üretim ortamına erişebilmesi kabul edilebilir bir sınır değildir. Ayrı root’lar ortak child module’leri kullanabilir, backend kurulumunu ve kimlik bilgilerini ise ayrı tutabilir:</p>
+<pre><code class="language-text">environments/
+  development/
+    main.tf
+    backend.tf
+  production/
+    main.tf
+    backend.tf
+modules/
+  application/
+</code></pre>
+<p>Her root, hedeflediği backend’de başlatılır ve yalnızca ilgili ortama yetki veren kimlik bilgilerini alır. Üretim kimlik bilgilerini ve state erişimini kısıtlayın, CI için ayrı kimlikler kullanın ve planları ilgili ortamın pipeline’ında inceleyin. Terraform’un workspace’leri neden farklı kimlik bilgileri veya erişim denetimleri isteyen dağıtımlar için önermediğini <a href="https://developer.hashicorp.com/terraform/language/state/workspaces">state workspace belgeleri</a> ve <a href="https://developer.hashicorp.com/terraform/language/backend">backend yapılandırma kılavuzu</a> açıklar.</p>
+<h2>🧪 Adım 6: Laboratuvarı Temizleyin</h2>
+<p>Laboratuvardaki <code>terraform_data</code> kaynağının bulut üzerinde etkisi yoktur; yine de workspace’i silmeden önce state girdisini kaldırın. Workspace’leri sırayla seçip yok edin ve onay istemini doğrulayın:</p>
+<pre><code class="language-bash">terraform workspace select production
+terraform destroy
+terraform workspace select staging
+terraform destroy
+terraform state list
+</code></pre>
+<p>Her destroy işlemi bir kaynağın kaldırıldığını bildirmelidir. Son state listesi boş olmalıdır. <code>default</code> workspace’ine geçin ve artık boş olan adlandırılmış workspace’leri silin:</p>
+<pre><code class="language-bash">terraform workspace select default
+terraform workspace delete production
+terraform workspace delete staging
+terraform workspace list
+</code></pre>
+<p>Son listede yalnızca <code>default</code> kalmalıdır. Workspace silmek altyapıyı yok etmenin alternatifi değildir. State içinde kaynak izleyen bir workspace, <code>-force</code> kullanılmadıkça silinemez; zorla silmek kaynakları sahipsiz bırakıp state’i kaybettirebilir. Gerçek bir ortamda onaylı devreden çıkarma sürecini uygulayın ve state’i kaldırmadan önce dış kaynakları doğrulayın.</p>
+<h2>🛠️ İleri Okuma</h2>
+<ul>
+<li><a href="https://developer.hashicorp.com/terraform/cli/workspaces">Terraform CLI workspace’leri</a></li>
+<li><a href="https://developer.hashicorp.com/terraform/cli/commands/workspace">Terraform workspace komutları</a></li>
+<li><a href="https://developer.hashicorp.com/terraform/language/state/workspaces">Terraform state içinde workspace’ler</a></li>
+<li><a href="https://developer.hashicorp.com/terraform/language/backend">Terraform backend yapılandırması</a></li>
+<li><a href="https://developer.hashicorp.com/terraform/tutorials/modules/organize-configuration">Workspace’lerle yapılandırmayı düzenleme</a></li>
+</ul>
+<hr>
+<hr>
+<h2>🏁 Sonuç</h2>
+<p>CLI workspace’leri tek yapılandırmaya ait ayrı state örnekleri sağlar; backend, kimlik bilgileri ve yaşam döngüsü aynı olduğunda kullanışlıdır. Ortamların farklı erişim, etki alanı veya onay gereksinimleri varsa ortak modülleri kullanıp ayrı root yapılandırmaları ve backend’ler oluşturun. Üretime geçmeden önce her pipeline kimliğinin yalnızca kendisine ayrılan backend ve hesaba erişebildiğini test edin.</p>]]></content:encoded>
+      <category><![CDATA[Terraform]]></category>
+      <category><![CDATA[Kod Olarak Altyapı]]></category>
+      <category><![CDATA[Yapılandırma]]></category>
+      <media:thumbnail url="https://suaybsimsek.com/images/terraform-workspaces-environment-state-thumbnail.webp" />
     </item>
     <item>
       <title><![CDATA[ConfigMap, Secret ve Namespace ile Yapılandırma Yönetimi]]></title>
@@ -972,6 +1399,211 @@ kubectl delete namespace rbac-netpol-demo
       <media:thumbnail url="https://suaybsimsek.com/images/kubernetes-rbac-serviceaccount-networkpolicy-thumbnail.webp" />
     </item>
     <item>
+      <title><![CDATA[Helm Release Yaşam Döngüsü: Kurulum, Yükseltme ve Geri Alma]]></title>
+      <link>https://suaybsimsek.com/tr/posts/helm-release-lifecycle-upgrade-rollback</link>
+      <description><![CDATA[Bir Helm release’i kurun, hazır olma kontrolleriyle yükseltin, revision geçmişini inceleyin ve geri almanın sınırlarını bilerek önceki sürüme dönün.]]></description>
+      <pubDate>Wed, 25 Nov 2026 00:00:00 GMT</pubDate>
+      <atom:updated>2026-11-30T00:00:00.000Z</atom:updated>
+      <guid isPermaLink="true">https://suaybsimsek.com/tr/posts/helm-release-lifecycle-upgrade-rollback</guid>
+      <content:encoded><![CDATA[<p>Helm release’i, bir chart’ın namespace içindeki kurulu örneğidir; kendi yapılandırması ve revision geçmişi vardır. Bu geçmiş, değişiklikleri incelemeyi ve önceki bir chart revision’ını yeniden uygulamayı sağlar. Ancak uygulama dağıtımının bütün etkilerini geri çevirebilen bir işlem değildir. Bu rehberde bir release oluşturacak, yükseltecek, Helm’in kaydettiği değişiklikleri inceleyecek ve geri almayı doğrulayacağız.</p>
+<h2>🌟 Release Revision’ları Nasıl Çalışır?</h2>
+<p>Helm; release kurulduğunda, yükseltildiğinde veya geri alındığında bir revision kaydeder. Yükseltme yeni bir revision oluşturur; geri alma da seçilen eski release yapılandırmasını uygulayan yeni bir revision ekler. Önceki revision’ları geçmişten silmez.</p>
+<p>Bir release, adı ve namespace’iyle adreslenir. Bu rehberde <code>helm-lifecycle-lab</code> ad alanını ve <code>web</code> release adını kullanacağız. Böylece komutlar kubeconfig içindeki geçerli namespace’e bağlı kalmaz. İlk revision numarasının öngörülebilir olması için laboratuvarda yeni bir namespace kullanın.</p>
+<h2>📋 Gereksinimler</h2>
+<ul>
+<li><code>helm</code> komutu olarak kullanılabilen Helm 3 veya üzeri.</li>
+<li>Namespace ve iş yükü oluşturma izninizin olduğu bir test Kubernetes kümesine bağlı <code>kubectl</code>.</li>
+<li>Namespace içinde Deployment, Service ve chart’ın ihtiyaç duyduğu diğer kaynakları oluşturma izni.</li>
+<li>Kümenin herkese açık <code>nginx</code> imajını çekebilmesi için ağ erişimi. Üretimde bu örnek imajı onaylanmış, değişmez bir imaj referansıyla değiştirin.</li>
+</ul>
+<h2>🛠️ Adım 1: Başlangıç Chart’ını Oluşturup Denetleyin</h2>
+<p>Helm’in başlangıç şablonuyla bir chart oluşturun ve kurulumdan önce lint denetimi çalıştırın:</p>
+<pre><code class="language-bash">helm create lifecycle-demo
+helm lint ./lifecycle-demo
+</code></pre>
+<p><code>helm create</code>, Deployment, Service, varsayılan değerler ve yardımcı şablonlar içeren bir chart üretir. <code>helm lint</code> başarılı bir chart denetimiyle tamamlanmalıdır. Oluşan örnekte bu laboratuvar için gerekenden fazla kaynak vardır; yine de elle Kubernetes manifestleri yazmadan üzerinde çalışabileceğimiz bir chart sağlar. Başlangıç chart’ını uygulamanıza uyarlamadan önce şablonları ve değerleri inceleyin.</p>
+<h2>▶️ Adım 2: İlk Release’i Kurun</h2>
+<p><code>web</code> mevcut değilse kuran, varsa yükselten <code>helm upgrade --install</code> komutunu kullanın. <code>--create-namespace</code> gerektiğinde namespace’i oluşturur; <code>--wait</code> ise Helm’den Kubernetes kaynaklarının hazır olmasını beklemesini ister:</p>
+<pre><code class="language-bash">helm upgrade --install web ./lifecycle-demo \
+  --namespace helm-lifecycle-lab \
+  --create-namespace \
+  --set image.tag=1.27.5-alpine \
+  --wait \
+  --timeout 5m
+</code></pre>
+<p>Chart kaynakları hazır olduktan sonra komutun başarıyla tamamlanması beklenir. Release’i ve namespace’ini doğrulayın:</p>
+<pre><code class="language-bash">helm status web --namespace helm-lifecycle-lab
+kubectl get deployments,pods,services --namespace helm-lifecycle-lab
+</code></pre>
+<p>Helm durumunda <code>deployed</code> görünmeli; Kubernetes çıktısında istenen replica sayısı hazır olan bir Deployment ve Ready durumunda bir pod bulunmalıdır. <code>--wait</code> süresi dolarsa Helm hata bildirir; ancak bu, oluşturulan bütün kaynakların kaldırıldığı anlamına gelmez. Sonraki adıma karar vermeden önce <code>helm status</code> ile release’i, <code>kubectl describe</code> ile iş yükünü inceleyin. Timeout, Helm’in bekleme süresini sınırlar; iş yükünün başlama süresine uygun bir değer seçin.</p>
+<p><a href="https://helm.sh/docs/helm/helm_upgrade/">Helm upgrade başvuru belgesi</a> <code>--install</code>, <code>--create-namespace</code>, <code>--wait</code> ve <code>--timeout</code> seçeneklerini açıklar. Otomasyonda namespace’i açıkça belirtin ve komut satırına geçirilen değerleri gözden geçirin.</p>
+<h2>🛠️ Adım 3: Yeni Bir Revision Oluşturacak Değişikliği Uygulayın</h2>
+<p>Replica sayısını değiştirerek görünür bir release güncellemesi oluşturun. Aynı chart ve imaj yapılandırmasını kullanıp <code>--set replicaCount=2</code> ekleyin:</p>
+<pre><code class="language-bash">helm upgrade --install web ./lifecycle-demo \
+  --namespace helm-lifecycle-lab \
+  --set image.tag=1.27.5-alpine \
+  --set replicaCount=2 \
+  --wait \
+  --timeout 5m
+</code></pre>
+<p>Helm’in başarılı bir yükseltme bildirmesi beklenir. Geçerli release’i ve Kubernetes’in gördüğü replica sayısını kontrol edin:</p>
+<pre><code class="language-bash">helm status web --namespace helm-lifecycle-lab
+kubectl get deployments --namespace helm-lifecycle-lab
+</code></pre>
+<p>Deployment artık iki istenen replica göstermeli; rollout tamamlandığında ikisi de kullanılabilir olmalıdır. <code>helm upgrade --install</code> dağıtım komutlarının tekrar kullanılmasını kolaylaştırır, ancak farkı veya oluşturulan manifestleri incelemenin yerini tutmaz. Yerel oluşturma için <code>helm template</code> kullanın; üretim kümesine uygulamadan önce değişiklikleri CI’da veya dağıtım sürecinizde gözden geçirin.</p>
+<h2>🧪 Adım 4: Release Geçmişini İnceleyin</h2>
+<p>Helm’in bu release için tuttuğu revision’ları listeleyin:</p>
+<pre><code class="language-bash">helm history web --namespace helm-lifecycle-lab
+</code></pre>
+<p>Yeni bir laboratuvarda çıktıda ilk kurulum için <code>1</code> numaralı revision ve replica güncellemesi için daha sonraki bir revision bulunmalıdır. Durum sütunu hangi revision’ın dağıtımda olduğunu ve hangilerinin yerini yenilerinin aldığını gösterir. Geçmiş hem release adına hem namespace’e bağlıdır; farklı bir namespace’te komut çalıştırırsanız, aynı adlı release başka yerde bulunsa bile “bulunamadı” sonucu alabilirsiniz.</p>
+<p>Geçerli release durumunu görmek için <code>helm status</code>, geri alma hedefi seçmek için <code>helm history</code> kullanın. Uzun süredir çalışan bir ortamda revision numarasını varsaymayın: geçmişi inceleyin ve geri yüklemek istediğiniz yapılandırmayı içeren revision’ı seçin. Resmî <a href="https://helm.sh/docs/helm/helm_history/"><code>helm history</code> başvuru belgesine</a> bakabilirsiniz.</p>
+<h2>🧪 Adım 5: Geri Alın ve Sonucu Doğrulayın</h2>
+<p>Bu yeni laboratuvarda <code>1</code> numaralı revision ilk kurulumdur. Ona geri dönün, ardından geçmişi ve iş yükünü inceleyin:</p>
+<pre><code class="language-bash">helm rollback web 1 --namespace helm-lifecycle-lab --wait --timeout 5m
+helm history web --namespace helm-lifecycle-lab
+helm status web --namespace helm-lifecycle-lab
+kubectl get deployments --namespace helm-lifecycle-lab
+</code></pre>
+<p>Geri alma, kaynaklar hazır olduktan sonra tamamlanmalıdır. Deployment bir istenen replica’ya dönmelidir. Geçmişte açıklaması revision <code>1</code>’e geri alındığını belirten yeni bir revision bulunur; Helm, önceki revision’ları silmek yerine geri almayı yeni bir değişiklik olarak kaydeder. Gerçek bir release’te <code>1</code> yerine <code>helm history</code> çıktısından seçtiğiniz revision’ı yazın. Resmî <a href="https://helm.sh/docs/helm/helm_rollback/"><code>helm rollback</code> başvuru belgesi</a> komutu ve revision parametresini açıklar.</p>
+<p>Geri alma, önceki Helm release yapılandırmasını release’in yönettiği kaynaklara yeniden uygular. Veritabanı migration’ını geri saramaz, gönderilmiş e-posta veya ödemeyi iptal edemez, release dışındaki altyapı değişikliklerini geri çeviremez ve yeni uygulamanın yazdığı verilerle uyumluluğu garanti edemez. Migration’ları geri alma süresi boyunca uyumlu kalacak şekilde tasarlayın; Helm’in yönetmediği etkiler için uygulama düzeyinde kurtarma planı kullanın.</p>
+<h2>▶️ Adım 6: Yalnızca Laboratuvar Release’ini Kaldırın</h2>
+<p>İşiniz bitince bu rehberde kullandığınız namespace’teki adı belli release’i kaldırın:</p>
+<pre><code class="language-bash">helm uninstall web --namespace helm-lifecycle-lab
+helm list --namespace helm-lifecycle-lab --all
+</code></pre>
+<p>Release artık listede görünmemelidir. Bu işlem <code>web</code> tarafından yönetilen kaynakları kaldırır, ancak namespace’i silmez. Temizliği bilinen release ile sınırlamak, aynı kümeyi paylaşan ilgisiz iş yüklerinin kaldırılmasını önler. Laboratuvara özel oluşturulmamış bir namespace kullanıyorsanız, kestirme yol olarak namespace’i silmeyin.</p>
+<hr>
+<h2>🏁 Sonuç</h2>
+<p>Namespace ve release adlarını açıkça kullanın, kaynakların hazır olmasını bekleyin ve geri alma hedefini seçmeden önce geçmişi inceleyin. Geri alma yeni bir revision oluşturup chart’ın yönettiği yapılandırmayı geri yükler; uygulama verileri ve harici etkiler için ayrı bir kurtarma planı gerekir. Bu akışı üretimde kullanmadan önce gerçek chart, migration’lar, readiness probe’ları ve dağıtım izinleriyle sınayın.</p>]]></content:encoded>
+      <category><![CDATA[Kubernetes]]></category>
+      <category><![CDATA[Helm]]></category>
+      <category><![CDATA[Konteynerizasyon]]></category>
+      <media:thumbnail url="https://suaybsimsek.com/images/helm-release-lifecycle-upgrade-rollback-thumbnail.webp" />
+    </item>
+    <item>
+      <title><![CDATA[Terraform İş Akışı: Plan, Apply ve Drift Tespiti]]></title>
+      <link>https://suaybsimsek.com/tr/posts/terraform-plan-apply-drift-detection</link>
+      <description><![CDATA[Yerel bir Terraform laboratuvarında fmt–apply akışını kurun, dışarıdan değiştirilen dosyada drift’i refresh-only ile inceleyin ve CI’da güvenli onay kapıları ekleyin.]]></description>
+      <pubDate>Wed, 25 Nov 2026 00:00:00 GMT</pubDate>
+      <atom:updated>2026-11-30T00:00:00.000Z</atom:updated>
+      <guid isPermaLink="true">https://suaybsimsek.com/tr/posts/terraform-plan-apply-drift-detection</guid>
+      <content:encoded><![CDATA[<p>Terraform plan’leri ancak çalıştırmadan önce önerilen değişiklikler anlaşıldığında işe yarar. Bu rehberde geçici ve yerel bir laboratuvar kuracak, biçimlendirmeden apply aşamasına kadar iş akışını izleyecek ve bulut kaynağı oluşturmadan drift’i canlandıracağız. Ayrıca refresh-only işlemlerinin neyi değiştirdiğini ve CI’ın üretim değişikliklerini otomatik uygulamadan plan incelemesini nasıl güvenli hâle getirebileceğini göreceksiniz.</p>
+<h2>🌟 Neler Öğreneceksiniz?</h2>
+<p>Terraform ile tek bir yerel dosya oluşturacak, yapılandırmayı biçimlendirip doğrulayacak, kaydedilmiş bir planı inceleyip uygulayacaksınız. Ardından dosyayı Terraform dışında değiştirerek normal plan ile refresh-only plan arasındaki farkı görecek ve yapılandırmada tanımlanan içeriği geri yükleyeceksiniz. Örnek yalnızca HashiCorp <code>local</code> provider’ını gerektirir; aynı inceleme ilkeleri bulut provider’ları için de geçerlidir.</p>
+<h2>📋 Gereksinimler</h2>
+<ul>
+<li>Terraform CLI 1.0 veya üzeri ve Bash uyumlu bir shell.</li>
+<li><code>terraform init</code> komutunun <code>hashicorp/local</code> provider’ını indirmesi için ağ erişimi.</li>
+<li>Terraform’un state dosyasını ve <code>managed.txt</code> dosyasını oluşturabileceği geçici bir dizin.</li>
+</ul>
+<p>Alıştırmadaki yazma işlemleri yeni oluşturulan geçici dizinle sınırlıdır. Komutları bir repository, paylaşılan çalışma dizini veya üretim Terraform state’i üzerinde çalıştırmayın.</p>
+<h2>🛠️ Adım 1: İzole Bir Terraform Yapılandırması Oluşturun</h2>
+<p>Benzersiz bir dizin oluşturun ve rehber boyunca aynı dizini kullanın. State ve üretilen dosyaları burada tutmak, temizleme hedefini açık hâle getirir.</p>
+<pre><code class="language-bash">LAB_DIR="$(mktemp -d "${TMPDIR:-/tmp}/terraform-workflow-lab.XXXXXX")"
+cd "$LAB_DIR"
+printf 'Lab dizini: %s\n' "$PWD"
+</code></pre>
+<p>Aşağıdaki içeriği <code>main.tf</code> olarak kaydedin. <code>local</code> provider bu makinede küçük bir dosya oluşturur; bulut API’sine bağlanmaz.</p>
+<pre><code class="language-hcl">terraform {
+  required_version = ">= 1.0"
+
+  required_providers {
+    local = {
+      source  = "hashicorp/local"
+      version = "~> 2.5"
+    }
+  }
+}
+
+resource "local_file" "tutorial" {
+  filename        = "${path.module}/managed.txt"
+  content         = "Managed value: version one\n"
+  file_permission = "0600"
+}
+</code></pre>
+<p>Gerçek bir projede oluşturulan <code>.terraform.lock.hcl</code> dosyasını yapılandırmayla birlikte commit edin. Bu dosya seçilen provider sürümünü ve checksum değerlerini kaydeder; sonraki başlatmalarda aynı provider derlemesinin kullanılmasına yardımcı olur.</p>
+<h2>🛠️ Adım 2: Biçimlendirin, Başlatın ve Doğrulayın</h2>
+<p>Önce biçimlendirmeyi denetleyin, ardından provider’ı indirip Terraform’un yapılandırmayı ayrıştırabildiğini ve doğrulayabildiğini kontrol edin.</p>
+<pre><code class="language-bash">terraform fmt -check -recursive
+terraform init -input=false
+terraform validate
+</code></pre>
+<p>Dosyalar doğru biçimlendirilmişse <code>fmt -check</code> başarılı olur; değilse <code>terraform fmt -recursive</code> çalıştırın, diff’i inceleyin ve kontrolü yineleyin. <code>init</code>, <code>hashicorp/local</code> provider’ını indirmeli ve <code>.terraform.lock.hcl</code> dosyasını oluşturmalıdır. <code>validate</code> komutu <code>Success! The configuration is valid.</code> sonucunu vermelidir. Bu kontrol yapılandırmanın biçimini doğrular; gerçek bir dağıtımın güvenli olduğunu kanıtlamaz.</p>
+<p>Komutların görevleri ve çalıştırma akışı için HashiCorp’un <a href="https://developer.hashicorp.com/terraform/cli/run">Terraform CLI run belgelerine</a> ve <a href="https://developer.hashicorp.com/terraform/cli/commands/plan"><code>terraform plan</code> başvuru sayfasına</a> bakabilirsiniz.</p>
+<h2>🛠️ Adım 3: Plan Oluşturun ve İnceleyin</h2>
+<p>Uzun süren bir iş akışında daha önce ekrana yazdırılmış bir plana güvenmek yerine, önerilen değişiklikleri bir plan dosyasına kaydedin.</p>
+<pre><code class="language-bash">terraform plan -input=false -lock-timeout=5m -out=tfplan
+terraform show -no-color tfplan
+</code></pre>
+<p>İlk plan tek bir kaynak eklemeyi önermelidir: <code>local_file.tutorial</code>. Devam etmeden önce replacement veya destroy işlemleri dâhil tüm çıktıyı inceleyin. Değişiklik yoksa Terraform <code>No changes.</code> bildirir ve planda uygulanacak altyapı değişikliği bulunmaz.</p>
+<p>Kaydedilmiş plan yalnızca zararsız bir özet değildir. CLI normal çıktıda hassas olarak işaretlese bile yapılandırma değerlerini, planlanan değerleri ve gizli verileri açık metin olarak içerebilir. <code>tfplan</code> erişimini kısıtlayın, herkese açık artifact’lere veya log’lara yüklemeyin, saklama süresini kısa tutun ve çalıştırma sonrasında silin. <code>terraform show</code> çıktısını da aynı hassasiyetle ele alın. Kaydedilmiş plan iş akışı HashiCorp’un <a href="https://developer.hashicorp.com/terraform/tutorials/cli/plan">CLI plan eğitiminde</a> açıklanır.</p>
+<h2>▶️ Adım 4: İncelenen Planı Uygulayın ve Sonucu Doğrulayın</h2>
+<p>İnceleme veya gerekli onay tamamlandıktan sonra aynı plan dosyasını uygulayın ve Terraform’un yönettiği dosyayı kontrol edin.</p>
+<pre><code class="language-bash">terraform apply tfplan
+cat managed.txt
+</code></pre>
+<p>Terraform bir kaynağın eklendiğini bildirmeli; dosyada <code>Managed value: version one</code> görünmelidir. Kaydedilmiş bir planı apply etmek yeniden onay istemez; planı hemen çalıştırır. Bu yerel alıştırmada planı az önce incelediniz. Ekip pipeline’ında plan oluşturma ile apply arasında açık bir reviewer veya korumalı ortam onayı kullanın. Üretim planını incelemek yerine <code>-auto-approve</code> seçeneğine güvenmeyin.</p>
+<p>Sonucu yeni bir planla kontrol etmek için <code>terraform plan</code> çalıştırın. <code>No changes.</code> beklenir. Terraform planlama sırasında yönetilen nesneleri yeniler; gözlemini state ve yapılandırmayla karşılaştırıp uzlaştırma için gereken işlemleri önerir.</p>
+<h2>🧪 Adım 5: Drift’i Tespit Edin ve Nasıl Uzlaştıracağınıza Karar Verin</h2>
+<p>Bir operatörün veya başka bir aracın kaynağı değiştirmesini canlandırmak için yönetilen dosyayı Terraform dışında düzenleyin. Normal plan farkı tespit eder ve dosyayı tanımlı içeriğe döndürmeyi önerir.</p>
+<pre><code class="language-bash">printf 'Changed outside Terraform\n' > managed.txt
+terraform plan
+</code></pre>
+<p>Planda <code>local_file.tutorial</code> için bir güncelleme veya yeniden oluşturma önerisi görünmelidir. Henüz apply etmeyin: önce dış değişikliğin yanlışlıkla mı yapıldığına, yoksa yeni istenen yapılandırmanın parçası mı olması gerektiğine karar verin.</p>
+<p>Terraform’dan tanımlı değeri geri yüklemesini istemeden değişikliği incelemek için refresh-only kipini kullanın:</p>
+<pre><code class="language-bash">terraform plan -refresh-only -out=drift.tfplan
+terraform show -no-color drift.tfplan
+</code></pre>
+<p>Planda nesnenin Terraform dışında değiştiği belirtilmelidir. Refresh-only planı gözlemlenen dosyanın Terraform state’ine işlenmesini önerir; dosyayı <code>main.tf</code> ile aynı hâle getirmez. Refresh-only planı apply edilene kadar güncellenmiş state diske yazılmaz.</p>
+<p>Bu laboratuvarda farkı görmek için gözlemi bir kez kabul edin, ardından yapılandırmada tanımlanan içeriği geri yükleyin:</p>
+<pre><code class="language-bash">terraform apply -refresh-only
+cat managed.txt
+terraform plan -out=restore.tfplan
+terraform show -no-color restore.tfplan
+terraform apply restore.tfplan
+cat managed.txt
+</code></pre>
+<p>Refresh-only apply kaynak eklenmediğini, değiştirilmediğini veya silinmediğini bildirmeli; <code>cat</code> çıktısı hâlâ <code>Changed outside Terraform</code> olmalıdır: yalnızca state güncellendi. Sonraki normal plan <code>Managed value: version one</code> içeriğini geri getirmeyi önermelidir. İncelenmiş bu planı apply ettikten sonra dosyada tanımlanan değer görünür. Dış değişiklik kasıtlıysa bir sonraki normal apply’dan önce Terraform yapılandırmasını yeni durumu ifade edecek şekilde güncelleyin. Uzak kaynaklarla ilgili örnekler için HashiCorp’un <a href="https://developer.hashicorp.com/terraform/tutorials/state/resource-drift">resource drift eğitimini</a> inceleyebilirsiniz.</p>
+<h2>🛠️ Adım 6: Plan Sonuçlarını CI’da Otomatik Apply Etmeden Yönetin</h2>
+<p>CI geçersiz yapılandırmayı reddedebilir ve temiz planı insan incelemesi gerektiren plandan ayırabilir. <code>-detailed-exitcode</code>, değişiklik olmadığında <code>0</code>, hata oluştuğunda <code>1</code>, değişiklik bulunduğunda <code>2</code> döndürür. <code>2</code> hata olmadığı için shell’in varsayılan hata davranışına bırakmayın; sonucu açıkça ele alın.</p>
+<pre><code class="language-bash">set +e
+terraform plan -input=false -lock-timeout=5m -detailed-exitcode -out=tfplan
+plan_status=$?
+set -e
+
+case "$plan_status" in
+  0) echo "No changes." ;;
+  2) echo "Changes are ready for review; do not apply before approval." ;;
+  *) exit "$plan_status" ;;
+esac
+</code></pre>
+<p>Durum <code>2</code> olan planı yalnızca yetkili reviewer’ların erişimine açın; ayrı apply job’ının bu planı kullanmasından önce korumalı bir onay şartı koyun. Plan artifact’lerini gizli tutun ve kısa süre saklayın; çünkü secret içerebilirler. Lock file ile provider sürümlerini sabitleyin, paylaşılan state için kilitlemeyi destekleyen bir backend kullanın ve üretimde eşzamanlı job’ların birbirinden bağımsız apply yapmasına izin vermeyin.</p>
+<p>State kilidi yalnızca seçilen backend destekliyorsa eşzamanlı Terraform işlemlerini önler. Plan oluşturulduktan sonra bir kişinin veya başka bir sistemin altyapıyı değiştirmesini engellemez. Kaydedilmiş plan bir anlık görüntüdür; transaction değildir ve apply’a kadar uzak nesnelerin değişmeyeceği garantisini vermez. Plan ile apply arasındaki süreyi kısa tutun. Terraform state’in güncelliğini yitirdiğini bildirirse veya ortam değişirse yeni plan oluşturup tekrar inceleyin.</p>
+<h2>🛠️ Adım 7: Lab Kaynağını Silin ve Dosyaları Temizleyin</h2>
+<p>Önce yönetilen dosyayı Terraform ile silin. Önerilen silme işlemini inceleyip onaylayın; bu komut yalnızca izole yapılandırmayı hedefler.</p>
+<pre><code class="language-bash">terraform destroy
+</code></pre>
+<p>Ardından dizinden çıkıp yalnızca bu lab için oluşturulan yolu silin. Komutun rastgele bir dizini hedeflememesi için silmeden önce yolu kontrol edin.</p>
+<pre><code class="language-bash">case "$LAB_DIR" in
+  "${TMPDIR:-/tmp}"/terraform-workflow-lab.*)
+    cd "${TMPDIR:-/tmp}"
+    rm -rf -- "$LAB_DIR"
+    ;;
+  *)
+    printf 'Beklenmeyen lab yolu; silinmedi: %s\n' "$LAB_DIR" >&#x26;2
+    exit 1
+    ;;
+esac
+</code></pre>
+<hr>
+<h2>🏁 Sonuç</h2>
+<p><code>fmt</code>, <code>init</code> ve <code>validate</code> tekrar üretilebilir bir yapılandırma sağlar; <code>plan</code> önerilen işlemleri incelemeye açar; <code>apply</code> ise onaylanan değişikliği gerçekleştirir. Refresh-only modu gözlemlenen drift’i yönetilen nesneyi değiştirmeden state’e işler; normal plan da nesneyi yapılandırmayla uzlaştırır. Üretimde kilitli paylaşılan state kullanın, plan artifact’lerini koruyun, insan onayı isteyin ve state veya altyapının değişmiş olabileceği durumlarda yeni plan oluşturun.</p>]]></content:encoded>
+      <category><![CDATA[Terraform]]></category>
+      <category><![CDATA[Kod Olarak Altyapı]]></category>
+      <category><![CDATA[Test]]></category>
+      <media:thumbnail url="https://suaybsimsek.com/images/terraform-plan-apply-drift-detection-thumbnail.webp" />
+    </item>
+    <item>
       <title><![CDATA[Uygulamayı Üretime Hazırlamak: Health Check ve Kaynak Limitleri]]></title>
       <link>https://suaybsimsek.com/tr/posts/kubernetes-probes-resource-limits</link>
       <description><![CDATA[Kubernetes startup, liveness ve readiness probe’larını yapılandırın; CPU ve bellek isteklerini ve limitlerini uygulamanın ölçülen davranışına göre belirleyin.]]></description>
@@ -1276,6 +1908,243 @@ kubectl delete deployment hpa-demo --ignore-not-found
       <category><![CDATA[Kubernetes]]></category>
       <category><![CDATA[Kubernetes Otomatik Ölçekleme]]></category>
       <media:thumbnail url="https://suaybsimsek.com/images/kubernetes-hpa-poddisruptionbudget-thumbnail.webp" />
+    </item>
+    <item>
+      <title><![CDATA[Helm Yapılandırması: Değer Önceliği ve Güvenli Sır Yönetimi]]></title>
+      <link>https://suaybsimsek.com/tr/posts/helm-secrets-configuration-values</link>
+      <description><![CDATA[Helm değer önceliğini netleştirin, yapılandırmayı JSON Schema ile doğrulayın ve kimlik bilgilerini values dosyalarından, komut geçmişinden ve release erişiminden uzak tutun.]]></description>
+      <pubDate>Tue, 24 Nov 2026 00:00:00 GMT</pubDate>
+      <atom:updated>2026-11-30T00:00:00.000Z</atom:updated>
+      <guid isPermaLink="true">https://suaybsimsek.com/tr/posts/helm-secrets-configuration-values</guid>
+      <content:encoded><![CDATA[<p>Varsayılanlar, ortama özel dosyalar ve komut satırı override’ları aynı ayarlara katkı verdiğinde Helm yapılandırmasını anlamak zorlaşır. Kimlik bilgilerini sıradan yapılandırma gibi ele almak da dağıtımın güvenliğini zayıflatabilir. Bu rehber küçük bir chart oluşturur, değer önceliğini kanıtlar, yapılandırma sözleşmesini doğrular ve örneği secret içermeyecek şekilde tutar.</p>
+<h2>🌟 Değer Doğrulama Ne Sağlar?</h2>
+<p>Helm önce chart’ın <code>values.yaml</code> dosyasını kullanır, ardından kullanıcı tarafından sağlanan override’ları birleştirir. Birden fazla <code>-f</code> dosyasında aynı anahtar varsa en sağdaki dosya kazanır; komut satırındaki <code>--set</code> değerleri bu dosyalardan daha yüksek önceliğe sahiptir. Chart’a eklenen <code>values.schema.json</code>, <code>helm lint</code>, <code>helm template</code>, <code>helm install</code> ve <code>helm upgrade</code> gibi işlemlerde geçersiz yapılandırmayı reddedebilir.</p>
+<p>Şema doğrulaması girdinin biçimini ve izin verilen değerleri denetler, gizliliği sağlamaz. Helm release kayıtları gönderilen değerleri ve render edilmiş manifestleri içerebilir. Bu nedenle kimlik bilgileri chart değerleri yerine özel bir secret yönetimi akışından sağlanmalıdır. Aşağıdaki örnekler yalnızca hassas olmayan ayarları kullanır.</p>
+<h2>📋 Gereksinimler</h2>
+<ul>
+<li>Kurulu Helm CLI; <code>helm version</code> ile doğrulayın.</li>
+<li>Çalışma dizininde dosya oluşturma izni ve bir metin düzenleyici.</li>
+<li>Kubernetes kümesi gerekmez; <code>helm lint</code> ve <code>helm template</code> yerel doğrulama ve render işlemi yapar.</li>
+<li>YAML ve temel Kubernetes kaynaklarına aşinalık.</li>
+</ul>
+<h2>🛠️ Adım 1: Küçük Bir Yapılandırma Chart’ı Oluşturun</h2>
+<p>Ayarları sıradan uygulama yapılandırması olan minimal bir chart oluşturun. Çıktı bir ConfigMap olacak, Secret olmayacaktır.</p>
+<pre><code class="language-bash">mkdir -p safe-config/templates
+</code></pre>
+<p><code>safe-config/Chart.yaml</code> dosyasını oluşturun:</p>
+<pre><code class="language-yaml">apiVersion: v2
+name: safe-config
+description: A small chart for validating non-sensitive application settings
+type: application
+version: 0.1.0
+appVersion: '1.0.0'
+</code></pre>
+<p>Chart varsayılanları için <code>safe-config/values.yaml</code> dosyasını oluşturun:</p>
+<pre><code class="language-yaml">app:
+  environment: development
+  logLevel: info
+
+service:
+  port: 8080
+</code></pre>
+<p>Bu değerleri render etmek için <code>safe-config/templates/configmap.yaml</code> dosyasını oluşturun:</p>
+<pre><code class="language-yaml">apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ .Release.Name }}-config
+data:
+  APP_ENV: {{ .Values.app.environment | quote }}
+  LOG_LEVEL: {{ .Values.app.logLevel | quote }}
+  SERVICE_PORT: {{ .Values.service.port | quote }}
+</code></pre>
+<p>Bu anahtarlar ortam etiketi, günlük seviyesi ve port gibi herkese açık yapılandırmalardır. Parola, token, özel anahtar veya kimlik bilgisi içeren bağlantı dizelerini bu dosyalara eklemeyin.</p>
+<h2>🛠️ Adım 2: Tipli Bir Values Sözleşmesi Tanımlayın</h2>
+<p><code>safe-config/values.schema.json</code> dosyasını ekleyin. Bu dosya desteklenen anahtarları, türleri ve aralıkları tanımlar; yazım hatalarının veya desteklenmeyen değerlerin erken aşamada yakalanmasını sağlar.</p>
+<pre><code class="language-json">{
+  "$schema": "https://json-schema.org/draft-07/schema#",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["app", "service"],
+  "properties": {
+    "app": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["environment", "logLevel"],
+      "properties": {
+        "environment": {
+          "type": "string",
+          "enum": ["development", "staging", "production"]
+        },
+        "logLevel": {
+          "type": "string",
+          "enum": ["debug", "info", "warn", "error"]
+        }
+      }
+    },
+    "service": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["port"],
+      "properties": {
+        "port": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 65535
+        }
+      }
+    }
+  }
+}
+</code></pre>
+<p>Şema bilinmeyen anahtarları özellikle reddeder. Chart geliştikçe varsayılanları ve şemayı birlikte güncelleyin; böylece sessizce yok sayılan bir ayar yerine anlaşılır bir doğrulama hatası alın. Mekanizmanın ayrıntıları için <a href="https://helm.sh/docs/topics/charts/">Helm chart yapısı ve <code>values.schema.json</code></a> belgesine bakın.</p>
+<h2>🛠️ Adım 3: Secret İçermeyen Ortam Override’ı Ekleyin</h2>
+<p><code>values-production.yaml</code> dosyasını chart dizininin yanına koyun. Chart varsayılanlarını tekrarlamadan ortamı ve günlük seviyesini değiştirir.</p>
+<pre><code class="language-yaml">app:
+  environment: production
+  logLevel: error
+</code></pre>
+<p>Values dosyaları soldan sağa birleştirilir; <code>app.logLevel</code> iki dosyada da varsa sonraki dosyadaki değer kullanılır. Chart’ın <code>values.yaml</code> dosyası temel ayar olmaya devam eder, <code>-f</code> dosyaları bunun üzerine yazılır. Böylece ortak chart varsayılanlarını gözden geçirilmiş, ortama özel yapılandırmadan ayırabilirsiniz. Birleştirme kuralları için <a href="https://helm.sh/docs/chart_template_guide/values_files/">Helm values dosyaları rehberine</a> bakın.</p>
+<h2>🧪 Adım 4: Önceliği ve Şema Doğrulamasını Kontrol Edin</h2>
+<p>Chart’ı lint’ten geçirin, ardından üretim override’ını komut satırı değeriyle render edin:</p>
+<pre><code class="language-bash">helm lint -f ./values-production.yaml --set app.logLevel=warn ./safe-config
+
+helm template storefront ./safe-config \
+  --namespace storefront \
+  -f ./values-production.yaml \
+  --set app.logLevel=warn
+</code></pre>
+<p>İki komut da başarıyla tamamlanmalıdır. Render edilmiş ConfigMap içinde <code>APP_ENV: "production"</code>, <code>LOG_LEVEL: "warn"</code> ve <code>SERVICE_PORT: "8080"</code> bekleyin. Overlay varsayılan ortamı ve günlük seviyesini değiştirir; ardından <code>--set</code>, overlay’deki <code>error</code> seviyesinin üzerine yazar. Dosya sırası ve komut satırı override’ları <a href="https://helm.sh/docs/helm/helm_install/">Helm install belgesinde</a> açıklanır.</p>
+<p>Şimdi desteklenmeyen bir değeri deneyin. <code>values-invalid.yaml</code> dosyasını oluşturun:</p>
+<pre><code class="language-yaml">app:
+  environment: production
+  logLevel: trace
+
+service:
+  port: 8080
+</code></pre>
+<p>Şu komutu çalıştırın:</p>
+<pre><code class="language-bash">helm template storefront ./safe-config -f ./values-invalid.yaml
+</code></pre>
+<p>Komut, <code>app.logLevel</code> değerinin şemadaki izin verilen seçenekler dışında olduğunu belirten bir hatayla sonlanmalıdır. Girdiyi <code>warn</code> veya izin verilen başka bir seviyeye düzeltin; geçersiz yapılandırmayı render etmek için doğrulamayı devre dışı bırakmayın.</p>
+<h2>🛠️ Adım 5: Kimlik Bilgilerini Helm Values Dışında Tutun</h2>
+<p>Kimlik bilgilerini <code>values.yaml</code>, ortam overlay’leri, <code>--set</code> veya <code>--set-file</code> içine koymayın. Komut satırı değerleri kabuk geçmişine, süreç incelemesine, terminal kaydına veya CI günlüklerine düşebilir. Bir release’e gönderilen değerler release kaydından da okunabilir; manifest içine render edilmiş kimlik bilgileri saklanan manifestte yer alabilir. <code>helm get values &#x3C;release></code> bir inceleme komutudur, secret koruma mekanizması değildir.</p>
+<p>Kubernetes Secret verisi Base64 ile kodlanır; bu işlem şifreleme değildir. Kümede atıl durumdaki veriler için şifreleme uygulayın, Secret ve Helm release erişimini en az ayrıcalıklı RBAC ile sınırlayın ve CI’da secret içeren manifestleri yazdırmayın. Chart’ın JSON Schema dosyası yalnızca girdileri doğrular; onları maskelemez veya şifrelemez.</p>
+<p>Bunun yerine kimlik bilgilerini yönetilen bir secret store’dan veya onaylı başka bir secret yönetim sisteminden alın. Bir controller ya da dağıtım entegrasyonu Kubernetes Secret’ı oluşturabilir; chart’a yalnızca mevcut Secret’ın adı gibi hassas olmayan bir referans verilir. Uygulamayı değeri mount edilmiş Secret’tan veya onaylı bir aktarım mekanizmasından okuyacak şekilde yapılandırın. Secret değerini Git, render edilmiş şablonlar, komut argümanları ve günlüklerden uzak tutun.</p>
+<h2>🧪 Adım 6: Release Sınırını Gözden Geçirin</h2>
+<p>Chart’ı dağıtıma almadan önce gerçek dağıtım değerleriyle render edin ve çıktıda yanlışlıkla kimlik bilgisi bulunmadığını inceleyin:</p>
+<pre><code class="language-bash">helm lint ./safe-config -f ./values-production.yaml
+helm template storefront ./safe-config \
+  --namespace storefront \
+  -f ./values-production.yaml > rendered.yaml
+</code></pre>
+<p>Sonuç yalnızca beklenen ConfigMap’i ve hassas olmayan üç anahtarı içermelidir. Bu örnek <code>helm template</code> kullandığından kümeye kaynak oluşturmaz ve temizlik gerektirmez. Örneği release kuracak şekilde değiştirirseniz önce render edilmiş çıktıyı inceleyin; işiniz bittiğinde demo kaynaklarını <code>helm uninstall storefront --namespace storefront</code> ile kaldırın.</p>
+<h2>🛠️ İleri Okuma</h2>
+<ul>
+<li><a href="https://helm.sh/docs/chart_template_guide/values_files/">Helm: Values dosyaları</a></li>
+<li><a href="https://helm.sh/docs/topics/charts/">Helm: Chart yapısı ve şema doğrulaması</a></li>
+<li><a href="https://helm.sh/docs/helm/helm_install/">Helm: Install komutu ve değer önceliği</a></li>
+<li><a href="https://kubernetes.io/docs/concepts/security/secrets-good-practices/">Kubernetes: Secret kullanımı için iyi uygulamalar</a></li>
+</ul>
+<hr>
+<hr>
+<h2>🏁 Sonuç</h2>
+<p>Katmanlı values dosyaları yapılandırmayı öngörülebilir kılar; <code>values.schema.json</code> ise chart beklentilerini çalıştırılabilir bir sözleşmeye dönüştürür. Kimlik bilgilerini Helm girdileri ve render edilmiş manifestlerin dışında tutun; üretim hazırlığının parçası olarak secret store ile release kayıtlarına erişimi de sınırlayın.</p>]]></content:encoded>
+      <category><![CDATA[Kubernetes]]></category>
+      <category><![CDATA[Helm]]></category>
+      <category><![CDATA[Güvenlik]]></category>
+      <media:thumbnail url="https://suaybsimsek.com/images/helm-secrets-configuration-values-thumbnail.webp" />
+    </item>
+    <item>
+      <title><![CDATA[Terraform State ve Remote Backend: Taşıma, Kilitleme ve Güvenlik]]></title>
+      <link>https://suaybsimsek.com/tr/posts/terraform-state-remote-backends-locking</link>
+      <description><![CDATA[Terraform state eşlemesini öğrenin; yerel state’i kilitlenen uzak backend’e taşıyıp doğrulayın, state dosyalarını ve backend kimlik bilgilerini ekip iş akışlarında koruyun.]]></description>
+      <pubDate>Tue, 24 Nov 2026 00:00:00 GMT</pubDate>
+      <atom:updated>2026-11-30T00:00:00.000Z</atom:updated>
+      <guid isPermaLink="true">https://suaybsimsek.com/tr/posts/terraform-state-remote-backends-locking</guid>
+      <content:encoded><![CDATA[<p>Terraform state, yapılandırmadaki adresleri gerçek altyapı nesneleriyle eşleştirir. Yerel state dosyası tek başına yapılan bir deneme için kullanışlıdır; ancak aynı ortamda birden fazla kişi veya otomasyon çalıştığında güvenilir bir koordinasyon noktası olmaktan çıkar. Bu rehberde yerel state’i yedekleyecek, kilitleme destekli bir S3 backend’e taşıyacak ve altyapıda değişiklik yapmadan yeni konumun doğru çalıştığını kontrol edeceksiniz.</p>
+<h2>🌟 Remote State Neden Önemli?</h2>
+<p>State, Terraform’un yönettiği nesnelerin; kaynak adresleri, provider metaverileri ve provider’lardan dönen değerler dâhil, kaydıdır. Terraform bu kayıtla yapılandırmayı ve altyapıyı karşılaştırıp bir işlemin ne yapacağına karar verir. State’i kaybetmek veya başka bir state ile değiştirmek bulut kaynaklarını silmez, ancak Terraform’un onları güvenle yönetmesini engelleyebilir.</p>
+<p>Remote backend, state’i bir geliştiricinin bilgisayarı yerine ortak bir hizmette saklar. Kilitleme destekleyen backend’ler aynı state’e eşzamanlı yazılmasını da önleyebilir. İlgili yapılandırmada değerler <code>sensitive</code> olarak işaretlenmiş olsa bile state; parola, token veya başka hassas veriler içerebilir. Bu nedenle uzak depolama için erişim denetimi, şifreleme ve kurtarma planı gerekir. Ayrıntılar için <a href="https://developer.hashicorp.com/terraform/language/state">Terraform state belgelerine</a> ve <a href="https://developer.hashicorp.com/terraform/language/backend">backend genel bakışına</a> bakın.</p>
+<h2>📋 Gereksinimler</h2>
+<ul>
+<li>Terraform ve beklenen provider sürümleriyle başlatılmış bir proje.</li>
+<li>Mevcut bir yerel state ve seçili doğru Terraform workspace’i.</li>
+<li>State için hedeflenen hesap ve bölgede oluşturulmuş bir S3 bucket. Bu bucket’ı, sakladığı state’in yönettiği kaynaklardan ayrı tutun.</li>
+<li>Bir profil, ortam değişkeni veya iş yükü kimliği üzerinden sağlanan AWS kimlik bilgileri. Kimliğin state nesnesine, kilitleme açıksa kilit nesnesine erişebilmesi gerekir.</li>
+<li>Aşağıdaki doğrulama komutları için AWS CLI ve <code>jq</code>.</li>
+</ul>
+<p>Kimlik bilgilerini backend bloğuna, repoya eklenen bir <code>.tfvars</code> dosyasına veya shell geçmişinde saklanacak bir komuta yazmayın. S3 backend, standart AWS kimlik bilgisi zincirini kullanabilir. Gerekli izinleri ve ayarları <a href="https://developer.hashicorp.com/terraform/language/backend/s3">resmi S3 backend belgesi</a> açıklar.</p>
+<h2>🛠️ Adım 1: Workspace’i Doğrulayın ve State’i Yedekleyin</h2>
+<p>Komutları root module dizininde çalıştırın. Workspace ve state listesi, yanlışlıkla başka bir ortamı taşımadığınızı kontrol etmenize yardımcı olur.</p>
+<pre><code class="language-sh">terraform workspace show
+terraform state list
+</code></pre>
+<p>Çıktıyı taşımak istediğiniz ortamla karşılaştırın. Ardından korumalı bir yedeği repo dışına yazın. State gizli bilgi içerebileceğinden dosyayı bir kayda yazdırmayın veya commit etmeyin.</p>
+<p><code>terraform state pull</code> yalnızca o anda seçili workspace’in yedeğini alır. Yapılandırmada birden fazla workspace varsa her birini ayrıca yedekleyin ve workspace adını kaydedin; <code>terraform init -migrate-state</code> birden fazla workspace state’ini taşımak için onay isteyebilir.</p>
+<pre><code class="language-sh">umask 077
+backup="$HOME/terraform-state-backup-$(date +%Y%m%d%H%M%S).json"
+terraform state pull > "$backup"
+test -s "$backup"
+printf 'State yedeği kaydedildi: %s\n' "$backup"
+</code></pre>
+<p>Son komut yalnızca dosyanın yolunu gösterir, state içeriğini açığa çıkarmaz. Bu dosyayı taşıma süresince erişimi denetlenen bir yerde saklayın; uzak kopyayı ve kurtarma sürecini doğruladıktan sonra kurumunuzun saklama politikasına göre kaldırın. State komutlarının ayrıntıları için <a href="https://developer.hashicorp.com/terraform/cli/commands/state">Terraform CLI başvurusuna</a> bakın.</p>
+<h2>🛠️ Adım 2: S3 Backend’i Hazırlayın</h2>
+<p>Terraform yapılandırmasını değiştirmeden önce bucket’ı oluşturup güvenli hâle getirin. Önceki bir state nesnesini kurtarabilmek için sürümlemeyi açın, herkese açık erişimi engelleyin ve kurumunuzun şifreleme gereksinimlerini uygulayın. Mevcut bir bucket için aşağıdaki AWS CLI komutları sürümlemeyi ve public-access engelini etkinleştirir; bucket adını değiştirin:</p>
+<pre><code class="language-sh">export STATE_BUCKET='company-terraform-state-example'
+
+aws s3api put-bucket-versioning \
+  --bucket "$STATE_BUCKET" \
+  --versioning-configuration Status=Enabled
+
+aws s3api put-public-access-block \
+  --bucket "$STATE_BUCKET" \
+  --public-access-block-configuration \
+  BlockPublicAcls=true,IgnorePublicAcls=true,BlockPublicPolicy=true,RestrictPublicBuckets=true
+
+aws sts get-caller-identity
+</code></pre>
+<p>Kimlik komutu state’e erişecek AWS hesabını ve principal’ı döndürmelidir. Bucket şifreleme, yaşam döngüsü ve denetim ayarlarını ayrıca doğrulayın; kesin politika hesabınızın kontrollerine bağlıdır. Yalnızca gerekli state nesnesi ve kilit nesnesi işlemlerine izin verin. Günlük Terraform kullanıcılarına geniş bucket yönetim yetkileri vermeyin.</p>
+<p>Root module’e backend tanımını ekleyin. Bu örnek, Terraform 1.10 ve sonrasında kullanılabilen yerel S3 kilit dosyalarını etkinleştirir. Bucket ve key birer tanımlayıcıdır, kimlik bilgisi değildir.</p>
+<pre><code class="language-hcl">terraform {
+  required_version = ">= 1.10.0"
+
+  backend "s3" {
+    bucket       = "company-terraform-state-example"
+    key          = "platform/production/terraform.tfstate"
+    region       = "eu-west-1"
+    encrypt      = true
+    use_lockfile = true
+  }
+}
+</code></pre>
+<p>Backend blokları normal Terraform input değişkenlerini desteklemez. Ortama bağlı değerleri incelenmiş backend yapılandırmasında veya ayrı root module’lerde tutun; kimlik bilgilerini AWS zinciriyle sağlayın. S3 backend’inde <code>use_lockfile</code> isteğe bağlıdır. Güncel belgelerde DynamoDB tabanlı S3 kilitlemesi kullanımdan kaldırılmış olarak belirtiliyor; yeni kurulumlarda varsayılan çözüm olarak eklemeyin.</p>
+<h2>🛠️ Adım 3: State’i Remote Backend’e Taşıyın</h2>
+<p>Yapılandırmayı kaydedip yedeği doğruladıktan sonra dizini taşıma seçeneğiyle başlatın:</p>
+<pre><code class="language-sh">terraform init -migrate-state
+</code></pre>
+<p>Terraform backend değişikliğini algılar ve mevcut workspace state’ini kopyalamak isteyip istemediğinizi sorabilir. İstemde gösterilen kaynak ve hedef bu taşımayla eşleşiyorsa onaylayın. Burada <code>-reconfigure</code> kullanmayın; mevcut backend ilişkisini taşımadan sıfırlar. Elle yapılan bir taşımada onay istemlerini bastırdığı için <code>-force-copy</code> kullanmaktan kaçının. Bu seçeneklerin ayrıntıları <a href="https://developer.hashicorp.com/terraform/cli/commands/init">init komut başvurusunda</a> yer alır.</p>
+<p>Başlatma başarısız olursa durup yeniden denemeden önce hatayı inceleyin. Bucket adını, bölgeyi, AWS kimliğini, izinleri ve backend yapılandırmasını kontrol edin. Hatanın üstesinden gelmek için boş veya beklenmeyen bir state üzerinde <code>apply</code> çalıştırmayın.</p>
+<h2>🧪 Adım 4: State’i ve Planlanan Değişiklikleri Doğrulayın</h2>
+<p>Önce Terraform’un seçili workspace’i ve kaynak adreslerini yeni backend’den okuyabildiğini doğrulayın:</p>
+<pre><code class="language-sh">terraform workspace show
+terraform state list
+terraform state pull | jq '{version, terraform_version, serial, lineage}'
+</code></pre>
+<p>Workspace taşıdığınız workspace olmalı, kaynak adresleri de taşıma öncesindeki listeyle eşleşmelidir. Son komut kaynak değerlerini değil, state metaverisini gösterir. Ardından değişiklikleri uygulamadan planı inceleyin:</p>
+<pre><code class="language-sh">terraform plan -lock-timeout=5m
+</code></pre>
+<p>Yapılandırma ile gerçek altyapı uyumluysa <code>No changes</code> beklenir. Terraform beklenmeyen oluşturma, güncelleme veya silme işlemleri önerirse durun. Doğru workspace ve backend key’in seçildiğini kontrol edin; devam etmeden önce kaynak listesini yedekle karşılaştırın. Değişiklik içeren plan gerçek sapmadan kaynaklanabilir, ancak Terraform’un farklı bir state okuduğunu da gösterebilir.</p>
+<h2>🛠️ Adım 5: Kilitlemeyi Kullanın ve Kurtarma Yolunu Koruyun</h2>
+<p>Backend kilitlemeyi destekliyorsa Terraform state’i yazabilecek işlemler sırasında kilit alır. Böylece eşzamanlı yazan işlemler birbirlerinin güncellemesini sessizce ezmek yerine bekler veya başarısız olur. <code>-lock-timeout=5m</code>, başka bir işlem kilidi tuttuğunda Terraform’dan beş dakikaya kadar beklemesini ister; eski bir kilidi kaldırmayı güvenli hâle getirmez. Ekip iş akışlarında normal seçenek olarak <code>-lock=false</code> kullanmayın.</p>
+<p>Bir işlem kilit uyarısı verirse kilidi hangi süreç veya CI işinin tuttuğunu ve hâlâ çalışıp çalışmadığını belirleyin. Kilit nesnesini elle silmeyin. <code>terraform force-unlock</code> komutunu yalnızca kilidi tutan işlemin durduğunu ve kilit kimliğinin bu state’e ait olduğunu doğruladığınızda kullanın; aksi hâlde eşzamanlı bir işlem koordinasyonu bozabilir. Ayrıntılar <a href="https://developer.hashicorp.com/terraform/language/state/locking">Terraform state kilitleme belgesinde</a> bulunur.</p>
+<p>Kurtarma için bucket sürümlemesini ve korumalı yedeği ayrı kontroller olarak tutun. Kurtarma gerektiğinde tüm yazan işlemleri durdurun; doğru state sürümünü ve workspace’i belirleyin, mevcut uzak nesneyi koruyun, sonra incelenmiş bir geri yükleme prosedürü izleyip herhangi bir <code>apply</code> öncesinde planı değerlendirin. State ve kaydedilmiş plan dosyalarına erişimi sınırlandırın: bir output veya değişkeni <code>sensitive</code> olarak işaretlemek, CLI’deki olağan gösterimi gizler ancak değerin state’te veya plan dosyasında bulunmadığını garanti etmez.</p>
+<hr>
+<h2>🏁 Sonuç</h2>
+<p>Remote backend ekibe ortak bir state konumu sağlar; backend’in desteklediği kilitleme yazan işlemleri koordine eder, sürümleme ise kurtarmaya yardımcı olur. Doğru workspace’i yedekleyin, <code>terraform init -migrate-state</code> ile taşıyın ve yeni backend’e güvenmeden önce kaynak adreslerini ve değişikliksiz planı doğrulayın. Üretim ortamına almadan bucket politikasını, şifreleme anahtarı erişimini, denetim kaydını, saklama süresini ve denenmiş kurtarma prosedürünü altyapı sahipleriyle gözden geçirin.</p>]]></content:encoded>
+      <category><![CDATA[Terraform]]></category>
+      <category><![CDATA[Kod Olarak Altyapı]]></category>
+      <category><![CDATA[Güvenlik]]></category>
+      <media:thumbnail url="https://suaybsimsek.com/images/terraform-state-remote-backends-locking-thumbnail.webp" />
     </item>
     <item>
       <title><![CDATA[Kubernetes'e İlk Adım: Yerel Kümede İlk Uygulamanı Yayına Al]]></title>
@@ -1584,6 +2453,424 @@ kubectl get gateway,httproute -n traffic-demo
       <category><![CDATA[Kubernetes]]></category>
       <category><![CDATA[Kubernetes Ağ İletişimi]]></category>
       <media:thumbnail url="https://suaybsimsek.com/images/kubernetes-service-dns-ingress-gateway-api-thumbnail.webp" />
+    </item>
+    <item>
+      <title><![CDATA[Helm Chart Yapısı: Şablonlar, Değerler ve Şema Doğrulama]]></title>
+      <link>https://suaybsimsek.com/tr/posts/helm-chart-structure-templates-values-schema</link>
+      <description><![CDATA[Küçük bir Helm chart’ını metadata, values, yardımcı şablonlar ve Kubernetes kaynaklarıyla kurun; ayarları doğrulayıp render edilmiş manifestleri inceleyin.]]></description>
+      <pubDate>Mon, 23 Nov 2026 00:00:00 GMT</pubDate>
+      <atom:updated>2026-11-30T00:00:00.000Z</atom:updated>
+      <guid isPermaLink="true">https://suaybsimsek.com/tr/posts/helm-chart-structure-templates-values-schema</guid>
+      <content:encoded><![CDATA[<p>Helm chart’ı yalnızca Kubernetes YAML dosyalarının bir araya getirilmiş hâli değil, sürümlenebilir bir pakettir. Metadata, varsayılan değerler, şablonlar ve doğrulama şeması birlikte çalışarak belirli bir release için kaynak üretir. Bu rehberde küçük bir NGINX chart’ı kurup her parçayı kaynak dosyalardan render edilmiş manifestlere kadar izleyeceğiz.</p>
+<h2>🌟 Bir Helm Chart’ını Neler Oluşturur?</h2>
+<p>Chart dizini, Helm’in doğruladığı, render ettiği, paketlediği ve kurduğu birimdir. <code>Chart.yaml</code> paketi tanımlar, <code>values.yaml</code> varsayılanları sağlar, <code>templates/</code> altındaki dosyalar ise bu değerleri Kubernetes kaynaklarına dönüştürür. <code>values.schema.json</code>, render edilmiş manifestler kullanılmadan önce geçersiz yapılandırmaları reddedebilir.</p>
+<p>Helm şablonları Go template sözdizimini Helm nesneleri ve fonksiyonlarıyla birlikte kullanır. Şablon, <code>.Release.Name</code> gibi release’e özel bilgilere erişirken <code>.Values</code> birleştirilmiş yapılandırmayı içerir. Kaynak yapısını şablonlarda, ortama göre değişen seçimleri values dosyalarında tutmak, manifestleri kopyalamadan değişiklikleri incelemeyi kolaylaştırır. Modelin tamamı için <a href="https://helm.sh/docs/topics/charts/">chart biçimi başvurusuna</a> ve <a href="https://helm.sh/docs/chart_template_guide/">şablon kılavuzuna</a> bakabilirsiniz.</p>
+<h2>📋 Gereksinimler</h2>
+<ul>
+<li>Kurulu Helm CLI; <code>helm version</code> komutuyla doğrulayın.</li>
+<li>Yalnızca isteğe bağlı kurulum ve temizlik adımı için Kubernetes kümesine erişim ve <code>kubectl</code> gerekir. Chart oluşturma, lint ve render işlemleri küme olmadan çalışır.</li>
+<li>Geçerli dizinde dosya oluşturma izni olan bir terminal.</li>
+<li>YAML, Kubernetes Deployment ve Service kaynakları hakkında temel bilgi.</li>
+</ul>
+<h2>🛠️ Adım 1: Chart Metadata’sını ve Varsayılanları Oluşturun</h2>
+<p>Chart dizinini ve şablon klasörünü oluşturun. Güncel chart biçimi <code>apiVersion: v2</code> kullanır; chart sürümü uygulama sürümünden ayrıdır.</p>
+<pre><code class="language-bash">mkdir -p tiny-web/templates
+</code></pre>
+<p>Paket metadata’sını ekleyin:</p>
+<pre><code class="language-yaml">apiVersion: v2
+name: tiny-web
+description: A small NGINX web application chart
+type: application
+version: 0.1.0
+appVersion: '1.0.0'
+</code></pre>
+<p><code>version</code>, chart paketindeki değişiklikleri takip eder. <code>appVersion</code> uygulama sürümü hakkında bilgi verir; container image’ını kendiliğinden seçmez. Image’ı aşağıdaki values yapılandırır.</p>
+<p>Chart’ın varsayılan değerlerini oluşturun:</p>
+<pre><code class="language-yaml">replicaCount: 2
+
+nameOverride: ''
+fullnameOverride: ''
+
+image:
+  repository: nginx
+  tag: stable-alpine
+  pullPolicy: IfNotPresent
+
+service:
+  type: ClusterIP
+  port: 80
+
+resources:
+  requests:
+    cpu: 50m
+    memory: 64Mi
+  limits:
+    cpu: 250m
+    memory: 128Mi
+</code></pre>
+<p>Bu varsayılanlar chart’ı dahili bir Service arkasında iki replica oluşturacak şekilde render eder. <code>stable-alpine</code> yerel bir alıştırma için pratiktir; üretimde etiket değişikliklerinin çalışan image’ı sessizce değiştirmemesi için ekipçe incelenmiş bir image digest’i kullanın.</p>
+<h2>🛠️ Adım 2: Tekrar Kullanılabilir Yardımcılar ve Kaynak Şablonları Ekleyin</h2>
+<p>Named template’ler, yinelenen label’ların ve kaynak adlarının tutarlı kalmasını sağlar. Yardımcı tanımlarını <code>_helpers.tpl</code> içine koyun; Helm bu dosyayı okur ancak dosya tek başına Kubernetes kaynağı olarak render edilmez.</p>
+<pre><code class="language-gotemplate">{{- define "tiny-web.name" -}}
+{{- default .Chart.Name .Values.nameOverride | trunc 63 | trimSuffix "-" -}}
+{{- end -}}
+
+{{- define "tiny-web.fullname" -}}
+{{- if .Values.fullnameOverride -}}
+{{- .Values.fullnameOverride | trunc 63 | trimSuffix "-" -}}
+{{- else -}}
+{{- printf "%s-%s" .Release.Name (include "tiny-web.name" .) | trunc 63 | trimSuffix "-" -}}
+{{- end -}}
+{{- end -}}
+
+{{- define "tiny-web.labels" -}}
+helm.sh/chart: {{ printf "%s-%s" .Chart.Name .Chart.Version | replace "+" "_" }}
+app.kubernetes.io/name: {{ include "tiny-web.name" . }}
+app.kubernetes.io/instance: {{ .Release.Name }}
+app.kubernetes.io/version: {{ .Chart.AppVersion | quote }}
+app.kubernetes.io/managed-by: {{ .Release.Service }}
+{{- end -}}
+
+{{- define "tiny-web.selectorLabels" -}}
+app.kubernetes.io/name: {{ include "tiny-web.name" . }}
+app.kubernetes.io/instance: {{ .Release.Name }}
+{{- end -}}
+</code></pre>
+<p>Selector yardımcısı, release boyunca sabit kalan label’ları bilerek içerir. Kubernetes, Deployment selector’ının Pod şablonu label’larıyla eşleşmesini zorunlu kılar; chart sürümü gibi değişebilen bir değeri selector’a koymak sonraki bir güncellemeyi geçersiz kılabilir.</p>
+<p>Values ve yardımcıları kullanan Deployment şablonunu ekleyin:</p>
+<pre><code class="language-yaml">apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "tiny-web.fullname" . }}
+  labels:
+    {{- include "tiny-web.labels" . | nindent 4 }}
+spec:
+  replicas: {{ .Values.replicaCount }}
+  selector:
+    matchLabels:
+      {{- include "tiny-web.selectorLabels" . | nindent 6 }}
+  template:
+    metadata:
+      labels:
+        {{- include "tiny-web.selectorLabels" . | nindent 8 }}
+    spec:
+      containers:
+        - name: {{ include "tiny-web.name" . }}
+          image: "{{ .Values.image.repository }}:{{ .Values.image.tag }}"
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          ports:
+            - name: http
+              containerPort: 80
+              protocol: TCP
+          resources:
+            {{- toYaml .Values.resources | nindent 12 }}
+</code></pre>
+<p>Aynı selector label’larını kullanan bir Service ekleyin. <code>port</code> istemcilerin bağlandığı porttur; <code>targetPort: http</code> ise yukarıdaki container portunun adına karşılık gelir.</p>
+<pre><code class="language-yaml">apiVersion: v1
+kind: Service
+metadata:
+  name: {{ include "tiny-web.fullname" . }}
+  labels:
+    {{- include "tiny-web.labels" . | nindent 4 }}
+spec:
+  type: {{ .Values.service.type }}
+  ports:
+    - name: http
+      port: {{ .Values.service.port }}
+      targetPort: http
+      protocol: TCP
+  selector:
+    {{- include "tiny-web.selectorLabels" . | nindent 4 }}
+</code></pre>
+<p><code>include</code>, yardımcı çıktısını döndürdüğü için <code>nindent</code> ile girintilenebilir. YAML şablonlarında bu yönüyle çıktıyı doğrudan yazan eski <code>template</code> action’ından daha kullanışlıdır. Boşluk kırpma işaretlerini (<code>{{-</code> ve <code>-}}</code>) dikkatle kullanın; yanlış bir kırpma YAML satırlarını birleştirip render edilmiş kaynağı geçersiz kılabilir.</p>
+<h2>🛠️ Adım 3: Values Şemasını Tanımlayıp Denetleyin</h2>
+<p>Chart, kullanıcı yapılandırmasını <code>values.schema.json</code> ile doğrulayabilir. Helm bu JSON Schema’yı <code>helm lint</code>, <code>helm template</code>, <code>helm install</code> ve <code>helm upgrade</code> sırasında birleştirilmiş son values üzerinde uygular. Böylece hatalı bir override kümeye kaynak gönderilmeden yakalanır.</p>
+<p>Bu chart’ın kullandığı values için bir şema oluşturun:</p>
+<pre><code class="language-json">{
+  "$schema": "https://json-schema.org/draft-07/schema#",
+  "type": "object",
+  "required": ["replicaCount", "image", "service", "resources"],
+  "properties": {
+    "replicaCount": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "nameOverride": {
+      "type": "string"
+    },
+    "fullnameOverride": {
+      "type": "string"
+    },
+    "image": {
+      "type": "object",
+      "required": ["repository", "tag", "pullPolicy"],
+      "properties": {
+        "repository": { "type": "string", "minLength": 1 },
+        "tag": { "type": "string", "minLength": 1 },
+        "pullPolicy": {
+          "type": "string",
+          "enum": ["Always", "IfNotPresent", "Never"]
+        }
+      },
+      "additionalProperties": false
+    },
+    "service": {
+      "type": "object",
+      "required": ["type", "port"],
+      "properties": {
+        "type": {
+          "type": "string",
+          "enum": ["ClusterIP", "NodePort", "LoadBalancer"]
+        },
+        "port": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 65535
+        }
+      },
+      "additionalProperties": false
+    },
+    "resources": {
+      "type": "object",
+      "required": ["requests", "limits"],
+      "properties": {
+        "requests": { "$ref": "#/definitions/resourceQuantities" },
+        "limits": { "$ref": "#/definitions/resourceQuantities" }
+      },
+      "additionalProperties": false
+    }
+  },
+  "definitions": {
+    "resourceQuantities": {
+      "type": "object",
+      "required": ["cpu", "memory"],
+      "properties": {
+        "cpu": { "type": "string", "minLength": 1 },
+        "memory": { "type": "string", "minLength": 1 }
+      },
+      "additionalProperties": false
+    }
+  },
+  "additionalProperties": false
+}
+</code></pre>
+<p>Şema türleri ve izin verilen değerleri denetler; Kubernetes kümesinin istenen kaynakları zamanlayabileceğini veya image’ı indirebileceğini kanıtlamaz. Burada bilinmeyen anahtarları da reddediyoruz; böylece <code>replica_count</code> gibi yazım hataları kullanılmadan kabul edilmez.</p>
+<p>Geçerli ve bilerek hatalı iki override dosyası oluşturun:</p>
+<pre><code class="language-yaml">replicaCount: 3
+
+image:
+  tag: 'stable-alpine'
+
+service:
+  port: 8080
+</code></pre>
+<pre><code class="language-yaml">replicaCount: 'three'
+</code></pre>
+<p>Hatalı dosya chart varsayılanlarıyla birleştirilir ancak sonuçta <code>replicaCount</code> bir string olur. Şema, bu tür uyumsuzluğu reddetmeli ve yanlış türün <code>replicaCount</code> değerinde olduğunu belirtmelidir.</p>
+<h2>🧪 Adım 4: Values Önceliğini Anlayın</h2>
+<p>Helm, chart varsayılanlarını giderek daha belirgin yapılandırmalarla birleştirir. Genel olarak üst chart’ın values değerleri bağımlılığın varsayılanlarını, kullanıcının verdiği values dosyaları chart varsayılanlarını, komut satırı ayarları da values dosyalarını geçersiz kılar. Birden fazla <code>-f</code> dosyası verilirse aynı anahtarı tanımlayan dosyalardan sağdaki kazanır. Ayrıntılar için <a href="https://helm.sh/docs/chart_template_guide/values_files/">values dosyaları kılavuzuna</a> bakın.</p>
+<p>Demo override’ını render edin ve ardından komut satırından tek seferlik bir değer ekleyin:</p>
+<pre><code class="language-bash">helm template demo ./tiny-web --namespace chart-anatomy-lab \
+  -f values-demo.yaml \
+  --set replicaCount=4
+</code></pre>
+<p>Render edilen Deployment’ta <code>spec.replicas</code> değeri <code>4</code> olmalıdır; <code>--set</code>, <code>values-demo.yaml</code> içindeki <code>replicaCount: 3</code> değerini geçersiz kılar. Service <code>8080</code> portunu sunarken Pod’lar <code>http</code> adlı container portunu <code>80</code> olarak tanımlar. İncelenebilir yapılandırmalar için sürüm kontrolündeki values dosyalarını kullanın; <code>--set</code> seçeneğini bilinçli ve küçük override’larla sınırlayın. Komut satırındaki bir değerin string kalması gerekiyorsa <code>--set-string</code> kullanın.</p>
+<h2>🧪 Adım 5: Chart’ı Yerel Olarak Lint Edip Render Edin</h2>
+<p>Küme bağlantısı gerektirmeden chart kontrollerini çalıştırın ve çıktıyı inceleyin:</p>
+<pre><code class="language-bash">helm lint ./tiny-web --strict
+helm template demo ./tiny-web \
+  --namespace chart-anatomy-lab \
+  -f values-demo.yaml
+</code></pre>
+<p><code>helm lint</code>, chart’ın kontrollerden geçtiğini bildirmelidir. <code>helm template</code>, üç replica içeren <code>demo-tiny-web</code> adlı bir <code>Deployment</code> ile <code>8080</code> portunda bir <code>demo-tiny-web</code> <code>Service</code> yazdırmalıdır. Yerel olarak render eder; release oluşturmaz veya kümeye bağlanmaz. Şema doğrulaması burada da çalışır. Hatalı örneğin beklenen şekilde başarısız olduğunu kontrol edin:</p>
+<pre><code class="language-bash">helm template demo ./tiny-web \
+  --namespace chart-anatomy-lab \
+  -f values-invalid.yaml
+</code></pre>
+<p>Bu komut, <code>replicaCount</code> değerindeki string’i belirten bir hatayla çıkmalıdır. Lint veya render başarısız olursa önce hata mesajındaki dosya ve satırı inceleyin; YAML girintisi, tanımlanmamış helper ve şema uyuşmazlığı farklı çözümler gerektirir.</p>
+<h2>▶️ Adım 6: Kurun, Doğrulayın ve Temizleyin</h2>
+<p>Yalnızca bu adım için bir küme gerekir. Kaynakların bulunup kaldırılmasını kolaylaştırmak için alıştırmaya ayrılmış bir namespace kullanın:</p>
+<pre><code class="language-bash">helm upgrade --install demo ./tiny-web \
+  --namespace chart-anatomy-lab \
+  --create-namespace
+
+kubectl rollout status deployment/demo-tiny-web \
+  --namespace chart-anatomy-lab
+kubectl get deployment,service \
+  --namespace chart-anatomy-lab
+</code></pre>
+<p>Rollout iki kullanılabilir replica ile tamamlanmalıdır. <code>demo-tiny-web</code> Service’i <code>ClusterIP</code> türünde ve <code>80</code> portunda görünmelidir. Rollout beklerse <code>kubectl describe deployment/demo-tiny-web -n chart-anatomy-lab</code> ve Pod event’lerini inceleyin; başarılı bir template render’ı image’ın indirilebildiğini veya iş yükünün <code>Ready</code> olacağını kanıtlamaz.</p>
+<p>İşiniz bittiğinde release’i kaldırın. Namespace’i yalnızca bu alıştırma için oluşturduysanız ve başka iş yükü içermiyorsa silin:</p>
+<pre><code class="language-bash">helm uninstall demo --namespace chart-anatomy-lab
+kubectl delete namespace chart-anatomy-lab
+</code></pre>
+<hr>
+<h2>🏁 Sonuç</h2>
+<p>Bu chart; paket metadata’sını, varsayılanları, tekrar kullanılabilir ad ve label yardımcılarını, Kubernetes kaynaklarını ve values doğrulamasını ayrı dosyalarda tutup tek bir release olarak render eder. Üretimde kullanmadan önce image’ı digest ile sabitleyin, iş yüküne uygun probe ve kaynak ayarlarını ekleyin, render edilmiş manifestleri gerçek kümenizin Kubernetes sürümleri ve politikalarına karşı test edin.</p>]]></content:encoded>
+      <category><![CDATA[Kubernetes]]></category>
+      <category><![CDATA[Helm]]></category>
+      <category><![CDATA[Konteynerizasyon]]></category>
+      <media:thumbnail url="https://suaybsimsek.com/images/helm-chart-structure-templates-values-schema-thumbnail.webp" />
+    </item>
+    <item>
+      <title><![CDATA[Terraform Modülleri: Girdiler, Çıktılar ve Doğrulama]]></title>
+      <link>https://suaybsimsek.com/tr/posts/terraform-modules-inputs-outputs-validation</link>
+      <description><![CDATA[Türlenmiş girdiler, doğrulama ve çıktılar içeren providersız bir Terraform alt modülü kurun; kök modülden çağırıp arayüzünü güvenle doğrulayın.]]></description>
+      <pubDate>Mon, 23 Nov 2026 00:00:00 GMT</pubDate>
+      <atom:updated>2026-11-30T00:00:00.000Z</atom:updated>
+      <guid isPermaLink="true">https://suaybsimsek.com/tr/posts/terraform-modules-inputs-outputs-validation</guid>
+      <content:encoded><![CDATA[<p>Bir Terraform modülü, dosyaları yalnızca bir alt dizine taşımakla değil, tekrarlanan bir yapılandırmaya açık bir arayüz kazandırmakla fayda sağlar. Bu rehberde servis adı, ortam ve metin etiketleri alan; girdilerini doğrulayıp standart bir ad ve birleştirilmiş etiketler döndüren küçük bir alt modül oluşturacağız. Örnek provider veya bulut hesabı kullanmadığından, altyapı oluşturmadan modül sözleşmesini inceleyebilirsiniz.</p>
+<h2>🌟 Neler Öğreneceksiniz</h2>
+<p>Kök modül ile yerel alt modülü ayıracak, tür kısıtları ve doğrulama kuralları içeren girdi değişkenleri tanımlayacak, seçtiğiniz değerleri çıktılarla dışarı açacaksınız. Ayrıca geçerli bir plan çalıştırıp geçersiz bir ortam değeri vererek Terraform'un anlaşılır bir hatayla işlemi durdurduğunu göreceksiniz.</p>
+<h2>📋 Gereksinimler</h2>
+<ul>
+<li><code>terraform</code> komutunun kullanılabildiği bir Terraform CLI kurulumu; örnek, standart Terraform 1.x dil özelliklerini kullanır.</li>
+<li>POSIX uyumlu bir kabuğa sahip terminal.</li>
+<li>Bulut kimlik bilgisi veya provider eklentisi gerekmez. Yapılandırmada kaynak bulunmaz; yalnızca <code>apply</code> sırasında yerel bir durum dosyası yazılır.</li>
+</ul>
+<h2>🛠️ Adım 1: Kök ve Alt Modül Dizinlerini Oluşturun</h2>
+<p>Terraform komutlarını çalıştırdığınız dizin kök modüldür. Bu yapılandırmadaki <code>module</code> bloğu alt modülü çağırır. Daha sonra oluşacak yerel durum dosyasının başka bir projeyle karışmaması için yeni ve boş bir dizinde başlayın.</p>
+<pre><code class="language-bash">mkdir -p terraform-modules-lab/modules/service-labels
+cd terraform-modules-lab
+</code></pre>
+<p>Dizin yapısı şöyle olacak:</p>
+<pre><code class="language-text">terraform-modules-lab/
+├── main.tf
+├── outputs.tf
+├── variables.tf
+└── modules/
+    └── service-labels/
+        ├── main.tf
+        ├── outputs.tf
+        └── variables.tf
+</code></pre>
+<p>Terraform, bir modül dizinindeki tüm <code>.tf</code> dosyalarını birlikte yükler. <code>main.tf</code> ve <code>variables.tf</code> gibi dosya adları zorunlu değildir; arayüzü bulmayı kolaylaştıran birer teamüldür.</p>
+<h2>🛠️ Adım 2: Alt Modülün Sözleşmesini Tanımlayın</h2>
+<p>Alt modül, girdi gereksinimlerinin sahibidir. Tür kısıtları yanlış biçimdeki değerleri reddeder; doğrulama blokları ise yalnızca türle anlatılamayan kuralları uygular. Aşağıdaki üç dosyayı <code>modules/service-labels/</code> dizinine kaydedin.</p>
+<pre><code class="language-hcl">variable "service_name" {
+  description = "Üretilen adda kullanılacak küçük harfli servis tanımlayıcısı."
+  type        = string
+
+  validation {
+    condition = (
+      length(var.service_name) >= 2 &#x26;&#x26;
+      length(var.service_name) &#x3C;= 32 &#x26;&#x26;
+      can(regex("^[a-z][a-z0-9-]*[a-z0-9]$", var.service_name))
+    )
+    error_message = "service_name 2-32 karakter olmalı; küçük harf, rakam veya tire içermeli, harfle başlamalı ve harf ya da rakamla bitmelidir."
+  }
+}
+
+variable "environment" {
+  description = "Üretilen adda ve etiketlerde kullanılacak dağıtım ortamı."
+  type        = string
+
+  validation {
+    condition     = contains(["dev", "staging", "prod"], var.environment)
+    error_message = "environment şu değerlerden biri olmalıdır: dev, staging, prod."
+  }
+}
+
+variable "tags" {
+  description = "Standart servis etiketleriyle birleştirilecek ek metin etiketleri."
+  type        = map(string)
+  default     = {}
+}
+</code></pre>
+<p>Boş bir <code>tags</code> haritası kullanışlı bir varsayılandır; çağıran taraf isteğe bağlı üstveriyi atlayabilir. Alt modül doğrulanmış girdilerinden değerler türetir; herhangi bir kaynak oluşturmaz ve bu değerlerin bir bulut nesnesine uygulandığını iddia etmez.</p>
+<pre><code class="language-hcl">locals {
+  resource_name = "${var.service_name}-${var.environment}"
+  tags = merge(var.tags, {
+    Service     = var.service_name
+    Environment = var.environment
+  })
+}
+</code></pre>
+<pre><code class="language-hcl">output "resource_name" {
+  description = "Çağıranın yönettiği bir kaynak için standartlaştırılmış ad."
+  value       = local.resource_name
+}
+
+output "tags" {
+  description = "Çağıranın etiketleri ile standart servis etiketlerinin birleşimi."
+  value       = local.tags
+}
+</code></pre>
+<p>Çağıran taraf <code>Service</code> veya <code>Environment</code> anahtarı verirse, <code>merge</code> çağrısına sonradan eklenen haritadaki değer öncelikli olur. Böylece diğer çağıran etiketleri korunurken standart değerler sabit kalır.</p>
+<h2>🛠️ Adım 3: Alt Modülü Kök Modülden Çağırın</h2>
+<p>Varsayılanları kök modül belirler ve girdilerin nasıl bağlanacağını seçer. Modül kaynağı, göreli bir yol olan <code>./modules/service-labels</code> biçiminde yazılır. Yerel modül kaynaklarında <code>version</code> argümanı kullanılmaz. Aşağıdaki kök dosyaları <code>modules/</code> dizininin yanına kaydedin.</p>
+<pre><code class="language-hcl">variable "service_name" {
+  description = "Alt modüle aktarılacak servis tanımlayıcısı."
+  type        = string
+  default     = "orders-api"
+}
+
+variable "environment" {
+  description = "Alt modüle aktarılacak dağıtım ortamı."
+  type        = string
+  default     = "staging"
+}
+
+variable "tags" {
+  description = "Alt modüle aktarılacak ek üstveri."
+  type        = map(string)
+  default = {
+    owner = "platform"
+  }
+}
+</code></pre>
+<pre><code class="language-hcl">module "service_labels" {
+  source = "./modules/service-labels"
+
+  service_name = var.service_name
+  environment  = var.environment
+  tags         = var.tags
+}
+</code></pre>
+<p>Modül çağrısı, çağıran ifadeleri alt modül değişkenlerine bağlar. Bu açık eşleme modülün girdi sınırıdır; alt modül kök modülde tanımlanan değişkenleri kendiliğinden devralmaz. Modül yapısı ve kaynak kuralları için <a href="https://developer.hashicorp.com/terraform/language/modules">HashiCorp modül genel bakışına</a> ve <a href="https://developer.hashicorp.com/terraform/language/block/module">module bloğu başvurusuna</a> bakın.</p>
+<pre><code class="language-hcl">output "resource_name" {
+  description = "service_labels alt modülünün hesapladığı ad."
+  value       = module.service_labels.resource_name
+}
+
+output "effective_tags" {
+  description = "service_labels alt modülünün hesapladığı etiketler."
+  value       = module.service_labels.tags
+}
+</code></pre>
+<p>Alt modül çıktısına <code>module.&#x3C;blok etiketi>.&#x3C;çıktı adı></code> biçiminde erişilir. Çağıran modül kendi çıktısını tanımlamadıkça veya değeri başka bir ifadede kullanmadıkça bu değerler onun dışına açılmaz.</p>
+<h2>🧪 Adım 4: Biçimlendirin, Doğrulayın ve Planı İnceleyin</h2>
+<p>Kontrolleri kök modül dizininde çalıştırın. Başlatma, yerel modül bağımlılığını kaydeder; <code>-backend=false</code> bu deneyi yapılandırılmış bir uzak backend'den bağımsız tutar. Örnekte provider veya kaynak bulunmadığından Terraform'un indireceği ya da oluşturacağı bir şey yoktur.</p>
+<pre><code class="language-bash">terraform fmt -recursive
+terraform init -backend=false
+terraform validate
+terraform plan -input=false
+</code></pre>
+<p>Biçimlendirme, HCL'yi başka şekilde değiştirmeden tamamlanmalı; başlatma başarıyla bitmeli ve doğrulama yapılandırmanın geçerli olduğunu söylemelidir. Planda kaynak ekleme, güncelleme veya silme olmamalıdır. Hesaplanan çıktı değerleri gösterilebilir; kaynak bloğu bulunmadığından bulut altyapısı oluşturma önerisi çıkmamalıdır.</p>
+<p>Çıktıları laboratuvarın yerel durumuna kaydetmek için kaynak oluşturmayan yapılandırmayı uygulayın, ardından değerleri inceleyin:</p>
+<pre><code class="language-bash">terraform apply -input=false -auto-approve
+terraform output
+</code></pre>
+<p>Uygulama özeti <code>0 added, 0 changed, 0 destroyed</code> göstermelidir. Çıktıda <code>resource_name = "orders-api-staging"</code> ve <code>owner = "platform"</code>, <code>Service = "orders-api"</code>, <code>Environment = "staging"</code> değerlerini içeren bir <code>effective_tags</code> haritası görmelisiniz.</p>
+<h2>🧪 Adım 5: Doğrulamayı Deneyin ve Arayüzü Yeniden Kullanın</h2>
+<p>Geçersiz girdinin altyapı değişikliğinden önce reddedilmesi, modül sözleşmesini korumayı kolaylaştırır. Alt modülün ortam kuralını denemek için kök değeri geçersiz bir değerle değiştirin:</p>
+<pre><code class="language-bash">terraform plan -input=false -var='environment=qa'
+</code></pre>
+<p>Terraform sıfırdan farklı bir kodla çıkmalı ve alt modülden <code>environment</code> değerinin <code>dev</code>, <code>staging</code> veya <code>prod</code> olması gerektiğini belirten mesajı göstermelidir. Plan durum dosyasını değiştirmez. <code>-var='environment=prod'</code> ile yeniden çalıştırarak geçerli değeri kullanabilir veya kök modülün varsayılanına dönmek için <code>-var</code> seçeneğini kaldırabilirsiniz.</p>
+<p>Adlandırma sınırını da deneyin:</p>
+<pre><code class="language-bash">terraform plan -input=false -var='service_name=Orders API'
+</code></pre>
+<p>Alt modülün doğrulaması boşluk ve büyük harfleri reddetmelidir. <code>orders-api</code> gibi bir değer geçerlidir. Tür kısıtları ve doğrulama blokları için <a href="https://developer.hashicorp.com/terraform/language/values/variables">HashiCorp girdi değişkenleri kılavuzuna</a> bakabilirsiniz.</p>
+<p>Arayüz büyürken yalnızca çağıran tarafın kontrol etmesi gereken davranışlar için girdi ekleyin; varsayılanları ve kısıtları belgeleyin, çıktıları ise çağıranların gerçekten kullandığı kararlı değerlerle sınırlı tutun. Yerel yol yerine Registry modülü kullanırken incelenmiş bir modül sürümü seçin ve bilinçli bir sürüm kısıtı belirtin. <code>source</code> veya kısıtı değiştirdikten sonra kurulu modülü güncellemek için <code>terraform init</code> çalıştırın. Kaynak ve sürüm davranışı <a href="https://developer.hashicorp.com/terraform/language/block/module">module bloğu başvurusunda</a> açıklanır.</p>
+<p>Bu laboratuvar altyapı oluşturmaz; ancak <code>terraform apply</code> yerel bir durum dosyası yazar. İşiniz bittiğinde yalnızca laboratuvar dizinindeyken bu dosyayı kaldırın:</p>
+<pre><code class="language-bash">rm -f terraform.tfstate terraform.tfstate.backup
+</code></pre>
+<hr>
+<h2>🏁 Sonuç</h2>
+<p>Alt modül artık küçük ve açık bir API'ye sahip: türü belirlenmiş ve doğrulanmış girdiler modül bloğundan gelir; adlandırılmış çıktılar ise kök modülün dışarı açabileceği değerleri döndürür. Bu ayrım, hesaplamanın nasıl yapıldığını gizlemeden yeniden kullanımı ve incelemeyi kolaylaştırır. Paylaşılan bir modülü yayımlamadan önce geçerli ve geçersiz girdiler için otomatik testler ekleyin, uyumluluk beklentilerini belgeleyin ve provider'a özgü kaynakları yalıtılmış bir ortamda değerlendirin.</p>]]></content:encoded>
+      <category><![CDATA[Terraform]]></category>
+      <category><![CDATA[Kod Olarak Altyapı]]></category>
+      <media:thumbnail url="https://suaybsimsek.com/images/terraform-modules-inputs-outputs-validation-thumbnail.webp" />
     </item>
     <item>
       <title><![CDATA[Spring Boot ile gRPC]]></title>

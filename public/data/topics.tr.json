@@ -59,5 +59,7 @@
   { "id": "kubernetes-networking", "name": "Kubernetes Ağ İletişimi", "color": "cyan" },
   { "id": "kubernetes-autoscaling", "name": "Kubernetes Otomatik Ölçekleme", "color": "green" },
   { "id": "kubernetes-batch-jobs", "name": "Kubernetes Toplu İşler", "color": "purple" },
-  { "id": "kubernetes-scheduling", "name": "Kubernetes Zamanlama", "color": "brown" }
+  { "id": "kubernetes-scheduling", "name": "Kubernetes Zamanlama", "color": "brown" },
+  { "id": "terraform", "name": "Terraform", "color": "green" },
+  { "id": "infrastructure-as-code", "name": "Kod Olarak Altyapı", "color": "brown" }
 ]

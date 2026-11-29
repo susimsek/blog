@@ -59,5 +59,7 @@
   { "id": "kubernetes-networking", "name": "Kubernetes Networking", "color": "cyan" },
   { "id": "kubernetes-autoscaling", "name": "Kubernetes Autoscaling", "color": "green" },
   { "id": "kubernetes-batch-jobs", "name": "Kubernetes Batch Jobs", "color": "purple" },
-  { "id": "kubernetes-scheduling", "name": "Kubernetes Scheduling", "color": "brown" }
+  { "id": "kubernetes-scheduling", "name": "Kubernetes Scheduling", "color": "brown" },
+  { "id": "terraform", "name": "Terraform", "color": "green" },
+  { "id": "infrastructure-as-code", "name": "Infrastructure as Code", "color": "brown" }
 ]

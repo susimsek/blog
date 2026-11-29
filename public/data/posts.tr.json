@@ -63,6 +63,74 @@
     "searchText": "kubernetes te pod yerlesimi node affinity taints ve tolerations kubernetes pod yerlesimini required ve preferred node affinity ile yonetin noschedule taint ve eslesen toleration davranisini test edin kubernetes kubernetes zamanlama"
   },
   {
+    "id": "helm-package-publish-oci-registry",
+    "title": "Helm Chart’larını OCI Registry’ye Paketleme ve Yayımlama",
+    "summary": "Sürümlenmiş Helm chart’ını paketleyip doğrulayın, güvenli kimlik doğrulamayla OCI registry’ye yayımlayın; ardından tam sürümü çekip içeriğini ve manifestini denetleyin.",
+    "thumbnail": "/images/helm-package-publish-oci-registry-thumbnail.webp",
+    "topics": [
+      {
+        "id": "kubernetes",
+        "name": "Kubernetes",
+        "color": "blue"
+      },
+      {
+        "id": "helm",
+        "name": "Helm",
+        "color": "purple"
+      },
+      {
+        "id": "containerization",
+        "name": "Konteynerizasyon",
+        "color": "orange"
+      }
+    ],
+    "updatedDate": "2026-11-30",
+    "publishedDate": "2026-11-27",
+    "source": "blog",
+    "category": {
+      "id": "programming",
+      "name": "Programlama",
+      "color": "blue",
+      "icon": "code"
+    },
+    "readingTimeMin": 4,
+    "searchText": "helm chart larini oci registry ye paketleme ve yayimlama surumlenmis helm chart ini paketleyip dogrulayin guvenli kimlik dogrulamayla oci registry ye yayimlayin ardindan tam surumu cekip icerigini ve manifestini denetleyin kubernetes helm konteynerizasyon"
+  },
+  {
+    "id": "terraform-test-modules-provider-mocks",
+    "title": "Terraform Modüllerini terraform test ve Sahte Provider’larla Test Etme",
+    "summary": "Terraform modüllerini fmt, validate, plan, terraform test ve sahte provider’larla sınayın; hızlı kontrolleri kimlik bilgili entegrasyonlardan ayırıp temizliği güvenceye alın.",
+    "thumbnail": "/images/terraform-test-modules-provider-mocks-thumbnail.webp",
+    "topics": [
+      {
+        "id": "terraform",
+        "name": "Terraform",
+        "color": "green"
+      },
+      {
+        "id": "infrastructure-as-code",
+        "name": "Kod Olarak Altyapı",
+        "color": "brown"
+      },
+      {
+        "id": "testing",
+        "name": "Test",
+        "color": "orange"
+      }
+    ],
+    "updatedDate": "2026-11-30",
+    "publishedDate": "2026-11-27",
+    "source": "blog",
+    "category": {
+      "id": "programming",
+      "name": "Programlama",
+      "color": "blue",
+      "icon": "code"
+    },
+    "readingTimeMin": 3,
+    "searchText": "terraform modullerini terraform test ve sahte provider larla test etme terraform modullerini fmt validate plan terraform test ve sahte provider larla sinayin hizli kontrolleri kimlik bilgili entegrasyonlardan ayirip temizligi guvenceye alin terraform kod olarak altyapi test"
+  },
+  {
     "id": "helm-multi-environment-chart",
     "title": "Helm ile Tek Chart, Çok Ortam",
     "summary": "Tek bir Helm chart oluşturun; geliştirme ve üretim values dosyalarıyla ayarlayın, release’leri ayırın, revision geçmişini inceleyip güvenle geri alın.",
@@ -124,6 +192,74 @@
     },
     "readingTimeMin": 5,
     "searchText": "kubernetes job ve cronjob ile tek seferlik ve zamanlanmis isler kubernetes job ve cronjob olusturup dogrulayin yeniden deneme eszamanlilik ve kacirilan zamanlari yonetin tamamlanan isleri temizleyin kubernetes kubernetes toplu isler"
+  },
+  {
+    "id": "helm-chart-dependencies-library-charts",
+    "title": "Helm Chart Bağımlılıkları: Alt Chart’lar, Koşullar ve Kilit Dosyası",
+    "summary": "Helm alt chart’larını sürüm kısıtları, takma adlar ve koşullarla tanımlayın; bağımlılık derlemelerini Chart.lock ile tekrarlanabilir kılıp lint ve render çıktısını karşılaştırın.",
+    "thumbnail": "/images/helm-chart-dependencies-library-charts-thumbnail.webp",
+    "topics": [
+      {
+        "id": "kubernetes",
+        "name": "Kubernetes",
+        "color": "blue"
+      },
+      {
+        "id": "helm",
+        "name": "Helm",
+        "color": "purple"
+      },
+      {
+        "id": "containerization",
+        "name": "Konteynerizasyon",
+        "color": "orange"
+      }
+    ],
+    "updatedDate": "2026-11-30",
+    "publishedDate": "2026-11-26",
+    "source": "blog",
+    "category": {
+      "id": "programming",
+      "name": "Programming",
+      "color": "blue",
+      "icon": "code"
+    },
+    "readingTimeMin": 4,
+    "searchText": "helm chart bagimliliklari alt chart lar kosullar ve kilit dosyasi helm alt chart larini surum kisitlari takma adlar ve kosullarla tanimlayin bagimlilik derlemelerini chart lock ile tekrarlanabilir kilip lint ve render ciktisini karsilastirin kubernetes helm konteynerizasyon"
+  },
+  {
+    "id": "terraform-workspaces-environment-state",
+    "title": "Terraform Workspace’leri mi Ortamlar için Ayrı State’ler mi?",
+    "summary": "CLI workspace’lerinin Terraform state’ini nasıl ayırdığını öğrenin; staging ve production laboratuvarı kurun, apply öncesi hedefi doğrulayın ve ayrı root kullanımını değerlendirin.",
+    "thumbnail": "/images/terraform-workspaces-environment-state-thumbnail.webp",
+    "topics": [
+      {
+        "id": "terraform",
+        "name": "Terraform",
+        "color": "green"
+      },
+      {
+        "id": "infrastructure-as-code",
+        "name": "Kod Olarak Altyapı",
+        "color": "brown"
+      },
+      {
+        "id": "configuration",
+        "name": "Yapılandırma",
+        "color": "cyan"
+      }
+    ],
+    "updatedDate": "2026-11-30",
+    "publishedDate": "2026-11-26",
+    "source": "blog",
+    "category": {
+      "id": "programming",
+      "name": "Programlama",
+      "color": "blue",
+      "icon": "code"
+    },
+    "readingTimeMin": 4,
+    "searchText": "terraform workspace leri mi ortamlar icin ayri state ler mi cli workspace lerinin terraform state ini nasil ayirdigini ogrenin staging ve production laboratuvari kurun apply oncesi hedefi dogrulayin ve ayri root kullanimini degerlendirin terraform kod olarak altyapi yapilandirma"
   },
   {
     "id": "kubernetes-configmap-secret-namespace",
@@ -189,6 +325,74 @@
     "searchText": "kubernetes guvenligi rbac serviceaccount ve networkpolicy ad alani kapsamli rbac ile ayri bir serviceaccount olusturun gereksiz api kimlik bilgilerini baglamayin ve dns cikisina izin veren bir networkpolicy ile trafigi sinirlayin kubernetes guvenlik"
   },
   {
+    "id": "helm-release-lifecycle-upgrade-rollback",
+    "title": "Helm Release Yaşam Döngüsü: Kurulum, Yükseltme ve Geri Alma",
+    "summary": "Bir Helm release’i kurun, hazır olma kontrolleriyle yükseltin, revision geçmişini inceleyin ve geri almanın sınırlarını bilerek önceki sürüme dönün.",
+    "thumbnail": "/images/helm-release-lifecycle-upgrade-rollback-thumbnail.webp",
+    "topics": [
+      {
+        "id": "kubernetes",
+        "name": "Kubernetes",
+        "color": "blue"
+      },
+      {
+        "id": "helm",
+        "name": "Helm",
+        "color": "purple"
+      },
+      {
+        "id": "containerization",
+        "name": "Konteynerizasyon",
+        "color": "orange"
+      }
+    ],
+    "updatedDate": "2026-11-30",
+    "publishedDate": "2026-11-25",
+    "source": "blog",
+    "category": {
+      "id": "programming",
+      "name": "Programlama",
+      "color": "blue",
+      "icon": "code"
+    },
+    "readingTimeMin": 4,
+    "searchText": "helm release yasam dongusu kurulum yukseltme ve geri alma bir helm release i kurun hazir olma kontrolleriyle yukseltin revision gecmisini inceleyin ve geri almanin sinirlarini bilerek onceki surume donun kubernetes helm konteynerizasyon"
+  },
+  {
+    "id": "terraform-plan-apply-drift-detection",
+    "title": "Terraform İş Akışı: Plan, Apply ve Drift Tespiti",
+    "summary": "Yerel bir Terraform laboratuvarında fmt–apply akışını kurun, dışarıdan değiştirilen dosyada drift’i refresh-only ile inceleyin ve CI’da güvenli onay kapıları ekleyin.",
+    "thumbnail": "/images/terraform-plan-apply-drift-detection-thumbnail.webp",
+    "topics": [
+      {
+        "id": "terraform",
+        "name": "Terraform",
+        "color": "green"
+      },
+      {
+        "id": "infrastructure-as-code",
+        "name": "Kod Olarak Altyapı",
+        "color": "brown"
+      },
+      {
+        "id": "testing",
+        "name": "Test",
+        "color": "orange"
+      }
+    ],
+    "updatedDate": "2026-11-30",
+    "publishedDate": "2026-11-25",
+    "source": "blog",
+    "category": {
+      "id": "programming",
+      "name": "Programlama",
+      "color": "blue",
+      "icon": "code"
+    },
+    "readingTimeMin": 4,
+    "searchText": "terraform is akisi plan apply ve drift tespiti yerel bir terraform laboratuvarinda fmt apply akisini kurun disaridan degistirilen dosyada drift i refresh only ile inceleyin ve ci da guvenli onay kapilari ekleyin terraform kod olarak altyapi test"
+  },
+  {
     "id": "kubernetes-probes-resource-limits",
     "title": "Uygulamayı Üretime Hazırlamak: Health Check ve Kaynak Limitleri",
     "summary": "Kubernetes startup, liveness ve readiness probe’larını yapılandırın; CPU ve bellek isteklerini ve limitlerini uygulamanın ölçülen davranışına göre belirleyin.",
@@ -252,6 +456,74 @@
     "searchText": "kubernetes te olcekleme ve kesintisiz yayin hpa ve poddisruptionbudget cpu istekleri tanimli bir deployment autoscaling v2 hpa ve policy v1 pdb kurun olceklemeyi rolling update davranisini ve gonullu tahliye sinirlarini dogrulayin kubernetes kubernetes otomatik olcekleme"
   },
   {
+    "id": "helm-secrets-configuration-values",
+    "title": "Helm Yapılandırması: Değer Önceliği ve Güvenli Sır Yönetimi",
+    "summary": "Helm değer önceliğini netleştirin, yapılandırmayı JSON Schema ile doğrulayın ve kimlik bilgilerini values dosyalarından, komut geçmişinden ve release erişiminden uzak tutun.",
+    "thumbnail": "/images/helm-secrets-configuration-values-thumbnail.webp",
+    "topics": [
+      {
+        "id": "kubernetes",
+        "name": "Kubernetes",
+        "color": "blue"
+      },
+      {
+        "id": "helm",
+        "name": "Helm",
+        "color": "purple"
+      },
+      {
+        "id": "security",
+        "name": "Güvenlik",
+        "color": "yellow"
+      }
+    ],
+    "updatedDate": "2026-11-30",
+    "publishedDate": "2026-11-24",
+    "source": "blog",
+    "category": {
+      "id": "programming",
+      "name": "Programlama",
+      "color": "blue",
+      "icon": "code"
+    },
+    "readingTimeMin": 3,
+    "searchText": "helm yapilandirmasi deger onceligi ve guvenli sir yonetimi helm deger onceligini netlestirin yapilandirmayi json schema ile dogrulayin ve kimlik bilgilerini values dosyalarindan komut gecmisinden ve release erisiminden uzak tutun kubernetes helm guvenlik"
+  },
+  {
+    "id": "terraform-state-remote-backends-locking",
+    "title": "Terraform State ve Remote Backend: Taşıma, Kilitleme ve Güvenlik",
+    "summary": "Terraform state eşlemesini öğrenin; yerel state’i kilitlenen uzak backend’e taşıyıp doğrulayın, state dosyalarını ve backend kimlik bilgilerini ekip iş akışlarında koruyun.",
+    "thumbnail": "/images/terraform-state-remote-backends-locking-thumbnail.webp",
+    "topics": [
+      {
+        "id": "terraform",
+        "name": "Terraform",
+        "color": "green"
+      },
+      {
+        "id": "infrastructure-as-code",
+        "name": "Kod Olarak Altyapı",
+        "color": "brown"
+      },
+      {
+        "id": "security",
+        "name": "Güvenlik",
+        "color": "yellow"
+      }
+    ],
+    "updatedDate": "2026-11-30",
+    "publishedDate": "2026-11-24",
+    "source": "blog",
+    "category": {
+      "id": "programming",
+      "name": "Programlama",
+      "color": "blue",
+      "icon": "code"
+    },
+    "readingTimeMin": 4,
+    "searchText": "terraform state ve remote backend tasima kilitleme ve guvenlik terraform state eslemesini ogrenin yerel state i kilitlenen uzak backend e tasiyip dogrulayin state dosyalarini ve backend kimlik bilgilerini ekip is akislarinda koruyun terraform kod olarak altyapi guvenlik"
+  },
+  {
     "id": "kubernetes-kind-first-app",
     "title": "Kubernetes'e İlk Adım: Yerel Kümede İlk Uygulamanı Yayına Al",
     "summary": "kind ile yerel küme oluşturun; Deployment ve ClusterIP Service kullanarak NGINX dağıtın, port-forward ile test edin ve kaynakları temizleyin.",
@@ -313,6 +585,69 @@
     },
     "readingTimeMin": 5,
     "searchText": "kubernetes te trafik yonlendirme service dns ve ingress gateway api namespace kapsamli bir clusterip service olusturun kubernetes dns ile bulun ve http trafigini ingress controller veya gateway api ile yonlendirin kubernetes kubernetes ag iletisimi"
+  },
+  {
+    "id": "helm-chart-structure-templates-values-schema",
+    "title": "Helm Chart Yapısı: Şablonlar, Değerler ve Şema Doğrulama",
+    "summary": "Küçük bir Helm chart’ını metadata, values, yardımcı şablonlar ve Kubernetes kaynaklarıyla kurun; ayarları doğrulayıp render edilmiş manifestleri inceleyin.",
+    "thumbnail": "/images/helm-chart-structure-templates-values-schema-thumbnail.webp",
+    "topics": [
+      {
+        "id": "kubernetes",
+        "name": "Kubernetes",
+        "color": "blue"
+      },
+      {
+        "id": "helm",
+        "name": "Helm",
+        "color": "purple"
+      },
+      {
+        "id": "containerization",
+        "name": "Konteynerizasyon",
+        "color": "orange"
+      }
+    ],
+    "updatedDate": "2026-11-30",
+    "publishedDate": "2026-11-23",
+    "source": "blog",
+    "category": {
+      "id": "programming",
+      "name": "Programlama",
+      "color": "blue",
+      "icon": "code"
+    },
+    "readingTimeMin": 4,
+    "searchText": "helm chart yapisi sablonlar degerler ve sema dogrulama kucuk bir helm chart ini metadata values yardimci sablonlar ve kubernetes kaynaklariyla kurun ayarlari dogrulayip render edilmis manifestleri inceleyin kubernetes helm konteynerizasyon"
+  },
+  {
+    "id": "terraform-modules-inputs-outputs-validation",
+    "title": "Terraform Modülleri: Girdiler, Çıktılar ve Doğrulama",
+    "summary": "Türlenmiş girdiler, doğrulama ve çıktılar içeren providersız bir Terraform alt modülü kurun; kök modülden çağırıp arayüzünü güvenle doğrulayın.",
+    "thumbnail": "/images/terraform-modules-inputs-outputs-validation-thumbnail.webp",
+    "topics": [
+      {
+        "id": "terraform",
+        "name": "Terraform",
+        "color": "green"
+      },
+      {
+        "id": "infrastructure-as-code",
+        "name": "Kod Olarak Altyapı",
+        "color": "brown"
+      }
+    ],
+    "updatedDate": "2026-11-30",
+    "publishedDate": "2026-11-23",
+    "source": "blog",
+    "category": {
+      "id": "programming",
+      "name": "Programming",
+      "color": "blue",
+      "icon": "code"
+    },
+    "readingTimeMin": 3,
+    "searchText": "terraform modulleri girdiler ciktilar ve dogrulama turlenmis girdiler dogrulama ve ciktilar iceren providersiz bir terraform alt modulu kurun kok modulden cagirip arayuzunu guvenle dogrulayin terraform kod olarak altyapi"
   },
   {
     "id": "spring-boot-grpc",
