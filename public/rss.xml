@@ -511,6 +511,401 @@ terraform plan -input=false -out=tfplan
       <media:thumbnail url="https://suaybsimsek.com/images/terraform-test-modules-provider-mocks-thumbnail.webp" />
     </item>
     <item>
+      <title><![CDATA[Test Go Code: Table Tests, Subtests, Coverage, and Fuzzing]]></title>
+      <link>https://suaybsimsek.com/posts/go-testing-table-tests-fuzzing</link>
+      <description><![CDATA[Build a reliable Go test suite with named table cases, meaningful coverage reports, and a native fuzz target that checks parser invariants.]]></description>
+      <pubDate>Fri, 27 Nov 2026 00:00:00 GMT</pubDate>
+      <atom:updated>2026-11-30T00:00:00.000Z</atom:updated>
+      <guid isPermaLink="true">https://suaybsimsek.com/posts/go-testing-table-tests-fuzzing</guid>
+      <content:encoded><![CDATA[<p>A useful test suite does more than confirm a few happy paths: it makes edge cases easy to see, explains failures, and probes inputs a person would not think to type. This walkthrough builds that workflow around one small Go parser, from a table of named examples to coverage inspection and fuzzing.</p>
+<h2>🌟 What This Workflow Gives You</h2>
+<p>Table tests make input/output contracts visible in one place; subtests give each case a useful name and let you run it on its own. Coverage helps locate code paths that tests have not exercised, while fuzzing explores mutations of seed inputs and checks properties that should hold for a much wider input space. These techniques complement one another: a high coverage percentage cannot replace a clear assertion, and fuzzing is only as useful as the properties its target checks.</p>
+<h2>📋 Prerequisites</h2>
+<ul>
+<li>A Go toolchain and a directory inside a Go module. If you are starting from an empty directory, create one with <code>go mod init example.com/color</code>.</li>
+<li>Familiarity with packages, functions, and returning errors in Go.</li>
+<li>A terminal for running <code>go test</code> from the module directory.</li>
+</ul>
+<h2>🛠️ Step 1: Implement a Small Parser</h2>
+<p>Create <code>color.go</code> in a package named <code>color</code>. The parser accepts exactly a hash followed by six hexadecimal digits; it returns a sentinel error for malformed input and never exposes a partial color.</p>
+<pre><code class="language-go">package color
+
+import (
+	"encoding/hex"
+	"errors"
+	"fmt"
+)
+
+var ErrInvalidHexColor = errors.New("invalid hex color")
+
+type RGB struct {
+	R uint8
+	G uint8
+	B uint8
+}
+
+func ParseHexColor(s string) (RGB, error) {
+	if len(s) != 7 || s[0] != '#' {
+		return RGB{}, fmt.Errorf("%w: expected #RRGGBB", ErrInvalidHexColor)
+	}
+
+	decoded, err := hex.DecodeString(s[1:])
+	if err != nil {
+		return RGB{}, fmt.Errorf("%w: %v", ErrInvalidHexColor, err)
+	}
+
+	return RGB{R: decoded[0], G: decoded[1], B: decoded[2]}, nil
+}
+</code></pre>
+<p>The length check runs before indexing <code>s[0]</code>, so empty and short inputs are safe. <code>hex.DecodeString</code> validates the six remaining characters; only after it succeeds do we read the three decoded bytes. Wrapping <code>ErrInvalidHexColor</code> lets callers and tests classify the error with <code>errors.Is</code> without coupling themselves to its wording.</p>
+<h2>🧪 Step 2: Add Table Tests and Named Subtests</h2>
+<p>Put the test in <code>color_test.go</code>. A table lets each example state its input and expected result, including malformed input. <code>t.Run</code> names each case in the test output and makes focused execution possible; this is the standard testing package pattern documented for <a href="https://pkg.go.dev/testing"><code>testing.T</code></a>.</p>
+<pre><code class="language-go">package color
+
+import (
+	"errors"
+	"testing"
+)
+
+func TestParseHexColor(t *testing.T) {
+	tests := []struct {
+		name    string
+		input   string
+		want    RGB
+		wantErr bool
+	}{
+		{name: "black", input: "#000000", want: RGB{}},
+		{name: "mixed-case", input: "#aBcD09", want: RGB{R: 0xAB, G: 0xCD, B: 0x09}},
+		{name: "short", input: "#fff", wantErr: true},
+		{name: "missing-prefix", input: "FFFFFF", wantErr: true},
+		{name: "malformed-hex", input: "#12G456", wantErr: true},
+		{name: "empty", input: "", wantErr: true},
+	}
+
+	for _, tc := range tests {
+		tc := tc
+		t.Run(tc.name, func(t *testing.T) {
+			got, err := ParseHexColor(tc.input)
+			if tc.wantErr {
+				if !errors.Is(err, ErrInvalidHexColor) {
+					t.Fatalf("ParseHexColor(%q) error = %v, want ErrInvalidHexColor", tc.input, err)
+				}
+				if got != (RGB{}) {
+				t.Fatalf("ParseHexColor(%q) returned partial color %#v on error", tc.input, got)
+				}
+				return
+			}
+
+			if err != nil {
+				t.Fatalf("ParseHexColor(%q) unexpected error: %v", tc.input, err)
+			}
+			if got != tc.want {
+				t.Errorf("ParseHexColor(%q) = %#v, want %#v", tc.input, got, tc.want)
+			}
+		})
+	}
+}
+</code></pre>
+<p>The short-circuit check is important: checking only <code>err != nil</code> would let a parser that returns the wrong error pass, while checking only the color would miss accidental partial results on failure. Use <code>t.Fatalf</code> when the rest of that case cannot be meaningfully checked; use <code>t.Errorf</code> when independent assertions can continue.</p>
+<p>Run the suite and then a single case:</p>
+<pre><code class="language-sh">go test ./...
+go test -run 'TestParseHexColor/malformed-hex' -v
+</code></pre>
+<p>The first command should pass all package tests. The second should show only the named malformed-hex subtest. Keep names stable and descriptive; avoid putting raw user input in subtest names, since names are also used as selectors.</p>
+<h2>🧪 Step 3: Read Coverage as a Map, Not a Score</h2>
+<p>Coverage is useful when it points you to an untested branch, but the percentage alone cannot tell whether assertions are meaningful. Go's <code>-cover</code> option reports statement coverage; it does not prove that every behavior or boundary is correct. The <a href="https://pkg.go.dev/testing"><code>testing</code> package and <code>go test</code> documentation</a> describe the test APIs and their command-line integration.</p>
+<p>From the module root, collect a package summary and a reusable profile:</p>
+<pre><code class="language-sh">go test -cover ./...
+go test -coverprofile=coverage.out ./...
+go tool cover -func=coverage.out
+go tool cover -html=coverage.out -o coverage.html
+</code></pre>
+<p>The summary should include the package coverage percentage. The function report helps find statements without execution, and the HTML view shows their locations. Use those gaps to add cases for behavior the API promises, such as the exact prefix rule or boundary length; do not add assertions merely to make the number rise. <code>coverage.out</code> and <code>coverage.html</code> are generated artifacts, so keep them out of source control unless your project explicitly stores reports.</p>
+<h2>🛠️ Step 4: Fuzz the Parser's Contract</h2>
+<p>Fuzzing is most effective when the target checks a property, not when it simply hopes random input matches one expected output. Here, any accepted value must be a valid <code>#RRGGBB</code> representation of the returned channels, and re-parsing its canonical representation must preserve the color. The Go fuzzing tutorial explains seed corpora, the <code>f.Fuzz</code> callback, and running a target with <code>go test -fuzz</code> (<a href="https://go.dev/doc/tutorial/fuzz">official tutorial</a>).</p>
+<p>Add this target to <code>color_test.go</code> and extend the existing imports with <code>fmt</code>, <code>strings</code>, and <code>testing</code> if they are not already present. Keep <code>errors</code> for checking the parser's error contract.</p>
+<pre><code class="language-go">func FuzzParseHexColor(f *testing.F) {
+	for _, input := range []string{
+		"#000000",
+		"#aBcD09",
+		"#FFFFFF",
+		"#12G456",
+		"#fff",
+		"",
+	} {
+		f.Add(input)
+	}
+
+	f.Fuzz(func(t *testing.T, input string) {
+		got, err := ParseHexColor(input)
+		if err != nil {
+			if !errors.Is(err, ErrInvalidHexColor) {
+				t.Fatalf("ParseHexColor(%q) returned unexpected error: %v", input, err)
+			}
+			return
+		}
+
+		canonical := fmt.Sprintf("#%02X%02X%02X", got.R, got.G, got.B)
+		if !strings.EqualFold(input, canonical) {
+			t.Fatalf("ParseHexColor(%q) = %#v, canonical form is %q", input, got, canonical)
+		}
+
+		again, err := ParseHexColor(canonical)
+		if err != nil || again != got {
+			t.Fatalf("parsing canonical form %q = %#v, %v; want %#v, nil", canonical, again, err, got)
+		}
+	})
+}
+</code></pre>
+<p>The seeds cover valid lowercase and uppercase digits as well as common invalid shapes. Ordinary <code>go test</code> runs the seed inputs, so CI gets a quick deterministic check; mutation-based exploration is an explicit, time-bounded command:</p>
+<pre><code class="language-sh">go test -fuzz='^FuzzParseHexColor$' -fuzztime=30s
+</code></pre>
+<p>The target should be fast, deterministic, and isolated from network calls, clocks, shared mutable state, or external services. When fuzzing finds a failure, Go records a reproducing input under <code>testdata/fuzz/FuzzParseHexColor</code> (when the package directory is writable); fix the bug and keep the regression input so the regular test run exercises it again. The Go tutorial also shows how to rerun a failing corpus entry while debugging.</p>
+<h2>🧪 Step 5: Validate the Whole Test Path</h2>
+<p>Run the regular tests first, inspect coverage second, and spend a bounded fuzzing window on inputs that are hard to enumerate. In a real parser, add seeds around every contract boundary and decide whether malformed input should return a typed/sentinel error, be rejected by validation, or be handled another way. Avoid asserting exact error strings unless those strings are themselves part of the public API; prefer <code>errors.Is</code> or <code>errors.As</code> for stable classification.</p>
+<pre><code class="language-sh">go test ./...
+go test -cover ./...
+go test -fuzz='^FuzzParseHexColor$' -fuzztime=30s
+</code></pre>
+<p>If the first command fails, fix that regression before reading a percentage. If fuzzing fails, preserve the failing case and make it pass under plain <code>go test</code> before considering the exploration complete. Longer fuzz sessions belong in a scheduled or CI job with an explicit time budget, not in every fast local edit loop.</p>
+<hr>
+<h2>🏁 Conclusion</h2>
+<p>Named table subtests make expected behavior reviewable, coverage identifies where execution is missing, and fuzz properties explore combinations beyond hand-picked examples. For production hardening, add parser-specific boundary and adversarial seeds, then run the fuzz target for a controlled duration in CI and retain every minimized failure as a regression case.</p>]]></content:encoded>
+      <category><![CDATA[Go]]></category>
+      <category><![CDATA[Testing]]></category>
+      <category><![CDATA[Fuzz Testing]]></category>
+      <media:thumbnail url="https://suaybsimsek.com/images/go-testing-table-tests-fuzzing-thumbnail.webp" />
+    </item>
+    <item>
+      <title><![CDATA[Graceful Shutdown and Health Checks for Go Services]]></title>
+      <link>https://suaybsimsek.com/posts/go-graceful-shutdown-health-checks</link>
+      <description><![CDATA[Separate liveness from readiness, then drain in-flight requests on SIGINT or SIGTERM with a bounded Go HTTP server shutdown and a rollout-ready probe setup.]]></description>
+      <pubDate>Fri, 27 Nov 2026 00:00:00 GMT</pubDate>
+      <atom:updated>2026-11-30T00:00:00.000Z</atom:updated>
+      <guid isPermaLink="true">https://suaybsimsek.com/posts/go-graceful-shutdown-health-checks</guid>
+      <content:encoded><![CDATA[<p>When a Go service is restarted, the process should stop accepting new work without cutting off requests already in progress. Health checks help a load balancer make that transition, but only when liveness and readiness describe different conditions. This tutorial connects those checks to a bounded HTTP shutdown flow and shows how to verify the behavior before deploying it.</p>
+<h2>🌟 Why Shutdown and Health Checks Belong Together</h2>
+<p>Liveness answers whether the process is still able to run; readiness answers whether it should receive new traffic. Keeping the checks separate prevents a temporary dependency outage from making an orchestrator repeatedly restart an otherwise healthy process. A service can return a successful status from <code>/livez</code> while returning <code>503</code> from <code>/readyz</code> during startup, dependency recovery, or shutdown.</p>
+<p>On termination, the service first marks itself unready, leaves a short window for routing changes to propagate, then asks <code>http.Server</code> to drain ordinary requests. The deadline is essential: a stuck handler must not keep the process alive beyond the runtime's termination budget.</p>
+<h2>📋 Prerequisites</h2>
+<ul>
+<li>Go 1.19 or later; the example uses <code>sync/atomic.Bool</code> for readiness shared between handlers and shutdown code.</li>
+<li>A Go module and a POSIX-style runtime that delivers <code>SIGTERM</code> to the service process, as container platforms commonly do.</li>
+<li><code>curl</code> for the HTTP smoke checks. The server uses only the Go standard library.</li>
+</ul>
+<p>Run the commands from the module root. The root route below is only a placeholder; mount the service's actual handlers there.</p>
+<h2>🛠️ Step 1: Define the Health Contract</h2>
+<p>Keep <code>/livez</code> independent of database and downstream-service checks. If liveness fails because a dependency is briefly unavailable, an orchestrator may restart every replica at once, increasing load on that same dependency. Readiness can reflect whether required initialization has completed and whether the service is accepting work.</p>
+<p>Use a small atomic flag for the readiness transition. Health responses should be cheap, stable, and free of internal dependency details; update readiness from application state rather than running a costly dependency query on every probe.</p>
+<h2>🛠️ Step 2: Wire Signals to a Bounded HTTP Shutdown</h2>
+<p>Save this as <code>main.go</code>. The sample starts ready because it has no external dependencies; in an application, set readiness only after required initialization succeeds. On shutdown it flips readiness before pausing, uses a fresh timeout context for <code>Shutdown</code>, and calls <code>Close</code> if graceful draining reaches its deadline.</p>
+<pre><code class="language-go">package main
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"log"
+	"net"
+	"net/http"
+	"os"
+	"os/signal"
+	"sync/atomic"
+	"syscall"
+	"time"
+)
+
+const (
+	drainDelay      = 2 * time.Second
+	shutdownTimeout = 20 * time.Second
+)
+
+func main() {
+	if err := run(); err != nil {
+		log.Printf("server stopped with error: %v", err)
+		os.Exit(1)
+	}
+}
+
+func run() error {
+	var ready atomic.Bool
+	defer ready.Store(false)
+
+	mux := http.NewServeMux()
+	registerHealthChecks(mux, &#x26;ready)
+	mux.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path != "/" {
+			http.NotFound(w, r)
+			return
+		}
+		if r.Method != http.MethodGet {
+			http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
+			return
+		}
+		w.WriteHeader(http.StatusNoContent)
+	})
+
+	server := &#x26;http.Server{
+		Addr:              ":8080",
+		Handler:           mux,
+		ReadHeaderTimeout: 5 * time.Second,
+		IdleTimeout:       60 * time.Second,
+	}
+
+	signalCtx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+	defer stop()
+
+	listener, err := net.Listen("tcp", server.Addr)
+	if err != nil {
+		return fmt.Errorf("listen on %s: %w", server.Addr, err)
+	}
+
+	serveErr := make(chan error, 1)
+	ready.Store(true)
+	go func() {
+		serveErr &#x3C;- server.Serve(listener)
+	}()
+
+	select {
+	case err := &#x3C;-serveErr:
+		if errors.Is(err, http.ErrServerClosed) {
+			return nil
+		}
+		return fmt.Errorf("serve HTTP: %w", err)
+	case &#x3C;-signalCtx.Done():
+		log.Print("termination signal received; disabling readiness")
+	}
+
+	// Stop diverting signals so another interrupt can use its default behavior.
+	stop()
+	ready.Store(false)
+	time.Sleep(drainDelay)
+
+	shutdownCtx, cancel := context.WithTimeout(context.Background(), shutdownTimeout)
+	defer cancel()
+	if err := server.Shutdown(shutdownCtx); err != nil {
+		log.Printf("graceful shutdown did not finish: %v; closing active connections", err)
+		if closeErr := server.Close(); closeErr != nil {
+			return fmt.Errorf("shutdown failed: %v; forced close failed: %w", err, closeErr)
+		}
+		return fmt.Errorf("shutdown did not complete: %w", err)
+	}
+
+	if err := &#x3C;-serveErr; err != nil &#x26;&#x26; !errors.Is(err, http.ErrServerClosed) {
+		return fmt.Errorf("serve HTTP: %w", err)
+	}
+	log.Print("server stopped cleanly")
+	return nil
+}
+
+func registerHealthChecks(mux *http.ServeMux, ready *atomic.Bool) {
+	mux.HandleFunc("/livez", func(w http.ResponseWriter, r *http.Request) {
+		if r.Method != http.MethodGet {
+			http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
+			return
+		}
+		w.WriteHeader(http.StatusNoContent)
+	})
+
+	mux.HandleFunc("/readyz", func(w http.ResponseWriter, r *http.Request) {
+		if r.Method != http.MethodGet {
+			http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
+			return
+		}
+		if !ready.Load() {
+			http.Error(w, "not ready", http.StatusServiceUnavailable)
+			return
+		}
+		w.WriteHeader(http.StatusNoContent)
+	})
+}
+</code></pre>
+<p><code>signal.NotifyContext</code> turns an interrupt or termination signal into context cancellation; call its returned stop function once signal handling is no longer needed. Here, that happens before the drain delay, so a second interrupt is no longer swallowed by the shutdown context. See the <a href="https://pkg.go.dev/os/signal"><code>os/signal</code> documentation</a>.</p>
+<p>Do not pass the already-canceled <code>signalCtx</code> to <code>Shutdown</code>: it would give active requests no time to finish. <code>Server.Shutdown</code> closes listeners and idle connections, then waits for active HTTP connections until completion or the supplied context expires. The separate timeout and <code>Close</code> fallback bound the wait and make the forced-termination behavior explicit. See <a href="https://pkg.go.dev/net/http#Server.Shutdown"><code>http.Server.Shutdown</code></a>.</p>
+<h2>🛠️ Step 3: Match Probes to the Runtime Grace Period</h2>
+<p>Use <code>/readyz</code> for routing eligibility and <code>/livez</code> for process liveness. A startup probe can give slow initialization a separate allowance; while it is checking <code>/readyz</code>, the endpoint remains unavailable until the application marks itself ready.</p>
+<p>This Kubernetes pod-template fragment gives the process 30 seconds to exit. The sample application spends at most two seconds waiting for routing changes and twenty seconds draining requests, leaving time for process overhead. Tune all values to the platform, request duration, and any cleanup performed by the application.</p>
+<pre><code class="language-yaml">spec:
+  terminationGracePeriodSeconds: 30
+  containers:
+    - name: api
+      ports:
+        - name: http
+          containerPort: 8080
+      startupProbe:
+        httpGet:
+          path: /readyz
+          port: http
+        periodSeconds: 5
+        failureThreshold: 24
+      readinessProbe:
+        httpGet:
+          path: /readyz
+          port: http
+        periodSeconds: 5
+        timeoutSeconds: 2
+        failureThreshold: 3
+      livenessProbe:
+        httpGet:
+          path: /livez
+          port: http
+        periodSeconds: 10
+        timeoutSeconds: 2
+        failureThreshold: 3
+</code></pre>
+<p>The readiness status changes locally as soon as the signal is handled, but the routing layer may take time to observe it. Choose <code>drainDelay</code> from the actual propagation behavior rather than assuming a fixed universal interval. The full termination grace period must exceed that delay, the shutdown timeout, and any application-specific cleanup budget.</p>
+<h2>🧪 Step 4: Validate Health Responses and Shutdown</h2>
+<p>Add this focused test as <code>main_test.go</code>. It verifies that liveness remains healthy while readiness is false, then checks that readiness changes when the application state changes.</p>
+<pre><code class="language-go">package main
+
+import (
+	"net/http"
+	"net/http/httptest"
+	"sync/atomic"
+	"testing"
+)
+
+func TestHealthEndpoints(t *testing.T) {
+	var ready atomic.Bool
+	mux := http.NewServeMux()
+	registerHealthChecks(mux, &#x26;ready)
+
+	checkStatus := func(path string, want int) {
+		t.Helper()
+		request := httptest.NewRequest(http.MethodGet, path, nil)
+		response := httptest.NewRecorder()
+		mux.ServeHTTP(response, request)
+		if response.Code != want {
+			t.Fatalf("GET %s status = %d, want %d", path, response.Code, want)
+		}
+	}
+
+	checkStatus("/livez", http.StatusNoContent)
+	checkStatus("/readyz", http.StatusServiceUnavailable)
+	ready.Store(true)
+	checkStatus("/readyz", http.StatusNoContent)
+}
+</code></pre>
+<p>Run the tests, start the binary, and check the endpoints from another terminal:</p>
+<pre><code class="language-sh">go test ./...
+go run .
+</code></pre>
+<pre><code class="language-sh">curl -i http://127.0.0.1:8080/livez
+curl -i http://127.0.0.1:8080/readyz
+</code></pre>
+<p>Both requests should return <code>204 No Content</code> while the service is ready. Press <code>Ctrl+C</code> or send <code>SIGTERM</code> to the executable: readiness becomes false, the server waits through the drain delay, and it exits after active requests finish. For a drain check, start a real request that takes several seconds, send the signal while it is in progress, and verify the client receives its response before the process exits. If a request exceeds the 20-second shutdown deadline, expect it to be cut off by the explicit <code>Close</code> fallback rather than wait indefinitely.</p>
+<h2>🛠️ Step 5: Account for Connections Outside Normal HTTP</h2>
+<p><code>Shutdown</code> is not a universal process supervisor. It does not close or wait for hijacked connections such as WebSockets; an application using them needs to notify its connection manager and track when those sessions finish. Background workers also need an explicit stop signal and a wait step before the process returns.</p>
+<p>Other common failure modes are setting readiness false only after calling <code>Shutdown</code>, using the canceled signal context as the shutdown deadline, and treating every <code>http.ErrServerClosed</code> as an application failure. Keep the health endpoints free of secrets and expensive checks, distinguish expected server closure from real <code>Serve</code> errors, and size the orchestrator's termination grace period to exceed the complete shutdown budget.</p>
+<hr>
+<h2>🏁 Conclusion</h2>
+<p>The service now reports liveness independently from readiness, stops advertising readiness before termination, and gives ordinary requests a bounded opportunity to finish. For production hardening, connect readiness to real dependency and worker state, then test a deployment with a deliberately slow in-flight request against the actual runtime termination limit.</p>]]></content:encoded>
+      <category><![CDATA[Go]]></category>
+      <category><![CDATA[Microservice]]></category>
+      <category><![CDATA[Reliability]]></category>
+      <media:thumbnail url="https://suaybsimsek.com/images/go-graceful-shutdown-health-checks-thumbnail.webp" />
+    </item>
+    <item>
       <title><![CDATA[One Helm Chart, Multiple Environments]]></title>
       <link>https://suaybsimsek.com/posts/helm-multi-environment-chart</link>
       <description><![CDATA[Build one Helm chart, tune it with development and production values, deploy isolated releases, inspect revisions, and roll back safely.]]></description>
@@ -1001,6 +1396,363 @@ terraform workspace list
       <category><![CDATA[Infrastructure as Code]]></category>
       <category><![CDATA[Configuration]]></category>
       <media:thumbnail url="https://suaybsimsek.com/images/terraform-workspaces-environment-state-thumbnail.webp" />
+    </item>
+    <item>
+      <title><![CDATA[Build Reliable HTTP Servers with net/http and ServeMux]]></title>
+      <link>https://suaybsimsek.com/posts/go-http-server-net-http-servemux</link>
+      <description><![CDATA[Build a small Go HTTP API with method-aware ServeMux routes, explicit server timeouts, graceful shutdown, and httptest coverage using only the standard library.]]></description>
+      <pubDate>Thu, 26 Nov 2026 00:00:00 GMT</pubDate>
+      <atom:updated>2026-11-30T00:00:00.000Z</atom:updated>
+      <guid isPermaLink="true">https://suaybsimsek.com/posts/go-http-server-net-http-servemux</guid>
+      <content:encoded><![CDATA[<p>A reliable HTTP service needs more than a handler that returns <code>200 OK</code>: routes should be explicit, slow connections must not occupy resources indefinitely, and deployments should let active requests finish. This tutorial builds that foundation with Go's standard library, then tests the routing behavior without opening a network port.</p>
+<h2>🌟 What You'll Build</h2>
+<p>The result is a small JSON service with a health endpoint and a parameterized greeting route. Its explicit <code>ServeMux</code> makes method behavior visible, while <code>http.Server</code> settings and signal-aware shutdown give the process predictable connection and termination behavior.</p>
+<h2>📋 Prerequisites</h2>
+<ul>
+<li>Go 1.22 or later. This example uses method-aware route patterns and <code>Request.PathValue</code>, introduced with the ServeMux routing changes in <a href="https://go.dev/doc/go1.22">Go 1.22</a>.</li>
+<li>A terminal and a text editor.</li>
+<li>Familiarity with Go functions, structs, and modules.</li>
+</ul>
+<h2>🛠️ Step 1: Create the Module</h2>
+<p>Start with a small module; no third-party router or server dependency is needed.</p>
+<pre><code class="language-bash">mkdir reliable-http
+cd reliable-http
+go mod init example.com/reliable-http
+</code></pre>
+<h2>🛠️ Step 2: Add Routes and Handlers</h2>
+<p>Create <code>main.go</code>. The <code>GET</code> prefix limits each route to that method; <code>GET</code> also matches <code>HEAD</code>. The <code>{name}</code> wildcard is available to the handler through <code>r.PathValue("name")</code>. See the <a href="https://pkg.go.dev/net/http#ServeMux"><code>net/http</code> ServeMux documentation</a> for the complete pattern syntax and matching rules.</p>
+<pre><code class="language-go">package main
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"log"
+	"net/http"
+	"os"
+	"os/signal"
+	"syscall"
+	"time"
+)
+
+type greetingResponse struct {
+	Message string `json:"message"`
+}
+
+func newMux() *http.ServeMux {
+	mux := http.NewServeMux()
+	mux.HandleFunc("GET /healthz", func(w http.ResponseWriter, r *http.Request) {
+		w.WriteHeader(http.StatusNoContent)
+	})
+	mux.HandleFunc("GET /v1/greetings/{name}", greetingHandler)
+	return mux
+}
+
+func greetingHandler(w http.ResponseWriter, r *http.Request) {
+	name := r.PathValue("name")
+	if name == "" || len(name) > 128 {
+		http.Error(w, "invalid name", http.StatusBadRequest)
+		return
+	}
+
+	w.Header().Set("Content-Type", "application/json; charset=utf-8")
+	w.Header().Set("X-Content-Type-Options", "nosniff")
+	if err := json.NewEncoder(w).Encode(greetingResponse{Message: "Hello, " + name}); err != nil {
+		log.Printf("write greeting response: %v", err)
+	}
+}
+
+func main() {
+	if err := run(); err != nil {
+		log.Printf("server stopped with error: %v", err)
+		os.Exit(1)
+	}
+}
+
+func run() error {
+	server := &#x26;http.Server{
+		Addr:              ":8080",
+		Handler:           newMux(),
+		ReadHeaderTimeout: 5 * time.Second,
+		ReadTimeout:       15 * time.Second,
+		WriteTimeout:      30 * time.Second,
+		IdleTimeout:       60 * time.Second,
+		MaxHeaderBytes:    1 &#x3C;&#x3C; 20,
+	}
+
+	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+	defer stop()
+
+	serverErr := make(chan error, 1)
+	go func() {
+		serverErr &#x3C;- server.ListenAndServe()
+	}()
+	log.Printf("listening on %s", server.Addr)
+
+	select {
+	case err := &#x3C;-serverErr:
+		if errors.Is(err, http.ErrServerClosed) {
+			return nil
+		}
+		return fmt.Errorf("listen: %w", err)
+	case &#x3C;-ctx.Done():
+	}
+
+	shutdownCtx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer cancel()
+	if err := server.Shutdown(shutdownCtx); err != nil {
+		if closeErr := server.Close(); closeErr != nil {
+			log.Printf("force close server: %v", closeErr)
+		}
+		return fmt.Errorf("graceful shutdown: %w", err)
+	}
+
+	if err := &#x3C;-serverErr; !errors.Is(err, http.ErrServerClosed) {
+		return fmt.Errorf("server stopped unexpectedly: %w", err)
+	}
+	return nil
+}
+</code></pre>
+<p>The explicit mux also makes this route table easy to pass directly to tests. A method mismatch for a known path produces <code>405 Method Not Allowed</code> with an <code>Allow</code> header; an unknown path produces <code>404 Not Found</code>.</p>
+<h2>▶️ Step 3: Run the Server</h2>
+<p>Start the service from the module directory:</p>
+<pre><code class="language-bash">go run .
+</code></pre>
+<p>In another terminal, check both routes and a method mismatch:</p>
+<pre><code class="language-bash">curl -i http://localhost:8080/healthz
+curl -i http://localhost:8080/v1/greetings/Ada
+curl -i -X POST http://localhost:8080/v1/greetings/Ada
+</code></pre>
+<p>Expect <code>204 No Content</code> from <code>/healthz</code>, a JSON <code>200 OK</code> response containing <code>{"message":"Hello, Ada"}</code> from the greeting route, and <code>405 Method Not Allowed</code> for the <code>POST</code> request. The final response includes the methods accepted for that path in its <code>Allow</code> header.</p>
+<h2>🧪 Step 4: Test Routing Without a Listener</h2>
+<p><code>httptest.NewRecorder</code> captures the response while the mux handles an in-memory request. Add this as <code>main_test.go</code>; the test checks the contract callers rely on, not just whether the handler returned.</p>
+<pre><code class="language-go">package main
+
+import (
+	"encoding/json"
+	"net/http"
+	"net/http/httptest"
+	"strings"
+	"testing"
+)
+
+func TestGreetingRoute(t *testing.T) {
+	mux := newMux()
+	recorder := httptest.NewRecorder()
+	request := httptest.NewRequest(http.MethodGet, "/v1/greetings/Ada", nil)
+	mux.ServeHTTP(recorder, request)
+
+	response := recorder.Result()
+	defer response.Body.Close()
+	if response.StatusCode != http.StatusOK {
+		t.Fatalf("status = %d, want %d", response.StatusCode, http.StatusOK)
+	}
+	if got := response.Header.Get("Content-Type"); got != "application/json; charset=utf-8" {
+		t.Fatalf("Content-Type = %q", got)
+	}
+
+	var body greetingResponse
+	if err := json.NewDecoder(response.Body).Decode(&#x26;body); err != nil {
+		t.Fatalf("decode response: %v", err)
+	}
+	if body.Message != "Hello, Ada" {
+		t.Fatalf("message = %q, want %q", body.Message, "Hello, Ada")
+	}
+}
+
+func TestGreetingRejectsOtherMethods(t *testing.T) {
+	mux := newMux()
+	recorder := httptest.NewRecorder()
+	request := httptest.NewRequest(http.MethodPost, "/v1/greetings/Ada", nil)
+	mux.ServeHTTP(recorder, request)
+
+	response := recorder.Result()
+	defer response.Body.Close()
+	if response.StatusCode != http.StatusMethodNotAllowed {
+		t.Fatalf("status = %d, want %d", response.StatusCode, http.StatusMethodNotAllowed)
+	}
+	if !strings.Contains(response.Header.Get("Allow"), "GET") {
+		t.Fatalf("Allow = %q, want it to contain GET", response.Header.Get("Allow"))
+	}
+}
+</code></pre>
+<p>Run the tests with:</p>
+<pre><code class="language-bash">go test ./...
+</code></pre>
+<p>Both tests should pass. The first protects the JSON response shape and content type; the second guards the distinction between an unsupported method and a missing route.</p>
+<h2>🛠️ Step 5: Set Limits and Review Deployment Boundaries</h2>
+<p>The <a href="https://pkg.go.dev/net/http#Server"><code>http.Server</code> fields</a> bound time spent reading headers and requests, writing responses, and keeping idle connections open. <code>MaxHeaderBytes</code> limits headers, not request bodies; endpoints that accept bodies should separately wrap them with <code>http.MaxBytesReader</code> and validate content type and decoded input. The <code>ReadTimeout</code> and <code>WriteTimeout</code> values here suit a small API, not every upload or streaming workload.</p>
+<p>The signal handler calls <a href="https://pkg.go.dev/net/http#Server.Shutdown"><code>Server.Shutdown</code></a> with a deadline so active requests can complete during termination. If the deadline expires, the code force-closes connections and reports the shutdown error. A production deployment should also decide where TLS terminates: this example uses plain HTTP on port 8080, so expose it only on a trusted network or behind a correctly configured TLS-terminating proxy. Do not trust forwarded client or scheme headers from arbitrary peers.</p>
+<p>Keep handlers bounded as well: pass <code>r.Context()</code> to downstream calls, avoid writing a second response after headers or body bytes have been sent, and log response-write failures rather than trying to change an already-committed status. Tune <code>WriteTimeout</code> carefully for streaming endpoints, which may need a different server configuration.</p>
+<hr>
+<h2>🏁 Conclusion</h2>
+<p>An explicit <code>ServeMux</code>, bounded <code>http.Server</code>, signal-aware shutdown, and <code>httptest</code> checks provide a dependable standard-library baseline without hiding HTTP behavior behind a framework. The next production-hardening step is to define and verify the TLS boundary for the environment where this service will run.</p>]]></content:encoded>
+      <category><![CDATA[Go]]></category>
+      <category><![CDATA[REST API]]></category>
+      <category><![CDATA[Security]]></category>
+      <media:thumbnail url="https://suaybsimsek.com/images/go-http-server-net-http-servemux-thumbnail.webp" />
+    </item>
+    <item>
+      <title><![CDATA[Go Performance: Benchmarks, pprof, and Profiling]]></title>
+      <link>https://suaybsimsek.com/posts/go-performance-benchmarks-pprof</link>
+      <description><![CDATA[Measure Go code with repeatable benchmarks, inspect CPU and memory profiles, and expose pprof only through a controlled endpoint.]]></description>
+      <pubDate>Thu, 26 Nov 2026 00:00:00 GMT</pubDate>
+      <atom:updated>2026-11-30T00:00:00.000Z</atom:updated>
+      <guid isPermaLink="true">https://suaybsimsek.com/posts/go-performance-benchmarks-pprof</guid>
+      <content:encoded><![CDATA[<p>Performance work starts with a question, not a rewrite: which operation is slow, and under what workload? Go's benchmark and profiling tools let you measure a focused function, then inspect where CPU time and memory are going. This tutorial uses a small string-joining example and follows it from correctness tests to profiles you can use to guide a change.</p>
+<h2>🌟 What you'll learn</h2>
+<p>You will write a benchmark that keeps its result observable, compare repeated runs, and generate CPU and memory profiles from both tests and a running HTTP service. The goal is to collect evidence before optimizing and to check that a faster implementation still produces the same result. A microbenchmark is useful for isolating a function; it does not predict end-to-end service latency by itself.</p>
+<h2>📋 Prerequisites</h2>
+<ul>
+<li>Go installed and a module with a package you can test.</li>
+<li>Familiarity with basic Go tests and functions.</li>
+<li>Go 1.24 or newer for the <code>testing.B.Loop</code> benchmark API used below. For older toolchains, the same benchmark can use a conventional <code>for i := 0; i &#x3C; b.N; i++</code> loop.</li>
+<li>A representative input and a specific performance question, such as whether repeated key formatting allocates more than necessary.</li>
+</ul>
+<h2>🛠️ Step 1: Define behavior and benchmark alternatives</h2>
+<p>First make the behavior explicit. The two functions below produce the same slash-separated key: one uses the standard library, while the other writes each part through a <code>strings.Builder</code>. The builder is a candidate to measure, not an assumed optimization; <code>strings.Join</code> is already optimized and may be simpler or faster for your workload.</p>
+<pre><code class="language-go">package key
+
+import "strings"
+
+func joinKey(parts []string) string {
+	return strings.Join(parts, "/")
+}
+
+func joinKeyBuilder(parts []string) string {
+	if len(parts) == 0 {
+		return ""
+	}
+
+	var builder strings.Builder
+	for i, part := range parts {
+		if i > 0 {
+			builder.WriteByte('/')
+		}
+		builder.WriteString(part)
+	}
+	return builder.String()
+}
+</code></pre>
+<p>Test empty input, a single component, and a multi-component value before comparing speed. Keeping correctness checks separate prevents a benchmark from rewarding an implementation that silently changes the output.</p>
+<pre><code class="language-go">package key
+
+import "testing"
+
+func TestJoinKey(t *testing.T) {
+	tests := []struct {
+		name  string
+		parts []string
+		want  string
+	}{
+		{name: "empty", parts: []string{}, want: ""},
+		{name: "one part", parts: []string{"orders"}, want: "orders"},
+		{name: "multiple parts", parts: []string{"tenant-42", "orders", "2026"}, want: "tenant-42/orders/2026"},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			if got := joinKey(tt.parts); got != tt.want {
+				t.Errorf("joinKey() = %q, want %q", got, tt.want)
+			}
+			if got := joinKeyBuilder(tt.parts); got != tt.want {
+				t.Errorf("joinKeyBuilder() = %q, want %q", got, tt.want)
+			}
+		})
+	}
+}
+</code></pre>
+<h2>🛠️ Step 2: Measure time and allocations</h2>
+<p>Put benchmarks in a <code>_test.go</code> file. Use the same realistic input for both implementations, report allocations, and keep the result in a package-level variable so the compiler cannot discard the work. <code>B.Loop</code> manages the benchmark timer and iteration count.</p>
+<pre><code class="language-go">package key
+
+import (
+	"strings"
+	"testing"
+)
+
+var benchmarkKey string
+
+func BenchmarkJoinKey(b *testing.B) {
+	parts := []string{"tenant-42", "orders", "2026"}
+
+	b.Run("strings.Join", func(b *testing.B) {
+		b.ReportAllocs()
+		var got string
+		for b.Loop() {
+			got = strings.Join(parts, "/")
+		}
+		benchmarkKey = got
+	})
+
+	b.Run("builder", func(b *testing.B) {
+		b.ReportAllocs()
+		var got string
+		for b.Loop() {
+			got = joinKeyBuilder(parts)
+		}
+		benchmarkKey = got
+	})
+}
+</code></pre>
+<p>From the package directory, run:</p>
+<pre><code class="language-bash">go test -run='^$' -bench='^BenchmarkJoinKey$' -benchmem -count=5 .
+</code></pre>
+<p><code>-run='^$'</code> skips regular tests for this run, while <code>-bench</code> selects the benchmark and its sub-benchmarks. Each result reports <code>ns/op</code>; <code>-benchmem</code> adds <code>B/op</code> and <code>allocs/op</code>. The five samples help reveal run-to-run noise; compare them under similar machine load and with the same Go version and build settings. For data-processing benchmarks, <code>b.SetBytes(n)</code> can also report throughput when each iteration processes a known number of bytes.</p>
+<p>Do not include setup or fixture construction in the timed loop unless production performs that work on every call. Conversely, do not benchmark a tiny repeated value if the real inputs vary substantially. An artificially narrow input can change allocation behavior, branch predictability, and cache locality.</p>
+<h2>🛠️ Step 3: Collect and read test profiles</h2>
+<p>Once a benchmark answers a question worth investigating, capture profiles during that workload:</p>
+<pre><code class="language-bash">go test -run='^$' -bench='^BenchmarkJoinKey$' -benchtime=5s -cpuprofile=cpu.out -memprofile=mem.out .
+go tool pprof cpu.out
+</code></pre>
+<p>At the pprof prompt, <code>top</code> lists functions with the largest sampled cost. Use <code>list joinKeyBuilder</code> to inspect annotated source where available. CPU profiles show where the process spent CPU time during the sample; they are not a direct measure of time waiting on a database, network, or lock.</p>
+<p>Heap profiles answer a different question. Inspect the memory profile by allocation volume or by memory that remains live:</p>
+<pre><code class="language-bash">go tool pprof -sample_index=alloc_space mem.out
+go tool pprof -sample_index=inuse_space mem.out
+</code></pre>
+<p><code>alloc_space</code> helps find code that allocates heavily over time, even if the objects are later collected. <code>inuse_space</code> focuses on sampled live memory. The <a href="https://go.dev/blog/pprof">Go pprof walkthrough</a> explains how to move from a collected profile to useful views and source-level investigation. Profiles are sampled and have collection overhead, so use them to find likely hot spots, then confirm any proposed change with tests and another benchmark run.</p>
+<h2>🛠️ Step 4: Profile a running service without publishing pprof</h2>
+<p>For a service-level profile, register the handlers on a dedicated mux and bind it to loopback while investigating locally. Importing <code>net/http/pprof</code> also registers handlers on <code>http.DefaultServeMux</code>; do not serve that default mux publicly just because the package was imported. This explicit server uses its own mux:</p>
+<pre><code class="language-go">package main
+
+import (
+	"net/http"
+	"net/http/pprof"
+	"time"
+)
+
+func startPprof() error {
+	mux := http.NewServeMux()
+	mux.HandleFunc("/debug/pprof/", pprof.Index)
+	mux.HandleFunc("/debug/pprof/cmdline", pprof.Cmdline)
+	mux.HandleFunc("/debug/pprof/profile", pprof.Profile)
+	mux.HandleFunc("/debug/pprof/symbol", pprof.Symbol)
+	mux.HandleFunc("/debug/pprof/trace", pprof.Trace)
+
+	server := &#x26;http.Server{
+		Addr:              "127.0.0.1:6060",
+		Handler:           mux,
+		ReadHeaderTimeout: 5 * time.Second,
+	}
+	return server.ListenAndServe()
+}
+</code></pre>
+<p>Wire this listener into a controlled diagnostic path, start the service, and collect profiles from the same machine:</p>
+<pre><code class="language-bash">go tool pprof 'http://127.0.0.1:6060/debug/pprof/profile?seconds=30'
+go tool pprof 'http://127.0.0.1:6060/debug/pprof/heap'
+</code></pre>
+<p>The CPU endpoint records a time-bounded sample; the heap endpoint captures a memory profile. The <a href="https://pkg.go.dev/net/http/pprof">official <code>net/http/pprof</code> documentation</a> lists the handlers and supported profiles. These endpoints expose process details and can consume resources while collecting data. Loopback binding is appropriate for local inspection; for a production incident, use a private diagnostic listener protected by network controls and authentication, and remove or disable it when the investigation ends. The pprof handlers do not provide application authentication for you.</p>
+<h2>🛠️ Step 5: Validate the change under the same conditions</h2>
+<p>After changing code, rerun correctness tests and the identical benchmark command with the same input, Go version, machine, and flags. A useful result is not just a lower <code>ns/op</code>: check allocations, verify edge cases, and ensure the improved code remains maintainable. When profiling a service, collect again under representative traffic and compare the same profile type and duration.</p>
+<p>Common sources of misleading results include benchmarking setup unintentionally, allowing the result to be optimized away, comparing runs while system load differs, and treating one microbenchmark as an end-to-end latency guarantee. A CPU profile is also the wrong tool for a request that spends most of its time blocked; inspect goroutine, block, or mutex profiles when the symptom points to waiting or contention. Keep profiles out of source control if they contain internal symbol or workload details.</p>
+<hr>
+<h2>🏁 Conclusion</h2>
+<p>A dependable performance loop is: define behavior, benchmark representative work, profile the relevant CPU or memory signal, then rerun tests and measurements after a focused change. The builder example is useful only if measurements justify keeping it over <code>strings.Join</code>. For production hardening, add a private, authenticated profiling path with an explicit enablement and shutdown procedure, then verify its network reachability in deployment.</p>]]></content:encoded>
+      <category><![CDATA[Go]]></category>
+      <category><![CDATA[Performance]]></category>
+      <category><![CDATA[Testing]]></category>
+      <media:thumbnail url="https://suaybsimsek.com/images/go-performance-benchmarks-pprof-thumbnail.webp" />
     </item>
     <item>
       <title><![CDATA[Configuration with ConfigMaps, Secrets, and Namespaces]]></title>
@@ -1600,6 +2352,458 @@ esac
       <media:thumbnail url="https://suaybsimsek.com/images/terraform-plan-apply-drift-detection-thumbnail.webp" />
     </item>
     <item>
+      <title><![CDATA[Go Concurrency: Goroutines, Channels, and Cancellation]]></title>
+      <link>https://suaybsimsek.com/posts/go-concurrency-goroutines-channels</link>
+      <description><![CDATA[Build a bounded Go worker pool with goroutines and channels, propagate deadlines with context, and test result ordering, failures, and cancellation.]]></description>
+      <pubDate>Wed, 25 Nov 2026 00:00:00 GMT</pubDate>
+      <atom:updated>2026-11-30T00:00:00.000Z</atom:updated>
+      <guid isPermaLink="true">https://suaybsimsek.com/posts/go-concurrency-goroutines-channels</guid>
+      <content:encoded><![CDATA[<p>Concurrent Go code is easy to start and surprisingly easy to leave blocked. This tutorial builds a small worker pool that limits parallel work, returns results in input order, stops when its caller is canceled, and reports the first work error without abandoning goroutines.</p>
+<h2>🌟 What You Will Build</h2>
+<p>The example processes a list of integers with a fixed number of goroutines. An unbuffered jobs channel applies backpressure, a results channel carries completed work to one collector, and a context lets the caller stop the pipeline. The pattern transfers to bounded API calls, file processing, and other independent tasks; it does not replace synchronization when goroutines truly share mutable state. See <a href="https://go.dev/doc/effective_go#concurrency">Effective Go's concurrency guidance</a> for the broader channel and goroutine model.</p>
+<h2>📋 Prerequisites</h2>
+<ul>
+<li>A working Go installation and a directory initialized as a Go module.</li>
+<li>Familiarity with functions, slices, errors, and importing standard-library packages.</li>
+<li>The example uses only the standard library and does not require a particular recent Go language feature.</li>
+</ul>
+<h2>🛠️ Step 1: Define Cancellable Work</h2>
+<p>A goroutine runs independently until its function returns. A <code>context.Context</code> does not forcibly terminate it: the work must check <code>Done</code> or call an operation that honors the context. The standard <a href="https://pkg.go.dev/context"><code>context</code> package</a> is designed to carry cancellation and deadlines across API boundaries; pass a context explicitly as the first parameter instead of storing it in a long-lived struct.</p>
+<p>Here, <code>transform</code> stands in for an operation that can take time. Its short, input-dependent timer makes completion order differ from input order while keeping the wait interruptible. A real HTTP request should use <code>http.NewRequestWithContext</code>, and a database or other client should receive the same context through its own API.</p>
+<pre><code class="language-go">package main
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"log"
+	"sync"
+	"time"
+)
+
+func transform(ctx context.Context, value int) (int, error) {
+	select {
+	case &#x3C;-ctx.Done():
+		return 0, ctx.Err()
+	default:
+	}
+
+	if value &#x3C; 0 {
+		return 0, fmt.Errorf("value must not be negative: %d", value)
+	}
+	maxInt := int(^uint(0) >> 1)
+	if value != 0 &#x26;&#x26; value > maxInt/value {
+		return 0, fmt.Errorf("square overflows int: %d", value)
+	}
+
+	timer := time.NewTimer(time.Duration(4-value%4) * 10 * time.Millisecond)
+	defer timer.Stop()
+
+	select {
+	case &#x3C;-ctx.Done():
+		return 0, ctx.Err()
+	case &#x3C;-timer.C:
+		return value * value, nil
+	}
+}
+</code></pre>
+<p>The early context check avoids beginning known-canceled work. The second <code>select</code> is still necessary because cancellation can arrive while the operation is waiting. Checking a context is cooperative, not atomic with starting work: when multiple <code>select</code> cases are ready, Go may choose any ready case.</p>
+<h2>🛠️ Step 2: Build a Bounded Worker Pool</h2>
+<p>Add the following types and <code>Map</code> function to the same file as <code>transform</code>. Workers receive indexed jobs and send results to a single collector. The collector alone writes the output slice, so workers do not race while updating shared result state.</p>
+<pre><code class="language-go">type job struct {
+	index int
+	value int
+}
+
+type result struct {
+	index int
+	value int
+	err   error
+}
+
+func Map(ctx context.Context, inputs []int, workers int) ([]int, error) {
+	if workers &#x3C; 1 {
+		return nil, errors.New("workers must be greater than zero")
+	}
+	if len(inputs) == 0 {
+		return []int{}, nil
+	}
+	if workers > len(inputs) {
+		workers = len(inputs)
+	}
+
+	workCtx, cancel := context.WithCancel(ctx)
+	defer cancel()
+
+	jobs := make(chan job)
+	results := make(chan result)
+	var group sync.WaitGroup
+
+	group.Add(workers + 1)
+	for i := 0; i &#x3C; workers; i++ {
+		go func() {
+			defer group.Done()
+			for {
+				select {
+				case &#x3C;-workCtx.Done():
+					return
+				case item, ok := &#x3C;-jobs:
+					if !ok {
+						return
+					}
+
+					value, err := transform(workCtx, item.value)
+					completed := result{index: item.index, value: value, err: err}
+					select {
+					case results &#x3C;- completed:
+					case &#x3C;-workCtx.Done():
+						return
+					}
+					if err != nil {
+						return
+					}
+				}
+			}
+		}()
+	}
+
+	go func() {
+		defer group.Done()
+		defer close(jobs)
+		for index, value := range inputs {
+			select {
+			case &#x3C;-workCtx.Done():
+				return
+			case jobs &#x3C;- job{index: index, value: value}:
+			}
+		}
+	}()
+
+	go func() {
+		group.Wait()
+		close(results)
+	}()
+
+	output := make([]int, len(inputs))
+	var firstErr error
+	for completed := range results {
+		if completed.err != nil {
+			if firstErr == nil {
+				firstErr = completed.err
+				cancel()
+			}
+			continue
+		}
+		output[completed.index] = completed.value
+	}
+
+	if firstErr != nil {
+		return nil, firstErr
+	}
+	if err := ctx.Err(); err != nil {
+		return nil, err
+	}
+	return output, nil
+}
+</code></pre>
+<p>The number of active workers never exceeds <code>workers</code>; it is reduced when there are fewer inputs. Because both channels are unbuffered, producers and workers advance only as their receivers are ready. This gives the pipeline natural backpressure rather than letting a queue grow without bound. The transform also rejects negative values and squares that cannot fit in the platform's <code>int</code> type.</p>
+<p>Channel ownership is deliberate: the producer is the only sender to <code>jobs</code>, so it closes <code>jobs</code>; the waiter closes <code>results</code> only after every worker exits. A receiver should not close a channel just to signal completion, and multiple senders should not race to close one. The caller drains <code>results</code> through closure even after cancellation or an error, allowing every worker to return before <code>Map</code> finishes.</p>
+<h2>🛠️ Step 3: Run It with a Deadline</h2>
+<p>Put this <code>main</code> function in the same file to try the pool. <code>WithTimeout</code> returns both a derived context and a cancellation function; call the latter even when the work finishes early so associated resources can be released.</p>
+<pre><code class="language-go">func main() {
+	ctx, cancel := context.WithTimeout(context.Background(), time.Second)
+	defer cancel()
+
+	values, err := Map(ctx, []int{2, 4, 6, 8}, 3)
+	if err != nil {
+		log.Fatal(err)
+	}
+	fmt.Println(values) // [4 16 36 64]
+}
+</code></pre>
+<p>An HTTP handler should derive its deadline from <code>r.Context()</code> rather than <code>context.Background()</code>, so client disconnects and upstream cancellation can reach the workers:</p>
+<pre><code class="language-go">ctx, cancel := context.WithTimeout(r.Context(), 2*time.Second)
+defer cancel()
+
+values, err := Map(ctx, inputs, 4)
+</code></pre>
+<p><code>Map</code> returns no partial slice: it returns the first work error it observes, or the caller's cancellation/deadline error when the context ends. Cancellation cannot undo side effects that already completed. If each task writes to an external system, make that operation idempotent or define how partial completion is reconciled.</p>
+<h2>🛠️ Step 4: Test Ordering and Cancellation</h2>
+<p>Check behavior rather than goroutine scheduling. The first test verifies that indexed results preserve input order even though workers finish independently; the second checks that a work error is returned without partial results; the third confirms that a deadline interrupts the pool and is returned to the caller.</p>
+<pre><code class="language-go">package main
+
+import (
+	"context"
+	"errors"
+	"reflect"
+	"testing"
+	"time"
+)
+
+func TestMapPreservesInputOrder(t *testing.T) {
+	got, err := Map(context.Background(), []int{1, 3, 2}, 2)
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := []int{1, 9, 4}
+	if !reflect.DeepEqual(got, want) {
+		t.Fatalf("Map() = %v, want %v", got, want)
+	}
+}
+
+func TestMapStopsAfterWorkError(t *testing.T) {
+	got, err := Map(context.Background(), []int{1, -1, 3, 4}, 2)
+	if err == nil {
+		t.Fatal("Map() error = nil, want validation error")
+	}
+	if got != nil {
+		t.Fatalf("Map() results = %v, want nil after an error", got)
+	}
+}
+
+func TestMapStopsAtDeadline(t *testing.T) {
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Millisecond)
+	defer cancel()
+
+	_, err := Map(ctx, []int{1, 2, 3, 4}, 2)
+	if !errors.Is(err, context.DeadlineExceeded) {
+		t.Fatalf("Map() error = %v, want context deadline exceeded", err)
+	}
+}
+</code></pre>
+<p>Run the package tests and race detector:</p>
+<pre><code class="language-bash">go test ./...
+go test -race ./...
+</code></pre>
+<p>The error test should return a non-nil error and no partial slice, the deadline test should finish with <code>context.DeadlineExceeded</code>, and the success test should return <code>[1 9 4]</code>. The race detector checks only the code paths exercised by tests; it complements, rather than replaces, a review of shared-state ownership. For common blocking bugs, inspect every channel send and receive: each blocking path needs a receiver, a close, or a cancellation case that can unblock it.</p>
+<hr>
+<h2>🏁 Conclusion</h2>
+<p>This worker pool uses goroutines for bounded parallel work, channels for job/result ownership and backpressure, and <code>context</code> for cooperative shutdown. Before using the pattern in production, add tests for the real operation's cancellation behavior and measure an appropriate worker limit against downstream capacity.</p>]]></content:encoded>
+      <category><![CDATA[Go]]></category>
+      <category><![CDATA[Concurrency]]></category>
+      <category><![CDATA[Async Tasks]]></category>
+      <media:thumbnail url="https://suaybsimsek.com/images/go-concurrency-goroutines-channels-thumbnail.webp" />
+    </item>
+    <item>
+      <title><![CDATA[Structured Logging in Go with log/slog]]></title>
+      <link>https://suaybsimsek.com/posts/go-structured-logging-slog</link>
+      <description><![CDATA[Build a JSON logger with Go’s standard log/slog, attach request context deliberately, protect sensitive fields, and verify records with a focused test.]]></description>
+      <pubDate>Wed, 25 Nov 2026 00:00:00 GMT</pubDate>
+      <atom:updated>2026-11-30T00:00:00.000Z</atom:updated>
+      <guid isPermaLink="true">https://suaybsimsek.com/posts/go-structured-logging-slog</guid>
+      <content:encoded><![CDATA[<p>Plain-text logs are easy to emit but difficult to filter once a service handles many requests and components. Go’s <code>log/slog</code> lets each event carry a message and typed attributes, giving log collectors fields they can parse without guessing from prose. This tutorial configures a JSON logger, adds request context explicitly, and tests the records it writes.</p>
+<h2>🌟 Turn Log Lines into Searchable Events</h2>
+<p><code>log/slog</code> became part of the Go standard library in Go 1.21. Its design separates call sites (<code>Logger</code>), event data (<code>Record</code>), and output or processing (<code>Handler</code>), so application code can keep using the same logging calls while the handler controls the format. The <a href="https://go.dev/blog/slog">Go announcement of structured logging</a> explains that design, and the <a href="https://pkg.go.dev/log/slog"><code>log/slog</code> package reference</a> documents the concrete APIs used below.</p>
+<p>A JSON handler emits one JSON object per record. Instead of putting values such as a request ID or status code into a sentence, attach them as named attributes. That gives operators stable fields to filter and aggregate while keeping the message readable. The format is useful in containers and hosted environments where a platform or collector already reads the process’s standard output; the application does not need to own log rotation.</p>
+<h2>📋 Prerequisites</h2>
+<ul>
+<li>Go 1.21 or later, which provides <code>log/slog</code> in the standard library.</li>
+<li>A Go module and familiarity with functions, <code>context.Context</code>, and the <code>testing</code> package.</li>
+<li>A service or small executable where you can direct logs to an <code>io.Writer</code> such as standard output or a test buffer.</li>
+</ul>
+<h2>🛠️ Step 1: Configure a JSON Logger</h2>
+<p>Create the handler once during startup and pass the resulting logger to the components that need it. The minimum level below comes from <code>LOG_LEVEL</code>; empty or <code>info</code> selects <code>INFO</code>, while an unrecognized value stops startup instead of silently changing the logging policy. A JSON handler defaults to <code>INFO</code> when no level is supplied, but configuring it explicitly makes the service’s behavior visible.</p>
+<pre><code class="language-go">package main
+
+import (
+	"fmt"
+	"io"
+	"log/slog"
+	"os"
+	"strings"
+)
+
+func parseLevel(raw string) (slog.Level, error) {
+	switch strings.ToLower(strings.TrimSpace(raw)) {
+	case "", "info":
+		return slog.LevelInfo, nil
+	case "debug":
+		return slog.LevelDebug, nil
+	case "warn", "warning":
+		return slog.LevelWarn, nil
+	case "error":
+		return slog.LevelError, nil
+	default:
+		return 0, fmt.Errorf("unsupported LOG_LEVEL %q", raw)
+	}
+}
+
+func redact(_ []string, attr slog.Attr) slog.Attr {
+	key := strings.ToLower(strings.ReplaceAll(attr.Key, "-", "_"))
+	switch key {
+	case "authorization", "cookie", "password", "token", "access_token", "refresh_token", "api_key", "secret":
+		return slog.String(attr.Key, "[REDACTED]")
+	default:
+		return attr
+	}
+}
+
+func newLogger(out io.Writer, rawLevel string) (*slog.Logger, error) {
+	level, err := parseLevel(rawLevel)
+	if err != nil {
+		return nil, err
+	}
+
+	handler := slog.NewJSONHandler(out, &#x26;slog.HandlerOptions{
+		Level:       level,
+		ReplaceAttr: redact,
+	})
+	return slog.New(handler).With("service", "orders"), nil
+}
+
+func main() {
+	logger, err := newLogger(os.Stdout, os.Getenv("LOG_LEVEL"))
+	if err != nil {
+		fmt.Fprintln(os.Stderr, err)
+		os.Exit(2)
+	}
+
+	logger.Info("service started")
+}
+</code></pre>
+<p>The <a href="https://pkg.go.dev/log/slog#NewJSONHandler"><code>NewJSONHandler</code> and <code>HandlerOptions</code> documentation</a> describes the JSON output, level filter, and <code>ReplaceAttr</code> hook. Keep the redaction hook as defense in depth, not as permission to log entire request or domain objects: it only catches the keys listed, and a secret can still appear inside an error string or under an unexpected field name. Add fields deliberately and keep this policy aligned with the application’s data classification rules.</p>
+<h2>🛠️ Step 2: Separate Stable Attributes from Event Fields</h2>
+<p>Use <code>Logger.With</code> for fields that stay true across many records, such as a service or component name. Put values that describe one event on that event. This distinction keeps records compact and makes common queries predictable.</p>
+<pre><code class="language-go">package main
+
+import "log/slog"
+
+func logOrderAccepted(logger *slog.Logger, orderID string, itemCount int) {
+	checkoutLog := logger.With("component", "checkout")
+	checkoutLog.Info(
+		"order accepted",
+		"order_id", orderID,
+		"item_count", itemCount,
+	)
+}
+</code></pre>
+<p>Use a consistent key and value type for the same concept across the service: <code>item_count</code> should remain an integer, not become a string in another call site. Keep the message short and stable; do not interpolate changing values into it when an attribute would be easier to query. For example, <code>slog.Info("order accepted", "order_id", id)</code> is more useful to a collector than <code>slog.Info(fmt.Sprintf("order %s accepted", id))</code>.</p>
+<p>For values from a few related fields, use a group to make the JSON shape explicit:</p>
+<pre><code class="language-go">package main
+
+import (
+	"log/slog"
+	"time"
+)
+
+func logRequestCompleted(
+	logger *slog.Logger,
+	method string,
+	route string,
+	status int,
+	duration time.Duration,
+) {
+	logger.Info(
+		"request completed",
+		slog.Group("http",
+			slog.String("method", method),
+			slog.String("route", route),
+			slog.Int("status_code", status),
+			slog.Duration("duration", duration),
+		),
+	)
+}
+</code></pre>
+<p>The route should be a bounded route template such as <code>/orders/{id}</code>, not an arbitrary URL containing identifiers or query parameters. Structured fields help with searching, but they do not replace metrics: use a metrics system for rates and distributions, and avoid turning unbounded values into metric labels.</p>
+<h2>🛠️ Step 3: Correlate Events with Request Context</h2>
+<p>Pass the request context to context-aware logging methods so a custom handler can inspect it if needed. The built-in JSON handler does not automatically copy values from <code>context.Context</code> into the record, so attach identifiers you need to query as logger attributes. Obtain the request ID from trusted middleware that generates it or validates an upstream value; do not blindly log an untrusted header.</p>
+<pre><code class="language-go">package main
+
+import (
+	"context"
+	"log/slog"
+)
+
+func logRequestStarted(
+	ctx context.Context,
+	base *slog.Logger,
+	requestID string,
+	method string,
+	route string,
+) {
+	requestLog := base.With(
+		"request_id", requestID,
+		"http.method", method,
+		"http.route", route,
+	)
+	requestLog.InfoContext(ctx, "request started")
+}
+</code></pre>
+<p>Create the request-scoped logger at the HTTP boundary and pass it to the service handling that request. This avoids a package-global logger that silently lacks request-specific fields. If tracing is enabled, explicitly add trace and span identifiers or use a handler that is designed to extract them; merely passing a context does not make the default handler discover arbitrary context values.</p>
+<h2>🛠️ Step 4: Keep Sensitive Data and Errors Under Control</h2>
+<p>Treat every attribute as data that may be retained, indexed, and viewed by more people than the application’s primary database. Prefer an allowlist of operational fields over logging full structs, request bodies, headers, cookies, credentials, or user-provided strings. JSON encoding protects the output format from embedded newlines, but it does not make sensitive or excessive data safe to store.</p>
+<p>For failures, a stable error category is often more useful than an unrestricted error string:</p>
+<pre><code class="language-go">package main
+
+import (
+	"context"
+	"log/slog"
+)
+
+func logPersistenceFailure(ctx context.Context, logger *slog.Logger) {
+	logger.ErrorContext(
+		ctx,
+		"order persistence failed",
+		"error_code", "storage_unavailable",
+		"retryable", true,
+	)
+}
+</code></pre>
+<p>An <code>error</code> may contain a database statement, connection string, user input, or another secret. Log the raw error only when its contents are controlled and reviewed; otherwise map it to an approved code and retain detailed diagnostics in a protected channel. Redaction hooks are fallible guardrails, so also avoid constructing secret-bearing attributes in the first place.</p>
+<h2>🧪 Step 5: Verify the JSON Record and Common Failure Cases</h2>
+<p>Test the handler at the output boundary with a buffer. Parsing the emitted JSON and asserting fields checks the format your collector will receive, including the level filter and the redaction hook.</p>
+<pre><code class="language-go">package main
+
+import (
+	"bytes"
+	"encoding/json"
+	"testing"
+)
+
+func TestJSONLoggerWritesFilteredAndRedactedRecords(t *testing.T) {
+	var out bytes.Buffer
+	logger, err := newLogger(&#x26;out, "warn")
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	logger.Info("below threshold")
+	if out.Len() != 0 {
+		t.Fatalf("INFO record should be filtered, got %q", out.String())
+	}
+
+	logger.Error("storage unavailable",
+		"error_code", "storage_unavailable",
+		"token", "test-secret",
+	)
+
+	var record map[string]any
+	if err := json.Unmarshal(out.Bytes(), &#x26;record); err != nil {
+		t.Fatalf("parse JSON log record: %v", err)
+	}
+	for key, want := range map[string]any{
+		"level":      "ERROR",
+		"msg":        "storage unavailable",
+		"service":    "orders",
+		"error_code": "storage_unavailable",
+		"token":      "[REDACTED]",
+	} {
+		if record[key] != want {
+			t.Errorf("record[%q] = %v, want %v", key, record[key], want)
+		}
+	}
+}
+</code></pre>
+<p>Run the test with <code>go test ./...</code>. It should pass with one <code>ERROR</code> JSON record, no <code>INFO</code> record, and the token replaced by <code>[REDACTED]</code>. Also cover invalid <code>LOG_LEVEL</code> values and any custom fields that may contain sensitive data. Common <code>slog</code> mistakes include an unmatched key-value argument, inconsistent field names, using the full request as an attribute, and assuming that a context value automatically appears in a JSON record. Typed constructors such as <code>slog.String</code> and <code>slog.Int</code> make attribute intent explicit; use <code>LogAttrs</code> when profiling shows attribute construction is a hot path, not as a substitute for measuring.</p>
+<hr>
+<h2>🏁 Conclusion</h2>
+<p>The result is one configurable JSON handler, shared service attributes, explicit request correlation, guarded fields, and a test that checks the emitted record. Before deploying it, review the redaction allowlist against the data your handlers can produce and add regression cases for every sensitive field.</p>]]></content:encoded>
+      <category><![CDATA[Go]]></category>
+      <category><![CDATA[Monitoring]]></category>
+      <category><![CDATA[Structured Logging]]></category>
+      <media:thumbnail url="https://suaybsimsek.com/images/go-structured-logging-slog-thumbnail.webp" />
+    </item>
+    <item>
       <title><![CDATA[Prepare an App for Production: Health Probes and Resource Limits]]></title>
       <link>https://suaybsimsek.com/posts/kubernetes-probes-resource-limits</link>
       <description><![CDATA[Configure Kubernetes startup, liveness, and readiness probes, then set CPU and memory requests and limits using measured application behavior.]]></description>
@@ -2141,6 +3345,367 @@ terraform state pull | jq '{version, terraform_version, serial, lineage}'
       <category><![CDATA[Infrastructure as Code]]></category>
       <category><![CDATA[Security]]></category>
       <media:thumbnail url="https://suaybsimsek.com/images/terraform-state-remote-backends-locking-thumbnail.webp" />
+    </item>
+    <item>
+      <title><![CDATA[Go Error Handling: Wrapping, Sentinel Errors, and errors.Is/As]]></title>
+      <link>https://suaybsimsek.com/posts/go-error-handling-wrapping</link>
+      <description><![CDATA[Build an error contract that adds useful context while keeping stable categories and typed details inspectable with errors.Is and errors.As.]]></description>
+      <pubDate>Tue, 24 Nov 2026 00:00:00 GMT</pubDate>
+      <atom:updated>2026-11-30T00:00:00.000Z</atom:updated>
+      <guid isPermaLink="true">https://suaybsimsek.com/posts/go-error-handling-wrapping</guid>
+      <content:encoded><![CDATA[<p>An error message is useful to a person, but callers also need a dependable way to decide what to do next. In this tutorial, we will build a small item lookup API that adds context to failures without losing their identity, then verify its contract with tests.</p>
+<h2>🌟 Why Error Chains Matter</h2>
+<p>An error often crosses several layers: a repository reports a lookup failure, a service adds the item ID, and an HTTP handler maps the result to a response. If each layer replaces the error with a string, the caller loses the original cause and must guess from text. Go's error wrapping keeps that cause inspectable while allowing each layer to add context.</p>
+<p>The practical distinction is between <strong>classification</strong> and <strong>details</strong>. A sentinel error such as <code>ErrNotFound</code> gives callers a stable category. A typed error such as <code>ValidationError</code> carries structured information, such as which field failed. Use <code>errors.Is</code> for the former and <code>errors.As</code> for the latter. The standard wrapping and inspection APIs were introduced in Go 1.13; the <a href="https://go.dev/blog/go1.13-errors">Go 1.13 errors article</a> explains their design.</p>
+<h2>📋 Prerequisites</h2>
+<ul>
+<li>A Go installation with modules enabled and a terminal.</li>
+<li>Basic familiarity with packages, functions, interfaces, and returning <code>error</code> values.</li>
+<li>A new directory for the example. It uses only the standard library and does not require third-party dependencies.</li>
+</ul>
+<h2>🛠️ Step 1: Define Stable Error Categories</h2>
+<p>Start a module and create <code>catalog.go</code> in its root:</p>
+<pre><code class="language-bash">mkdir error-handling-demo
+cd error-handling-demo
+go mod init example.com/error-handling-demo
+</code></pre>
+<p>Declare sentinels for conditions callers may reasonably handle. Keep their meaning stable; callers should depend on the exported variable, not its display text.</p>
+<pre><code class="language-go">package catalog
+
+import (
+	"context"
+	"errors"
+	"fmt"
+)
+
+var (
+	ErrNotFound = errors.New("item not found")
+	ErrInvalidID = errors.New("invalid item ID")
+)
+
+type Item struct {
+	ID   string
+	Name string
+}
+
+type Repository interface {
+	FindByID(context.Context, string) (Item, error)
+}
+
+type ValidationError struct {
+	Field  string
+	Reason string
+}
+
+func (e *ValidationError) Error() string {
+	return fmt.Sprintf("invalid %s: %s", e.Field, e.Reason)
+}
+
+func (e *ValidationError) Unwrap() error {
+	return ErrInvalidID
+}
+</code></pre>
+<p><code>ErrNotFound</code> is a category that repository implementations can return and callers can recognize. <code>ValidationError</code> provides more detail, while <code>Unwrap</code> also associates it with the broader <code>ErrInvalidID</code> category. The error string is for people and logs; program logic will use the error APIs instead.</p>
+<h2>🛠️ Step 2: Wrap Errors at the Layer Boundary</h2>
+<p>Add the lookup operation to <code>catalog.go</code>. It validates the input, delegates storage to the interface, and adds operation context to repository failures:</p>
+<pre><code class="language-go">func GetItem(ctx context.Context, repo Repository, id string) (Item, error) {
+	if id == "" {
+		return Item{}, &#x26;ValidationError{
+			Field:  "id",
+			Reason: "must not be empty",
+		}
+	}
+
+	item, err := repo.FindByID(ctx, id)
+	if err != nil {
+		return Item{}, fmt.Errorf("get item %q: %w", id, err)
+	}
+
+	return item, nil
+}
+</code></pre>
+<p>The <code>%w</code> verb makes the returned error wrap <code>err</code>; the message gains the operation and identifier, and the cause remains available for inspection. Each layer should add context that helps locate the failure, not repeat the same text. Wrapping is also an API decision: use <code>%w</code> when callers should be allowed to depend on the underlying error. If a storage-specific failure must remain private, translate it to a domain error at that boundary instead of exposing it through the chain.</p>
+<p>Do not replace <code>%w</code> with <code>%v</code> when callers need to inspect the cause. <code>%v</code> formats the text but does not preserve the error relationship. Conversely, do not wrap an error merely to add the same message again.</p>
+<h2>🛠️ Step 3: Inspect Categories and Structured Details</h2>
+<p>At the call site, branch on a stable sentinel with <code>errors.Is</code> and extract typed information with <code>errors.As</code>. In a consuming package, import the module as <code>catalog</code> (for example, <code>import catalog "example.com/error-handling-demo"</code>); assume <code>ctx</code>, <code>repo</code>, and <code>id</code> are already in scope:</p>
+<pre><code class="language-go">item, err := catalog.GetItem(ctx, repo, id)
+if err != nil {
+	switch {
+	case errors.Is(err, catalog.ErrNotFound):
+		// Return the application's not-found response.
+	case errors.Is(err, catalog.ErrInvalidID):
+		// Return a client-validation response.
+	default:
+		// Log the full error and return a generic server response.
+	}
+	return
+}
+
+_ = item
+</code></pre>
+<p>For a validation response that needs the failing field, use <code>errors.As</code>:</p>
+<pre><code class="language-go">var validationErr *catalog.ValidationError
+if errors.As(err, &#x26;validationErr) {
+	log.Printf("invalid %s: %s", validationErr.Field, validationErr.Reason)
+}
+</code></pre>
+<p>Both functions inspect the error chain, so these checks still work after <code>GetItem</code> adds its context. <code>errors.Is</code> matches a target error (including the sentinel reached through <code>Unwrap</code>); <code>errors.As</code> finds the first chain error assignable to the requested type and stores it in the target. The <a href="https://pkg.go.dev/errors">standard <code>errors</code> package documentation</a> describes the chain and target rules.</p>
+<p>Avoid <code>err == ErrNotFound</code> for errors that may be wrapped: direct equality only checks the returned value itself. Avoid matching <code>err.Error()</code> strings as well; wording can change without changing the error contract. Prefer a sentinel for a small stable set of categories and a typed error when callers need structured fields. A sentinel is not a substitute for every possible failure; use ordinary wrapped errors for unexpected details unless callers have a meaningful recovery action. Keep the public surface narrow so internal implementation details do not accidentally become compatibility promises.</p>
+<h2>🛠️ Step 4: Test the Error Contract</h2>
+<p>Create <code>catalog_test.go</code>. The fake repository returns a nested not-found error, which checks that both the repository and service context remain traversable. A second test checks the typed validation detail and its broader category.</p>
+<pre><code class="language-go">package catalog
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"testing"
+)
+
+type fakeRepository struct {
+	item Item
+	err  error
+}
+
+func (r fakeRepository) FindByID(context.Context, string) (Item, error) {
+	return r.item, r.err
+}
+
+func TestGetItemPreservesNotFound(t *testing.T) {
+	repoErr := fmt.Errorf("query items: %w", ErrNotFound)
+	_, err := GetItem(context.Background(), fakeRepository{err: repoErr}, "42")
+	if !errors.Is(err, ErrNotFound) {
+		t.Fatalf("errors.Is(%v, ErrNotFound) = false", err)
+	}
+}
+
+func TestGetItemReturnsItem(t *testing.T) {
+	want := Item{ID: "42", Name: "Notebook"}
+	got, err := GetItem(context.Background(), fakeRepository{item: want}, want.ID)
+	if err != nil {
+		t.Fatalf("GetItem() error = %v", err)
+	}
+	if got != want {
+		t.Fatalf("GetItem() = %+v, want %+v", got, want)
+	}
+}
+
+func TestGetItemReturnsTypedValidationError(t *testing.T) {
+	_, err := GetItem(context.Background(), fakeRepository{}, "")
+
+	var validationErr *ValidationError
+	if !errors.As(err, &#x26;validationErr) {
+		t.Fatalf("errors.As(%v, *ValidationError) = false", err)
+	}
+	if validationErr.Field != "id" {
+		t.Fatalf("Field = %q, want %q", validationErr.Field, "id")
+	}
+	if !errors.Is(err, ErrInvalidID) {
+		t.Fatalf("errors.Is(%v, ErrInvalidID) = false", err)
+	}
+}
+</code></pre>
+<p>Format and run the package checks:</p>
+<pre><code class="language-bash">gofmt -w catalog.go catalog_test.go
+go test ./...
+go vet ./...
+</code></pre>
+<p>The tests should pass. If the <code>ErrNotFound</code> assertion fails, a layer likely discarded the cause or used <code>%v</code> instead of <code>%w</code>. If the typed assertion fails, verify that the error is a <code>*ValidationError</code> and that the <code>errors.As</code> target is a pointer to a variable of that type. In application code, preserve context cancellation and other errors when they matter to callers; do not convert every failure into a generic sentinel.</p>
+<hr>
+<h2>🏁 Conclusion</h2>
+<p>Use sentinels for stable, actionable categories, typed errors for structured details, and <code>%w</code> only when exposing the underlying cause is part of the contract. The tests demonstrate that both classification and details survive multiple layers. Before production, review each package boundary for accidental exposure of database or infrastructure errors and translate those errors into the intended domain contract.</p>]]></content:encoded>
+      <category><![CDATA[Go]]></category>
+      <category><![CDATA[Error Handling]]></category>
+      <category><![CDATA[Clean Coding]]></category>
+      <media:thumbnail url="https://suaybsimsek.com/images/go-error-handling-wrapping-thumbnail.webp" />
+    </item>
+    <item>
+      <title><![CDATA[Go Database Access: database/sql, Transactions, and Safe Queries]]></title>
+      <link>https://suaybsimsek.com/posts/go-database-sql-transactions</link>
+      <description><![CDATA[Build a practical Go data-access layer with a managed database/sql pool, parameterized queries, context deadlines, and transactions that keep related writes consistent.]]></description>
+      <pubDate>Tue, 24 Nov 2026 00:00:00 GMT</pubDate>
+      <atom:updated>2026-11-30T00:00:00.000Z</atom:updated>
+      <guid isPermaLink="true">https://suaybsimsek.com/posts/go-database-sql-transactions</guid>
+      <content:encoded><![CDATA[<p>Database code has to do more than send SQL: it must release connections, respond to canceled requests, and keep multi-step writes from leaving partial state. This tutorial builds that path with Go's standard <code>database/sql</code> package, using a small product-order workflow as a running example. The package is driver-neutral, so the driver and SQL placeholder style remain explicit choices for your application.</p>
+<h2>🌟 What You’ll Build</h2>
+<p>You will initialize one reusable connection pool, read records with bound values, and create an order while decrementing inventory in a transaction. The examples use context-aware methods throughout so request cancellation and deadlines can reach database operations. Go’s <a href="https://go.dev/doc/database">database documentation</a> describes <code>database/sql</code> as a common interface over relational drivers, a managed pool, query and change methods, and transactions.</p>
+<h2>📋 Prerequisites</h2>
+<p>You need a Go module, access to a relational database, and a driver for that database. Add the driver dependency and register it in your application (commonly with a blank import); <code>database/sql</code> itself does not speak a database wire protocol. The SQL below uses <code>?</code> placeholders for illustration. PostgreSQL drivers commonly use <code>$1</code>, <code>$2</code>, and so on, so adapt each statement to the driver rather than assuming placeholder syntax is portable.</p>
+<p>The examples assume <code>products(id, name, price_cents, stock)</code> and <code>orders(product_id, quantity)</code> tables. Keep schema creation and migrations in your normal migration workflow.</p>
+<h2>🛠️ Step 1: Open and Configure the Database Pool</h2>
+<p>An <code>*sql.DB</code> is a concurrency-safe handle to a managed pool, not a single connection. Create it once during application startup, share it across handlers and services, and close it when the process shuts down; opening one handle per request defeats pooling.</p>
+<p><code>sql.Open</code> validates the driver name and prepares a handle, but it may not establish a network connection. <code>PingContext</code> checks connectivity with a bounded startup context. Pool limits below are examples, not universal sizing values: tune them against database capacity, the number of application instances, and measured workload.</p>
+<pre><code class="language-go">package store
+
+import (
+	"context"
+	"database/sql"
+	"fmt"
+	"time"
+)
+
+func OpenDB(ctx context.Context, driverName, dsn string) (*sql.DB, error) {
+	db, err := sql.Open(driverName, dsn)
+	if err != nil {
+		return nil, fmt.Errorf("open database: %w", err)
+	}
+
+	db.SetMaxOpenConns(20)
+	db.SetMaxIdleConns(8)
+	db.SetConnMaxIdleTime(5 * time.Minute)
+	db.SetConnMaxLifetime(30 * time.Minute)
+
+	pingCtx, cancel := context.WithTimeout(ctx, 5*time.Second)
+	defer cancel()
+	if err := db.PingContext(pingCtx); err != nil {
+		_ = db.Close()
+		return nil, fmt.Errorf("ping database: %w", err)
+	}
+	return db, nil
+}
+</code></pre>
+<p>Load the DSN from deployment configuration or a secret manager, and never log it if it may contain credentials. At shutdown, call <code>db.Close()</code> once; do not close the shared handle at the end of each request. A pool limit also creates backpressure: when all connections are occupied, new work waits, so leaked rows or long transactions can stall unrelated requests.</p>
+<h2>🛠️ Step 2: Read with Bound Parameters and Context</h2>
+<p>Use <code>QueryRowContext</code> when a query is expected to return one record. Pass values as arguments instead of concatenating them into SQL; this keeps user-controlled values separate from statement text. A placeholder can represent a value, not a table name or sort direction, so dynamic identifiers must come from a strict allowlist.</p>
+<pre><code class="language-go">package store
+
+import (
+	"context"
+	"database/sql"
+	"errors"
+	"fmt"
+)
+
+type Product struct {
+	ID         int64
+	Name       string
+	PriceCents int64
+}
+
+func ProductByID(ctx context.Context, db *sql.DB, id int64) (Product, error) {
+	var product Product
+	err := db.QueryRowContext(ctx,
+		`SELECT id, name, price_cents FROM products WHERE id = ?`, id,
+	).Scan(&#x26;product.ID, &#x26;product.Name, &#x26;product.PriceCents)
+	if errors.Is(err, sql.ErrNoRows) {
+		return Product{}, fmt.Errorf("product %d: %w", id, sql.ErrNoRows)
+	}
+	if err != nil {
+		return Product{}, fmt.Errorf("query product %d: %w", id, err)
+	}
+	return product, nil
+}
+</code></pre>
+<p>For a list, close <code>Rows</code> and check its terminal error after iteration. A successful <code>QueryContext</code> call does not guarantee that every row can be read successfully.</p>
+<pre><code class="language-go">func ProductsInStock(ctx context.Context, db *sql.DB) ([]Product, error) {
+	rows, err := db.QueryContext(ctx,
+		`SELECT id, name, price_cents FROM products WHERE stock > ? ORDER BY id`, 0,
+	)
+	if err != nil {
+		return nil, fmt.Errorf("query products: %w", err)
+	}
+	defer rows.Close()
+
+	var products []Product
+	for rows.Next() {
+		var product Product
+		if err := rows.Scan(&#x26;product.ID, &#x26;product.Name, &#x26;product.PriceCents); err != nil {
+			return nil, fmt.Errorf("scan product: %w", err)
+		}
+		products = append(products, product)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, fmt.Errorf("iterate products: %w", err)
+	}
+	return products, nil
+}
+</code></pre>
+<p>Match selected columns to <code>Scan</code> destinations in the same order. If a column can be <code>NULL</code>, scan it into a nullable type such as <code>sql.NullString</code> or a suitable pointer, rather than assuming the database always returns a value.</p>
+<h2>🛠️ Step 3: Keep Related Writes in One Transaction</h2>
+<p>Creating an order and reducing stock are one logical change: either both should persist or neither should. A transaction gives those statements one commit-or-rollback boundary, as the <a href="https://go.dev/doc/database">Go database guide</a> describes. A conditional update checks availability in the database as it changes the row, avoiding a separate read-then-write check that competing requests could invalidate. The exact concurrency guarantees still depend on the database engine and its transaction behavior.</p>
+<pre><code class="language-go">package store
+
+import (
+	"context"
+	"database/sql"
+	"errors"
+	"fmt"
+)
+
+var (
+	ErrInvalidOrder     = errors.New("invalid order")
+	ErrProductUnavailable = errors.New("product unavailable or stock insufficient")
+)
+
+func CreateOrder(ctx context.Context, db *sql.DB, productID int64, quantity int) error {
+	if productID &#x3C;= 0 || quantity &#x3C;= 0 {
+		return ErrInvalidOrder
+	}
+
+	tx, err := db.BeginTx(ctx, nil)
+	if err != nil {
+		return fmt.Errorf("begin order transaction: %w", err)
+	}
+	defer func() { _ = tx.Rollback() }()
+
+	result, err := tx.ExecContext(ctx,
+		`UPDATE products SET stock = stock - ? WHERE id = ? AND stock >= ?`,
+		quantity, productID, quantity,
+	)
+	if err != nil {
+		return fmt.Errorf("reserve product stock: %w", err)
+	}
+
+	updated, err := result.RowsAffected()
+	if err != nil {
+		return fmt.Errorf("check stock update: %w", err)
+	}
+	if updated == 0 {
+		return ErrProductUnavailable
+	}
+	if updated != 1 {
+		return fmt.Errorf("reserve product stock: expected one row, updated %d", updated)
+	}
+
+	if _, err := tx.ExecContext(ctx,
+		`INSERT INTO orders (product_id, quantity) VALUES (?, ?)`, productID, quantity,
+	); err != nil {
+		return fmt.Errorf("insert order: %w", err)
+	}
+
+	if err := tx.Commit(); err != nil {
+		return fmt.Errorf("commit order transaction: %w", err)
+	}
+	return nil
+}
+</code></pre>
+<p>The deferred rollback handles every early return; after a successful commit it is harmless because the transaction is already finished. Keep all statements in this workflow on <code>tx</code>, not <code>db</code>, or they may run on another connection outside the transaction. Keep the transaction short and avoid network calls or unrelated work while it holds database locks. <code>BeginTx</code> uses the database's default isolation unless you deliberately pass transaction options; choose stronger isolation only with the database's behavior and retry requirements understood.</p>
+<h2>🧪 Step 4: Validate the Workflow and Its Failure Paths</h2>
+<p>Test against the same database engine and driver used in production, with an isolated test database or schema and a deterministic fixture. A mock can test how application code handles errors, but it cannot verify SQL syntax, driver placeholder rules, constraints, or the database's locking behavior.</p>
+<p>Cover these outcomes:</p>
+<ul>
+<li>A valid order creates exactly one order row and reduces stock by the requested quantity.</li>
+<li>A missing product or insufficient stock returns <code>ErrProductUnavailable</code>; neither table is partially changed.</li>
+<li>A non-positive ID or quantity is rejected before any query runs.</li>
+<li>Two competing orders for the final units never leave stock below zero; the losing call reports that stock is unavailable.</li>
+<li>A failure inserting the order rolls back the stock update.</li>
+</ul>
+<p>Run <code>go test ./...</code> for package tests, then run the integration suite with the production driver and database version. Confirm the expected state in the database, not only the returned error. Also review these common failure modes before shipping:</p>
+<ul>
+<li>Building SQL with string concatenation for values; use placeholders, and allowlist any dynamic column or table identifiers.</li>
+<li>Forgetting <code>Rows.Close</code> or <code>Rows.Err</code>, which can leak pool capacity or hide iteration failures.</li>
+<li>Using <code>db</code> for one statement in the middle of a transaction, or holding a transaction open while doing slow work.</li>
+<li>Treating a failed <code>Commit</code> as proof that nothing was written. A connection failure can make the outcome uncertain; writes that may be retried need an idempotency strategy, such as a unique request key.</li>
+<li>Assuming a context timeout is a server-side query limit. Pass contexts to database calls and verify cancellation behavior for the selected driver; configure database-side limits where the service requires them.</li>
+</ul>
+<p>The official <a href="https://go.dev/doc/database/cancel-operations">cancellation guide</a> shows deriving a timeout context and passing it to <code>QueryContext</code>. In an HTTP handler, pass <code>r.Context()</code> through the service and derive a shorter database deadline only when that fits the request's overall time budget; always call the returned cancel function.</p>
+<hr>
+<h2>🏁 Conclusion</h2>
+<p>One shared <code>sql.DB</code>, bound query arguments, context-aware calls, and a short transaction provide a clear foundation for reliable relational data access in Go. The next production-hardening step is to run a concurrency integration test against the actual database engine and verify that competing orders cannot oversell stock.</p>]]></content:encoded>
+      <category><![CDATA[Go]]></category>
+      <category><![CDATA[Database]]></category>
+      <category><![CDATA[Security]]></category>
+      <media:thumbnail url="https://suaybsimsek.com/images/go-database-sql-transactions-thumbnail.webp" />
     </item>
     <item>
       <title><![CDATA[Kubernetes First Steps: Deploy Your First App to a Local Cluster]]></title>
@@ -2867,6 +4432,269 @@ terraform output
       <category><![CDATA[Terraform]]></category>
       <category><![CDATA[Infrastructure as Code]]></category>
       <media:thumbnail url="https://suaybsimsek.com/images/terraform-modules-inputs-outputs-validation-thumbnail.webp" />
+    </item>
+    <item>
+      <title><![CDATA[Go Modules in Practice: Build, Version, and Maintain Dependencies]]></title>
+      <link>https://suaybsimsek.com/posts/go-modules-dependency-management</link>
+      <description><![CDATA[Create a Go module, add and pin dependencies, understand go.mod and go.sum, update versions deliberately, and validate builds with practical commands.]]></description>
+      <pubDate>Mon, 23 Nov 2026 00:00:00 GMT</pubDate>
+      <atom:updated>2026-11-30T00:00:00.000Z</atom:updated>
+      <guid isPermaLink="true">https://suaybsimsek.com/posts/go-modules-dependency-management</guid>
+      <content:encoded><![CDATA[<p>A Go dependency is part of your build contract: its module path, selected version, and checksum need to make sense on a teammate’s machine and in CI. This walkthrough starts with a small module, adds a pinned library, then shows how to review updates and validate the resulting dependency graph.</p>
+<h2>🌟 What a Go module gives you</h2>
+<p>A module is a versioned collection of Go packages. Its <code>go.mod</code> file names the module and records requirements; the Go command resolves the dependency graph from those requirements, while <code>go.sum</code> stores hashes used to verify downloaded module content. Keeping both files in version control gives contributors the same declared dependency inputs without checking a module cache into the repository. The <a href="https://go.dev/ref/mod">Go Modules Reference</a> describes the module model and file directives in detail.</p>
+<p>The practical goal is not to freeze every transitive package by hand. It is to make intentional changes reviewable: know which module version your code requires, let the Go command maintain the graph, and test before merging an update.</p>
+<h2>📋 Prerequisites</h2>
+<ul>
+<li>A Go toolchain installed and available as <code>go</code> in your terminal. The module's <code>go</code> directive and its dependencies determine which toolchain versions can use it.</li>
+<li>A terminal in a project directory and Git for reviewing changes.</li>
+<li>Network access to a Go module proxy or the dependency's source repository for the initial download.</li>
+</ul>
+<h2>🛠️ Step 1: Give the module a stable identity</h2>
+<p>Create a project directory and initialize its module from the directory that will be the source root:</p>
+<pre><code class="language-bash">mkdir ledger
+cd ledger
+go mod init example.com/acme/ledger
+</code></pre>
+<p>Use your repository's canonical path when the project will be published or imported by other modules. For a private or not-yet-published application, choose a prefix you control; avoid generic paths that could collide with another module. The argument to <code>go mod init</code> becomes the prefix for packages in this module, so changing it later also means changing internal import paths. See the Go guide to <a href="https://go.dev/doc/modules/managing-dependencies">enabling dependency tracking and naming a module</a>.</p>
+<p>The command creates <code>go.mod</code> at the module root. It records the module path and a <code>go</code> directive. Keep that directive aligned with the project's supported toolchains: it affects language and module behavior, and newer requirements can prevent older Go toolchains from using the module.</p>
+<h2>🛠️ Step 2: Add a dependency through the Go command</h2>
+<p>Write code that imports a package, then ask Go to add a specific published version. This example uses the <code>rsc.io/quote</code> package from the Go documentation:</p>
+<pre><code class="language-go">package main
+
+import (
+	"fmt"
+	"rsc.io/quote"
+)
+
+func main() {
+	fmt.Println(quote.Go())
+}
+</code></pre>
+<p>From the module root, add the known release and run the program:</p>
+<pre><code class="language-bash">go get rsc.io/quote@v1.5.2
+go run .
+</code></pre>
+<p><code>go get</code> updates module requirements and downloads code as needed; it is not a command for installing a standalone executable. Using an explicit version makes the requested change clear in a review. The official <a href="https://go.dev/doc/modules/managing-dependencies">dependency-management guide</a> covers adding a dependency and requesting a specific version.</p>
+<h2>🛠️ Step 3: Read <code>go.mod</code> and <code>go.sum</code> as a pair</h2>
+<p>After adding the package, inspect the files Go created or changed. A <code>go.mod</code> file will contain entries along these lines; the exact <code>go</code> directive and any indirect requirements depend on the toolchain and resolved graph:</p>
+<pre><code class="language-go">module example.com/acme/ledger
+
+require rsc.io/quote v1.5.2
+</code></pre>
+<p>The actual file also contains a <code>go</code> directive written by your toolchain; preserve it unless you are deliberately changing the minimum Go version and module semantics. A <code>require</code> version is a minimum requirement in the module graph, not a promise that no other module can raise the selected version.</p>
+<p><code>go.sum</code> contains cryptographic hashes for module content and, where needed, module metadata. Go checks these hashes when retrieving module data. Commit both <code>go.mod</code> and <code>go.sum</code>; do not edit checksum lines manually or remove the file to silence a mismatch. <code>go.sum</code> is not a hand-maintained list of direct imports. The reference documents the <a href="https://go.dev/ref/mod#go-sum-files">checksum database and <code>go.sum</code> behavior</a>.</p>
+<h2>🛠️ Step 4: Inspect and change versions deliberately</h2>
+<p>Before upgrading, ask Go which modules are selected and which have newer releases available:</p>
+<pre><code class="language-bash">go list -m all
+go list -m -u all
+</code></pre>
+<p>The first command shows the module build list; the second reports available updates. If you have reviewed the latest release and intend to move this module to it, request it explicitly:</p>
+<pre><code class="language-bash">go get rsc.io/quote@latest
+</code></pre>
+<p><code>@latest</code> is resolved when the command runs, so use it for a deliberate interactive update, not as a repeatable CI input. Go records the resulting concrete version in <code>go.mod</code>; review the full <code>go.mod</code> and <code>go.sum</code> diff and run the checks below before committing. If you need a particular reviewed release, use <code>go get rsc.io/quote@vX.Y.Z</code> with that release's actual version. Go uses minimal version selection, which picks the highest version required for a module in the graph rather than automatically choosing the newest version available. For the dependency workflow and update commands, see <a href="https://go.dev/doc/modules/managing-dependencies">Managing dependencies</a>; the selection rules are in the <a href="https://go.dev/ref/mod#minimal-version-selection">module reference</a>.</p>
+<p>For modules at major version 2 or later, the major version is part of the module and import path, such as <code>example.com/library/v2</code>. A <code>v2</code> tag alone does not replace the <code>/v2</code> path. Treat a major-version migration as an API change: update imports and review the new major version's compatibility notes.</p>
+<h2>🛠️ Step 5: Use replacements only for a deliberate reason</h2>
+<p>A <code>replace</code> directive can point a required module at a local checkout or a fork while keeping the original import path in source code. For local development, a directive might look like this:</p>
+<pre><code class="language-go">replace example.com/acme/shared => ../shared
+</code></pre>
+<p>The module still needs a <code>require</code> directive, and <code>../shared</code> must be a module with its own <code>go.mod</code>. A relative replacement is tied to that directory layout, so it can break in CI or on another developer's checkout. Replacements are instructions for the main module; they are not inherited by modules that later depend on yours. Go also notes that replaced external modules are not authenticated in the same way as ordinary downloads, so review the source and reason for a replacement carefully. See the <a href="https://go.dev/ref/mod#go-mod-file-replace"><code>replace</code> directive reference</a>.</p>
+<p>Use a replacement to test a local fix or a reviewed fork, not as a quiet substitute for an upstream release. Before publishing a reusable module, remove machine-specific local paths or document and test the intended replacement workflow.</p>
+<h2>🧪 Step 6: Tidy, verify, and test the dependency change</h2>
+<p>After imports or requirements change, synchronize module metadata and run the project's checks from the module root:</p>
+<pre><code class="language-bash">go mod tidy
+go mod verify
+go test ./...
+go vet ./...
+go build ./...
+</code></pre>
+<p><code>go mod tidy</code> adds requirements needed by imported packages and removes requirements that are no longer needed. It may update both module files, so inspect and commit the resulting diff. <code>go mod verify</code> checks that cached module downloads have not been modified; it does not review package behavior or scan for vulnerabilities. Tests, vetting, and building cover different failure modes, so a checksum verification alone is not a substitute for them.</p>
+<p>Expected result: <code>tidy</code> may update files on its first run, but a second run with the same toolchain should leave no unexplained changes. Verification, tests, vetting, and building should all finish successfully before the dependency update is merged.</p>
+<p>For projects that need a checked-in dependency copy, run <code>go mod vendor</code>, review the generated <code>vendor/</code> tree and <code>vendor/modules.txt</code>, and commit them together with the module-file changes. CI can then validate that mode explicitly:</p>
+<pre><code class="language-bash">go test -mod=vendor ./...
+go build -mod=vendor ./...
+</code></pre>
+<p>Vendoring is optional. Use one dependency source consistently in local development and CI, and regenerate the vendor tree after dependency changes rather than editing its contents by hand.</p>
+<hr>
+<h2>🏁 Conclusion</h2>
+<p>A maintainable Go dependency workflow keeps module identity stable, records intentional version requirements, and treats <code>go.mod</code> and <code>go.sum</code> as reviewed source files. For production hardening, add dependency-update automation that opens reviewable pull requests and runs this validation suite before upgrades merge.</p>]]></content:encoded>
+      <category><![CDATA[Go]]></category>
+      <category><![CDATA[Go Modules]]></category>
+      <category><![CDATA[Dependency Management]]></category>
+      <media:thumbnail url="https://suaybsimsek.com/images/go-modules-dependency-management-thumbnail.webp" />
+    </item>
+    <item>
+      <title><![CDATA[Go Interfaces and Generics: Design Reusable APIs]]></title>
+      <link>https://suaybsimsek.com/posts/go-interfaces-generics</link>
+      <description><![CDATA[Learn when Go interfaces or generics fit an API, then build a typed batch validator and duplicate-safe index with tests, context cancellation, and clear error contracts.]]></description>
+      <pubDate>Mon, 23 Nov 2026 00:00:00 GMT</pubDate>
+      <atom:updated>2026-11-30T00:00:00.000Z</atom:updated>
+      <guid isPermaLink="true">https://suaybsimsek.com/posts/go-interfaces-generics</guid>
+      <content:encoded><![CDATA[<p>Reusable APIs in Go do not need to hide their types behind <code>any</code> or grow a large abstraction framework. Interfaces are useful when callers need to swap behavior; generics help when the same operation should preserve different concrete types. We will combine the two in a small product-validation package and test its failure contracts.</p>
+<h2>🌟 Start with behavior, generalize the algorithm</h2>
+<p>An interface describes an operation a value can perform. A type parameter describes a type that an algorithm can carry through without knowing its concrete form. That distinction is more useful than treating interfaces and generics as competing ways to achieve reuse.</p>
+<p>For example, a batch validator may need different rules for products, users, or import rows, while its loop and error handling stay the same. The validator is behavior, so make it an interface; the item type varies without changing the algorithm, so make it a type parameter. The Go team's <a href="https://go.dev/blog/when-generics">guidance on when to use generics</a> recommends starting with concrete code and adding type parameters when a genuinely type-independent operation emerges.</p>
+<h2>📋 Prerequisites</h2>
+<ul>
+<li>Go 1.18 or later, because this article uses type parameters.</li>
+<li>Familiarity with methods, interfaces, slices, maps, and <code>errors.Is</code>.</li>
+<li>A module directory where you can add the three example files and run <code>go test ./...</code>.</li>
+</ul>
+<p>The code uses only the standard library. The <a href="https://go.dev/doc/tutorial/generics">official Go generics tutorial</a> is a useful companion for type inference, constraints, and the mechanics of declaring type parameters.</p>
+<h2>🛠️ Step 1: Define a small behavioral contract</h2>
+<p>Place the reusable API in a package such as <code>catalog</code>. A generic interface lets each implementation validate one concrete item type while the caller remains statically typed.</p>
+<pre><code class="language-go">// validator.go
+package catalog
+
+import (
+	"context"
+	"errors"
+	"fmt"
+)
+
+type Validator[T any] interface {
+	Validate(context.Context, T) error
+}
+
+var ErrDuplicateKey = errors.New("duplicate key")
+
+func ValidateAll[T any](ctx context.Context, validator Validator[T], items []T) error {
+	for i, item := range items {
+		if err := ctx.Err(); err != nil {
+			return fmt.Errorf("validate item %d: %w", i, err)
+		}
+		if err := validator.Validate(ctx, item); err != nil {
+			return fmt.Errorf("validate item %d: %w", i, err)
+		}
+	}
+	return nil
+}
+</code></pre>
+<p><code>ValidateAll</code> does not know product rules. It accepts any implementation of <code>Validator[T]</code>, checks cancellation before each call, and stops at the first failure. Wrapping with <code>%w</code> keeps the item position in the message while allowing callers to inspect the underlying cause with <code>errors.Is</code> or <code>errors.As</code>.</p>
+<p>The generic interface is justified when callers need named, interchangeable validators, such as a production implementation and a test double. If the only customization is one local operation, a function parameter like <code>func(context.Context, T) error</code> may be simpler; define the narrowest contract the package actually needs.</p>
+<h2>🛠️ Step 2: Generalize a type-independent operation</h2>
+<p>An index builder has the same logic for products, accounts, or any other slice element. Only the item and key types vary. Since map keys must be comparable, constrain <code>K</code> accordingly; <code>T</code> needs no further constraint.</p>
+<pre><code class="language-go">func IndexBy[T any, K comparable](items []T, key func(T) K) (map[K]T, error) {
+	if key == nil {
+		return nil, errors.New("key function is nil")
+	}
+
+	indexed := make(map[K]T, len(items))
+	for i, item := range items {
+		k := key(item)
+		if _, exists := indexed[k]; exists {
+			return nil, fmt.Errorf("%w at item %d: %v", ErrDuplicateKey, i, k)
+		}
+		indexed[k] = item
+	}
+	return indexed, nil
+}
+</code></pre>
+<p>This function rejects a collision instead of silently overwriting an earlier item. Its error wraps <code>ErrDuplicateKey</code>, so callers can branch on the error without parsing text. The returned map has no iteration-order guarantee, just like any Go map. Using a key function rather than requiring a <code>Key</code> method also lets callers index third-party or built-in types without changing those types.</p>
+<h2>🛠️ Step 3: Implement validation for a concrete type</h2>
+<p>Keep domain checks specific and make the generic contract do only the repetition. Storing prices as integer cents also avoids binary floating-point rounding in this example.</p>
+<pre><code class="language-go">// product.go
+package catalog
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"strings"
+)
+
+type Product struct {
+	SKU        string
+	PriceCents int64
+}
+
+var ErrInvalidProduct = errors.New("invalid product")
+
+type ProductValidator struct{}
+
+func (ProductValidator) Validate(ctx context.Context, product Product) error {
+	if err := ctx.Err(); err != nil {
+		return err
+	}
+	if strings.TrimSpace(product.SKU) == "" {
+		return fmt.Errorf("%w: SKU is required", ErrInvalidProduct)
+	}
+	if product.PriceCents &#x3C; 0 {
+		return fmt.Errorf("%w: price cannot be negative", ErrInvalidProduct)
+	}
+	return nil
+}
+</code></pre>
+<p><code>ProductValidator</code> satisfies <code>Validator[Product]</code> implicitly; Go requires no <code>implements</code> declaration. A database-backed or policy-based validator can satisfy the same contract while the batch loop remains unchanged. Implementations that perform I/O should honor the supplied context in their own operations, not only rely on the outer loop's cancellation check.</p>
+<h2>🧪 Step 4: Connect the API and test its guarantees</h2>
+<p>The call site gets type inference from <code>[]Product</code>, so there is no cast or explicit type argument. Validate before indexing, then handle duplicate SKUs as a distinct domain failure.</p>
+<pre><code class="language-go">products := []Product{
+	{SKU: "BK-101", PriceCents: 1299},
+	{SKU: "BK-205", PriceCents: 2499},
+}
+
+if err := ValidateAll(ctx, ProductValidator{}, products); err != nil {
+	return err
+}
+
+bySKU, err := IndexBy(products, func(product Product) string {
+	return product.SKU
+})
+if err != nil {
+	return err
+}
+</code></pre>
+<p>Tests should check both the useful error context and the stable error identity. For example, put the following in <code>validator_test.go</code> in the same package:</p>
+<pre><code class="language-go">package catalog
+
+import (
+	"context"
+	"errors"
+	"strings"
+	"testing"
+)
+
+func TestValidateAllWrapsItemAndCause(t *testing.T) {
+	products := []Product{
+		{SKU: "BK-101", PriceCents: 1299},
+		{SKU: " ", PriceCents: 500},
+	}
+
+	err := ValidateAll(context.Background(), ProductValidator{}, products)
+	if !errors.Is(err, ErrInvalidProduct) {
+		t.Fatalf("ValidateAll() error = %v, want ErrInvalidProduct", err)
+	}
+	if !strings.Contains(err.Error(), "item 1") {
+		t.Fatalf("ValidateAll() error = %v, want item index", err)
+	}
+}
+
+func TestIndexByRejectsDuplicateKeys(t *testing.T) {
+	products := []Product{{SKU: "BK-101"}, {SKU: "BK-101"}}
+	_, err := IndexBy(products, func(product Product) string { return product.SKU })
+	if !errors.Is(err, ErrDuplicateKey) {
+		t.Fatalf("IndexBy() error = %v, want ErrDuplicateKey", err)
+	}
+}
+
+func TestValidateAllHonorsCanceledContext(t *testing.T) {
+	ctx, cancel := context.WithCancel(context.Background())
+	cancel()
+
+	err := ValidateAll(ctx, ProductValidator{}, []Product{{SKU: "BK-101"}})
+	if !errors.Is(err, context.Canceled) {
+		t.Fatalf("ValidateAll() error = %v, want context.Canceled", err)
+	}
+}
+</code></pre>
+<p>Run <code>go test ./...</code> from the module root. All three tests should pass. A common mistake is to accept <code>any</code> and recover the real type with assertions; that moves type errors from compile time to runtime and weakens this API. Also remember that <code>comparable</code> is a language constraint, not a promise of useful business-key semantics: for example, floating-point <code>NaN</code> values do not compare equal, so they are poor map keys when callers expect reliable lookup or duplicate detection.</p>
+<hr>
+<h2>🏁 Conclusion</h2>
+<p>The validator interface isolates behavior, while type parameters let one batch algorithm and one indexing helper preserve each caller's concrete types. The API reports cancellation and duplicate keys explicitly, with wrapped errors that remain inspectable. Before using this pattern for persisted data, add storage-level uniqueness constraints and tests for concurrent writes; an in-memory check alone cannot prevent races between requests.</p>]]></content:encoded>
+      <category><![CDATA[Go]]></category>
+      <category><![CDATA[Generics]]></category>
+      <category><![CDATA[Clean Coding]]></category>
+      <media:thumbnail url="https://suaybsimsek.com/images/go-interfaces-generics-thumbnail.webp" />
     </item>
     <item>
       <title><![CDATA[Spring Boot gRPC]]></title>

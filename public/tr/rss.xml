@@ -511,6 +511,401 @@ terraform plan -input=false -out=tfplan
       <media:thumbnail url="https://suaybsimsek.com/images/terraform-test-modules-provider-mocks-thumbnail.webp" />
     </item>
     <item>
+      <title><![CDATA[Go Kodunu Test Etme: Tablo Testleri, Alt Testler, Coverage ve Fuzzing]]></title>
+      <link>https://suaybsimsek.com/tr/posts/go-testing-table-tests-fuzzing</link>
+      <description><![CDATA[Adlandırılmış tablo testleri, anlamlı coverage raporları ve ayrıştırıcı değişmezlerini sınayan yerleşik fuzz hedefiyle Go test paketinizi güçlendirin.]]></description>
+      <pubDate>Fri, 27 Nov 2026 00:00:00 GMT</pubDate>
+      <atom:updated>2026-11-30T00:00:00.000Z</atom:updated>
+      <guid isPermaLink="true">https://suaybsimsek.com/tr/posts/go-testing-table-tests-fuzzing</guid>
+      <content:encoded><![CDATA[<p>İyi bir test paketi birkaç başarılı örneği doğrulamakla kalmaz; sınır durumlarını görünür kılar, hata mesajlarını anlaşılır tutar ve kimsenin elle yazmayı akıl etmeyeceği girdileri de dener. Bu rehberde küçük bir Go ayrıştırıcısını kullanarak adlandırılmış örneklerden coverage incelemesine ve fuzz testine uzanan bir akış kuracağız.</p>
+<h2>🌟 Bu Akış Ne Sağlar?</h2>
+<p>Tablo testleri girdi ve çıktı sözleşmesini tek yerde gösterir; alt testler her örneğe anlamlı bir ad verir ve tek bir durumu çalıştırmayı kolaylaştırır. Coverage, testlerin çalıştırmadığı kod yollarını bulmaya yardım eder. Fuzzing ise başlangıç girdilerini değiştirerek daha geniş bir uzayda, doğru kalması gereken özellikleri sınar. Bu yöntemler birbirinin yerine geçmez: yüksek coverage anlamlı bir assertion garantilemez; fuzzing de hedefin kontrol ettiği özellikler kadar değerlidir.</p>
+<h2>📋 Gereksinimler</h2>
+<ul>
+<li>Go araç zinciri ve bir Go modülünün içindeki çalışma dizini. Boş bir dizinden başlıyorsanız <code>go mod init example.com/color</code> ile modül oluşturabilirsiniz.</li>
+<li>Go paketleri, fonksiyonlar ve hata döndürme konusunda temel bilgi.</li>
+<li>Modül dizininden <code>go test</code> çalıştırabileceğiniz bir terminal.</li>
+</ul>
+<h2>🛠️ Adım 1: Küçük Bir Ayrıştırıcı Yazın</h2>
+<p><code>color.go</code> dosyasını <code>color</code> adlı pakete ekleyin. Ayrıştırıcı, başında diyez ve ardından altı onaltılık basamak olan değerleri kabul eder; hatalı girdide sentinel hata döndürür ve kısmi renk verisini dışarı sızdırmaz.</p>
+<pre><code class="language-go">package color
+
+import (
+	"encoding/hex"
+	"errors"
+	"fmt"
+)
+
+var ErrInvalidHexColor = errors.New("invalid hex color")
+
+type RGB struct {
+	R uint8
+	G uint8
+	B uint8
+}
+
+func ParseHexColor(s string) (RGB, error) {
+	if len(s) != 7 || s[0] != '#' {
+		return RGB{}, fmt.Errorf("%w: expected #RRGGBB", ErrInvalidHexColor)
+	}
+
+	decoded, err := hex.DecodeString(s[1:])
+	if err != nil {
+		return RGB{}, fmt.Errorf("%w: %v", ErrInvalidHexColor, err)
+	}
+
+	return RGB{R: decoded[0], G: decoded[1], B: decoded[2]}, nil
+}
+</code></pre>
+<p>Uzunluk denetimi <code>s[0]</code> erişiminden önce yapıldığı için boş ve kısa girdiler güvenlidir. <code>hex.DecodeString</code> kalan altı karakteri doğrular; üç bayta ancak başarılı olduğunda erişilir. <code>ErrInvalidHexColor</code> değerini sarmalamak, çağıranların ve testlerin hata metnine bağlanmadan <code>errors.Is</code> ile hata türünü sınıflandırmasını sağlar.</p>
+<h2>🧪 Adım 2: Tablo Testleri ve Adlandırılmış Alt Testler Ekleyin</h2>
+<p>Testi <code>color_test.go</code> dosyasına koyun. Tablodaki her satır bir girdi ve beklenen sonucu, hatalı girdiler de dahil olmak üzere açıkça belirtir. <code>t.Run</code> her örneğe test çıktısında bir ad verir ve yalnızca o örneğin çalıştırılmasını sağlar; bu, <a href="https://pkg.go.dev/testing"><code>testing.T</code></a> belgelerinde açıklanan standart test kalıbıdır.</p>
+<pre><code class="language-go">package color
+
+import (
+	"errors"
+	"testing"
+)
+
+func TestParseHexColor(t *testing.T) {
+	tests := []struct {
+		name    string
+		input   string
+		want    RGB
+		wantErr bool
+	}{
+		{name: "black", input: "#000000", want: RGB{}},
+		{name: "mixed-case", input: "#aBcD09", want: RGB{R: 0xAB, G: 0xCD, B: 0x09}},
+		{name: "short", input: "#fff", wantErr: true},
+		{name: "missing-prefix", input: "FFFFFF", wantErr: true},
+		{name: "malformed-hex", input: "#12G456", wantErr: true},
+		{name: "empty", input: "", wantErr: true},
+	}
+
+	for _, tc := range tests {
+		tc := tc
+		t.Run(tc.name, func(t *testing.T) {
+			got, err := ParseHexColor(tc.input)
+			if tc.wantErr {
+				if !errors.Is(err, ErrInvalidHexColor) {
+					t.Fatalf("ParseHexColor(%q) error = %v, want ErrInvalidHexColor", tc.input, err)
+				}
+				if got != (RGB{}) {
+					t.Fatalf("ParseHexColor(%q) returned partial color %#v on error", tc.input, got)
+				}
+				return
+			}
+
+			if err != nil {
+				t.Fatalf("ParseHexColor(%q) unexpected error: %v", tc.input, err)
+			}
+			if got != tc.want {
+				t.Errorf("ParseHexColor(%q) = %#v, want %#v", tc.input, got, tc.want)
+			}
+		})
+	}
+}
+</code></pre>
+<p>Burada hata kontrolünü kısa devre etmeden yapmak önemli: yalnızca <code>err != nil</code> denetimi yanlış türde hata döndüren bir ayrıştırıcıyı geçirir; yalnızca renk değerini denetlemek de hata sırasında kısmi değer dönmesini fark etmez. O örnekte kalan kontroller anlamlı olmayacaksa <code>t.Fatalf</code>, bağımsız kontroller sürdürülebiliyorsa <code>t.Errorf</code> kullanın.</p>
+<p>Önce tüm paketi, ardından tek bir alt testi çalıştırın:</p>
+<pre><code class="language-sh">go test ./...
+go test -run 'TestParseHexColor/malformed-hex' -v
+</code></pre>
+<p>İlk komut tüm paket testlerini geçirmeli; ikinci komut yalnızca adı verilen <code>malformed-hex</code> alt testini göstermelidir. Alt test adlarını kararlı ve açıklayıcı tutun. Seçici olarak da kullanıldıkları için ham kullanıcı girdisini ad olarak koymayın.</p>
+<h2>🧪 Adım 3: Coverage Raporunu Puan Değil, Harita Olarak Okuyun</h2>
+<p>Coverage, testlerin çalıştırmadığı bir dala işaret ettiğinde faydalıdır; tek başına yüzde, assertion’ların anlamlı olup olmadığını söylemez. Go'nun <code>-cover</code> seçeneği deyim (statement) kapsamını raporlar; her davranışın veya sınırın doğru olduğunu kanıtlamaz. <a href="https://pkg.go.dev/testing"><code>testing</code> paketi ve <code>go test</code> belgeleri</a>, test API’lerini ve komut satırıyla ilişkisini açıklar.</p>
+<p>Modül kökünden paket özetini ve yeniden kullanılabilir bir profili alın:</p>
+<pre><code class="language-sh">go test -cover ./...
+go test -coverprofile=coverage.out ./...
+go tool cover -func=coverage.out
+go tool cover -html=coverage.out -o coverage.html
+</code></pre>
+<p>Özette paketin coverage yüzdesi görünür. Fonksiyon raporu çalıştırılmamış deyimleri bulmaya, HTML görünümü ise bu deyimlerin kod içindeki yerini incelemeye yarar. Bu boşlukları, örneğin zorunlu <code>#</code> öneki veya tam uzunluk gibi sözleşme davranışlarına yönelik test eklemek için kullanın; yalnızca oran yükselsin diye assertion eklemeyin. <code>coverage.out</code> ve <code>coverage.html</code> üretilmiş dosyalardır; projeniz raporları özellikle saklamıyorsa sürüm kontrolüne almayın.</p>
+<h2>🛠️ Adım 4: Ayrıştırıcının Sözleşmesini Fuzz Testiyle Sınayın</h2>
+<p>Fuzz testinden daha çok yararlanmak için rastgele girdinin bilinen bir çıktıyla eşleşmesini beklemek yerine bir özellik kontrol edin. Bu örnekte kabul edilen her girdi, döndürülen kanalları gösteren geçerli bir <code>#RRGGBB</code> olmalı; kanonik biçimi tekrar ayrıştırıldığında aynı renk elde edilmelidir. Go'nun fuzzing rehberi başlangıç girdilerini, <code>f.Fuzz</code> callback’ini ve <code>go test -fuzz</code> ile hedef çalıştırmayı anlatır (<a href="https://go.dev/doc/tutorial/fuzz">resmî rehber</a>).</p>
+<p>Bu hedefi <code>color_test.go</code> içine ekleyin. Gerekirse mevcut importlara <code>fmt</code>, <code>strings</code> ve <code>testing</code> ekleyin; hata sözleşmesini kontrol etmek için <code>errors</code> da kalmalıdır.</p>
+<pre><code class="language-go">func FuzzParseHexColor(f *testing.F) {
+	for _, input := range []string{
+		"#000000",
+		"#aBcD09",
+		"#FFFFFF",
+		"#12G456",
+		"#fff",
+		"",
+	} {
+		f.Add(input)
+	}
+
+	f.Fuzz(func(t *testing.T, input string) {
+		got, err := ParseHexColor(input)
+		if err != nil {
+			if !errors.Is(err, ErrInvalidHexColor) {
+				t.Fatalf("ParseHexColor(%q) returned unexpected error: %v", input, err)
+			}
+			return
+		}
+
+		canonical := fmt.Sprintf("#%02X%02X%02X", got.R, got.G, got.B)
+		if !strings.EqualFold(input, canonical) {
+			t.Fatalf("ParseHexColor(%q) = %#v, canonical form is %q", input, got, canonical)
+		}
+
+		again, err := ParseHexColor(canonical)
+		if err != nil || again != got {
+			t.Fatalf("parsing canonical form %q = %#v, %v; want %#v, nil", canonical, again, err, got)
+		}
+	})
+}
+</code></pre>
+<p>Başlangıç girdileri küçük harfli, büyük harfli ve karışık harfli geçerli değerlerin yanı sıra sık görülen bozuk biçimleri de kapsar. Normal <code>go test</code> bu başlangıç girdilerini çalıştırdığı için CI hızlı ve tekrarlanabilir bir kontrol alır. Girdileri değiştirerek keşif yapmak için süre sınırı belirleyin:</p>
+<pre><code class="language-sh">go test -fuzz='^FuzzParseHexColor$' -fuzztime=30s
+</code></pre>
+<p>Fuzz hedefi hızlı ve deterministik olmalı; ağ çağrılarına, saate, ortak değiştirilebilir duruma veya harici servislere bağlı olmamalıdır. Hata bulunduğunda Go, paket dizini yazılabiliyorsa yeniden üretilebilir girdiyi <code>testdata/fuzz/FuzzParseHexColor</code> altına kaydeder. Hatayı düzeltip bu girdiyi regresyon verisi olarak tutun; normal test çalıştırması da aynı sorunu yeniden kontrol eder. Hata ayıklarken başarısız corpus girdisini yeniden çalıştırmayı Go rehberinde de görebilirsiniz.</p>
+<h2>🧪 Adım 5: Test Akışının Tamamını Doğrulayın</h2>
+<p>Önce olağan testleri, sonra coverage’ı çalıştırın; elle sıralaması güç girdiler için de sınırlı süreli fuzzing yapın. Gerçek bir ayrıştırıcıda her sözleşme sınırına başlangıç girdisi ekleyin ve bozuk girdinin sentinel/tipli hata döndürmesi, doğrulamada reddedilmesi ya da başka biçimde ele alınması gerekip gerekmediğine karar verin. Hata metninin kendisi genel API sözleşmesinin parçası değilse metni birebir karşılaştırmayın; kararlı sınıflandırma için <code>errors.Is</code> veya <code>errors.As</code> tercih edin.</p>
+<pre><code class="language-sh">go test ./...
+go test -cover ./...
+go test -fuzz='^FuzzParseHexColor$' -fuzztime=30s
+</code></pre>
+<p>İlk komut başarısızsa yüzdeyi yorumlamadan önce regresyonu düzeltin. Fuzzing başarısız olduğunda hatalı girdiyi koruyun ve keşif tamamlanmadan önce düzeltmenin düz <code>go test</code> ile de geçtiğini görün. Daha uzun fuzz oturumlarını her hızlı yerel düzenleme döngüsüne değil, açık süre bütçesi olan zamanlanmış veya CI işlerine koyun.</p>
+<hr>
+<h2>🏁 Sonuç</h2>
+<p>Adlandırılmış tablo alt testleri beklenen davranışı görünür kılar, coverage çalıştırılmayan kod yollarını bulur, fuzz özellikleri ise elle seçilmiş örneklerin ötesini araştırır. Üretim sertleştirmesi için ayrıştırıcıya özgü sınır ve saldırgan girdi örnekleri ekleyin; ardından CI’da süre sınırı belirlenmiş fuzz hedefi çalıştırıp küçültülmüş her hatayı regresyon vakası olarak saklayın.</p>]]></content:encoded>
+      <category><![CDATA[Go]]></category>
+      <category><![CDATA[Test]]></category>
+      <category><![CDATA[Fuzz Testi]]></category>
+      <media:thumbnail url="https://suaybsimsek.com/images/go-testing-table-tests-fuzzing-thumbnail.webp" />
+    </item>
+    <item>
+      <title><![CDATA[Go Servislerinde Graceful Shutdown ve Health Check]]></title>
+      <link>https://suaybsimsek.com/tr/posts/go-graceful-shutdown-health-checks</link>
+      <description><![CDATA[Go HTTP servisinde liveness ve readiness kontrollerini ayırın; SIGINT veya SIGTERM geldiğinde açık istekleri süre sınırı içinde tamamlayıp servisi düzenli kapatın.]]></description>
+      <pubDate>Fri, 27 Nov 2026 00:00:00 GMT</pubDate>
+      <atom:updated>2026-11-30T00:00:00.000Z</atom:updated>
+      <guid isPermaLink="true">https://suaybsimsek.com/tr/posts/go-graceful-shutdown-health-checks</guid>
+      <content:encoded><![CDATA[<p>Bir Go servisi yeniden başlatılırken yeni istekleri kabul etmeyi bırakmalı, ancak başlamış olanları yarıda kesmemelidir. Health check’ler yük dengeleyicinin bu geçişi yönetmesine yardımcı olur; bunun için liveness ile readiness farklı koşulları anlatmalıdır. Bu rehberde söz konusu kontrolleri süre sınırı olan bir HTTP kapatma akışına bağlayacak ve dağıtımdan önce davranışı nasıl sınayacağınızı göreceksiniz.</p>
+<h2>🌟 Health Check ve Düzenli Kapatma Neden Birlikte Ele Alınmalı?</h2>
+<p>Liveness, sürecin çalışabilir durumda olup olmadığını; readiness ise yeni trafik alıp almaması gerektiğini bildirir. Bu kontrolleri ayırmak, geçici bir bağımlılık arızasının sağlıklı süreçleri tekrar tekrar başlatmasına engel olur. Başlangıçta, bağımlılıklar toparlanırken veya kapatma sırasında servis <code>/livez</code> için başarılı bir durum kodu, <code>/readyz</code> için <code>503</code> döndürebilir.</p>
+<p>Sonlandırma sinyali alındığında servis önce kendisini hazır değil olarak işaretler. Yönlendirme katmanının bu değişikliği görmesi için kısa bir süre tanır, ardından <code>http.Server</code> üzerinden normal isteklerin tamamlanmasını bekler. Bekleme süresine sınır koymak önemlidir; takılı kalan bir handler, sürecin çalışma ortamının sonlandırma süresini aşmasına neden olmamalıdır.</p>
+<h2>📋 Gereksinimler</h2>
+<ul>
+<li><code>sync/atomic.Bool</code> kullanıldığı için Go 1.19 veya üzeri.</li>
+<li><code>SIGTERM</code> sinyalini servis sürecine ileten POSIX benzeri bir çalışma ortamı; container platformları genellikle bu sinyali kullanır.</li>
+<li>HTTP kontrolleri için <code>curl</code>. Sunucu yalnızca Go standart kütüphanesini kullanır.</li>
+</ul>
+<p>Komutları Go modülünün kök dizininde çalıştırın. Aşağıdaki kök handler yalnızca örnek amaçlıdır; kendi servis handler’larınızı bu noktaya ekleyin.</p>
+<h2>🛠️ Adım 1: Health Check Sözleşmesini Belirleyin</h2>
+<p><code>/livez</code> kontrolünü veritabanı veya aşağı akış servislerinin durumundan bağımsız tutun. Liveness kontrolü geçici bir bağımlılık sorununda başarısız olursa düzenleyici tüm replikaları aynı anda yeniden başlatabilir ve zaten sorunlu olan bağımlılığa daha fazla yük bindirebilir. Readiness ise gerekli başlangıç işlemlerinin tamamlanıp tamamlanmadığını ve servisin iş kabul edip etmediğini gösterebilir.</p>
+<p>Handler’lar ile kapatma akışının paylaşacağı readiness durumu için küçük bir atomik bayrak kullanın. Health yanıtları hızlı olmalı, kararlı kalmalı ve içerideki bağımlılıklara ait ayrıntıları açığa çıkarmamalıdır. Her probe isteğinde pahalı bir bağımlılık sorgusu çalıştırmak yerine readiness’i uygulamanın kendi durumuna göre güncelleyin.</p>
+<h2>🛠️ Adım 2: Sinyalleri Sınırlandırılmış HTTP Kapatmasına Bağlayın</h2>
+<p>Aşağıdaki içeriği <code>main.go</code> olarak kaydedin. Örnekte harici bağımlılık olmadığı için servis başlangıçta hazırdır; gerçek bir uygulamada readiness’i gerekli başlatma adımları tamamlandıktan sonra açın. Kapatma sırasında bayrak önce indirilir, kısa bir beklemenin ardından <code>Shutdown</code> zaman aşımıyla çağrılır; süre dolarsa <code>Close</code> kalan bağlantıları keser.</p>
+<pre><code class="language-go">package main
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"log"
+	"net"
+	"net/http"
+	"os"
+	"os/signal"
+	"sync/atomic"
+	"syscall"
+	"time"
+)
+
+const (
+	drainDelay      = 2 * time.Second
+	shutdownTimeout = 20 * time.Second
+)
+
+func main() {
+	if err := run(); err != nil {
+		log.Printf("sunucu hatayla kapandı: %v", err)
+		os.Exit(1)
+	}
+}
+
+func run() error {
+	var ready atomic.Bool
+	defer ready.Store(false)
+
+	mux := http.NewServeMux()
+	registerHealthChecks(mux, &#x26;ready)
+	mux.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path != "/" {
+			http.NotFound(w, r)
+			return
+		}
+		if r.Method != http.MethodGet {
+			http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
+			return
+		}
+		w.WriteHeader(http.StatusNoContent)
+	})
+
+	server := &#x26;http.Server{
+		Addr:              ":8080",
+		Handler:           mux,
+		ReadHeaderTimeout: 5 * time.Second,
+		IdleTimeout:       60 * time.Second,
+	}
+
+	signalCtx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+	defer stop()
+
+	listener, err := net.Listen("tcp", server.Addr)
+	if err != nil {
+		return fmt.Errorf("%s adresinde dinleme başlatılamadı: %w", server.Addr, err)
+	}
+
+	serveErr := make(chan error, 1)
+	ready.Store(true)
+	go func() {
+		serveErr &#x3C;- server.Serve(listener)
+	}()
+
+	select {
+	case err := &#x3C;-serveErr:
+		if errors.Is(err, http.ErrServerClosed) {
+			return nil
+		}
+		return fmt.Errorf("HTTP sunucusu çalıştırılamadı: %w", err)
+	case &#x3C;-signalCtx.Done():
+		log.Print("kapatma sinyali alındı; readiness kapatılıyor")
+	}
+
+	// Sinyal yönlendirmesini bırak; yeni bir kesme sinyali varsayılan davranışı kullanabilsin.
+	stop()
+	ready.Store(false)
+	time.Sleep(drainDelay)
+
+	shutdownCtx, cancel := context.WithTimeout(context.Background(), shutdownTimeout)
+	defer cancel()
+	if err := server.Shutdown(shutdownCtx); err != nil {
+		log.Printf("düzenli kapatma tamamlanamadı: %v; açık bağlantılar kapatılıyor", err)
+		if closeErr := server.Close(); closeErr != nil {
+			return fmt.Errorf("kapatma başarısız: %v; zorla kapatma da başarısız: %w", err, closeErr)
+		}
+		return fmt.Errorf("kapatma süresi aşıldı: %w", err)
+	}
+
+	if err := &#x3C;-serveErr; err != nil &#x26;&#x26; !errors.Is(err, http.ErrServerClosed) {
+		return fmt.Errorf("HTTP sunucusu çalıştırılamadı: %w", err)
+	}
+	log.Print("sunucu düzenli biçimde kapandı")
+	return nil
+}
+
+func registerHealthChecks(mux *http.ServeMux, ready *atomic.Bool) {
+	mux.HandleFunc("/livez", func(w http.ResponseWriter, r *http.Request) {
+		if r.Method != http.MethodGet {
+			http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
+			return
+		}
+		w.WriteHeader(http.StatusNoContent)
+	})
+
+	mux.HandleFunc("/readyz", func(w http.ResponseWriter, r *http.Request) {
+		if r.Method != http.MethodGet {
+			http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
+			return
+		}
+		if !ready.Load() {
+			http.Error(w, "not ready", http.StatusServiceUnavailable)
+			return
+		}
+		w.WriteHeader(http.StatusNoContent)
+	})
+}
+</code></pre>
+<p><code>signal.NotifyContext</code>, kesme veya sonlandırma sinyalini context iptaline dönüştürür. Sinyal yönetimi sona erdiğinde dönen <code>stop</code> fonksiyonunu çağırın. Burada bu çağrı bekleme aralığından önce yapılır; böylece ikinci bir kesme sinyali kapatma context’ine yutulmaz. Ayrıntılar için <a href="https://pkg.go.dev/os/signal"><code>os/signal</code> belgelerine</a> bakın.</p>
+<p>Zaten iptal edilmiş olan <code>signalCtx</code> context’ini <code>Shutdown</code> metoduna vermeyin; bu durumda açık istekleri tamamlama fırsatı kalmaz. <code>Server.Shutdown</code>, dinleyicileri ve boşta bağlantıları kapatır, ardından aktif HTTP isteklerinin tamamlanmasını verilen context’in süresi dolana kadar bekler. Ayrı timeout ve <code>Close</code> yedeği beklemeyi sınırlar ve zorla kapatma davranışını açık hâle getirir. Ayrıntılar <a href="https://pkg.go.dev/net/http#Server.Shutdown"><code>http.Server.Shutdown</code> belgesinde</a> yer alır.</p>
+<h2>🛠️ Adım 3: Probe’ları ve Çalışma Ortamının Süresini Eşleştirin</h2>
+<p>Trafik yönlendirmesi için <code>/readyz</code>, süreç canlılığı için <code>/livez</code> kullanın. Başlangıç işlemleri uzunsa ayrı bir startup probe tanımlayabilirsiniz. Bu probe <code>/readyz</code> adresini denetlerken uygulama hazır olduğunu bildirene kadar başarısız yanıt alır.</p>
+<p>Aşağıdaki Kubernetes pod şablonu parçası, sürece kapanması için toplam 30 saniye tanır. Örnek kod yönlendirme değişikliklerinin yayılması için en fazla iki, istekleri boşaltmak için yirmi saniye kullanır; geriye süreç ek yükü için zaman kalır. Değerleri platforma, istek sürelerine ve uygulamanın temizleme işlemlerine göre ayarlayın.</p>
+<pre><code class="language-yaml">spec:
+  terminationGracePeriodSeconds: 30
+  containers:
+    - name: api
+      ports:
+        - name: http
+          containerPort: 8080
+      startupProbe:
+        httpGet:
+          path: /readyz
+          port: http
+        periodSeconds: 5
+        failureThreshold: 24
+      readinessProbe:
+        httpGet:
+          path: /readyz
+          port: http
+        periodSeconds: 5
+        timeoutSeconds: 2
+        failureThreshold: 3
+      livenessProbe:
+        httpGet:
+          path: /livez
+          port: http
+        periodSeconds: 10
+        timeoutSeconds: 2
+        failureThreshold: 3
+</code></pre>
+<p>Sinyal işlenince readiness hemen yerel olarak kapanır; ancak yönlendirme katmanının değişikliği görmesi biraz sürebilir. <code>drainDelay</code> değerini her ortamda aynı varsaymak yerine gerçek yayılma süresini gözlemleyerek belirleyin. Çalışma ortamının toplam sonlandırma süresi; bu beklemeyi, <code>Shutdown</code> timeout’unu ve uygulamanın kendi temizleme süresini karşılamalıdır.</p>
+<h2>🧪 Adım 4: Health Yanıtlarını ve Kapatmayı Doğrulayın</h2>
+<p>Aşağıdaki testi <code>main_test.go</code> dosyasına ekleyin. Test, servis hazır değilken liveness yanıtının olumlu kaldığını; readiness’in ise uygulama durumu değiştiğinde güncellendiğini doğrular.</p>
+<pre><code class="language-go">package main
+
+import (
+	"net/http"
+	"net/http/httptest"
+	"sync/atomic"
+	"testing"
+)
+
+func TestHealthEndpoints(t *testing.T) {
+	var ready atomic.Bool
+	mux := http.NewServeMux()
+	registerHealthChecks(mux, &#x26;ready)
+
+	checkStatus := func(path string, want int) {
+		t.Helper()
+		request := httptest.NewRequest(http.MethodGet, path, nil)
+		response := httptest.NewRecorder()
+		mux.ServeHTTP(response, request)
+		if response.Code != want {
+			t.Fatalf("GET %s status = %d, want %d", path, response.Code, want)
+		}
+	}
+
+	checkStatus("/livez", http.StatusNoContent)
+	checkStatus("/readyz", http.StatusServiceUnavailable)
+	ready.Store(true)
+	checkStatus("/readyz", http.StatusNoContent)
+}
+</code></pre>
+<p>Testleri çalıştırıp sunucuyu başlatın; başka bir terminalden endpoint’leri kontrol edin:</p>
+<pre><code class="language-sh">go test ./...
+go run .
+</code></pre>
+<pre><code class="language-sh">curl -i http://127.0.0.1:8080/livez
+curl -i http://127.0.0.1:8080/readyz
+</code></pre>
+<p>Servis hazırken iki istek de <code>204 No Content</code> döndürmelidir. <code>Ctrl+C</code> ile kesme sinyali gönderin veya çalıştırılabilir dosyaya <code>SIGTERM</code> iletin: readiness kapanır, servis boşaltma aralığını bekler ve aktif istekler bitince çıkar. Boşaltmayı sınamak için birkaç saniye süren gerçek bir isteği başlatın, istek sürerken sinyal gönderin ve istemcinin yanıtı süreç kapanmadan aldığını doğrulayın. Bir istek 20 saniyelik kapatma sınırını aşarsa süresiz beklenmez; açık bağlantı <code>Close</code> yedeğiyle kesilir.</p>
+<h2>🛠️ Adım 5: Normal HTTP Akışının Dışındaki Bağlantıları Yönetin</h2>
+<p><code>Shutdown</code> tüm bağlantı türlerini yöneten bir süreç koordinatörü değildir. WebSocket gibi HTTP tarafından devralınmış bağlantıları kapatmaz veya bitmelerini beklemez. Böyle bağlantılar kullanan uygulamalar, bağlantı yöneticisine kapatma sinyali vermeli ve oturumların tamamlandığını ayrıca izlemelidir. Arka plan worker’ları için de açık bir durdurma sinyali ve süreç dönmeden önce bir bekleme adımı gerekir.</p>
+<p>Diğer sık hatalar arasında <code>Shutdown</code> çağrısından sonra readiness’i kapatmak, shutdown için iptal edilmiş sinyal context’ini kullanmak ve her <code>http.ErrServerClosed</code> sonucunu uygulama hatası saymak bulunur. Health endpoint’lerinde secret veya pahalı kontroller bulundurmayın; normal sunucu kapanışını gerçek <code>Serve</code> hatalarından ayırın ve düzenleyicinin sonlandırma süresini tüm kapatma bütçesini karşılayacak şekilde belirleyin.</p>
+<hr>
+<h2>🏁 Sonuç</h2>
+<p>Servis artık liveness’i readiness’den bağımsız bildiriyor, kapanmadan önce trafiğe hazır olmadığını söylüyor ve normal isteklerin tamamlanması için sınırlı bir süre tanıyor. Üretim için sonraki adım, readiness’i gerçek bağımlılık ve worker durumuna bağlamak; ardından gerçek çalışma ortamındaki sonlandırma sınırını yavaş bir istekle sınamaktır.</p>]]></content:encoded>
+      <category><![CDATA[Go]]></category>
+      <category><![CDATA[Mikroservis]]></category>
+      <category><![CDATA[Güvenilirlik]]></category>
+      <media:thumbnail url="https://suaybsimsek.com/images/go-graceful-shutdown-health-checks-thumbnail.webp" />
+    </item>
+    <item>
       <title><![CDATA[Helm ile Tek Chart, Çok Ortam]]></title>
       <link>https://suaybsimsek.com/tr/posts/helm-multi-environment-chart</link>
       <description><![CDATA[Tek bir Helm chart oluşturun; geliştirme ve üretim values dosyalarıyla ayarlayın, release’leri ayırın, revision geçmişini inceleyip güvenle geri alın.]]></description>
@@ -1005,6 +1400,363 @@ terraform workspace list
       <category><![CDATA[Kod Olarak Altyapı]]></category>
       <category><![CDATA[Yapılandırma]]></category>
       <media:thumbnail url="https://suaybsimsek.com/images/terraform-workspaces-environment-state-thumbnail.webp" />
+    </item>
+    <item>
+      <title><![CDATA[net/http ve ServeMux ile Güvenilir HTTP Sunucuları]]></title>
+      <link>https://suaybsimsek.com/tr/posts/go-http-server-net-http-servemux</link>
+      <description><![CDATA[Standart Go kütüphanesiyle yöntem duyarlı ServeMux rotaları, sunucu zaman aşımı sınırları, kontrollü kapanış ve httptest kontrolleri içeren küçük bir HTTP API kurun.]]></description>
+      <pubDate>Thu, 26 Nov 2026 00:00:00 GMT</pubDate>
+      <atom:updated>2026-11-30T00:00:00.000Z</atom:updated>
+      <guid isPermaLink="true">https://suaybsimsek.com/tr/posts/go-http-server-net-http-servemux</guid>
+      <content:encoded><![CDATA[<p>Güvenilir bir HTTP servisi için yanıt veren bir handler tek başına yeterli değildir; rotalar açıkça tanımlanmalı, yavaş bağlantılar kaynakları süresiz tüketmemeli ve dağıtım sırasında devam eden istekler tamamlanabilmelidir. Bu yazıda Go standart kütüphanesiyle bu temeli kurup ağ portu açmadan yönlendirme davranışını test edeceğiz.</p>
+<h2>🌟 Bu Sunucuda Neler Olacak?</h2>
+<p>Ortaya sağlık kontrolü ve parametreli bir selamlama rotası sunan küçük bir JSON servisi çıkacak. Açıkça oluşturulan <code>ServeMux</code> yöntem davranışını görünür kılacak; <code>http.Server</code> ayarları ve sinyalle tetiklenen kapanış da bağlantıların ve süreç sonlandırmanın öngörülebilir olmasını sağlayacak.</p>
+<h2>📋 Gereksinimler</h2>
+<ul>
+<li>Go 1.22 veya üzeri. Örnek, Go 1.22 ile gelen yönteme duyarlı ServeMux kalıplarını ve <code>Request.PathValue</code> özelliğini kullanıyor (<a href="https://go.dev/doc/go1.22">Go 1.22 sürüm notları</a>).</li>
+<li>Bir terminal ve metin düzenleyici.</li>
+<li>Go fonksiyonları, struct yapıları ve modüller hakkında temel bilgi.</li>
+</ul>
+<h2>🛠️ Adım 1: Modülü Oluşturun</h2>
+<p>Başlangıç için üçüncü taraf yönlendiriciye veya sunucu bağımlılığına ihtiyaç yok.</p>
+<pre><code class="language-bash">mkdir reliable-http
+cd reliable-http
+go mod init example.com/reliable-http
+</code></pre>
+<h2>🛠️ Adım 2: Rotaları ve Handler'ları Ekleyin</h2>
+<p><code>main.go</code> dosyasını oluşturun. Rotanın başındaki <code>GET</code>, yalnızca bu yönteme izin verir; <code>HEAD</code> istekleri de <code>GET</code> kalıbıyla eşleşir. <code>{name}</code> değişkenine handler içinden <code>r.PathValue("name")</code> ile erişilir. Kalıp söz dizimi ve eşleşme kurallarının tamamı <a href="https://pkg.go.dev/net/http#ServeMux"><code>net/http</code> ServeMux belgelerinde</a> açıklanıyor.</p>
+<pre><code class="language-go">package main
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"log"
+	"net/http"
+	"os"
+	"os/signal"
+	"syscall"
+	"time"
+)
+
+type greetingResponse struct {
+	Message string `json:"message"`
+}
+
+func newMux() *http.ServeMux {
+	mux := http.NewServeMux()
+	mux.HandleFunc("GET /healthz", func(w http.ResponseWriter, r *http.Request) {
+		w.WriteHeader(http.StatusNoContent)
+	})
+	mux.HandleFunc("GET /v1/greetings/{name}", greetingHandler)
+	return mux
+}
+
+func greetingHandler(w http.ResponseWriter, r *http.Request) {
+	name := r.PathValue("name")
+	if name == "" || len(name) > 128 {
+		http.Error(w, "Geçersiz ad", http.StatusBadRequest)
+		return
+	}
+
+	w.Header().Set("Content-Type", "application/json; charset=utf-8")
+	w.Header().Set("X-Content-Type-Options", "nosniff")
+	if err := json.NewEncoder(w).Encode(greetingResponse{Message: "Merhaba, " + name}); err != nil {
+		log.Printf("selamlama yanıtı yazılamadı: %v", err)
+	}
+}
+
+func main() {
+	if err := run(); err != nil {
+		log.Printf("sunucu hatayla durdu: %v", err)
+		os.Exit(1)
+	}
+}
+
+func run() error {
+	server := &#x26;http.Server{
+		Addr:              ":8080",
+		Handler:           newMux(),
+		ReadHeaderTimeout: 5 * time.Second,
+		ReadTimeout:       15 * time.Second,
+		WriteTimeout:      30 * time.Second,
+		IdleTimeout:       60 * time.Second,
+		MaxHeaderBytes:    1 &#x3C;&#x3C; 20,
+	}
+
+	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+	defer stop()
+
+	serverErr := make(chan error, 1)
+	go func() {
+		serverErr &#x3C;- server.ListenAndServe()
+	}()
+	log.Printf("%s adresinde dinleniyor", server.Addr)
+
+	select {
+	case err := &#x3C;-serverErr:
+		if errors.Is(err, http.ErrServerClosed) {
+			return nil
+		}
+		return fmt.Errorf("dinleme hatası: %w", err)
+	case &#x3C;-ctx.Done():
+	}
+
+	shutdownCtx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer cancel()
+	if err := server.Shutdown(shutdownCtx); err != nil {
+		if closeErr := server.Close(); closeErr != nil {
+			log.Printf("sunucu zorla kapatılamadı: %v", closeErr)
+		}
+		return fmt.Errorf("kontrollü kapanış başarısız: %w", err)
+	}
+
+	if err := &#x3C;-serverErr; !errors.Is(err, http.ErrServerClosed) {
+		return fmt.Errorf("sunucu beklenmedik biçimde durdu: %w", err)
+	}
+	return nil
+}
+</code></pre>
+<p>Açık mux, rota tablosunun doğrudan testlere verilmesini de kolaylaştırır. Bilinen bir yola yanlış yöntemle yapılan istek <code>405 Method Not Allowed</code> ve <code>Allow</code> başlığı alır; tanımsız bir yol ise <code>404 Not Found</code> döndürür.</p>
+<h2>▶️ Adım 3: Sunucuyu Çalıştırın</h2>
+<p>Modül dizininde servisi başlatın:</p>
+<pre><code class="language-bash">go run .
+</code></pre>
+<p>Başka bir terminalden iki rotayı ve yöntem uyuşmazlığını kontrol edin:</p>
+<pre><code class="language-bash">curl -i http://localhost:8080/healthz
+curl -i http://localhost:8080/v1/greetings/Ada
+curl -i -X POST http://localhost:8080/v1/greetings/Ada
+</code></pre>
+<p><code>/healthz</code> için <code>204 No Content</code>, selamlama rotası için <code>{"message":"Merhaba, Ada"}</code> gövdeli JSON <code>200 OK</code>, <code>POST</code> isteği içinse <code>405 Method Not Allowed</code> bekleyin. Son yanıttaki <code>Allow</code> başlığı bu yolun kabul ettiği yöntemleri gösterir.</p>
+<h2>🧪 Adım 4: Ağ Dinleyicisi Açmadan Rotaları Test Edin</h2>
+<p><code>httptest.NewRecorder</code>, mux isteği işlerken yanıtı bellekte tutar. Aşağıdaki kodu <code>main_test.go</code> dosyasına ekleyin; yalnızca handler'ın yanıt verip vermediğini değil, istemcilerin dayandığı sözleşmeyi de denetler.</p>
+<pre><code class="language-go">package main
+
+import (
+	"encoding/json"
+	"net/http"
+	"net/http/httptest"
+	"strings"
+	"testing"
+)
+
+func TestGreetingRoute(t *testing.T) {
+	mux := newMux()
+	recorder := httptest.NewRecorder()
+	request := httptest.NewRequest(http.MethodGet, "/v1/greetings/Ada", nil)
+	mux.ServeHTTP(recorder, request)
+
+	response := recorder.Result()
+	defer response.Body.Close()
+	if response.StatusCode != http.StatusOK {
+		t.Fatalf("durum kodu = %d, beklenen %d", response.StatusCode, http.StatusOK)
+	}
+	if got := response.Header.Get("Content-Type"); got != "application/json; charset=utf-8" {
+		t.Fatalf("Content-Type = %q", got)
+	}
+
+	var body greetingResponse
+	if err := json.NewDecoder(response.Body).Decode(&#x26;body); err != nil {
+		t.Fatalf("yanıt çözümlenemedi: %v", err)
+	}
+	if body.Message != "Merhaba, Ada" {
+		t.Fatalf("mesaj = %q, beklenen %q", body.Message, "Merhaba, Ada")
+	}
+}
+
+func TestGreetingRejectsOtherMethods(t *testing.T) {
+	mux := newMux()
+	recorder := httptest.NewRecorder()
+	request := httptest.NewRequest(http.MethodPost, "/v1/greetings/Ada", nil)
+	mux.ServeHTTP(recorder, request)
+
+	response := recorder.Result()
+	defer response.Body.Close()
+	if response.StatusCode != http.StatusMethodNotAllowed {
+		t.Fatalf("durum kodu = %d, beklenen %d", response.StatusCode, http.StatusMethodNotAllowed)
+	}
+	if !strings.Contains(response.Header.Get("Allow"), "GET") {
+		t.Fatalf("Allow = %q, GET yöntemini içermeli", response.Header.Get("Allow"))
+	}
+}
+</code></pre>
+<p>Testleri çalıştırın:</p>
+<pre><code class="language-bash">go test ./...
+</code></pre>
+<p>Her iki test de geçmelidir. İlki JSON yanıt biçimini ve içerik türünü, ikincisi ise desteklenmeyen yöntemle bulunmayan rota arasındaki farkı korur.</p>
+<h2>🛠️ Adım 5: Sınırları Belirleyip Dağıtım Ayarlarını Gözden Geçirin</h2>
+<p><a href="https://pkg.go.dev/net/http#Server"><code>http.Server</code> alanları</a>, başlıkların ve isteklerin okunma, yanıtların yazılma ve boşta kalan bağlantıların açık tutulma sürelerini sınırlar. <code>MaxHeaderBytes</code> gövde boyutunu değil başlıkları sınırlar; gövde kabul eden endpoint'lerde <code>http.MaxBytesReader</code> ile ayrıca boyut limiti uygulayın, içerik türünü ve çözümlenen girdiyi doğrulayın. Buradaki <code>ReadTimeout</code> ve <code>WriteTimeout</code> değerleri küçük bir API için seçildi; dosya yükleme veya akış yanıtları için her zaman uygun değildir.</p>
+<p>Sinyal geldiğinde kod, devam eden isteklerin tamamlanmasına süre tanımak için <a href="https://pkg.go.dev/net/http#Server.Shutdown"><code>Server.Shutdown</code></a> metodunu son tarihli bir context ile çağırır. Süre dolarsa bağlantılar zorla kapatılır ve kapanış hatası raporlanır. Örnek, 8080 portunda şifresiz HTTP sunar; üretimde yalnızca güvenilir bir ağda ya da doğru yapılandırılmış TLS sonlandıran bir proxy arkasında erişilebilir olmalıdır. İstemci veya şema bilgisini taşıyan yönlendirme başlıklarına her kaynaktan güvenmeyin.</p>
+<p>Handler'ların çalışma süresini de sınırlayın: alt servislere çağrılarda <code>r.Context()</code> kullanın, yanıt başlıkları veya gövde baytları gönderildikten sonra ikinci bir yanıt yazmayın. Yazma hatasını kayda geçirin; gönderilmiş bir durum kodunu sonradan değiştirmek mümkün değildir. Uzun süreli akış endpoint'leri farklı bir sunucu yapılandırması gerektirebileceğinden <code>WriteTimeout</code> değerini dikkatle belirleyin.</p>
+<hr>
+<h2>🏁 Sonuç</h2>
+<p>Açık bir <code>ServeMux</code>, sınırlandırılmış <code>http.Server</code>, sinyalle kontrollü kapanış ve <code>httptest</code> kontrolleri; HTTP davranışını bir framework arkasına saklamadan güvenilir bir standart kütüphane temeli sağlar. Üretime geçmeden önce atılacak bir sonraki adım, çalışacağı ortamın TLS sınırını tanımlayıp doğrulamaktır.</p>]]></content:encoded>
+      <category><![CDATA[Go]]></category>
+      <category><![CDATA[REST API]]></category>
+      <category><![CDATA[Güvenlik]]></category>
+      <media:thumbnail url="https://suaybsimsek.com/images/go-http-server-net-http-servemux-thumbnail.webp" />
+    </item>
+    <item>
+      <title><![CDATA[Go Performansı: Benchmark, pprof ve Profiling]]></title>
+      <link>https://suaybsimsek.com/tr/posts/go-performance-benchmarks-pprof</link>
+      <description><![CDATA[Tekrarlanabilir benchmark ölçümleri alın, CPU ve bellek profillerini inceleyin, pprof erişimini güvenli biçimde sınırlandırın.]]></description>
+      <pubDate>Thu, 26 Nov 2026 00:00:00 GMT</pubDate>
+      <atom:updated>2026-11-30T00:00:00.000Z</atom:updated>
+      <guid isPermaLink="true">https://suaybsimsek.com/tr/posts/go-performance-benchmarks-pprof</guid>
+      <content:encoded><![CDATA[<p>Performans çalışmasına kodu yeniden yazarak değil, bir soruyla başlayın: Hangi işlem, hangi iş yükünde yavaş? Go'nun benchmark ve profiling araçları önce belirli bir fonksiyonu ölçmenizi, ardından CPU zamanının ve belleğin nerede kullanıldığını incelemenizi sağlar. Bu rehberde küçük bir metin birleştirme örneğini doğruluk testinden, değişikliği yönlendirecek profillere kadar takip edeceğiz.</p>
+<h2>🌟 Bu rehberde neler var?</h2>
+<p>Sonucu derleyici tarafından elenmeyecek bir benchmark yazacak, birden fazla ölçümü karşılaştıracak ve hem testlerden hem çalışan bir HTTP servisinden CPU ve bellek profili alacağız. Amaç, optimizasyon öncesinde kanıt toplamak ve daha hızlı bir uygulamanın aynı sonucu verdiğini doğrulamaktır. Mikrobenchmark bir fonksiyonu yalıtıp incelemeye yarar; tek başına servisin uçtan uca gecikmesini göstermez.</p>
+<h2>📋 Gereksinimler</h2>
+<ul>
+<li>Go kurulu olmalı ve test edebileceğiniz bir modül içinde bulunmalısınız.</li>
+<li>Temel Go fonksiyonları ve testleri hakkında bilgi.</li>
+<li>Aşağıdaki örnekte kullanılan <code>testing.B.Loop</code> için Go 1.24 veya üstü. Daha eski araç zincirlerinde aynı benchmark, <code>for i := 0; i &#x3C; b.N; i++</code> döngüsüyle yazılabilir.</li>
+<li>Gerçekçi bir girdi ve net bir performans sorusu; örneğin anahtar biçimlendirme işleminin gereksiz bellek ayırıp ayırmadığı.</li>
+</ul>
+<h2>🛠️ Adım 1: Davranışı tanımlayın ve seçenekleri ölçüme hazırlayın</h2>
+<p>Önce davranışı belirginleştirin. Aşağıdaki iki fonksiyon, parçaları eğik çizgiyle ayıran aynı anahtarı üretir: biri standart kütüphaneyi kullanır, diğeri <code>strings.Builder</code> ile yazar. Builder yalnızca ölçülecek bir adaydır; baştan daha hızlı olduğunu varsaymayın. <code>strings.Join</code> zaten optimize edilmiştir ve sizin iş yükünüzde hem daha basit hem de daha hızlı olabilir.</p>
+<pre><code class="language-go">package key
+
+import "strings"
+
+func joinKey(parts []string) string {
+	return strings.Join(parts, "/")
+}
+
+func joinKeyBuilder(parts []string) string {
+	if len(parts) == 0 {
+		return ""
+	}
+
+	var builder strings.Builder
+	for i, part := range parts {
+		if i > 0 {
+			builder.WriteByte('/')
+		}
+		builder.WriteString(part)
+	}
+	return builder.String()
+}
+</code></pre>
+<p>Hız karşılaştırmasına geçmeden önce boş girdi, tek parça ve birden çok parçayı test edin. Doğruluk kontrollerini benchmark'tan ayrı tutmak, çıktıyı sessizce değiştiren bir uygulamanın ölçümde avantajlı görünmesini önler.</p>
+<pre><code class="language-go">package key
+
+import "testing"
+
+func TestJoinKey(t *testing.T) {
+	tests := []struct {
+		name  string
+		parts []string
+		want  string
+	}{
+		{name: "empty", parts: []string{}, want: ""},
+		{name: "one part", parts: []string{"orders"}, want: "orders"},
+		{name: "multiple parts", parts: []string{"tenant-42", "orders", "2026"}, want: "tenant-42/orders/2026"},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			if got := joinKey(tt.parts); got != tt.want {
+				t.Errorf("joinKey() = %q, want %q", got, tt.want)
+			}
+			if got := joinKeyBuilder(tt.parts); got != tt.want {
+				t.Errorf("joinKeyBuilder() = %q, want %q", got, tt.want)
+			}
+		})
+	}
+}
+</code></pre>
+<h2>🛠️ Adım 2: Süreyi ve bellek ayırmalarını ölçün</h2>
+<p>Benchmark'ları <code>_test.go</code> dosyasına koyun. İki seçenek için de aynı gerçekçi girdiyi kullanın, bellek ayırma istatistiklerini açın ve sonucu paket düzeyindeki bir değişkende tutun. Böylece derleyici yapılan işi silemez. <code>B.Loop</code>, ölçüm süresini ve yineleme sayısını yönetir.</p>
+<pre><code class="language-go">package key
+
+import (
+	"strings"
+	"testing"
+)
+
+var benchmarkKey string
+
+func BenchmarkJoinKey(b *testing.B) {
+	parts := []string{"tenant-42", "orders", "2026"}
+
+	b.Run("strings.Join", func(b *testing.B) {
+		b.ReportAllocs()
+		var got string
+		for b.Loop() {
+			got = strings.Join(parts, "/")
+		}
+		benchmarkKey = got
+	})
+
+	b.Run("builder", func(b *testing.B) {
+		b.ReportAllocs()
+		var got string
+		for b.Loop() {
+			got = joinKeyBuilder(parts)
+		}
+		benchmarkKey = got
+	})
+}
+</code></pre>
+<p>Paket dizininde şu komutu çalıştırın:</p>
+<pre><code class="language-bash">go test -run='^$' -bench='^BenchmarkJoinKey$' -benchmem -count=5 .
+</code></pre>
+<p><code>-run='^$'</code> bu çalıştırmada normal testleri atlar; <code>-bench</code> ise benchmark'ı ve alt benchmark'larını seçer. Her sonuç <code>ns/op</code> değerini, <code>-benchmem</code> de <code>B/op</code> ve <code>allocs/op</code> değerlerini gösterir. Beş ölçüm, çalıştırmalar arasındaki oynaklığı fark etmeye yardımcı olur. Sonuçları benzer makine yükü altında, aynı Go sürümü ve derleme seçenekleriyle karşılaştırın. Her yinelemede işlenen bayt sayısı belliyse <code>b.SetBytes(n)</code> aktarım hızını da raporlayabilir.</p>
+<p>Üretimde her çağrıda yapılmayan hazırlık işlemlerini süre tutulan döngüye koymayın. Öte yandan, gerçek girdiler önemli ölçüde değişiyorsa hep aynı küçük değeri ölçmeyin. Yapay olarak dar bir girdi, bellek ayırma davranışını, dallanma tahminini ve önbellek kullanımını değiştirebilir.</p>
+<h2>🛠️ Adım 3: Test profillerini alın ve inceleyin</h2>
+<p>Benchmark, incelemeye değer bir soruyu yanıtladıktan sonra aynı iş yükü sırasında profil alın:</p>
+<pre><code class="language-bash">go test -run='^$' -bench='^BenchmarkJoinKey$' -benchtime=5s -cpuprofile=cpu.out -memprofile=mem.out .
+go tool pprof cpu.out
+</code></pre>
+<p>pprof isteminde <code>top</code>, örneklenmiş maliyeti en yüksek fonksiyonları listeler. Kaynak kod ek açıklamaları mevcutsa <code>list joinKeyBuilder</code> ilgili satırları gösterir. CPU profili, örnekleme boyunca sürecin CPU'yu nerede kullandığını gösterir; veritabanı, ağ veya kilit beklemesinin süresini doğrudan ölçmez.</p>
+<p>Heap profili farklı bir soruya yanıt verir. Bellek profilini toplam ayırma miktarına veya hâlâ kullanımda olan belleğe göre inceleyebilirsiniz:</p>
+<pre><code class="language-bash">go tool pprof -sample_index=alloc_space mem.out
+go tool pprof -sample_index=inuse_space mem.out
+</code></pre>
+<p><code>alloc_space</code>, nesneler sonradan temizlense bile zaman içinde çok fazla ayırma yapan kodu bulmaya yarar. <code>inuse_space</code> ise örnekleme sırasında kullanımda kalan belleğe odaklanır. <a href="https://go.dev/blog/pprof">Go'nun pprof rehberi</a>, toplanan profillerden yararlı görünümlere ve kaynak kod incelemesine nasıl geçileceğini anlatır. Profiller örneklemeye dayanır ve toplama işleminin de maliyeti vardır. Bu nedenle olası darboğazı belirlemek için kullanın; önerilen değişikliği testlerle ve yeni bir benchmark ölçümüyle doğrulayın.</p>
+<h2>🛠️ Adım 4: Çalışan servisi pprof'u dışarı açmadan profilleyin</h2>
+<p>Servis düzeyinde profil için inceleme sırasında handler'ları ayrı bir mux üzerinde kaydedin ve yalnızca yerel arayüze bağlayın. <code>net/http/pprof</code> içe aktarıldığında handler'ları <code>http.DefaultServeMux</code> üzerine de kaydeder; sırf bu paket içe aktarıldı diye varsayılan mux'ı herkese açık sunmayın. Aşağıdaki sunucu kendi mux'ını kullanır:</p>
+<pre><code class="language-go">package main
+
+import (
+	"net/http"
+	"net/http/pprof"
+	"time"
+)
+
+func startPprof() error {
+	mux := http.NewServeMux()
+	mux.HandleFunc("/debug/pprof/", pprof.Index)
+	mux.HandleFunc("/debug/pprof/cmdline", pprof.Cmdline)
+	mux.HandleFunc("/debug/pprof/profile", pprof.Profile)
+	mux.HandleFunc("/debug/pprof/symbol", pprof.Symbol)
+	mux.HandleFunc("/debug/pprof/trace", pprof.Trace)
+
+	server := &#x26;http.Server{
+		Addr:              "127.0.0.1:6060",
+		Handler:           mux,
+		ReadHeaderTimeout: 5 * time.Second,
+	}
+	return server.ListenAndServe()
+}
+</code></pre>
+<p>Bu dinleyiciyi kontrollü bir tanılama yoluna bağlayıp servisi başlattıktan sonra aynı makineden profil alın:</p>
+<pre><code class="language-bash">go tool pprof 'http://127.0.0.1:6060/debug/pprof/profile?seconds=30'
+go tool pprof 'http://127.0.0.1:6060/debug/pprof/heap'
+</code></pre>
+<p>CPU endpoint'i belirli bir süre boyunca örnek toplar; heap endpoint'i bellek profilini verir. Handler'lar ve desteklenen profiller için <a href="https://pkg.go.dev/net/http/pprof">resmî <code>net/http/pprof</code> belgelerine</a> bakın. Bu endpoint'ler süreç hakkında ayrıntı sunar ve veri toplarken kaynak tüketebilir. Yerel incelemede loopback adresine bağlanmak uygundur. Üretim olayı sırasında özel bir tanılama dinleyicisi kullanın; ağ erişimini sınırlandırın, kimlik doğrulamayı ekleyin ve inceleme bittiğinde dinleyiciyi kapatın veya devre dışı bırakın. pprof handler'ları uygulama kimlik doğrulamasını sizin yerinize yapmaz.</p>
+<h2>🛠️ Adım 5: Değişikliği aynı koşullarda doğrulayın</h2>
+<p>Kodu değiştirdikten sonra doğruluk testlerini ve aynı benchmark komutunu; aynı girdi, Go sürümü, makine ve seçeneklerle yeniden çalıştırın. İyi bir sonuç yalnızca daha düşük <code>ns/op</code> değildir: bellek ayırmalarını kontrol edin, uç durumları doğrulayın ve kodun sürdürülebilir kaldığından emin olun. Servisi profilliyorsanız temsili trafik altında yeniden profil alın; aynı profil türünü ve süreyi karşılaştırın.</p>
+<p>Ölçümü yanıltan yaygın durumlar arasında hazırlık işlemlerini yanlışlıkla benchmark'a katmak, sonucun derleyici tarafından elenmesine izin vermek, sistem yükü farklıyken ölçümleri karşılaştırmak ve mikrobenchmark'ı uçtan uca gecikme garantisi saymak bulunur. İstek çoğunlukla beklemede geçiyorsa CPU profili doğru araç değildir; belirti bekleme veya çekişmeye işaret ediyorsa goroutine, block ya da mutex profillerini inceleyin. İç sembol veya iş yükü ayrıntıları içerebileceğinden profilleri kaynak kod deposuna eklemeyin.</p>
+<hr>
+<h2>🏁 Sonuç</h2>
+<p>Güvenilir performans döngüsü; davranışı tanımlamak, temsili işi benchmark ile ölçmek, ilgili CPU veya bellek sinyalini profille incelemek ve odaklı değişiklikten sonra testlerle ölçümü tekrarlamaktır. Builder örneğini ancak ölçüm sonuçları <code>strings.Join</code> yerine tutmayı haklı çıkarıyorsa kullanın. Üretim için sonraki adım, özel ve kimlik doğrulamalı bir profiling yolu ile açık etkinleştirme-kapatma prosedürü eklemek ve dağıtım ortamında ağ erişimini doğrulamaktır.</p>]]></content:encoded>
+      <category><![CDATA[Go]]></category>
+      <category><![CDATA[Performans]]></category>
+      <category><![CDATA[Test]]></category>
+      <media:thumbnail url="https://suaybsimsek.com/images/go-performance-benchmarks-pprof-thumbnail.webp" />
     </item>
     <item>
       <title><![CDATA[ConfigMap, Secret ve Namespace ile Yapılandırma Yönetimi]]></title>
@@ -1604,6 +2356,458 @@ esac
       <media:thumbnail url="https://suaybsimsek.com/images/terraform-plan-apply-drift-detection-thumbnail.webp" />
     </item>
     <item>
+      <title><![CDATA[Go’da Eşzamanlılık: Goroutine, Channel ve İptal]]></title>
+      <link>https://suaybsimsek.com/tr/posts/go-concurrency-goroutines-channels</link>
+      <description><![CDATA[Goroutine ve channel kullanarak sınırlı bir Go iş havuzu kurun; context ile zaman sınırını ve iptali taşıyıp sıralama, hata ve kapanış davranışını test edin.]]></description>
+      <pubDate>Wed, 25 Nov 2026 00:00:00 GMT</pubDate>
+      <atom:updated>2026-11-30T00:00:00.000Z</atom:updated>
+      <guid isPermaLink="true">https://suaybsimsek.com/tr/posts/go-concurrency-goroutines-channels</guid>
+      <content:encoded><![CDATA[<p>Go’da eşzamanlı iş başlatmak kolaydır; ancak işin tamamlandığından emin olmak ve iptal geldiğinde goroutine’leri çalışmaya devam eder durumda bırakmamak daha fazla özen ister. Bu yazıda paralel iş sayısını sınırlayan, sonuçları giriş sırasına göre döndüren ve çağıran iptal ettiğinde kapanan küçük bir iş havuzu kuracağız.</p>
+<h2>🌟 Bu Örnekte Neler Kuracağız?</h2>
+<p>Örnek, bir tamsayı listesini sabit sayıda goroutine ile işler. <code>jobs</code> channel’ı üreticiyle worker’lar arasında geri basınç sağlar; <code>results</code> channel’ındaki sonuçları tek bir toplayıcı ele alır; <code>context</code> ise çağıranın hattı durdurmasına imkân verir. Bu yaklaşım bağımsız API çağrılarına ve dosya işlerine uyarlanabilir, ancak gerçekten paylaşılan değişkenleri eşzamanlamak için ayrıca senkronizasyon gerekebilir. Goroutine ve channel modelinin genel çerçevesi için <a href="https://go.dev/doc/effective_go#concurrency">Effective Go eşzamanlılık bölümüne</a> bakabilirsiniz.</p>
+<h2>📋 Gereksinimler</h2>
+<ul>
+<li>Go kurulumu ve Go modülü başlatılmış bir çalışma dizini.</li>
+<li>Fonksiyonlar, slice’lar, hatalar ve standart kütüphane paketlerini içe aktarma bilgisi.</li>
+<li>Örnek yalnızca standart kütüphaneyi kullanır; yeni bir Go dil özelliğine bağlı değildir.</li>
+</ul>
+<h2>🛠️ Adım 1: İptal Edilebilir İşi Tanımlayın</h2>
+<p>Bir goroutine, çalıştırdığı fonksiyon dönene kadar bağımsız biçimde çalışır. <code>context.Context</code> goroutine’i zorla sonlandırmaz; iş kodunun <code>Done</code> kanalını dinlemesi ya da context’i dikkate alan bir işlemi çağırması gerekir. Standart <a href="https://pkg.go.dev/context"><code>context</code> paketi</a>, iptal ve zaman sınırı bilgisini API sınırları boyunca taşımak için tasarlanmıştır. Context’i uzun ömürlü bir struct içinde saklamak yerine açıkça, ilk parametre olarak iletin.</p>
+<p>Aşağıdaki <code>transform</code>, zaman alabilen bir işlemi temsil ediyor. Girdiye göre değişen kısa bekleme, işlerin farklı sırada tamamlanmasını sağlar ve iptali de sınamaya imkân verir. Gerçek bir HTTP isteğinde <code>http.NewRequestWithContext</code>, veritabanı veya başka bir istemci çağrısında ise istemcinin context alan API’sini kullanın.</p>
+<pre><code class="language-go">package main
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"log"
+	"sync"
+	"time"
+)
+
+func transform(ctx context.Context, value int) (int, error) {
+	select {
+	case &#x3C;-ctx.Done():
+		return 0, ctx.Err()
+	default:
+	}
+
+	if value &#x3C; 0 {
+		return 0, fmt.Errorf("value must not be negative: %d", value)
+	}
+	maxInt := int(^uint(0) >> 1)
+	if value != 0 &#x26;&#x26; value > maxInt/value {
+		return 0, fmt.Errorf("square overflows int: %d", value)
+	}
+
+	timer := time.NewTimer(time.Duration(4-value%4) * 10 * time.Millisecond)
+	defer timer.Stop()
+
+	select {
+	case &#x3C;-ctx.Done():
+		return 0, ctx.Err()
+	case &#x3C;-timer.C:
+		return value * value, nil
+	}
+}
+</code></pre>
+<p>İlk kontrol, zaten iptal edilmiş işin başlamasını önler. İş beklerken iptal gelebileceğinden ikinci <code>select</code> de gereklidir. Context kontrolü, işe başlamayı atomik hâle getirmez: birden çok <code>select</code> seçeneği hazırsa Go hazır seçeneklerden herhangi birini seçebilir.</p>
+<h2>🛠️ Adım 2: İş Havuzunun Boyutunu Sınırlayın</h2>
+<p>Aşağıdaki tipleri ve <code>Map</code> fonksiyonunu <code>transform</code> ile aynı dosyaya ekleyin. Worker’lar indeksli işleri alıp sonuçları tek bir toplayıcıya yollar. Sonuç slice’ına yalnızca toplayıcı yazdığı için worker’lar ortak sonuç durumunu eşzamanlama gerektirmeden değiştirmez.</p>
+<pre><code class="language-go">type job struct {
+	index int
+	value int
+}
+
+type result struct {
+	index int
+	value int
+	err   error
+}
+
+func Map(ctx context.Context, inputs []int, workers int) ([]int, error) {
+	if workers &#x3C; 1 {
+		return nil, errors.New("workers must be greater than zero")
+	}
+	if len(inputs) == 0 {
+		return []int{}, nil
+	}
+	if workers > len(inputs) {
+		workers = len(inputs)
+	}
+
+	workCtx, cancel := context.WithCancel(ctx)
+	defer cancel()
+
+	jobs := make(chan job)
+	results := make(chan result)
+	var group sync.WaitGroup
+
+	group.Add(workers + 1)
+	for i := 0; i &#x3C; workers; i++ {
+		go func() {
+			defer group.Done()
+			for {
+				select {
+				case &#x3C;-workCtx.Done():
+					return
+				case item, ok := &#x3C;-jobs:
+					if !ok {
+						return
+					}
+
+					value, err := transform(workCtx, item.value)
+					completed := result{index: item.index, value: value, err: err}
+					select {
+					case results &#x3C;- completed:
+					case &#x3C;-workCtx.Done():
+						return
+					}
+					if err != nil {
+						return
+					}
+				}
+			}
+		}()
+	}
+
+	go func() {
+		defer group.Done()
+		defer close(jobs)
+		for index, value := range inputs {
+			select {
+			case &#x3C;-workCtx.Done():
+				return
+			case jobs &#x3C;- job{index: index, value: value}:
+			}
+		}
+	}()
+
+	go func() {
+		group.Wait()
+		close(results)
+	}()
+
+	output := make([]int, len(inputs))
+	var firstErr error
+	for completed := range results {
+		if completed.err != nil {
+			if firstErr == nil {
+				firstErr = completed.err
+				cancel()
+			}
+			continue
+		}
+		output[completed.index] = completed.value
+	}
+
+	if firstErr != nil {
+		return nil, firstErr
+	}
+	if err := ctx.Err(); err != nil {
+		return nil, err
+	}
+	return output, nil
+}
+</code></pre>
+<p>Çalışan worker sayısı <code>workers</code> değerini aşmaz; girdi sayısı daha azsa havuz da küçültülür. İki channel da tamponlanmamıştır. Böylece üretici ve worker’lar ancak karşı tarafta alıcı hazır olduğunda ilerler; sınırsız büyüyen bir kuyruk yerine doğal bir geri basınç oluşur. Dönüşüm negatif değerleri ve platformun <code>int</code> türüne sığmayacak kareleri de reddeder.</p>
+<p>Channel’ların kapanma sorumluluğu da açıktır: <code>jobs</code> kanalına yalnızca üretici gönderdiği için onu üretici kapatır; tüm worker’ların bittiğini gören bekleyici ise <code>results</code> kanalını kapatır. Alıcı, tamamlanmayı bildirmek için kanalı kapatmamalı; birden fazla gönderici de kanalı kapatmak için yarışmamalıdır. İptal veya hata oluşsa bile çağıran <code>results</code> kapanana kadar okumayı sürdürür. Böylece <code>Map</code> dönmeden önce bütün worker’lar sonlanır.</p>
+<h2>🛠️ Adım 3: Zaman Sınırıyla Çalıştırın</h2>
+<p>İş havuzunu denemek için bu <code>main</code> fonksiyonunu aynı dosyaya koyun. <code>WithTimeout</code>, türetilmiş context ile birlikte bir iptal fonksiyonu döndürür. İş erken bitse dahi bu fonksiyonu çağırın; context’e bağlı kaynakların serbest bırakılmasını sağlar.</p>
+<pre><code class="language-go">func main() {
+	ctx, cancel := context.WithTimeout(context.Background(), time.Second)
+	defer cancel()
+
+	values, err := Map(ctx, []int{2, 4, 6, 8}, 3)
+	if err != nil {
+		log.Fatal(err)
+	}
+	fmt.Println(values) // [4 16 36 64]
+}
+</code></pre>
+<p>Bir HTTP handler içinde <code>context.Background()</code> yerine <code>r.Context()</code> üzerinden zaman sınırı türetin. Böylece istemci bağlantıyı kapattığında veya üst çağrı iptal edildiğinde bu bilgi worker’lara ulaşır:</p>
+<pre><code class="language-go">ctx, cancel := context.WithTimeout(r.Context(), 2*time.Second)
+defer cancel()
+
+values, err := Map(ctx, inputs, 4)
+</code></pre>
+<p><code>Map</code> kısmi sonuç slice’ı döndürmez: gözlemlediği ilk iş hatasını, yoksa çağıranın iptal ya da zaman sınırı hatasını döndürür. İptal, daha önce tamamlanmış yan etkileri geri almaz. Her iş harici bir sisteme yazıyorsa idempotentlik sağlayın veya kısmi tamamlanmanın nasıl uzlaştırılacağını belirleyin.</p>
+<h2>🛠️ Adım 4: Sıralama ve İptali Test Edin</h2>
+<p>Goroutine’lerin hangi sırada çalıştığını varsaymak yerine davranışı doğrulayın. İlk test, worker’lar farklı zamanlarda tamamlansa bile indeksli sonuçların giriş sırasını koruduğunu; ikincisi iş hatasının kısmi sonuç olmadan döndüğünü; üçüncüsü ise zaman sınırının hattı durdurup çağırana iletildiğini kontrol eder.</p>
+<pre><code class="language-go">package main
+
+import (
+	"context"
+	"errors"
+	"reflect"
+	"testing"
+	"time"
+)
+
+func TestMapPreservesInputOrder(t *testing.T) {
+	got, err := Map(context.Background(), []int{1, 3, 2}, 2)
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := []int{1, 9, 4}
+	if !reflect.DeepEqual(got, want) {
+		t.Fatalf("Map() = %v, want %v", got, want)
+	}
+}
+
+func TestMapStopsAfterWorkError(t *testing.T) {
+	got, err := Map(context.Background(), []int{1, -1, 3, 4}, 2)
+	if err == nil {
+		t.Fatal("Map() error = nil, want validation error")
+	}
+	if got != nil {
+		t.Fatalf("Map() results = %v, want nil after an error", got)
+	}
+}
+
+func TestMapStopsAtDeadline(t *testing.T) {
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Millisecond)
+	defer cancel()
+
+	_, err := Map(ctx, []int{1, 2, 3, 4}, 2)
+	if !errors.Is(err, context.DeadlineExceeded) {
+		t.Fatalf("Map() error = %v, want context deadline exceeded", err)
+	}
+}
+</code></pre>
+<p>Paket testlerini ve veri yarışı denetleyicisini (race detector) çalıştırın:</p>
+<pre><code class="language-bash">go test ./...
+go test -race ./...
+</code></pre>
+<p>Hata testi boş olmayan bir hata ve kısmi olmayan sonuç dönmeli; zaman sınırı testi <code>context.DeadlineExceeded</code> ile bitmeli; başarılı test ise <code>[1 9 4]</code> vermelidir. Veri yarışı denetleyicisi yalnızca testlerin çalıştırdığı yolları inceler; paylaşılan verinin kime ait olduğunu gözden geçirmenin yerini tutmaz. Takılı kalan işler için her channel gönderme ve alma noktasını kontrol edin: engellenebilecek her yolun karşısında alıcı, kanal kapanışı ya da işlemi açacak bir iptal seçeneği bulunmalıdır.</p>
+<hr>
+<h2>🏁 Sonuç</h2>
+<p>Bu iş havuzu, sınırlandırılmış paralel çalışma için goroutine’leri, iş ve sonuç akışıyla geri basınç için channel’ları, işbirlikçi kapanış için <code>context</code> kullanır. Üretime taşımadan önce gerçek işlemin iptal davranışına yönelik testler ekleyin ve eşzamanlı iş sayısını alt sistemin kapasitesine göre ölçerek belirleyin.</p>]]></content:encoded>
+      <category><![CDATA[Go]]></category>
+      <category><![CDATA[Eşzamanlılık]]></category>
+      <category><![CDATA[Asenkron Görevler]]></category>
+      <media:thumbnail url="https://suaybsimsek.com/images/go-concurrency-goroutines-channels-thumbnail.webp" />
+    </item>
+    <item>
+      <title><![CDATA[Go’da log/slog ile Yapılandırılmış Loglama]]></title>
+      <link>https://suaybsimsek.com/tr/posts/go-structured-logging-slog</link>
+      <description><![CDATA[Go’nun standart log/slog paketiyle JSON loglayıcı kurun, istek bağlamını açıkça ilişkilendirin, hassas alanları koruyun ve kayıtları test edin.]]></description>
+      <pubDate>Wed, 25 Nov 2026 00:00:00 GMT</pubDate>
+      <atom:updated>2026-11-30T00:00:00.000Z</atom:updated>
+      <guid isPermaLink="true">https://suaybsimsek.com/tr/posts/go-structured-logging-slog</guid>
+      <content:encoded><![CDATA[<p>Düz metin logları üretmek kolaydır; ancak çok sayıda istek ve bileşen aynı serviste buluştuğunda bunları süzmek zorlaşır. Go’nun <code>log/slog</code> paketi, her kayda bir mesajın yanında türü belli alanlar eklemenizi sağlar; böylece log toplayıcıları metni tahmin ederek ayrıştırmak zorunda kalmaz. Bu rehberde JSON loglayıcıyı kuracak, istek bağlamını bilinçli biçimde ekleyecek ve üretilen kayıtları test edeceğiz.</p>
+<h2>🌟 Log Satırlarını Sorgulanabilir Olaylara Dönüştürün</h2>
+<p><code>log/slog</code>, Go 1.21 ile standart kütüphaneye eklendi. Tasarımda log çağrılarını <code>Logger</code>, olay verisini <code>Record</code>, biçimlendirme ve çıktıyı ise <code>Handler</code> üstlenir. Böylece uygulama kodundaki çağrılar aynı kalırken çıktı biçimini handler belirler. Bu ayrımı <a href="https://go.dev/blog/slog">Go’nun yapılandırılmış loglama duyurusu</a> anlatır; aşağıdaki API’lerin ayrıntıları <a href="https://pkg.go.dev/log/slog"><code>log/slog</code> paket belgelerinde</a> yer alır.</p>
+<p>JSON handler her kayıt için tek bir JSON nesnesi üretir. İstek kimliğini veya durum kodunu cümlenin içine yazmak yerine adlandırılmış alanlar olarak ekleyin. Operasyon ekipleri böylece mesajı okunabilir tutarken kayıtları tutarlı alanlara göre filtreleyebilir ve gruplayabilir. Bu biçim, sürecin standart çıktısını zaten okuyup taşıyan bir log toplayıcının bulunduğu container ve barındırılan ortamlarda kullanışlıdır; uygulamanın ayrıca log döndürme mekanizması yönetmesi gerekmez.</p>
+<h2>📋 Gereksinimler</h2>
+<ul>
+<li><code>log/slog</code> standart kütüphanesini içeren Go 1.21 veya üzeri.</li>
+<li>Go modülleri, fonksiyonlar, <code>context.Context</code> ve <code>testing</code> paketi hakkında temel bilgi.</li>
+<li>Logları standart çıktı veya test buffer’ı gibi bir <code>io.Writer</code> hedefine yönlendirebileceğiniz bir servis ya da küçük bir uygulama.</li>
+</ul>
+<h2>🛠️ Adım 1: JSON Loglayıcıyı Yapılandırın</h2>
+<p>Handler’ı uygulama başlarken bir kez oluşturun ve ihtiyaç duyan bileşenlere loglayıcıyı parametre olarak verin. Aşağıdaki örnek en düşük seviyeyi <code>LOG_LEVEL</code> ortam değişkeninden okur. Değer boşsa veya <code>info</code> ise <code>INFO</code> kullanılır; tanınmayan bir değer ise loglama politikası sessizce değişmesin diye uygulama başlatılmaz. Seviyeyi açıkça belirtmek davranışı görünür kılar; JSON handler’a seviye verilmezse varsayılan <code>INFO</code> olur.</p>
+<pre><code class="language-go">package main
+
+import (
+	"fmt"
+	"io"
+	"log/slog"
+	"os"
+	"strings"
+)
+
+func parseLevel(raw string) (slog.Level, error) {
+	switch strings.ToLower(strings.TrimSpace(raw)) {
+	case "", "info":
+		return slog.LevelInfo, nil
+	case "debug":
+		return slog.LevelDebug, nil
+	case "warn", "warning":
+		return slog.LevelWarn, nil
+	case "error":
+		return slog.LevelError, nil
+	default:
+		return 0, fmt.Errorf("unsupported LOG_LEVEL %q", raw)
+	}
+}
+
+func redact(_ []string, attr slog.Attr) slog.Attr {
+	key := strings.ToLower(strings.ReplaceAll(attr.Key, "-", "_"))
+	switch key {
+	case "authorization", "cookie", "password", "token", "access_token", "refresh_token", "api_key", "secret":
+		return slog.String(attr.Key, "[REDACTED]")
+	default:
+		return attr
+	}
+}
+
+func newLogger(out io.Writer, rawLevel string) (*slog.Logger, error) {
+	level, err := parseLevel(rawLevel)
+	if err != nil {
+		return nil, err
+	}
+
+	handler := slog.NewJSONHandler(out, &#x26;slog.HandlerOptions{
+		Level:       level,
+		ReplaceAttr: redact,
+	})
+	return slog.New(handler).With("service", "orders"), nil
+}
+
+func main() {
+	logger, err := newLogger(os.Stdout, os.Getenv("LOG_LEVEL"))
+	if err != nil {
+		fmt.Fprintln(os.Stderr, err)
+		os.Exit(2)
+	}
+
+	logger.Info("service started")
+}
+</code></pre>
+<p><a href="https://pkg.go.dev/log/slog#NewJSONHandler"><code>NewJSONHandler</code> ve <code>HandlerOptions</code> belgeleri</a> JSON çıktısını, seviye süzgecini ve <code>ReplaceAttr</code> kancasını açıklar. Maskeleme kancasını ek bir savunma katmanı olarak görün; tüm istek veya domain nesnelerini loglamanın güvenli olduğu anlamına gelmez. Bu örnek yalnızca belirtilen alan adlarını yakalar; sırlar hata mesajlarının içinde veya beklenmeyen bir alan adında yine sızabilir. Alanları bilinçli seçin ve bu politikayı uygulamanın veri sınıflandırma kurallarıyla birlikte güncel tutun.</p>
+<h2>🛠️ Adım 2: Kalıcı Alanlarla Olay Alanlarını Ayırın</h2>
+<p>Servis veya bileşen adı gibi birçok kayıtta değişmeyen değerleri <code>Logger.With</code> ile bağlayın. Tek bir olayı anlatan değerleri ise o kayda ekleyin. Bu ayrım kayıtları sadeleştirir ve sık kullanılan sorguların tutarlı kalmasına yardımcı olur.</p>
+<pre><code class="language-go">package main
+
+import "log/slog"
+
+func logOrderAccepted(logger *slog.Logger, orderID string, itemCount int) {
+	checkoutLog := logger.With("component", "checkout")
+	checkoutLog.Info(
+		"order accepted",
+		"order_id", orderID,
+		"item_count", itemCount,
+	)
+}
+</code></pre>
+<p>Aynı kavram için alan adını ve türünü servis genelinde sabit tutun: <code>item_count</code> bir çağrıda tamsayı, diğerinde metin olmamalı. Mesaj kısa ve değişmez kalsın; sorgulanabilir bir alan varken değişken değerleri mesaja eklemeyin. Örneğin <code>slog.Info("order accepted", "order_id", id)</code> çağrısı, değeri <code>fmt.Sprintf</code> ile cümleye gömmekten daha kolay aranır.</p>
+<p>Birbiriyle ilişkili alanları JSON’da ayrı bir nesne olarak sunmak için grup kullanabilirsiniz:</p>
+<pre><code class="language-go">package main
+
+import (
+	"log/slog"
+	"time"
+)
+
+func logRequestCompleted(
+	logger *slog.Logger,
+	method string,
+	route string,
+	status int,
+	duration time.Duration,
+) {
+	logger.Info(
+		"request completed",
+		slog.Group("http",
+			slog.String("method", method),
+			slog.String("route", route),
+			slog.Int("status_code", status),
+			slog.Duration("duration", duration),
+		),
+	)
+}
+</code></pre>
+<p><code>route</code> alanında <code>/orders/{id}</code> gibi sınırlı ve sabit bir rota şablonu kullanın; kimlik veya sorgu parametresi taşıyan serbest biçimli URL’yi değil. Yapılandırılmış log aramayı kolaylaştırır ama metriğin yerini tutmaz. İstek oranları ve süre dağılımları için metrik sistemi kullanın; sınırsız sayıda farklı değer üretebilecek alanları metrik etiketi hâline getirmeyin.</p>
+<h2>🛠️ Adım 3: İstek Bağlamıyla Kayıtları İlişkilendirin</h2>
+<p>Bağlamı, gerektiğinde özel bir handler inceleyebilsin diye <code>context.Context</code> alan log metotlarına iletin. Yerleşik JSON handler, bağlamdaki değerleri kendiliğinden kayda kopyalamaz; sorguda kullanacağınız kimlikleri logger’a alan olarak ekleyin. İstek kimliğini güvenilir bir ara katmanda üretin veya upstream’den gelen değeri doğrulayın; istemcinin gönderdiği başlığı olduğu gibi loglamayın.</p>
+<pre><code class="language-go">package main
+
+import (
+	"context"
+	"log/slog"
+)
+
+func logRequestStarted(
+	ctx context.Context,
+	base *slog.Logger,
+	requestID string,
+	method string,
+	route string,
+) {
+	requestLog := base.With(
+		"request_id", requestID,
+		"http.method", method,
+		"http.route", route,
+	)
+	requestLog.InfoContext(ctx, "request started")
+}
+</code></pre>
+<p>HTTP sınırında isteğe özgü loglayıcıyı oluşturup o isteği işleyen servise verin. Böylece istek alanlarını sessizce atlayan bir global logger’a bağımlı kalmazsınız. İzleme (tracing) kullanıyorsanız trace ve span kimliklerini ayrıca ekleyin ya da bu değerleri bağlamdan okumak üzere tasarlanmış bir handler seçin. Bağlamı metoda iletmek, yerleşik handler’ın içindeki rastgele değerleri keşfetmesini sağlamaz.</p>
+<h2>🛠️ Adım 4: Hassas Verileri ve Hataları Denetleyin</h2>
+<p>Her alanı saklanabilecek, indekslenebilecek ve uygulamanın ana veritabanından daha geniş bir ekipçe görülebilecek veri olarak değerlendirin. Tam struct’ları, istek gövdelerini, başlıkları, çerezleri, kimlik bilgilerini veya kullanıcı girdilerini loglamak yerine operasyon için gerekli alanları bir izin listesiyle seçin. JSON kodlama satır sonlarını biçim açısından güvenli hâle getirir; ancak hassas ya da gereğinden fazla veriyi saklamayı güvenli yapmaz.</p>
+<p>Hata durumlarında sınırsız bir hata metni yerine sabit bir hata kategorisi çoğu zaman daha kullanışlıdır:</p>
+<pre><code class="language-go">package main
+
+import (
+	"context"
+	"log/slog"
+)
+
+func logPersistenceFailure(ctx context.Context, logger *slog.Logger) {
+	logger.ErrorContext(
+		ctx,
+		"order persistence failed",
+		"error_code", "storage_unavailable",
+		"retryable", true,
+	)
+}
+</code></pre>
+<p>Bir <code>error</code>; veritabanı ifadesi, bağlantı dizesi, kullanıcı girdisi veya başka bir sır içerebilir. İçeriği denetimli ve incelenmişse hata metnini loglayın; aksi durumda onaylı bir koda eşleyin ve ayrıntılı tanı bilgisini erişimi kısıtlı bir kanalda tutun. Maskeleme kancaları hatasız çalışacağı garanti edilen bir güvenlik sınırı değildir; öncelikle gizli alanları oluşturmamaya çalışın.</p>
+<h2>🧪 Adım 5: JSON Kaydını ve Yaygın Hataları Doğrulayın</h2>
+<p>Çıktı sınırında test etmek için handler’a bir buffer verin. Üretilen JSON’ı ayrıştırıp alanları doğrulamak, log toplayıcının alacağı biçimi; seviye filtresi ve maskeleme kancası dâhil kontrol eder.</p>
+<pre><code class="language-go">package main
+
+import (
+	"bytes"
+	"encoding/json"
+	"testing"
+)
+
+func TestJSONLoggerWritesFilteredAndRedactedRecords(t *testing.T) {
+	var out bytes.Buffer
+	logger, err := newLogger(&#x26;out, "warn")
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	logger.Info("below threshold")
+	if out.Len() != 0 {
+		t.Fatalf("INFO record should be filtered, got %q", out.String())
+	}
+
+	logger.Error("storage unavailable",
+		"error_code", "storage_unavailable",
+		"token", "test-secret",
+	)
+
+	var record map[string]any
+	if err := json.Unmarshal(out.Bytes(), &#x26;record); err != nil {
+		t.Fatalf("parse JSON log record: %v", err)
+	}
+	for key, want := range map[string]any{
+		"level":      "ERROR",
+		"msg":        "storage unavailable",
+		"service":    "orders",
+		"error_code": "storage_unavailable",
+		"token":      "[REDACTED]",
+	} {
+		if record[key] != want {
+			t.Errorf("record[%q] = %v, want %v", key, record[key], want)
+		}
+	}
+}
+</code></pre>
+<p><code>go test ./...</code> komutu başarılı olmalı; çıktıda tek bir <code>ERROR</code> JSON kaydı bulunmalı, <code>INFO</code> kaydı yazılmamalı ve token <code>[REDACTED]</code> değerine dönüşmelidir. Geçersiz <code>LOG_LEVEL</code> değerleri ile hassas veri taşıyabilecek özel alanlar için de test ekleyin. <code>slog</code> kullanımında sık rastlanan hatalar arasında eşleşmeyen anahtar-değer argümanı, tutarsız alan adları, tüm isteği tek alan olarak loglamak ve bağlamdaki değerin JSON’a kendiliğinden yazılacağını varsaymak bulunur. <code>slog.String</code> ve <code>slog.Int</code> gibi türü belirli kurucular alanın amacını açık eder; <code>LogAttrs</code> metodunu ancak ölçüm sonucunda alan oluşturmanın sıcak noktada maliyet yarattığı görülürse değerlendirin.</p>
+<hr>
+<h2>🏁 Sonuç</h2>
+<p>Ortaya; yapılandırılabilir bir JSON handler, servis düzeyinde ortak alanlar, açık istek ilişkilendirmesi, denetimli alanlar ve çıktıyı sınayan bir test çıkar. Canlıya almadan önce maskeleme izin listesini handler’ların üretebileceği verilerle karşılaştırın ve her hassas alan için regresyon testi ekleyin.</p>]]></content:encoded>
+      <category><![CDATA[Go]]></category>
+      <category><![CDATA[İzleme]]></category>
+      <category><![CDATA[Yapılandırılmış Loglama]]></category>
+      <media:thumbnail url="https://suaybsimsek.com/images/go-structured-logging-slog-thumbnail.webp" />
+    </item>
+    <item>
       <title><![CDATA[Uygulamayı Üretime Hazırlamak: Health Check ve Kaynak Limitleri]]></title>
       <link>https://suaybsimsek.com/tr/posts/kubernetes-probes-resource-limits</link>
       <description><![CDATA[Kubernetes startup, liveness ve readiness probe’larını yapılandırın; CPU ve bellek isteklerini ve limitlerini uygulamanın ölçülen davranışına göre belirleyin.]]></description>
@@ -2145,6 +3349,367 @@ terraform state pull | jq '{version, terraform_version, serial, lineage}'
       <category><![CDATA[Kod Olarak Altyapı]]></category>
       <category><![CDATA[Güvenlik]]></category>
       <media:thumbnail url="https://suaybsimsek.com/images/terraform-state-remote-backends-locking-thumbnail.webp" />
+    </item>
+    <item>
+      <title><![CDATA[Go’da Hata Yönetimi: Sarma, Sentinel Hatalar ve errors.Is/As]]></title>
+      <link>https://suaybsimsek.com/tr/posts/go-error-handling-wrapping</link>
+      <description><![CDATA[Hatalara bağlam eklerken kararlı hata kategorilerini ve yapılandırılmış ayrıntıları errors.Is ile errors.As üzerinden kullanılabilir tutun.]]></description>
+      <pubDate>Tue, 24 Nov 2026 00:00:00 GMT</pubDate>
+      <atom:updated>2026-11-30T00:00:00.000Z</atom:updated>
+      <guid isPermaLink="true">https://suaybsimsek.com/tr/posts/go-error-handling-wrapping</guid>
+      <content:encoded><![CDATA[<p>Bir hata mesajı geliştiriciye bağlam sağlar; ancak çağıran kodun da ne yapacağına güvenilir biçimde karar vermesi gerekir. Bu yazıda küçük bir ürün arama API’si kuracak, hatanın kimliğini koruyarak nasıl bağlam ekleyeceğimizi görecek ve sözleşmeyi testlerle doğrulayacağız.</p>
+<h2>🌟 Hata Zincirleri Neden Önemlidir?</h2>
+<p>Bir hata çoğu zaman birkaç katmandan geçer: repository arama başarısızlığını bildirir, servis ürün kimliğini ekler, HTTP handler ise sonucu uygun yanıta dönüştürür. Her katman hatayı yeni bir metin olarak üretirse ilk neden kaybolur; çağıran kod da hata mesajını çözümlemeye çalışmak zorunda kalır. Go’da hata sarma, katmanların bağlam eklerken asıl hatayı incelemeye açık tutmasını sağlar.</p>
+<p>Buradaki iki ayrı ihtiyaç <strong>sınıflandırma</strong> ve <strong>ayrıntıdır</strong>. <code>ErrNotFound</code> gibi bir sentinel hata, çağıranların karar verebileceği kararlı bir kategori sunar. <code>ValidationError</code> gibi özel bir hata türü ise hangi alanın geçersiz olduğunu taşır. İlk durumda <code>errors.Is</code>, ikincisinde <code>errors.As</code> kullanılır. Sarma ve inceleme API’leri Go 1.13 ile eklendi; tasarımın gerekçesi <a href="https://go.dev/blog/go1.13-errors">Go 1.13 hata yönetimi yazısında</a> açıklanıyor.</p>
+<h2>📋 Gereksinimler</h2>
+<ul>
+<li>Modüller etkin bir Go kurulumu ve terminal.</li>
+<li>Paket, fonksiyon, arayüz ve <code>error</code> döndüren fonksiyonlar hakkında temel bilgi.</li>
+<li>Örnek için yeni bir dizin. Kod yalnızca standart kütüphaneyi kullanır; ek bağımlılık gerekmez.</li>
+</ul>
+<h2>🛠️ Adım 1: Kararlı Hata Kategorilerini Tanımlayın</h2>
+<p>Bir modül başlatıp kök dizinde <code>catalog.go</code> dosyasını oluşturun:</p>
+<pre><code class="language-bash">mkdir error-handling-demo
+cd error-handling-demo
+go mod init example.com/error-handling-demo
+</code></pre>
+<p>Çağıranların işlem yapabileceği durumlar için sentinel hatalar tanımlayın. Anlamlarını kararlı tutun; dışarıya açık değişkene bağımlı olun, ekrana basılan hata metnine değil.</p>
+<pre><code class="language-go">package catalog
+
+import (
+	"context"
+	"errors"
+	"fmt"
+)
+
+var (
+	ErrNotFound = errors.New("item not found")
+	ErrInvalidID = errors.New("invalid item ID")
+)
+
+type Item struct {
+	ID   string
+	Name string
+}
+
+type Repository interface {
+	FindByID(context.Context, string) (Item, error)
+}
+
+type ValidationError struct {
+	Field  string
+	Reason string
+}
+
+func (e *ValidationError) Error() string {
+	return fmt.Sprintf("invalid %s: %s", e.Field, e.Reason)
+}
+
+func (e *ValidationError) Unwrap() error {
+	return ErrInvalidID
+}
+</code></pre>
+<p><code>ErrNotFound</code>, repository uygulamalarının döndürebileceği ve çağıranların tanıyabileceği bir kategoridir. <code>ValidationError</code> daha fazla ayrıntı taşır; <code>Unwrap</code> metodu da bu hatayı genel <code>ErrInvalidID</code> kategorisine bağlar. Hata metni insanlar ve loglar içindir; program akışını bu metinle yönetmeyeceğiz.</p>
+<h2>🛠️ Adım 2: Katman Sınırında Bağlam Ekleyin</h2>
+<p>Arama fonksiyonunu <code>catalog.go</code> dosyasına ekleyin. Girdiyi doğrular, depolama işini arayüze bırakır ve repository hatalarına işlem bağlamı ekler:</p>
+<pre><code class="language-go">func GetItem(ctx context.Context, repo Repository, id string) (Item, error) {
+	if id == "" {
+		return Item{}, &#x26;ValidationError{
+			Field:  "id",
+			Reason: "must not be empty",
+		}
+	}
+
+	item, err := repo.FindByID(ctx, id)
+	if err != nil {
+		return Item{}, fmt.Errorf("get item %q: %w", id, err)
+	}
+
+	return item, nil
+}
+</code></pre>
+<p><code>%w</code>, dönen hatayı <code>err</code> ile sarar. Böylece mesajda işlem ve kimlik görünürken asıl hata da incelenebilir kalır. Her katman hatanın nerede oluştuğunu anlamaya yarayacak bağlamı eklemeli, aynı metni tekrarlamamalıdır. Hata sarmalama aynı zamanda API kararıdır: çağıranların alttaki hataya bağımlı olmasına izin vermek istiyorsanız <code>%w</code> kullanın. Depolama katmanına özgü hatayı dışarıya açmamanız gerekiyorsa, zincirde yayımlamak yerine bu sınırda bir alan hatasına dönüştürün.</p>
+<p>Çağıranların nedeni incelemesi gerekiyorsa <code>%w</code> yerine <code>%v</code> kullanmayın. <code>%v</code> metni biçimlendirir ama hata ilişkisini korumaz. Öte yandan, yalnızca aynı mesajı yinelemek için de hata sarmalamayın.</p>
+<h2>🛠️ Adım 3: Kategorileri ve Yapılandırılmış Ayrıntıları İnceleyin</h2>
+<p>Çağıran kodda kararlı sentinel hataya <code>errors.Is</code> ile bakın, türü belirlenmiş ayrıntıları ise <code>errors.As</code> ile alın. Başka bir paketten kullanırken modül yolunu <code>catalog</code> adıyla içe aktarın (örneğin <code>import catalog "example.com/error-handling-demo"</code>); aşağıdaki örnekte <code>ctx</code>, <code>repo</code> ve <code>id</code> önceden tanımlıdır:</p>
+<pre><code class="language-go">item, err := catalog.GetItem(ctx, repo, id)
+if err != nil {
+	switch {
+	case errors.Is(err, catalog.ErrNotFound):
+		// Uygulamanın bulunamadı yanıtını döndürün.
+	case errors.Is(err, catalog.ErrInvalidID):
+		// İstemci doğrulama hatası yanıtını döndürün.
+	default:
+		// Hatanın tamamını loglayıp genel bir sunucu yanıtı döndürün.
+	}
+	return
+}
+
+_ = item
+</code></pre>
+<p>Doğrulama yanıtında hatalı alanı belirtmek için <code>errors.As</code> kullanabilirsiniz:</p>
+<pre><code class="language-go">var validationErr *catalog.ValidationError
+if errors.As(err, &#x26;validationErr) {
+	log.Printf("invalid %s: %s", validationErr.Field, validationErr.Reason)
+}
+</code></pre>
+<p>İki fonksiyon da hata zincirini inceler; dolayısıyla <code>GetItem</code> bağlam ekledikten sonra da kontroller çalışır. <code>errors.Is</code>, hedef hatayı zincirde arar (<code>Unwrap</code> ile ulaşılan sentinel dâhil). <code>errors.As</code> ise istenen türe atanabilen ilk hatayı bulup hedef değişkene yazar. Zincir ve hedef kuralları için <a href="https://pkg.go.dev/errors">standart <code>errors</code> paketinin belgelerine</a> bakabilirsiniz.</p>
+<p>Sarılmış olabilecek hatalarda <code>err == ErrNotFound</code> kullanmayın; doğrudan eşitlik yalnızca dönen değerin kendisini karşılaştırır. <code>err.Error()</code> metnini eşleştirmekten de kaçının; hata sözleşmesi değişmeden metin değişebilir. Az sayıda kararlı kategori için sentinel, çağıranın yapılandırılmış alanlara ihtiyaç duyduğu durumlarda özel hata türü tercih edin. Sentinel her olası hata için kullanılmamalıdır; çağıranın kurtarma adımı bulunmayan beklenmedik durumlarda bağlam eklenmiş sıradan hatalar yeterlidir. İç uygulama ayrıntılarının yanlışlıkla uyumluluk taahhüdüne dönüşmemesi için dışarı açtığınız hata yüzeyini dar tutun.</p>
+<h2>🛠️ Adım 4: Hata Sözleşmesini Test Edin</h2>
+<p><code>catalog_test.go</code> dosyasını oluşturun. Sahte repository iç içe sarılmış bir bulunamadı hatası döndürür; böylece hem repository hem servis bağlamının zincirde kaldığı sınanır. İkinci test ise doğrulama hatasının türünü ve daha genel kategorisini kontrol eder.</p>
+<pre><code class="language-go">package catalog
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"testing"
+)
+
+type fakeRepository struct {
+	item Item
+	err  error
+}
+
+func (r fakeRepository) FindByID(context.Context, string) (Item, error) {
+	return r.item, r.err
+}
+
+func TestGetItemPreservesNotFound(t *testing.T) {
+	repoErr := fmt.Errorf("query items: %w", ErrNotFound)
+	_, err := GetItem(context.Background(), fakeRepository{err: repoErr}, "42")
+	if !errors.Is(err, ErrNotFound) {
+		t.Fatalf("errors.Is(%v, ErrNotFound) = false", err)
+	}
+}
+
+func TestGetItemReturnsItem(t *testing.T) {
+	want := Item{ID: "42", Name: "Notebook"}
+	got, err := GetItem(context.Background(), fakeRepository{item: want}, want.ID)
+	if err != nil {
+		t.Fatalf("GetItem() error = %v", err)
+	}
+	if got != want {
+		t.Fatalf("GetItem() = %+v, want %+v", got, want)
+	}
+}
+
+func TestGetItemReturnsTypedValidationError(t *testing.T) {
+	_, err := GetItem(context.Background(), fakeRepository{}, "")
+
+	var validationErr *ValidationError
+	if !errors.As(err, &#x26;validationErr) {
+		t.Fatalf("errors.As(%v, *ValidationError) = false", err)
+	}
+	if validationErr.Field != "id" {
+		t.Fatalf("Field = %q, want %q", validationErr.Field, "id")
+	}
+	if !errors.Is(err, ErrInvalidID) {
+		t.Fatalf("errors.Is(%v, ErrInvalidID) = false", err)
+	}
+}
+</code></pre>
+<p>Dosyaları biçimlendirip paket kontrollerini çalıştırın:</p>
+<pre><code class="language-bash">gofmt -w catalog.go catalog_test.go
+go test ./...
+go vet ./...
+</code></pre>
+<p>Testlerin başarılı olması beklenir. <code>ErrNotFound</code> kontrolü başarısızsa bir katman nedeni atmış veya <code>%w</code> yerine <code>%v</code> kullanmış olabilir. Tür kontrolü başarısızsa hatanın <code>*ValidationError</code> olduğuna ve <code>errors.As</code> hedefinin bu türden bir değişkene işaret ettiğine bakın. Uygulamada, çağıranların ihtiyaç duyduğu durumlarda context iptalini ve diğer hata türlerini koruyun; her hatayı genel bir sentinel’e dönüştürmeyin.</p>
+<hr>
+<h2>🏁 Sonuç</h2>
+<p>Kararlı ve işlem yapılabilir kategoriler için sentinel, yapılandırılmış ayrıntılar için özel hata türü kullanın; <code>%w</code> ile sarmalamayı da alttaki hatayı sözleşmenin parçası kılmak istediğinizde tercih edin. Testler, birden fazla katmandan geçerken hem kategorinin hem ayrıntıların korunduğunu gösteriyor. Üretime almadan önce veritabanı veya altyapı hatalarının istemeden dışarı açılmadığını denetleyin ve bunları amaçlanan alan sözleşmesine dönüştürün.</p>]]></content:encoded>
+      <category><![CDATA[Go]]></category>
+      <category><![CDATA[Hata Yönetimi]]></category>
+      <category><![CDATA[Temiz Kodlama]]></category>
+      <media:thumbnail url="https://suaybsimsek.com/images/go-error-handling-wrapping-thumbnail.webp" />
+    </item>
+    <item>
+      <title><![CDATA[Go’da Veritabanı Erişimi: database/sql, Transaction ve Güvenli Sorgular]]></title>
+      <link>https://suaybsimsek.com/tr/posts/go-database-sql-transactions</link>
+      <description><![CDATA[Go’da paylaşılan database/sql bağlantı havuzunu kurun; parametreli sorgu, context zaman aşımı ve birbiriyle tutarlı yazma işlemleri için transaction kullanın.]]></description>
+      <pubDate>Tue, 24 Nov 2026 00:00:00 GMT</pubDate>
+      <atom:updated>2026-11-30T00:00:00.000Z</atom:updated>
+      <guid isPermaLink="true">https://suaybsimsek.com/tr/posts/go-database-sql-transactions</guid>
+      <content:encoded><![CDATA[<p>Veritabanı kodu yalnızca SQL göndermekten ibaret değildir: bağlantı havuzunu doğru kullanmalı, iptal edilen isteklere yanıt vermeli ve birden çok yazma adımının yarım kalmasını önlemelidir. Bu yazıda, örnek bir ürün siparişi akışı üzerinden Go’nun standart <code>database/sql</code> paketiyle bu adımları kuracağız. Paket sürücüden bağımsızdır; dolayısıyla kullanılacak sürücüyü ve SQL yer tutucu biçimini uygulamanızın seçmesi gerekir.</p>
+<h2>🌟 Neler Kuracağız?</h2>
+<p>Tek bir bağlantı havuzunu başlatacak, parametreleri bağlayarak kayıt okuyacak ve stok azaltma ile sipariş oluşturmayı aynı transaction içinde yürüteceğiz. Context kullanan metotlarla istek iptali ve zaman sınırları veritabanı çağrılarına kadar taşınacak. Go’nun <a href="https://go.dev/doc/database">veritabanı belgeleri</a>, <code>database/sql</code> paketinin ilişkisel veritabanı sürücüleriyle ortak arayüz, yönetilen bağlantı havuzu, sorgu ve değişiklik metotları ile transaction desteği sunduğunu açıklar.</p>
+<h2>📋 Gereksinimler</h2>
+<p>Bir Go modülüne, ilişkisel bir veritabanına erişime ve o veritabanının sürücüsüne ihtiyacınız var. Sürücü bağımlılığını ekleyip uygulamanızda kaydedin; genellikle bunun için sürücü paketi boş import edilir. <code>database/sql</code> tek başına veritabanının ağ protokolünü konuşmaz. Aşağıdaki SQL örneklerinde okunabilirlik için <code>?</code> kullanılıyor. PostgreSQL sürücüleri çoğunlukla <code>$1</code>, <code>$2</code> biçimini bekler; yer tutucuları kullandığınız sürücüye göre düzenleyin.</p>
+<p>Örneklerde <code>products(id, name, price_cents, stock)</code> ve <code>orders(product_id, quantity)</code> tablolarının bulunduğunu varsayıyoruz. Şema oluşturma ve değişiklikleri projenizin migration akışında tutun.</p>
+<h2>🛠️ Adım 1: Veritabanı Bağlantı Havuzunu Açma</h2>
+<p><code>*sql.DB</code> tek bir bağlantı değil, eşzamanlı kullanıma uygun ve yönetilen bir havuzun tanıtıcısıdır. Uygulama başlarken bir kez oluşturup handler ve servislerle paylaşın; süreç kapanırken kapatın. Her istek için yeni bir tanıtıcı açmak havuzlamanın faydasını ortadan kaldırır.</p>
+<p><code>sql.Open</code> sürücü adını denetleyip bir tanıtıcı hazırlar, ancak ağa hemen bağlanmayabilir. <code>PingContext</code>, başlangıçta bağlantıyı belirli bir süre içinde doğrular. Aşağıdaki havuz sınırları örnektir; veritabanı kapasitesine, uygulama instance sayısına ve ölçülen yüke göre ayarlayın.</p>
+<pre><code class="language-go">package store
+
+import (
+	"context"
+	"database/sql"
+	"fmt"
+	"time"
+)
+
+func OpenDB(ctx context.Context, driverName, dsn string) (*sql.DB, error) {
+	db, err := sql.Open(driverName, dsn)
+	if err != nil {
+		return nil, fmt.Errorf("veritabanını aç: %w", err)
+	}
+
+	db.SetMaxOpenConns(20)
+	db.SetMaxIdleConns(8)
+	db.SetConnMaxIdleTime(5 * time.Minute)
+	db.SetConnMaxLifetime(30 * time.Minute)
+
+	pingCtx, cancel := context.WithTimeout(ctx, 5*time.Second)
+	defer cancel()
+	if err := db.PingContext(pingCtx); err != nil {
+		_ = db.Close()
+		return nil, fmt.Errorf("veritabanı bağlantısını doğrula: %w", err)
+	}
+	return db, nil
+}
+</code></pre>
+<p>DSN bilgisini dağıtım yapılandırmasından veya bir sır yöneticisinden alın; kimlik bilgisi içeriyorsa günlüklere yazmayın. Süreç kapanırken ortak havuzu bir kez <code>db.Close()</code> ile kapatın, her isteğin sonunda kapatmayın. Havuz sınırına ulaşıldığında yeni işler bekler; açık bırakılan satırlar veya uzun transaction’lar diğer istekleri de yavaşlatabilir.</p>
+<h2>🛠️ Adım 2: Bağlı Parametre ve Context ile Veri Okuma</h2>
+<p>Tek kayıt beklenen sorgularda <code>QueryRowContext</code> kullanın. Kullanıcı girdilerini SQL metnine eklemek yerine parametre olarak verin; böylece girdi, sorgu metninden ayrı kalır. Yer tutucular değerleri temsil eder, tablo adını veya sıralama yönünü değil. Değişken kolon ve tablo adlarını yalnızca kontrollü bir izin listesinden seçin.</p>
+<pre><code class="language-go">package store
+
+import (
+	"context"
+	"database/sql"
+	"errors"
+	"fmt"
+)
+
+type Product struct {
+	ID         int64
+	Name       string
+	PriceCents int64
+}
+
+func ProductByID(ctx context.Context, db *sql.DB, id int64) (Product, error) {
+	var product Product
+	err := db.QueryRowContext(ctx,
+		`SELECT id, name, price_cents FROM products WHERE id = ?`, id,
+	).Scan(&#x26;product.ID, &#x26;product.Name, &#x26;product.PriceCents)
+	if errors.Is(err, sql.ErrNoRows) {
+		return Product{}, fmt.Errorf("%d numaralı ürün: %w", id, sql.ErrNoRows)
+	}
+	if err != nil {
+		return Product{}, fmt.Errorf("%d numaralı ürün sorgulanamadı: %w", id, err)
+	}
+	return product, nil
+}
+</code></pre>
+<p>Birden fazla kayıt okurken <code>Rows</code> nesnesini kapatın ve döngü bittikten sonra son hatayı denetleyin. <code>QueryContext</code> çağrısının başarılı olması, tüm satırların sorunsuz okunacağı anlamına gelmez.</p>
+<pre><code class="language-go">func ProductsInStock(ctx context.Context, db *sql.DB) ([]Product, error) {
+	rows, err := db.QueryContext(ctx,
+		`SELECT id, name, price_cents FROM products WHERE stock > ? ORDER BY id`, 0,
+	)
+	if err != nil {
+		return nil, fmt.Errorf("ürünler sorgulanamadı: %w", err)
+	}
+	defer rows.Close()
+
+	var products []Product
+	for rows.Next() {
+		var product Product
+		if err := rows.Scan(&#x26;product.ID, &#x26;product.Name, &#x26;product.PriceCents); err != nil {
+			return nil, fmt.Errorf("ürün satırı okunamadı: %w", err)
+		}
+		products = append(products, product)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, fmt.Errorf("ürün satırları dolaşılamadı: %w", err)
+	}
+	return products, nil
+}
+</code></pre>
+<p>Seçtiğiniz kolonları <code>Scan</code> hedefleriyle aynı sırada eşleştirin. Bir kolon <code>NULL</code> olabiliyorsa her zaman değer döneceğini varsaymayın; <code>sql.NullString</code> gibi nullable türlere veya uygun bir işaretçiye tarayın.</p>
+<h2>🛠️ Adım 3: İlişkili Yazmaları Tek Transaction’da Tutma</h2>
+<p>Sipariş oluşturma ve stok azaltma tek bir iş değişikliğidir: ikisi birlikte kalıcı olmalı, hata durumunda ikisi de geri alınmalıdır. <a href="https://go.dev/doc/database">Go veritabanı kılavuzunun</a> açıkladığı gibi transaction, bu sorguları tek bir commit ya da rollback sınırında toplar. Koşullu güncelleme, stok yeterliliğini satır güncellenirken veritabanında denetler. Böylece yarışan isteklerin geçersiz kılabileceği ayrı bir oku-sonra-yaz kontrolüne güvenilmez. Eşzamanlılık garantilerinin ayrıntıları kullanılan veritabanı motoruna bağlıdır.</p>
+<pre><code class="language-go">package store
+
+import (
+	"context"
+	"database/sql"
+	"errors"
+	"fmt"
+)
+
+var (
+	ErrInvalidOrder       = errors.New("geçersiz sipariş")
+	ErrProductUnavailable = errors.New("ürün yok veya stok yetersiz")
+)
+
+func CreateOrder(ctx context.Context, db *sql.DB, productID int64, quantity int) error {
+	if productID &#x3C;= 0 || quantity &#x3C;= 0 {
+		return ErrInvalidOrder
+	}
+
+	tx, err := db.BeginTx(ctx, nil)
+	if err != nil {
+		return fmt.Errorf("sipariş transaction'ı başlatılamadı: %w", err)
+	}
+	defer func() { _ = tx.Rollback() }()
+
+	result, err := tx.ExecContext(ctx,
+		`UPDATE products SET stock = stock - ? WHERE id = ? AND stock >= ?`,
+		quantity, productID, quantity,
+	)
+	if err != nil {
+		return fmt.Errorf("ürün stoğu ayrılamadı: %w", err)
+	}
+
+	updated, err := result.RowsAffected()
+	if err != nil {
+		return fmt.Errorf("stok güncellemesi doğrulanamadı: %w", err)
+	}
+	if updated == 0 {
+		return ErrProductUnavailable
+	}
+	if updated != 1 {
+		return fmt.Errorf("stok güncellemesi: bir satır bekleniyordu, %d satır değişti", updated)
+	}
+
+	if _, err := tx.ExecContext(ctx,
+		`INSERT INTO orders (product_id, quantity) VALUES (?, ?)`, productID, quantity,
+	); err != nil {
+		return fmt.Errorf("sipariş kaydı eklenemedi: %w", err)
+	}
+
+	if err := tx.Commit(); err != nil {
+		return fmt.Errorf("sipariş transaction'ı tamamlanamadı: %w", err)
+	}
+	return nil
+}
+</code></pre>
+<p>Fonksiyondan erken çıkışlarda ertelenen rollback transaction’ı kapatır; başarılı commit sonrasında çağrılması zararsızdır, çünkü transaction zaten bitmiştir. Akıştaki tüm sorguları <code>tx</code> üzerinden çalıştırın. Arada <code>db</code> kullanmak işlemi başka bir bağlantıda ve transaction dışında yürütebilir. Transaction’ı kısa tutun; veritabanı kilitlerini tutarken ağ isteği veya ilgisiz iş yapmayın. <code>BeginTx(ctx, nil)</code> veritabanının varsayılan izolasyon düzeyini kullanır. Daha güçlü bir düzeyi, motorun davranışını ve yeniden deneme gereksinimini incelemeden seçmeyin.</p>
+<h2>🧪 Adım 4: Akışı ve Hata Durumlarını Doğrulama</h2>
+<p>Üretimde kullanılacak veritabanı motoru ve sürücüyle, yalıtılmış bir test veritabanında ya da şemada sınama yapın. Sahte sürücü uygulama kodunun hata yönetimini doğrulayabilir; ancak SQL sözdizimini, sürücü yer tutucularını, kısıtları veya veritabanı kilitleme davranışını doğrulamaz.</p>
+<p>Şu durumları kapsayın:</p>
+<ul>
+<li>Geçerli sipariş tam bir kayıt ekler ve stoğu istenen miktarda azaltır.</li>
+<li>Ürün bulunamadığında veya stok yetmediğinde <code>ErrProductUnavailable</code> döner; iki tabloda da kısmi değişiklik kalmaz.</li>
+<li>Sıfır ya da negatif ürün kimliği ve miktarı, sorgu çalışmadan reddedilir.</li>
+<li>Son ürünler için yarışan iki sipariş stok değerini negatife düşürmez; kaybeden çağrı stok olmadığını bildirir.</li>
+<li>Sipariş kaydı eklenemezse stok güncellemesi geri alınır.</li>
+</ul>
+<p>Paket testleri için <code>go test ./...</code> çalıştırın; ardından entegrasyon testlerini üretim sürücüsü ve veritabanı sürümüyle yürütün. Yalnızca dönen hatayı değil, veritabanındaki son durumu da doğrulayın. Yayına çıkmadan önce şu sık görülen hataları gözden geçirin:</p>
+<ul>
+<li>Değerleri SQL metnine birleştirmek. Değerlerde parametre kullanın; dinamik kolon ve tablo adlarını izin listesine bağlayın.</li>
+<li><code>Rows.Close</code> veya <code>Rows.Err</code> çağrılarını atlamak; bu, havuz kapasitesini tüketebilir veya satır okuma hatalarını gizleyebilir.</li>
+<li>Transaction içindeki bir adımda <code>db</code> kullanmak ya da transaction’ı yavaş işler boyunca açık tutmak.</li>
+<li><code>Commit</code> hatasını hiçbir şey yazılmadığının kanıtı saymak. Bağlantı koparsa sonuç belirsiz kalabilir; yeniden denenebilen yazmalarda aynı istek yinelendiğinde güvenli sonuç üreten benzersiz bir istek anahtarı kullanın.</li>
+<li>Context zaman aşımını veritabanı tarafındaki sorgu sınırı sanmak. Her çağrıya context geçin, kullandığınız sürücünün iptali nasıl ele aldığını doğrulayın ve gerekiyorsa veritabanı tarafında da sınır koyun.</li>
+</ul>
+<p>Resmî <a href="https://go.dev/doc/database/cancel-operations">iptal kılavuzu</a>, zaman aşımı context’i türetip <code>QueryContext</code> metoduna aktarmayı gösterir. HTTP handler’ında <code>r.Context()</code> değerini servis katmanına iletin; veritabanı için daha kısa bir süre ancak isteğin toplam zaman bütçesiyle uyumluysa belirleyin ve oluşturduğunuz context’in <code>cancel</code> fonksiyonunu mutlaka çağırın.</p>
+<hr>
+<h2>🏁 Sonuç</h2>
+<p>Paylaşılan bir <code>sql.DB</code>, parametreli sorgular, context kullanan çağrılar ve kısa bir transaction, Go’da ilişkisel veriye erişmek için anlaşılır bir temel sağlar. Üretim sertleştirmesi için sıradaki adım, gerçek veritabanına karşı eşzamanlı sipariş entegrasyon testi çalıştırıp stok fazlası satışın oluşmadığını doğrulamaktır.</p>]]></content:encoded>
+      <category><![CDATA[Go]]></category>
+      <category><![CDATA[Veritabanı]]></category>
+      <category><![CDATA[Güvenlik]]></category>
+      <media:thumbnail url="https://suaybsimsek.com/images/go-database-sql-transactions-thumbnail.webp" />
     </item>
     <item>
       <title><![CDATA[Kubernetes'e İlk Adım: Yerel Kümede İlk Uygulamanı Yayına Al]]></title>
@@ -2871,6 +4436,271 @@ terraform output
       <category><![CDATA[Terraform]]></category>
       <category><![CDATA[Kod Olarak Altyapı]]></category>
       <media:thumbnail url="https://suaybsimsek.com/images/terraform-modules-inputs-outputs-validation-thumbnail.webp" />
+    </item>
+    <item>
+      <title><![CDATA[Go Modülleri: Bağımlılıkları Yönetme ve Sürümleri Sabitleme]]></title>
+      <link>https://suaybsimsek.com/tr/posts/go-modules-dependency-management</link>
+      <description><![CDATA[Go modülü oluşturmayı, bağımlılık ekleyip sürüm seçmeyi, go.mod ile go.sum dosyalarını anlamayı ve değişiklikleri doğrulamayı uygulamalı olarak öğrenin.]]></description>
+      <pubDate>Mon, 23 Nov 2026 00:00:00 GMT</pubDate>
+      <atom:updated>2026-11-30T00:00:00.000Z</atom:updated>
+      <guid isPermaLink="true">https://suaybsimsek.com/tr/posts/go-modules-dependency-management</guid>
+      <content:encoded><![CDATA[<p>Bir Go bağımlılığı, derleme sürecinizin parçasıdır: modül yolu, seçilen sürüm ve doğrulama özeti ekip arkadaşınızın makinesinde de CI ortamında da tutarlı olmalıdır. Bu rehberde küçük bir modül oluşturacak, sürümü açıkça belirlenmiş bir kitaplık ekleyecek, ardından güncellemeleri inceleyip bağımlılık grafiğini doğrulayacağız.</p>
+<h2>🌟 Go modülü ne sağlar?</h2>
+<p>Modül, birlikte sürümlenen Go paketlerinden oluşur. <code>go.mod</code> modülün adını ve gereksinimlerini kaydeder; Go araçları bu gereksinimlerden bağımlılık grafiğini çıkarır. <code>go.sum</code> ise indirilen modül içeriklerini doğrulamak için kullanılan özetleri tutar. Her iki dosyanın da depoda bulunması, ekip üyelerinin aynı bildirilmiş bağımlılık girdileriyle çalışmasını sağlar; modül önbelleğini depoya eklemek gerekmez. Modül modeli ve dosya yönergelerinin ayrıntıları için <a href="https://go.dev/ref/mod">Go Modules Reference</a> belgesine bakabilirsiniz.</p>
+<p>Amaç, her geçişli paketi elle sabitlemek değildir. Amaç; hangi modül sürümünün istendiğini görünür kılmak, bağımlılık grafiğini Go araçlarıyla yönetmek ve güncellemeyi birleştirmeden önce sınamaktır.</p>
+<h2>📋 Gereksinimler</h2>
+<ul>
+<li>Terminalde <code>go</code> komutunu çalıştırabileceğiniz bir Go araç zinciri. Modülün <code>go</code> yönergesi ve bağımlılıkları hangi araç zinciri sürümlerinin kullanılabileceğini etkiler.</li>
+<li>Proje klasöründe çalışmak için bir terminal ve değişiklikleri incelemek için Git.</li>
+<li>İlk indirme sırasında bir Go modül proxy'sine veya bağımlılığın kaynak deposuna ağ erişimi.</li>
+</ul>
+<h2>🛠️ Adım 1: Modüle kalıcı bir kimlik verin</h2>
+<p>Proje klasörünü oluşturup modülü kaynak kodunun kök dizininde başlatın:</p>
+<pre><code class="language-bash">mkdir ledger
+cd ledger
+go mod init example.com/acme/ledger
+</code></pre>
+<p>Proje yayımlanacak veya başka modüllerden içe aktarılacaksa depoda kullanılan kanonik yolu seçin. Özel ya da henüz yayımlanmamış bir uygulama için kontrolünüzde olan bir önek kullanın; başka bir modülle çakışabilecek genel adlardan kaçının. <code>go mod init</code> komutuna verilen yol, bu modüldeki paketlerin içe aktarma yolu öneki olur. Sonradan değiştirmeniz, modül içi import yollarını da güncellemenizi gerektirir. Modül adlandırma ve bağımlılık takibi için <a href="https://go.dev/doc/modules/managing-dependencies">Go'nun bağımlılık yönetimi rehberini</a> inceleyin.</p>
+<p>Komut, modülün kök dizininde <code>go.mod</code> dosyasını oluşturur. Dosyada modül yolu ve bir <code>go</code> yönergesi bulunur. Bu yönergeyi projenin desteklediği araç zincirleriyle uyumlu tutun: dil ve modül davranışlarını etkiler; daha yeni bir gereksinim, eski Go araç zincirlerinin modülü kullanmasını engelleyebilir.</p>
+<h2>🛠️ Adım 2: Bağımlılığı Go komutuyla ekleyin</h2>
+<p>Önce bir paketi içe aktaran kodu yazın, sonra Go'dan yayımlanmış belirli bir sürümü eklemesini isteyin. Bu örnekte Go belgelerinde de kullanılan <code>rsc.io/quote</code> paketi var:</p>
+<pre><code class="language-go">package main
+
+import (
+	"fmt"
+	"rsc.io/quote"
+)
+
+func main() {
+	fmt.Println(quote.Go())
+}
+</code></pre>
+<p>Modülün kök dizininde bilinen sürümü ekleyip programı çalıştırın:</p>
+<pre><code class="language-bash">go get rsc.io/quote@v1.5.2
+go run .
+</code></pre>
+<p><code>go get</code>, modül gereksinimlerini günceller ve ihtiyaç duyulan kaynak kodunu indirir; tek başına çalıştırılabilir bir program yükleme komutu değildir. Sürümü açıkça yazmak, istenen değişikliğin kod incelemesinde anlaşılmasını kolaylaştırır. Belirli sürüm ekleme ve bağımlılık yönetimi akışı için <a href="https://go.dev/doc/modules/managing-dependencies">resmî Go rehberine</a> bakın.</p>
+<h2>🛠️ Adım 3: <code>go.mod</code> ve <code>go.sum</code> dosyalarını birlikte okuyun</h2>
+<p>Paketi ekledikten sonra Go'nun oluşturduğu veya değiştirdiği dosyaları inceleyin. <code>go.mod</code> dosyasında aşağıdakine benzer satırlar bulunur. <code>go</code> yönergesinin ve dolaylı gereksinimlerin tam biçimi, araç zincirine ve çözümlenen grafiğe bağlıdır:</p>
+<pre><code class="language-go">module example.com/acme/ledger
+
+go 1.XX
+
+require rsc.io/quote v1.5.2
+</code></pre>
+<p>Buradaki <code>go 1.XX</code> örnek gösterimdir; doğrudan kopyalanacak bir sürüm değildir. En düşük Go sürümünü ve modül davranışını bilinçli olarak değiştirmediğiniz sürece, kendi araç zincirinizin yazdığı yönergeyi koruyun. <code>require</code> satırındaki sürüm, modül grafiğinde bir alt sınır belirtir; başka bir modülün seçilen sürümü yükseltmesini engellemez.</p>
+<p><code>go.sum</code>, modül içeriğinin ve gerektiğinde modül meta verisinin kriptografik özetlerini tutar. Go, modül verisini alırken bu özetleri denetler. <code>go.mod</code> ile <code>go.sum</code> dosyalarının ikisini de sürüm kontrolüne ekleyin; özet satırlarını elle düzenlemeyin veya uyuşmazlığı gizlemek için dosyayı silmeyin. <code>go.sum</code>, doğrudan import edilen paketlerin elle tutulan bir listesi değildir. Ayrıntılar için <a href="https://go.dev/ref/mod#go-sum-files"><code>go.sum</code> ve doğrulama davranışı</a> bölümüne bakın.</p>
+<h2>🛠️ Adım 4: Sürümleri inceleyerek değiştirin</h2>
+<p>Yükseltme öncesinde Go'nun seçtiği modülleri ve daha yeni sürüm bulunup bulunmadığını kontrol edin:</p>
+<pre><code class="language-bash">go list -m all
+go list -m -u all
+</code></pre>
+<p>İlk komut modül derleme listesini, ikincisi kullanılabilir güncellemeleri gösterir. En yeni sürümün notlarını ve uyumluluğunu inceleyip bu sürüme geçmeye karar verdiyseniz, güncellemeyi açıkça isteyin:</p>
+<pre><code class="language-bash">go get rsc.io/quote@latest
+</code></pre>
+<p><code>@latest</code>, komut çalıştığı anda çözümlenir; bu nedenle tekrarlanabilir CI girdisi olarak değil, bilinçli bir etkileşimli güncellemede kullanın. Go, bulunan somut sürümü <code>go.mod</code> dosyasına yazar. Dosyalardaki tüm farkları inceleyip denetimleri çalıştırdıktan sonra değişikliği ekleyin. Belirli ve incelenmiş bir sürüm gerekiyorsa <code>go get rsc.io/quote@vX.Y.Z</code> biçiminde, gerçek sürümü yazarak isteyin. Go'nun minimal sürüm seçimi, her zaman bulunabilecek en yeni sürümü değil, grafikte bir modül için istenen en yüksek sürümü seçer. Bağımlılık ekleme ve güncelleme iş akışı <a href="https://go.dev/doc/modules/managing-dependencies">Go rehberinde</a>, sürüm seçim kuralları ise <a href="https://go.dev/ref/mod#minimal-version-selection">modül başvuru belgesinde</a> açıklanır.</p>
+<p>Ana sürümü 2 veya daha yüksek modüllerde bu sürüm, <code>example.com/library/v2</code> gibi modül ve import yolunun parçası olur. Yalnızca <code>v2</code> etiketi eklemek, <code>/v2</code> yolunun yerini tutmaz. Ana sürüm geçişini API değişikliği olarak ele alın; import yollarını güncelleyin ve yeni sürümün uyumluluk notlarını inceleyin.</p>
+<h2>🛠️ Adım 5: <code>replace</code> yönergesini yalnızca gerektiğinde kullanın</h2>
+<p><code>replace</code>, kaynak kodundaki özgün import yolunu korurken bir gereksinimi yerel çalışma kopyasına veya bir çatala yönlendirebilir. Yerel geliştirme için yönerge şu şekilde görünebilir:</p>
+<pre><code class="language-go">replace example.com/acme/shared => ../shared
+</code></pre>
+<p>Modülün ayrıca bir <code>require</code> satırı olmalı; <code>../shared</code> dizini de kendi <code>go.mod</code> dosyasına sahip bir modül kökü olmalıdır. Göreli yol dizin düzenine bağlıdır; CI'da veya başka bir geliştiricinin kopyasında çalışmayabilir. <code>replace</code> yönergeleri ana modül için geçerlidir; modülünüzü kullanan başka modüllere aktarılmaz. Go ayrıca değiştirilmiş dış modüllerin sıradan indirmelerle aynı biçimde doğrulanmadığını belirtir. Bu nedenle bir değiştirmenin kaynağını ve gerekçesini dikkatle inceleyin. Ayrıntılar için <a href="https://go.dev/ref/mod#go-mod-file-replace"><code>replace</code> yönergesi başvurusuna</a> bakın.</p>
+<p><code>replace</code> yönergesini yerel bir düzeltmeyi veya incelenmiş bir çatalı denemek için kullanın; yukarı akış sürümünün yerine sessizce geçen bir çözüm olarak kullanmayın. Yeniden kullanılabilir bir modülü yayımlamadan önce makineye özel yerel yolları kaldırın ya da amaçlanan değiştirme akışını belgeleyip sınayın.</p>
+<h2>🧪 Adım 6: Bağımlılık değişikliğini düzenleyin, doğrulayın ve sınayın</h2>
+<p>Import veya gereksinimler değiştikten sonra modül meta verisini eşitleyin ve modül kök dizininde proje kontrollerini çalıştırın:</p>
+<pre><code class="language-bash">go mod tidy
+go mod verify
+go test ./...
+go vet ./...
+go build ./...
+</code></pre>
+<p><code>go mod tidy</code>, içe aktarılan paketlerin gerektirdiği eksik modülleri ekler ve artık gerekmeyen gereksinimleri kaldırır. Her iki modül dosyası da değişebilir; farkları inceleyip sonucu sürüm kontrolüne ekleyin. <code>go mod verify</code>, önbellekteki modül indirmelerinin değiştirilip değiştirilmediğini denetler; paket davranışını incelemez ve güvenlik açığı taraması yapmaz. Özet doğrulaması, testlerin, statik denetimin veya derlemenin yerini tutmaz.</p>
+<p>Beklenen sonuç: <code>tidy</code> ilk çalışmada dosyaları değiştirebilir; aynı araç zinciriyle ikinci kez çalıştırıldığında açıklanamayan yeni bir fark bırakmamalıdır. Güncelleme birleştirilmeden önce doğrulama, test, statik denetim ve derleme başarıyla tamamlanmalıdır.</p>
+<p>Bağımlılıkların bir kopyasını depoda tutması gereken projelerde <code>go mod vendor</code> çalıştırın; oluşan <code>vendor/</code> ağacını ve <code>vendor/modules.txt</code> dosyasını inceleyip modül dosyalarıyla birlikte ekleyin. CI'da bu çalışma biçimini açıkça doğrulayabilirsiniz:</p>
+<pre><code class="language-bash">go test -mod=vendor ./...
+go build -mod=vendor ./...
+</code></pre>
+<p>Vendoring isteğe bağlıdır. Yerel geliştirme ve CI'da tek bir bağımlılık kaynağı kullanın; bağımlılıklar değiştikçe vendor ağacını elle düzenlemek yerine yeniden üretin.</p>
+<hr>
+<h2>🏁 Sonuç</h2>
+<p>Sürdürülebilir bir Go bağımlılık akışı; modül kimliğini sabit tutar, sürüm gereksinimlerini görünür kılar ve <code>go.mod</code> ile <code>go.sum</code> dosyalarını incelenebilir kaynak dosyaları olarak ele alır. Üretim ortamını sağlamlaştırmak için, bu doğrulama adımlarını birleştirme öncesinde çalıştıran ve bağımlılık güncellemelerini incelemeye açan bir otomasyon kurun.</p>]]></content:encoded>
+      <category><![CDATA[Go]]></category>
+      <category><![CDATA[Go Modülleri]]></category>
+      <category><![CDATA[Bağımlılık Yönetimi]]></category>
+      <media:thumbnail url="https://suaybsimsek.com/images/go-modules-dependency-management-thumbnail.webp" />
+    </item>
+    <item>
+      <title><![CDATA[Go Interface ve Generics ile Yeniden Kullanılabilir API Tasarımı]]></title>
+      <link>https://suaybsimsek.com/tr/posts/go-interfaces-generics</link>
+      <description><![CDATA[Go arayüzleri ile generic tür parametrelerini doğru yerde kullanın; context desteği, hataları saran bir batch doğrulayıcı ve yinelenen anahtarları reddeden tip güvenli bir indeks kurun.]]></description>
+      <pubDate>Mon, 23 Nov 2026 00:00:00 GMT</pubDate>
+      <atom:updated>2026-11-30T00:00:00.000Z</atom:updated>
+      <guid isPermaLink="true">https://suaybsimsek.com/tr/posts/go-interfaces-generics</guid>
+      <content:encoded><![CDATA[<p>Go’da yeniden kullanılabilir API tasarlarken somut türleri <code>any</code> arkasına saklamak ya da gereğinden büyük bir soyutlama kurmak zorunda değilsiniz. Çağıran taraf davranışı değiştirecekse arayüz, aynı işlemin farklı somut türleri koruması gerekiyorsa generic tür parametreleri uygundur. Bu yazıda ikisini küçük bir ürün doğrulama paketinde birleştirip hata sözleşmelerini test edeceğiz.</p>
+<h2>🌟 Davranışı arayüzle, algoritmayı generics ile ifade edin</h2>
+<p>Arayüz, bir değerin hangi işlemi sunacağını tanımlar. Tür parametresi ise algoritmanın somut türünü bilmeden o türden değerleri taşımasını sağlar. Yeniden kullanım tasarlarken bunları birbirinin alternatifi saymak yerine, çözülmesi gereken farklı sorunlar olarak görmek daha açıklayıcıdır.</p>
+<p>Örneğin ürün, kullanıcı ya da içe aktarma satırı için doğrulama kuralları değişebilir; buna karşılık listeyi dolaşan döngü ve hata yönetimi aynı kalır. Kurallar davranış olduğu için doğrulayıcıyı arayüzle tanımlarız. Öğe türü algoritmayı değiştirmeden çeşitlendiği için de tür parametresi kullanırız. Go ekibinin <a href="https://go.dev/blog/when-generics">generics kullanma tercihleri hakkındaki yazısı</a>, önce somut kodla başlamayı, tür parametrelerini gerçekten türden bağımsız bir işlem ortaya çıktığında eklemeyi öneriyor.</p>
+<h2>📋 Gereksinimler</h2>
+<ul>
+<li>Tür parametreleri kullandığımız için Go 1.18 veya üzeri.</li>
+<li>Metotlar, arayüzler, slice, map ve <code>errors.Is</code> hakkında temel bilgi.</li>
+<li>Örnek dosyaları ekleyip <code>go test ./...</code> çalıştırabileceğiniz bir Go modülü.</li>
+</ul>
+<p>Örneklerde yalnızca standart kütüphane kullanılıyor. Tür çıkarımı ve constraint tanımlama adımlarını ayrıca incelemek için <a href="https://go.dev/doc/tutorial/generics">resmî Go generics öğreticisi</a> yararlı bir kaynaktır.</p>
+<h2>🛠️ Adım 1: Küçük bir davranış sözleşmesi tanımlayın</h2>
+<p>Yeniden kullanılabilir API’yi <code>catalog</code> gibi bir pakete koyun. Generic arayüz sayesinde her uygulama tek bir somut öğe türünü doğrular; çağıran kod da tür güvenliğini korur.</p>
+<pre><code class="language-go">// validator.go
+package catalog
+
+import (
+	"context"
+	"errors"
+	"fmt"
+)
+
+type Validator[T any] interface {
+	Validate(context.Context, T) error
+}
+
+var ErrDuplicateKey = errors.New("duplicate key")
+
+func ValidateAll[T any](ctx context.Context, validator Validator[T], items []T) error {
+	for i, item := range items {
+		if err := ctx.Err(); err != nil {
+			return fmt.Errorf("validate item %d: %w", i, err)
+		}
+		if err := validator.Validate(ctx, item); err != nil {
+			return fmt.Errorf("validate item %d: %w", i, err)
+		}
+	}
+	return nil
+}
+</code></pre>
+<p><code>ValidateAll</code>, ürünlere özgü kuralları bilmez. <code>Validator[T]</code> uygulamasını alır, her çağrıdan önce iptal durumunu denetler ve ilk hatada durur. <code>%w</code> ile sarmalama, hata iletisinde öğenin sırasını gösterirken asıl nedeni <code>errors.Is</code> veya <code>errors.As</code> ile incelemeyi de mümkün kılar.</p>
+<p>Bu generic arayüz, çağıran tarafın adlandırılmış ve birbirinin yerine kullanılabilir doğrulayıcılara ihtiyaç duyduğu durumda anlamlıdır; örneğin gerçek uygulama ile test taklidi gibi. Özelleştirilecek tek şey yerel bir işlemse <code>func(context.Context, T) error</code> türünde bir fonksiyon parametresi daha sade olabilir. Paketin gerçekten gerektirdiği en dar sözleşmeyi seçin.</p>
+<h2>🛠️ Adım 2: Türden bağımsız işlemi genelleştirin</h2>
+<p>Ürünleri, hesapları ya da başka slice öğelerini bir anahtara göre indekslemek aynı algoritmadır; yalnızca öğe ve anahtar türleri değişir. Map anahtarları karşılaştırılabilir olmak zorunda olduğundan <code>K</code> için bu koşulu belirtiriz. <code>T</code> için ek bir kısıt gerekmez.</p>
+<pre><code class="language-go">func IndexBy[T any, K comparable](items []T, key func(T) K) (map[K]T, error) {
+	if key == nil {
+		return nil, errors.New("key function is nil")
+	}
+
+	indexed := make(map[K]T, len(items))
+	for i, item := range items {
+		k := key(item)
+		if _, exists := indexed[k]; exists {
+			return nil, fmt.Errorf("%w at item %d: %v", ErrDuplicateKey, i, k)
+		}
+		indexed[k] = item
+	}
+	return indexed, nil
+}
+</code></pre>
+<p>Fonksiyon, aynı anahtar geldiğinde önceki değeri sessizce ezmek yerine hata verir. Hata <code>ErrDuplicateKey</code> değerini sardığı için çağıran taraf ileti metnini ayrıştırmadan bu durumu tanıyabilir. Dönen map üzerinde dolaşım sırası garanti edilmez. Anahtarı fonksiyonla sağlamak, <code>Key</code> metodu olmayan üçüncü taraf ya da yerleşik türleri de değiştirmeden indekslemeyi sağlar.</p>
+<h2>🛠️ Adım 3: Somut bir türün doğrulamasını yazın</h2>
+<p>Alan kurallarını somut türde tutup generic sözleşmenin yalnızca tekrarlanan akışı üstlenmesini sağlayın. Bu örnekte fiyatı <code>int64</code> kuruş olarak saklamak, ikili kayan nokta yuvarlama sorunlarını önler.</p>
+<pre><code class="language-go">// product.go
+package catalog
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"strings"
+)
+
+type Product struct {
+	SKU        string
+	PriceCents int64
+}
+
+var ErrInvalidProduct = errors.New("invalid product")
+
+type ProductValidator struct{}
+
+func (ProductValidator) Validate(ctx context.Context, product Product) error {
+	if err := ctx.Err(); err != nil {
+		return err
+	}
+	if strings.TrimSpace(product.SKU) == "" {
+		return fmt.Errorf("%w: SKU is required", ErrInvalidProduct)
+	}
+	if product.PriceCents &#x3C; 0 {
+		return fmt.Errorf("%w: price cannot be negative", ErrInvalidProduct)
+	}
+	return nil
+}
+</code></pre>
+<p><code>ProductValidator</code>, herhangi bir <code>implements</code> bildirimi olmadan <code>Validator[Product]</code> arayüzünü karşılar. Veritabanı kullanan ya da farklı politikalar uygulayan bir doğrulayıcı da aynı sözleşmeyi karşılayabilir; listeyi dolaşan kodu değiştirmek gerekmez. Girdi/çıktı işlemi yapan uygulamalar, yalnızca dış döngüdeki kontrole güvenmemeli; kendileri de verilen context’e uymalıdır.</p>
+<h2>🧪 Adım 4: API’yi kullanın ve garantilerini test edin</h2>
+<p>Çağrı noktasındaki <code>[]Product</code>, tür çıkarımı için yeterlidir; cast ya da açık tür argümanı gerekmez. Önce ürünleri doğrulayın, ardından yinelenen SKU’ları ayrı bir hata olarak ele alın.</p>
+<pre><code class="language-go">products := []Product{
+	{SKU: "BK-101", PriceCents: 1299},
+	{SKU: "BK-205", PriceCents: 2499},
+}
+
+if err := ValidateAll(ctx, ProductValidator{}, products); err != nil {
+	return err
+}
+
+bySKU, err := IndexBy(products, func(product Product) string {
+	return product.SKU
+})
+if err != nil {
+	return err
+}
+</code></pre>
+<p>Testler hem hata bağlamını hem de hata türünün korunmasını doğrulamalı. Aşağıdaki testleri aynı paketteki <code>validator_test.go</code> dosyasına ekleyin:</p>
+<pre><code class="language-go">package catalog
+
+import (
+	"context"
+	"errors"
+	"strings"
+	"testing"
+)
+
+func TestValidateAllWrapsItemAndCause(t *testing.T) {
+	products := []Product{
+		{SKU: "BK-101", PriceCents: 1299},
+		{SKU: " ", PriceCents: 500},
+	}
+
+	err := ValidateAll(context.Background(), ProductValidator{}, products)
+	if !errors.Is(err, ErrInvalidProduct) {
+		t.Fatalf("ValidateAll() error = %v, want ErrInvalidProduct", err)
+	}
+	if !strings.Contains(err.Error(), "item 1") {
+		t.Fatalf("ValidateAll() error = %v, want item index", err)
+	}
+}
+
+func TestIndexByRejectsDuplicateKeys(t *testing.T) {
+	products := []Product{{SKU: "BK-101"}, {SKU: "BK-101"}}
+	_, err := IndexBy(products, func(product Product) string { return product.SKU })
+	if !errors.Is(err, ErrDuplicateKey) {
+		t.Fatalf("IndexBy() error = %v, want ErrDuplicateKey", err)
+	}
+}
+
+func TestValidateAllHonorsCanceledContext(t *testing.T) {
+	ctx, cancel := context.WithCancel(context.Background())
+	cancel()
+
+	err := ValidateAll(ctx, ProductValidator{}, []Product{{SKU: "BK-101"}})
+	if !errors.Is(err, context.Canceled) {
+		t.Fatalf("ValidateAll() error = %v, want context.Canceled", err)
+	}
+}
+</code></pre>
+<p>Modül kökünden <code>go test ./...</code> çalıştırın; üç test de geçmelidir. Sık görülen bir hata, <code>any</code> kabul edip türü sonradan type assertion ile çıkarmaktır. Bu yaklaşım tür uyuşmazlıklarını derleme zamanından çalışma zamanına taşır ve API’nin güvencesini azaltır. Ayrıca <code>comparable</code>, dilin karşılaştırma koşuludur; iş anahtarının anlamlı ve kararlı olduğu garantisini vermez. Örneğin kayan noktalı <code>NaN</code> değerleri kendilerine eşit olmadığından güvenilir arama ve yinelenen anahtar kontrolü beklenen map anahtarları olarak uygun değildir.</p>
+<hr>
+<h2>🏁 Sonuç</h2>
+<p>Doğrulayıcı arayüzü değişebilir davranışı ayırırken, tür parametreleri batch algoritmasının ve indeksleyicinin her çağıranın somut türünü korumasını sağlar. İptal ve yinelenen anahtar durumları, incelenebilir hatalarla açıkça raporlanır. Kalıcı veriye geçmeden önce veritabanında benzersizlik kısıtları ve eşzamanlı yazma testleri ekleyin; yalnızca bellekte yapılan kontrol istekler arasındaki yarışları önleyemez.</p>]]></content:encoded>
+      <category><![CDATA[Go]]></category>
+      <category><![CDATA[Generics]]></category>
+      <category><![CDATA[Temiz Kodlama]]></category>
+      <media:thumbnail url="https://suaybsimsek.com/images/go-interfaces-generics-thumbnail.webp" />
     </item>
     <item>
       <title><![CDATA[Spring Boot ile gRPC]]></title>

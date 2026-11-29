@@ -131,6 +131,72 @@
     "searchText": "test terraform modules with terraform test and mock providers test terraform modules with fmt validate plan terraform test and mock providers keep fast checks separate from credentialed integration tests and clean up safely terraform infrastructure as code testing"
   },
   {
+    "id": "go-testing-table-tests-fuzzing",
+    "title": "Test Go Code: Table Tests, Subtests, Coverage, and Fuzzing",
+    "summary": "Build a reliable Go test suite with named table cases, meaningful coverage reports, and a native fuzz target that checks parser invariants.",
+    "thumbnail": "/images/go-testing-table-tests-fuzzing-thumbnail.webp",
+    "topics": [
+      {
+        "id": "go",
+        "name": "Go",
+        "color": "brown"
+      },
+      {
+        "id": "testing",
+        "name": "Testing",
+        "color": "orange"
+      },
+      {
+        "id": "fuzz-testing",
+        "name": "Fuzz Testing",
+        "color": "cyan"
+      }
+    ],
+    "readingTimeMin": 4,
+    "searchText": "test go code table tests subtests coverage and fuzzing build a reliable go test suite with named table cases meaningful coverage reports and a native fuzz target that checks parser invariants go testing fuzz testing",
+    "updatedDate": "2026-11-30",
+    "publishedDate": "2026-11-27",
+    "category": {
+      "id": "programming",
+      "name": "Programming",
+      "color": "blue",
+      "icon": "code"
+    }
+  },
+  {
+    "id": "go-graceful-shutdown-health-checks",
+    "title": "Graceful Shutdown and Health Checks for Go Services",
+    "summary": "Separate liveness from readiness, then drain in-flight requests on SIGINT or SIGTERM with a bounded Go HTTP server shutdown and a rollout-ready probe setup.",
+    "thumbnail": "/images/go-graceful-shutdown-health-checks-thumbnail.webp",
+    "topics": [
+      {
+        "id": "go",
+        "name": "Go",
+        "color": "brown"
+      },
+      {
+        "id": "microservice",
+        "name": "Microservice",
+        "color": "orange"
+      },
+      {
+        "id": "reliability",
+        "name": "Reliability",
+        "color": "green"
+      }
+    ],
+    "readingTimeMin": 4,
+    "searchText": "graceful shutdown and health checks for go services separate liveness from readiness then drain in flight requests on sigint or sigterm with a bounded go http server shutdown and a rollout ready probe setup go microservice reliability",
+    "updatedDate": "2026-11-30",
+    "publishedDate": "2026-11-27",
+    "category": {
+      "id": "programming",
+      "name": "Programming",
+      "color": "blue",
+      "icon": "code"
+    }
+  },
+  {
     "id": "helm-multi-environment-chart",
     "title": "One Helm Chart, Multiple Environments",
     "summary": "Build one Helm chart, tune it with development and production values, deploy isolated releases, inspect revisions, and roll back safely.",
@@ -260,6 +326,72 @@
     },
     "readingTimeMin": 4,
     "searchText": "terraform workspaces vs separate state for environments learn how cli workspaces isolate terraform state build a staging and production lab verify the target before applying and decide when separate roots are safer terraform infrastructure as code configuration"
+  },
+  {
+    "id": "go-http-server-net-http-servemux",
+    "title": "Build Reliable HTTP Servers with net/http and ServeMux",
+    "summary": "Build a small Go HTTP API with method-aware ServeMux routes, explicit server timeouts, graceful shutdown, and httptest coverage using only the standard library.",
+    "thumbnail": "/images/go-http-server-net-http-servemux-thumbnail.webp",
+    "topics": [
+      {
+        "id": "go",
+        "name": "Go",
+        "color": "brown"
+      },
+      {
+        "id": "rest-api",
+        "name": "REST API",
+        "color": "blue"
+      },
+      {
+        "id": "security",
+        "name": "Security",
+        "color": "yellow"
+      }
+    ],
+    "readingTimeMin": 3,
+    "searchText": "build reliable http servers with net http and servemux build a small go http api with method aware servemux routes explicit server timeouts graceful shutdown and httptest coverage using only the standard library go rest api security",
+    "updatedDate": "2026-11-30",
+    "publishedDate": "2026-11-26",
+    "category": {
+      "id": "programming",
+      "name": "Programming",
+      "color": "blue",
+      "icon": "code"
+    }
+  },
+  {
+    "id": "go-performance-benchmarks-pprof",
+    "title": "Go Performance: Benchmarks, pprof, and Profiling",
+    "summary": "Measure Go code with repeatable benchmarks, inspect CPU and memory profiles, and expose pprof only through a controlled endpoint.",
+    "thumbnail": "/images/go-performance-benchmarks-pprof-thumbnail.webp",
+    "topics": [
+      {
+        "id": "go",
+        "name": "Go",
+        "color": "brown"
+      },
+      {
+        "id": "performance",
+        "name": "Performance",
+        "color": "purple"
+      },
+      {
+        "id": "testing",
+        "name": "Testing",
+        "color": "orange"
+      }
+    ],
+    "readingTimeMin": 4,
+    "searchText": "go performance benchmarks pprof and profiling measure go code with repeatable benchmarks inspect cpu and memory profiles and expose pprof only through a controlled endpoint go performance testing",
+    "updatedDate": "2026-11-30",
+    "publishedDate": "2026-11-26",
+    "category": {
+      "id": "programming",
+      "name": "Programming",
+      "color": "blue",
+      "icon": "code"
+    }
   },
   {
     "id": "kubernetes-configmap-secret-namespace",
@@ -393,6 +525,72 @@
     "searchText": "terraform workflow plan apply and drift detection build a local terraform lab run fmt through apply detect an out of band file change with refresh only mode and add safer review gates to ci terraform infrastructure as code testing"
   },
   {
+    "id": "go-concurrency-goroutines-channels",
+    "title": "Go Concurrency: Goroutines, Channels, and Cancellation",
+    "summary": "Build a bounded Go worker pool with goroutines and channels, propagate deadlines with context, and test result ordering, failures, and cancellation.",
+    "thumbnail": "/images/go-concurrency-goroutines-channels-thumbnail.webp",
+    "topics": [
+      {
+        "id": "go",
+        "name": "Go",
+        "color": "brown"
+      },
+      {
+        "id": "concurrency",
+        "name": "Concurrency",
+        "color": "purple"
+      },
+      {
+        "id": "async-tasks",
+        "name": "Async Tasks",
+        "color": "blue"
+      }
+    ],
+    "readingTimeMin": 4,
+    "searchText": "go concurrency goroutines channels and cancellation build a bounded go worker pool with goroutines and channels propagate deadlines with context and test result ordering failures and cancellation go concurrency async tasks",
+    "updatedDate": "2026-11-30",
+    "publishedDate": "2026-11-25",
+    "category": {
+      "id": "programming",
+      "name": "Programming",
+      "color": "blue",
+      "icon": "code"
+    }
+  },
+  {
+    "id": "go-structured-logging-slog",
+    "title": "Structured Logging in Go with log/slog",
+    "summary": "Build a JSON logger with Go’s standard log/slog, attach request context deliberately, protect sensitive fields, and verify records with a focused test.",
+    "thumbnail": "/images/go-structured-logging-slog-thumbnail.webp",
+    "topics": [
+      {
+        "id": "go",
+        "name": "Go",
+        "color": "brown"
+      },
+      {
+        "id": "monitoring",
+        "name": "Monitoring",
+        "color": "cyan"
+      },
+      {
+        "id": "structured-logging",
+        "name": "Structured Logging",
+        "color": "green"
+      }
+    ],
+    "readingTimeMin": 4,
+    "searchText": "structured logging in go with log slog build a json logger with go s standard log slog attach request context deliberately protect sensitive fields and verify records with a focused test go monitoring structured logging",
+    "updatedDate": "2026-11-30",
+    "publishedDate": "2026-11-25",
+    "category": {
+      "id": "programming",
+      "name": "Programming",
+      "color": "blue",
+      "icon": "code"
+    }
+  },
+  {
     "id": "kubernetes-probes-resource-limits",
     "title": "Prepare an App for Production: Health Probes and Resource Limits",
     "summary": "Configure Kubernetes startup, liveness, and readiness probes, then set CPU and memory requests and limits using measured application behavior.",
@@ -524,6 +722,72 @@
     "searchText": "terraform state and remote backends migration locking and security understand terraform state move a local workspace to a locked remote backend verify the migration and protect state files and backend credentials in team workflows terraform infrastructure as code security"
   },
   {
+    "id": "go-error-handling-wrapping",
+    "title": "Go Error Handling: Wrapping, Sentinel Errors, and errors.Is/As",
+    "summary": "Build an error contract that adds useful context while keeping stable categories and typed details inspectable with errors.Is and errors.As.",
+    "thumbnail": "/images/go-error-handling-wrapping-thumbnail.webp",
+    "topics": [
+      {
+        "id": "go",
+        "name": "Go",
+        "color": "brown"
+      },
+      {
+        "id": "error-handling",
+        "name": "Error Handling",
+        "color": "yellow"
+      },
+      {
+        "id": "clean-coding",
+        "name": "Clean Coding",
+        "color": "orange"
+      }
+    ],
+    "readingTimeMin": 4,
+    "searchText": "go error handling wrapping sentinel errors and errors is as build an error contract that adds useful context while keeping stable categories and typed details inspectable with errors is and errors as go error handling clean coding",
+    "updatedDate": "2026-11-30",
+    "publishedDate": "2026-11-24",
+    "category": {
+      "id": "programming",
+      "name": "Programming",
+      "color": "blue",
+      "icon": "code"
+    }
+  },
+  {
+    "id": "go-database-sql-transactions",
+    "title": "Go Database Access: database/sql, Transactions, and Safe Queries",
+    "summary": "Build a practical Go data-access layer with a managed database/sql pool, parameterized queries, context deadlines, and transactions that keep related writes consistent.",
+    "thumbnail": "/images/go-database-sql-transactions-thumbnail.webp",
+    "topics": [
+      {
+        "id": "go",
+        "name": "Go",
+        "color": "brown"
+      },
+      {
+        "id": "database",
+        "name": "Database",
+        "color": "cyan"
+      },
+      {
+        "id": "security",
+        "name": "Security",
+        "color": "yellow"
+      }
+    ],
+    "readingTimeMin": 5,
+    "searchText": "go database access database sql transactions and safe queries build a practical go data access layer with a managed database sql pool parameterized queries context deadlines and transactions that keep related writes consistent go database security",
+    "updatedDate": "2026-11-30",
+    "publishedDate": "2026-11-24",
+    "category": {
+      "id": "programming",
+      "name": "Programming",
+      "color": "blue",
+      "icon": "code"
+    }
+  },
+  {
     "id": "kubernetes-kind-first-app",
     "title": "Kubernetes First Steps: Deploy Your First App to a Local Cluster",
     "summary": "Create a local kind cluster, deploy an NGINX app with a Deployment and ClusterIP Service, test it with port-forward, and clean up.",
@@ -648,6 +912,72 @@
     },
     "readingTimeMin": 4,
     "searchText": "terraform modules inputs outputs and validation build a provider free terraform child module with typed inputs validation and outputs then call it from a root module and verify its contract safely terraform infrastructure as code"
+  },
+  {
+    "id": "go-modules-dependency-management",
+    "title": "Go Modules in Practice: Build, Version, and Maintain Dependencies",
+    "summary": "Create a Go module, add and pin dependencies, understand go.mod and go.sum, update versions deliberately, and validate builds with practical commands.",
+    "thumbnail": "/images/go-modules-dependency-management-thumbnail.webp",
+    "topics": [
+      {
+        "id": "go",
+        "name": "Go",
+        "color": "brown"
+      },
+      {
+        "id": "go-modules",
+        "name": "Go Modules",
+        "color": "green"
+      },
+      {
+        "id": "dependency-management",
+        "name": "Dependency Management",
+        "color": "orange"
+      }
+    ],
+    "readingTimeMin": 5,
+    "searchText": "go modules in practice build version and maintain dependencies create a go module add and pin dependencies understand go mod and go sum update versions deliberately and validate builds with practical commands go go modules dependency management",
+    "updatedDate": "2026-11-30",
+    "publishedDate": "2026-11-23",
+    "category": {
+      "id": "programming",
+      "name": "Programming",
+      "color": "blue",
+      "icon": "code"
+    }
+  },
+  {
+    "id": "go-interfaces-generics",
+    "title": "Go Interfaces and Generics: Design Reusable APIs",
+    "summary": "Learn when Go interfaces or generics fit an API, then build a typed batch validator and duplicate-safe index with tests, context cancellation, and clear error contracts.",
+    "thumbnail": "/images/go-interfaces-generics-thumbnail.webp",
+    "topics": [
+      {
+        "id": "go",
+        "name": "Go",
+        "color": "brown"
+      },
+      {
+        "id": "generics",
+        "name": "Generics",
+        "color": "pink"
+      },
+      {
+        "id": "clean-coding",
+        "name": "Clean Coding",
+        "color": "orange"
+      }
+    ],
+    "readingTimeMin": 3,
+    "searchText": "go interfaces and generics design reusable apis learn when go interfaces or generics fit an api then build a typed batch validator and duplicate safe index with tests context cancellation and clear error contracts go generics clean coding",
+    "updatedDate": "2026-11-30",
+    "publishedDate": "2026-11-23",
+    "category": {
+      "id": "programming",
+      "name": "Programming",
+      "color": "blue",
+      "icon": "code"
+    }
   },
   {
     "id": "spring-boot-grpc",

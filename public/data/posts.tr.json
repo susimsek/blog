@@ -131,6 +131,72 @@
     "searchText": "terraform modullerini terraform test ve sahte provider larla test etme terraform modullerini fmt validate plan terraform test ve sahte provider larla sinayin hizli kontrolleri kimlik bilgili entegrasyonlardan ayirip temizligi guvenceye alin terraform kod olarak altyapi test"
   },
   {
+    "id": "go-testing-table-tests-fuzzing",
+    "title": "Go Kodunu Test Etme: Tablo Testleri, Alt Testler, Coverage ve Fuzzing",
+    "summary": "Adlandırılmış tablo testleri, anlamlı coverage raporları ve ayrıştırıcı değişmezlerini sınayan yerleşik fuzz hedefiyle Go test paketinizi güçlendirin.",
+    "thumbnail": "/images/go-testing-table-tests-fuzzing-thumbnail.webp",
+    "topics": [
+      {
+        "id": "go",
+        "name": "Go",
+        "color": "brown"
+      },
+      {
+        "id": "testing",
+        "name": "Test",
+        "color": "orange"
+      },
+      {
+        "id": "fuzz-testing",
+        "name": "Fuzz Testi",
+        "color": "cyan"
+      }
+    ],
+    "readingTimeMin": 4,
+    "searchText": "go kodunu test etme tablo testleri alt testler coverage ve fuzzing adlandirilmis tablo testleri anlamli coverage raporlari ve ayristirici degismezlerini sinayan yerlesik fuzz hedefiyle go test paketinizi guclendirin go test fuzz testi",
+    "updatedDate": "2026-11-30",
+    "publishedDate": "2026-11-27",
+    "category": {
+      "id": "programming",
+      "name": "Programlama",
+      "color": "blue",
+      "icon": "code"
+    }
+  },
+  {
+    "id": "go-graceful-shutdown-health-checks",
+    "title": "Go Servislerinde Graceful Shutdown ve Health Check",
+    "summary": "Go HTTP servisinde liveness ve readiness kontrollerini ayırın; SIGINT veya SIGTERM geldiğinde açık istekleri süre sınırı içinde tamamlayıp servisi düzenli kapatın.",
+    "thumbnail": "/images/go-graceful-shutdown-health-checks-thumbnail.webp",
+    "topics": [
+      {
+        "id": "go",
+        "name": "Go",
+        "color": "brown"
+      },
+      {
+        "id": "microservice",
+        "name": "Mikroservis",
+        "color": "orange"
+      },
+      {
+        "id": "reliability",
+        "name": "Güvenilirlik",
+        "color": "green"
+      }
+    ],
+    "readingTimeMin": 4,
+    "searchText": "go servislerinde graceful shutdown ve health check go http servisinde liveness ve readiness kontrollerini ayirin sigint veya sigterm geldiginde acik istekleri sure siniri icinde tamamlayip servisi duzenli kapatin go mikroservis guvenilirlik",
+    "updatedDate": "2026-11-30",
+    "publishedDate": "2026-11-27",
+    "category": {
+      "id": "programming",
+      "name": "Programlama",
+      "color": "blue",
+      "icon": "code"
+    }
+  },
+  {
     "id": "helm-multi-environment-chart",
     "title": "Helm ile Tek Chart, Çok Ortam",
     "summary": "Tek bir Helm chart oluşturun; geliştirme ve üretim values dosyalarıyla ayarlayın, release’leri ayırın, revision geçmişini inceleyip güvenle geri alın.",
@@ -260,6 +326,72 @@
     },
     "readingTimeMin": 4,
     "searchText": "terraform workspace leri mi ortamlar icin ayri state ler mi cli workspace lerinin terraform state ini nasil ayirdigini ogrenin staging ve production laboratuvari kurun apply oncesi hedefi dogrulayin ve ayri root kullanimini degerlendirin terraform kod olarak altyapi yapilandirma"
+  },
+  {
+    "id": "go-http-server-net-http-servemux",
+    "title": "net/http ve ServeMux ile Güvenilir HTTP Sunucuları",
+    "summary": "Standart Go kütüphanesiyle yöntem duyarlı ServeMux rotaları, sunucu zaman aşımı sınırları, kontrollü kapanış ve httptest kontrolleri içeren küçük bir HTTP API kurun.",
+    "thumbnail": "/images/go-http-server-net-http-servemux-thumbnail.webp",
+    "topics": [
+      {
+        "id": "go",
+        "name": "Go",
+        "color": "brown"
+      },
+      {
+        "id": "rest-api",
+        "name": "REST API",
+        "color": "blue"
+      },
+      {
+        "id": "security",
+        "name": "Güvenlik",
+        "color": "yellow"
+      }
+    ],
+    "readingTimeMin": 3,
+    "searchText": "net http ve servemux ile guvenilir http sunuculari standart go kutuphanesiyle yontem duyarli servemux rotalari sunucu zaman asimi sinirlari kontrollu kapanis ve httptest kontrolleri iceren kucuk bir http api kurun go rest api guvenlik",
+    "updatedDate": "2026-11-30",
+    "publishedDate": "2026-11-26",
+    "category": {
+      "id": "programming",
+      "name": "Programlama",
+      "color": "blue",
+      "icon": "code"
+    }
+  },
+  {
+    "id": "go-performance-benchmarks-pprof",
+    "title": "Go Performansı: Benchmark, pprof ve Profiling",
+    "summary": "Tekrarlanabilir benchmark ölçümleri alın, CPU ve bellek profillerini inceleyin, pprof erişimini güvenli biçimde sınırlandırın.",
+    "thumbnail": "/images/go-performance-benchmarks-pprof-thumbnail.webp",
+    "topics": [
+      {
+        "id": "go",
+        "name": "Go",
+        "color": "brown"
+      },
+      {
+        "id": "performance",
+        "name": "Performans",
+        "color": "purple"
+      },
+      {
+        "id": "testing",
+        "name": "Test",
+        "color": "orange"
+      }
+    ],
+    "readingTimeMin": 4,
+    "searchText": "go performansi benchmark pprof ve profiling tekrarlanabilir benchmark olcumleri alin cpu ve bellek profillerini inceleyin pprof erisimini guvenli bicimde sinirlandirin go performans test",
+    "updatedDate": "2026-11-30",
+    "publishedDate": "2026-11-26",
+    "category": {
+      "id": "programming",
+      "name": "Programlama",
+      "color": "blue",
+      "icon": "code"
+    }
   },
   {
     "id": "kubernetes-configmap-secret-namespace",
@@ -393,6 +525,72 @@
     "searchText": "terraform is akisi plan apply ve drift tespiti yerel bir terraform laboratuvarinda fmt apply akisini kurun disaridan degistirilen dosyada drift i refresh only ile inceleyin ve ci da guvenli onay kapilari ekleyin terraform kod olarak altyapi test"
   },
   {
+    "id": "go-concurrency-goroutines-channels",
+    "title": "Go’da Eşzamanlılık: Goroutine, Channel ve İptal",
+    "summary": "Goroutine ve channel kullanarak sınırlı bir Go iş havuzu kurun; context ile zaman sınırını ve iptali taşıyıp sıralama, hata ve kapanış davranışını test edin.",
+    "thumbnail": "/images/go-concurrency-goroutines-channels-thumbnail.webp",
+    "topics": [
+      {
+        "id": "go",
+        "name": "Go",
+        "color": "brown"
+      },
+      {
+        "id": "concurrency",
+        "name": "Eşzamanlılık",
+        "color": "purple"
+      },
+      {
+        "id": "async-tasks",
+        "name": "Asenkron Görevler",
+        "color": "blue"
+      }
+    ],
+    "readingTimeMin": 3,
+    "searchText": "go da eszamanlilik goroutine channel ve iptal goroutine ve channel kullanarak sinirli bir go is havuzu kurun context ile zaman sinirini ve iptali tasiyip siralama hata ve kapanis davranisini test edin go eszamanlilik asenkron gorevler",
+    "updatedDate": "2026-11-30",
+    "publishedDate": "2026-11-25",
+    "category": {
+      "id": "programming",
+      "name": "Programlama",
+      "color": "blue",
+      "icon": "code"
+    }
+  },
+  {
+    "id": "go-structured-logging-slog",
+    "title": "Go’da log/slog ile Yapılandırılmış Loglama",
+    "summary": "Go’nun standart log/slog paketiyle JSON loglayıcı kurun, istek bağlamını açıkça ilişkilendirin, hassas alanları koruyun ve kayıtları test edin.",
+    "thumbnail": "/images/go-structured-logging-slog-thumbnail.webp",
+    "topics": [
+      {
+        "id": "go",
+        "name": "Go",
+        "color": "brown"
+      },
+      {
+        "id": "monitoring",
+        "name": "İzleme",
+        "color": "cyan"
+      },
+      {
+        "id": "structured-logging",
+        "name": "Yapılandırılmış Loglama",
+        "color": "green"
+      }
+    ],
+    "readingTimeMin": 4,
+    "searchText": "go da log slog ile yapilandirilmis loglama go nun standart log slog paketiyle json loglayici kurun istek baglamini acikca iliskilendirin hassas alanlari koruyun ve kayitlari test edin go izleme yapilandirilmis loglama",
+    "updatedDate": "2026-11-30",
+    "publishedDate": "2026-11-25",
+    "category": {
+      "id": "programming",
+      "name": "Programlama",
+      "color": "blue",
+      "icon": "code"
+    }
+  },
+  {
     "id": "kubernetes-probes-resource-limits",
     "title": "Uygulamayı Üretime Hazırlamak: Health Check ve Kaynak Limitleri",
     "summary": "Kubernetes startup, liveness ve readiness probe’larını yapılandırın; CPU ve bellek isteklerini ve limitlerini uygulamanın ölçülen davranışına göre belirleyin.",
@@ -524,6 +722,72 @@
     "searchText": "terraform state ve remote backend tasima kilitleme ve guvenlik terraform state eslemesini ogrenin yerel state i kilitlenen uzak backend e tasiyip dogrulayin state dosyalarini ve backend kimlik bilgilerini ekip is akislarinda koruyun terraform kod olarak altyapi guvenlik"
   },
   {
+    "id": "go-error-handling-wrapping",
+    "title": "Go’da Hata Yönetimi: Sarma, Sentinel Hatalar ve errors.Is/As",
+    "summary": "Hatalara bağlam eklerken kararlı hata kategorilerini ve yapılandırılmış ayrıntıları errors.Is ile errors.As üzerinden kullanılabilir tutun.",
+    "thumbnail": "/images/go-error-handling-wrapping-thumbnail.webp",
+    "topics": [
+      {
+        "id": "go",
+        "name": "Go",
+        "color": "brown"
+      },
+      {
+        "id": "error-handling",
+        "name": "Hata Yönetimi",
+        "color": "yellow"
+      },
+      {
+        "id": "clean-coding",
+        "name": "Temiz Kodlama",
+        "color": "orange"
+      }
+    ],
+    "readingTimeMin": 3,
+    "searchText": "go da hata yonetimi sarma sentinel hatalar ve errors is as hatalara baglam eklerken kararli hata kategorilerini ve yapilandirilmis ayrintilari errors is ile errors as uzerinden kullanilabilir tutun go hata yonetimi temiz kodlama",
+    "updatedDate": "2026-11-30",
+    "publishedDate": "2026-11-24",
+    "category": {
+      "id": "programming",
+      "name": "Programlama",
+      "color": "blue",
+      "icon": "code"
+    }
+  },
+  {
+    "id": "go-database-sql-transactions",
+    "title": "Go’da Veritabanı Erişimi: database/sql, Transaction ve Güvenli Sorgular",
+    "summary": "Go’da paylaşılan database/sql bağlantı havuzunu kurun; parametreli sorgu, context zaman aşımı ve birbiriyle tutarlı yazma işlemleri için transaction kullanın.",
+    "thumbnail": "/images/go-database-sql-transactions-thumbnail.webp",
+    "topics": [
+      {
+        "id": "go",
+        "name": "Go",
+        "color": "brown"
+      },
+      {
+        "id": "database",
+        "name": "Veritabanı",
+        "color": "cyan"
+      },
+      {
+        "id": "security",
+        "name": "Güvenlik",
+        "color": "yellow"
+      }
+    ],
+    "readingTimeMin": 4,
+    "searchText": "go da veritabani erisimi database sql transaction ve guvenli sorgular go da paylasilan database sql baglanti havuzunu kurun parametreli sorgu context zaman asimi ve birbiriyle tutarli yazma islemleri icin transaction kullanin go veritabani guvenlik",
+    "updatedDate": "2026-11-30",
+    "publishedDate": "2026-11-24",
+    "category": {
+      "id": "programming",
+      "name": "Programlama",
+      "color": "blue",
+      "icon": "code"
+    }
+  },
+  {
     "id": "kubernetes-kind-first-app",
     "title": "Kubernetes'e İlk Adım: Yerel Kümede İlk Uygulamanı Yayına Al",
     "summary": "kind ile yerel küme oluşturun; Deployment ve ClusterIP Service kullanarak NGINX dağıtın, port-forward ile test edin ve kaynakları temizleyin.",
@@ -648,6 +912,72 @@
     },
     "readingTimeMin": 3,
     "searchText": "terraform modulleri girdiler ciktilar ve dogrulama turlenmis girdiler dogrulama ve ciktilar iceren providersiz bir terraform alt modulu kurun kok modulden cagirip arayuzunu guvenle dogrulayin terraform kod olarak altyapi"
+  },
+  {
+    "id": "go-modules-dependency-management",
+    "title": "Go Modülleri: Bağımlılıkları Yönetme ve Sürümleri Sabitleme",
+    "summary": "Go modülü oluşturmayı, bağımlılık ekleyip sürüm seçmeyi, go.mod ile go.sum dosyalarını anlamayı ve değişiklikleri doğrulamayı uygulamalı olarak öğrenin.",
+    "thumbnail": "/images/go-modules-dependency-management-thumbnail.webp",
+    "topics": [
+      {
+        "id": "go",
+        "name": "Go",
+        "color": "brown"
+      },
+      {
+        "id": "go-modules",
+        "name": "Go Modülleri",
+        "color": "green"
+      },
+      {
+        "id": "dependency-management",
+        "name": "Bağımlılık Yönetimi",
+        "color": "orange"
+      }
+    ],
+    "readingTimeMin": 4,
+    "searchText": "go modulleri bagimliliklari yonetme ve surumleri sabitleme go modulu olusturmayi bagimlilik ekleyip surum secmeyi go mod ile go sum dosyalarini anlamayi ve degisiklikleri dogrulamayi uygulamali olarak ogrenin go go modulleri bagimlilik yonetimi",
+    "updatedDate": "2026-11-30",
+    "publishedDate": "2026-11-23",
+    "category": {
+      "id": "programming",
+      "name": "Programlama",
+      "color": "blue",
+      "icon": "code"
+    }
+  },
+  {
+    "id": "go-interfaces-generics",
+    "title": "Go Interface ve Generics ile Yeniden Kullanılabilir API Tasarımı",
+    "summary": "Go arayüzleri ile generic tür parametrelerini doğru yerde kullanın; context desteği, hataları saran bir batch doğrulayıcı ve yinelenen anahtarları reddeden tip güvenli bir indeks kurun.",
+    "thumbnail": "/images/go-interfaces-generics-thumbnail.webp",
+    "topics": [
+      {
+        "id": "go",
+        "name": "Go",
+        "color": "brown"
+      },
+      {
+        "id": "generics",
+        "name": "Generics",
+        "color": "pink"
+      },
+      {
+        "id": "clean-coding",
+        "name": "Temiz Kodlama",
+        "color": "orange"
+      }
+    ],
+    "readingTimeMin": 3,
+    "searchText": "go interface ve generics ile yeniden kullanilabilir api tasarimi go arayuzleri ile generic tur parametrelerini dogru yerde kullanin context destegi hatalari saran bir batch dogrulayici ve yinelenen anahtarlari reddeden tip guvenli bir indeks kurun go generics temiz kodlama",
+    "updatedDate": "2026-11-30",
+    "publishedDate": "2026-11-23",
+    "category": {
+      "id": "programming",
+      "name": "Programlama",
+      "color": "blue",
+      "icon": "code"
+    }
   },
   {
     "id": "spring-boot-grpc",
