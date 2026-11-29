@@ -22,7 +22,7 @@ topics:
     color: 'green'
   - id: 'configuration'
     name: 'Yapılandırma'
-    color: 'blue'
+    color: 'cyan'
 ---
 
 Çok sayıda `@Value` ve dağınık ayarlarla uğraşıyorsan, `@ConfigurationProperties` Spring Boot’ta yapılandırmayı tip-güvenli, düzenli ve doğrulanabilir hale getirmenin en iyi yoludur.

@@ -19,7 +19,7 @@ topics:
     color: 'green'
   - id: 'beginner-guide'
     name: 'Başlangıç Rehberi'
-    color: 'orange'
+    color: 'pink'
 ---
 
 Gin, Golang ile yüksek performanslı web uygulamaları oluşturma sürecini basitleştirir. Bu rehberde, adım adım ilk Gin uygulamanızı nasıl oluşturacağınızı göstereceğiz.

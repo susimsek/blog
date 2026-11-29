@@ -19,7 +19,7 @@ topics:
     color: 'orange'
   - id: 'beginner-guide'
     name: 'Başlangıç Rehberi'
-    color: 'orange'
+    color: 'pink'
 ---
 
 Yerel bir Kubernetes kümesi, bulutta kaynak oluşturmadan iş yüklerinin ve ağ iletişiminin nasıl çalıştığını öğrenmek için elverişli bir ortamdır. Bu rehberde kind üzerinde küçük bir NGINX uygulaması çalıştıracak, uygulama Pod'larına küme içinden erişim sağlayan bir ClusterIP Service tanımlayacak ve bilgisayarından port yönlendirmeyle istek göndereceksin. İşin bittiğinde kümeyi de kaldıracaksın.

@@ -16,7 +16,7 @@ topics:
     color: 'blue'
   - id: 'monitoring'
     name: 'İzleme'
-    color: 'purple'
+    color: 'cyan'
   - id: 'containerization'
     name: 'Konteynerizasyon'
     color: 'orange'

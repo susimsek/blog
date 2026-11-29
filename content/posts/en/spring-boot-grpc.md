@@ -25,7 +25,7 @@ topics:
     color: 'cyan'
   - id: 'security'
     name: 'Security'
-    color: 'blue'
+    color: 'yellow'
   - id: 'validation'
     name: 'Validation'
     color: 'orange'
