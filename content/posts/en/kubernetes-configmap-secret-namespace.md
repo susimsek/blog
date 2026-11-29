@@ -13,10 +13,10 @@ topics:
     color: 'blue'
   - id: 'configuration'
     name: 'Configuration'
-    color: 'blue'
+    color: 'cyan'
   - id: 'security'
     name: 'Security'
-    color: 'blue'
+    color: 'yellow'
 ---
 
 Applications need different settings in development and production, while credentials must stay out of source control. Kubernetes provides ConfigMaps for non-confidential configuration, Secrets for sensitive values, and Namespaces to scope namespaced objects. This tutorial creates each resource and checks how a Pod consumes and refreshes them.

@@ -16,7 +16,7 @@ topics:
     color: 'blue'
   - id: 'monitoring'
     name: 'Monitoring'
-    color: 'purple'
+    color: 'cyan'
   - id: 'containerization'
     name: 'Containerization'
     color: 'orange'

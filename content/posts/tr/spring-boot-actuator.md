@@ -25,7 +25,7 @@ topics:
     color: 'orange'
   - id: 'monitoring'
     name: 'İzleme'
-    color: 'purple'
+    color: 'cyan'
 ---
 
 Spring Boot Actuator, uygulamalarınızı izlemek ve yönetmek için prodüksiyon seviyesinde hazır özellikler sunar. Bu rehber, Actuator'ın yeteneklerini, nasıl etkinleştirileceğini ve endpointlerin nasıl güvenlik altına alınacağını incelemektedir.

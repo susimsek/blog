@@ -255,8 +255,8 @@ kubectl get deployments -n web-prod
 <hr>
 <h2>🏁 Sonuç</h2>
 <p>Gözden geçirilmiş geliştirme ve üretim override’larına sahip tek chart, şablonları tutarlı tutarken ayrı release adları ve namespace’ler dağıtım geçmişlerini birbirinden ayırır. Üretim için sonraki adım, değişmez chart ve image çıktılarını CI üzerinden ilerletmek ve veritabanı ile secret yönetimi süreçleriyle birlikte rollback provasını yapmaktır.</p>]]></content:encoded>
-      <category><![CDATA[Helm]]></category>
       <category><![CDATA[Kubernetes]]></category>
+      <category><![CDATA[Helm]]></category>
       <category><![CDATA[Konteynerizasyon]]></category>
       <media:thumbnail url="https://suaybsimsek.com/images/helm-multi-environment-chart-thumbnail.webp" />
     </item>

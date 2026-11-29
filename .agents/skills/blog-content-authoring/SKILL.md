@@ -23,9 +23,11 @@ This repo generates content via **static export**. List pages are driven by **JS
 4. **Images**: keep post images under `/images/` and prefer `webp` for consistency/performance.
 5. **Thumbnail**: `1200x630` (OG size), `webp`, under `public/images/` (recommended name: `<slug>-thumbnail.webp`).
 6. **Topic consistency**: topic `id`s must exist in topic index JSON in both locales; `name` is translated per locale; `color` must be one of the allowed values.
-7. **Category consistency**: every post must have a `category` object (`id`, `name`) in Markdown frontmatter and post index JSON; category values come from `public/data/categories.<locale>.json`.
-8. **Category/Topic separation**: do not duplicate the post category as a topic (e.g. `programming` belongs to `category`, not `topics[]`).
-9. **Icon standards**: tab icons use the `[icon=...]` format and must be from the allowed set; step headings must use the standardized emoji + label format (see below).
+7. **Topic hierarchy**: order each post's topics from its primary platform/technology to directly related tools, then broader supporting concepts. Keep the same order in EN/TR Markdown frontmatter and post index JSON. Example: `Kubernetes → Helm → Containerization`.
+8. **Topic color distinction**: within each post, co-occurring topics must use distinct, visually distinguishable allowed colors. Colors may repeat across unrelated posts. A topic's canonical color must remain identical in both locales, the topic indexes, Markdown frontmatter, and post index entries.
+9. **Category consistency**: every post must have a `category` object (`id`, `name`) in Markdown frontmatter and post index JSON; category values come from `public/data/categories.<locale>.json`.
+10. **Category/Topic separation**: do not duplicate the post category as a topic (e.g. `programming` belongs to `category`, not `topics[]`).
+11. **Icon standards**: tab icons use the `[icon=...]` format and must be from the allowed set; step headings must use the standardized emoji + label format (see below).
 
 ## 2024+ Editorial Rule Set (Mandatory)
 
@@ -441,7 +443,9 @@ When you introduce a new topic (e.g. `redis`, `kafka`), it must be added to **bo
    - `color`: **must match** the EN color
 4. Use the topic in both `public/data/posts.en.json` and `public/data/posts.tr.json` entries (topic object must include `id/name/color`)
    - Do **not** use a category id (e.g. `programming`) as a topic.
-5. Re-run the checker:
+5. Order each post's `topics[]` by relevance hierarchy: primary platform/technology first, directly related tools next, and broader supporting concepts last. Keep that order identical in both locales and in Markdown frontmatter/post index JSON. For example, list Kubernetes before Helm and Containerization for a Helm-on-Kubernetes tutorial.
+6. Check each post's complete topic list and ensure no two co-occurring topics share a color. Colors can repeat in separate posts. Keep each topic's canonical color identical across locales and all references; if changing an existing topic color, update every reference to that topic.
+7. Re-run the checker:
    - `node .agents/skills/blog-content-authoring/scripts/check-content.mjs`
 
 ### 4) Create Markdown files (en + tr)
@@ -605,6 +609,8 @@ pnpm build
    - the post index JSON `topics` list
      for the relevant posts.
    - Keep category separate; do not duplicate the post category in `topics`.
+6. Order post topics by relevance hierarchy (primary platform/technology, directly related tools, broader supporting concepts) and preserve the exact order across EN/TR Markdown and JSON. For example: Kubernetes before Helm before Containerization.
+7. Ensure every post's co-occurring topics have distinct, visually distinguishable colors; reuse across unrelated posts is allowed. Keep a topic's color consistent across both locale indexes and every Markdown/JSON reference.
 
 ## Common Mistakes
 

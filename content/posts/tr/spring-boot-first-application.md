@@ -22,7 +22,7 @@ topics:
     color: 'green'
   - id: 'beginner-guide'
     name: 'Başlangıç Rehberi'
-    color: 'orange'
+    color: 'pink'
 ---
 
 Spring Boot, Spring Framework ile üretim için hazır uygulamalar oluşturmayı kolaylaştırır. Bu rehberde, adım adım ilk Spring Boot uygulamanızı oluşturmayı öğreneceksiniz.

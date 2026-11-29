@@ -19,7 +19,7 @@ topics:
     color: 'green'
   - id: 'beginner-guide'
     name: 'Beginner Guide'
-    color: 'orange'
+    color: 'pink'
 ---
 
 Gin simplifies the process of building high-performance web applications with Golang. In this guide, we’ll walk through creating your first Gin application step by step.

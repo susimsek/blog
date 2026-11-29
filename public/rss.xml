@@ -255,8 +255,8 @@ kubectl get deployments -n web-prod
 <hr>
 <h2>🏁 Conclusion</h2>
 <p>One chart with reviewed development and production overlays keeps templates consistent while release names and namespaces preserve separate deployment histories. The next production step is to promote immutable chart and image artifacts through CI, then rehearse rollback alongside database and secret-management procedures.</p>]]></content:encoded>
-      <category><![CDATA[Helm]]></category>
       <category><![CDATA[Kubernetes]]></category>
+      <category><![CDATA[Helm]]></category>
       <category><![CDATA[Containerization]]></category>
       <media:thumbnail url="https://suaybsimsek.com/images/helm-multi-environment-chart-thumbnail.webp" />
     </item>

@@ -13,10 +13,10 @@ topics:
     color: 'blue'
   - id: 'configuration'
     name: 'Yapılandırma'
-    color: 'blue'
+    color: 'cyan'
   - id: 'security'
     name: 'Güvenlik'
-    color: 'blue'
+    color: 'yellow'
 ---
 
 Uygulamaların geliştirme ve üretim ortamlarında farklı ayarlara, kimlik bilgilerinin ise kaynak kodundan ayrı tutulmaya ihtiyacı vardır. Kubernetes; gizli olmayan yapılandırmalar için ConfigMap, hassas değerler için Secret ve kaynakları kapsamlandırmak için Namespace sunar. Bu öğreticide kaynakları oluşturup bir Pod'un bunları nasıl kullandığını ve güncellemeleri nasıl aldığını doğrulayacağız.

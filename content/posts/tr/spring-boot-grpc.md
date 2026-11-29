@@ -25,7 +25,7 @@ topics:
     color: 'cyan'
   - id: 'security'
     name: 'Güvenlik'
-    color: 'blue'
+    color: 'yellow'
   - id: 'validation'
     name: 'Doğrulama'
     color: 'orange'

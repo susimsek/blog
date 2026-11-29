@@ -19,7 +19,7 @@ topics:
     color: 'orange'
   - id: 'beginner-guide'
     name: 'Beginner Guide'
-    color: 'orange'
+    color: 'pink'
 ---
 
 A local Kubernetes cluster is a practical place to learn how workloads and networking fit together, without creating cloud resources. In this tutorial, you will run a small NGINX application on kind, expose it inside the cluster with a ClusterIP Service, and reach it from your computer with port forwarding. You will also remove the cluster when you are done.

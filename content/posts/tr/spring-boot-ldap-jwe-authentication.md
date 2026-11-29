@@ -22,7 +22,7 @@ topics:
     color: 'green'
   - id: 'security'
     name: 'Güvenlik'
-    color: 'blue'
+    color: 'yellow'
   - id: 'jwt'
     name: 'JWT'
     color: 'pink'
