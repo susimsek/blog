@@ -8,9 +8,9 @@
     <docs>https://www.rssboard.org/rss-specification</docs>
     <generator><![CDATA[Şuayb's Blog RSS Generator]]></generator>
     <ttl>60</ttl>
-    <pubDate>Tue, 04 Aug 2026 00:00:00 GMT</pubDate>
-    <lastBuildDate>Tue, 04 Aug 2026 00:00:00 GMT</lastBuildDate>
-    <atom:updated>2026-08-04T00:00:00.000Z</atom:updated>
+    <pubDate>Fri, 27 Nov 2026 00:00:00 GMT</pubDate>
+    <lastBuildDate>Sun, 29 Nov 2026 00:00:00 GMT</lastBuildDate>
+    <atom:updated>2026-11-29T00:00:00.000Z</atom:updated>
     <language>en-US</language>
     <copyright><![CDATA[© 2026 Şuayb Şimşek. All rights reserved.]]></copyright>
     <image>
@@ -19,6 +19,632 @@
       <link>https://suaybsimsek.com</link>
     </image>
     <atom:link rel="self" type="application/rss+xml" href="https://suaybsimsek.com/rss.xml" />
+    <item>
+      <title><![CDATA[Persistent Data in Kubernetes: StatefulSets, PVCs, and StorageClasses]]></title>
+      <link>https://suaybsimsek.com/posts/kubernetes-statefulset-persistent-storage</link>
+      <description><![CDATA[Build a small StatefulSet, provision a per-Pod volume with a PVC, and verify that its data survives Pod replacement while learning what storage does not protect.]]></description>
+      <pubDate>Fri, 27 Nov 2026 00:00:00 GMT</pubDate>
+      <atom:updated>2026-11-29T00:00:00.000Z</atom:updated>
+      <guid isPermaLink="true">https://suaybsimsek.com/posts/kubernetes-statefulset-persistent-storage</guid>
+      <content:encoded><![CDATA[<p>A container's writable layer is not a durable place for application data: when a Pod is replaced, that layer goes with it. Kubernetes storage separates the workload from its data, while a StatefulSet gives each replica a predictable identity and its own claim. This tutorial builds a one-Pod example and checks that its marker file remains after the Pod is deleted and recreated.</p>
+<h2>🌟 What You Will Build</h2>
+<p>The example pairs a StatefulSet with a headless Service and a <code>volumeClaimTemplates</code> entry. Kubernetes creates a PVC named <code>data-ledger-0</code> for the Pod <code>ledger-0</code>; a StorageClass provisions the backing volume when the claim is created. Replacing the Pod should attach that same claim again.</p>
+<p>These resources solve workload identity and storage attachment, not data protection. A StatefulSet and PVC do not create backups, replicate application data, or make a single-replica service highly available.</p>
+<h2>📋 Prerequisites</h2>
+<ul>
+<li>A working Kubernetes cluster and a current <code>kubectl</code> context with permission to create Services, StatefulSets, and PVCs.</li>
+<li>A default StorageClass that can dynamically provision a volume, or a pre-provisioned PersistentVolume that matches the claim. Check with <code>kubectl get storageclass</code>.</li>
+<li>A cluster storage provisioner that is healthy and can satisfy the requested <code>1Gi</code> volume.</li>
+</ul>
+<p>If there is no default StorageClass and no matching pre-provisioned volume, the PVC can remain <code>Pending</code>. In that case, use a StorageClass supported by the cluster or ask the cluster administrator to provision a matching PersistentVolume.</p>
+<h2>🛠️ Step 1: Define the Headless Service and StatefulSet</h2>
+<p>Save the following manifest as <code>ledger.yaml</code>. The Service name must match <code>spec.serviceName</code>; its <code>clusterIP: None</code> makes it headless and lets Kubernetes publish stable DNS identities for the StatefulSet Pods.</p>
+<pre><code class="language-yaml">apiVersion: v1
+kind: Service
+metadata:
+  name: ledger
+spec:
+  clusterIP: None
+  selector:
+    app: ledger
+  ports:
+    - name: peer
+      port: 80
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: ledger
+spec:
+  serviceName: ledger
+  replicas: 1
+  selector:
+    matchLabels:
+      app: ledger
+  template:
+    metadata:
+      labels:
+        app: ledger
+    spec:
+      containers:
+        - name: writer
+          image: busybox:1.37
+          command: ['/bin/sh', '-c']
+          args:
+            - >-
+              if [ ! -f /data/marker.txt ]; then date -u +%FT%TZ > /data/marker.txt; fi;
+              while true; do sleep 3600; done
+          volumeMounts:
+            - name: data
+              mountPath: /data
+  volumeClaimTemplates:
+    - metadata:
+        name: data
+      spec:
+        accessModes: ['ReadWriteOnce']
+        resources:
+          requests:
+            storage: 1Gi
+</code></pre>
+<p>The StatefulSet assigns the Pod the stable name <code>ledger-0</code>. Its claim template creates <code>data-ledger-0</code> and mounts it at <code>/data</code>. Since <code>storageClassName</code> is omitted, Kubernetes uses the default StorageClass if one is configured; otherwise a matching pre-provisioned volume is needed. For a real deployment, replace the demo image with an approved image pinned according to your release policy, and use the storage class and access mode supported by your application and cluster.</p>
+<h2>▶️ Step 2: Create the Workload and Inspect Its Storage</h2>
+<p>Apply the manifest and wait for the Pod to become ready:</p>
+<pre><code class="language-bash">kubectl apply -f ledger.yaml
+kubectl rollout status statefulset/ledger --timeout=120s
+kubectl get pods
+kubectl get pvc
+</code></pre>
+<p>The expected Pod is <code>ledger-0</code>; the expected claim is <code>data-ledger-0</code> with status <code>Bound</code>. If the claim is <code>Pending</code>, inspect <code>kubectl describe pvc data-ledger-0</code> and <code>kubectl get storageclass</code> before troubleshooting the Pod. A scheduler cannot start the Pod until its required volume is available.</p>
+<h2>🧪 Step 3: Replace the Pod and Verify the Data</h2>
+<p>Read the file created on the volume, delete only the Pod, then wait for its replacement:</p>
+<pre><code class="language-bash">kubectl exec ledger-0 -- cat /data/marker.txt
+kubectl delete pod ledger-0
+kubectl wait --for=condition=Ready pod/ledger-0 --timeout=120s
+kubectl exec ledger-0 -- cat /data/marker.txt
+kubectl get pvc data-ledger-0
+</code></pre>
+<p>The StatefulSet controller recreates <code>ledger-0</code>, and the same <code>data-ledger-0</code> claim is mounted again. The timestamp printed before deletion should match the one printed afterward, and the PVC should still be <code>Bound</code>. This demonstrates persistence across Pod replacement; it does not test node failure, storage failure, or restoration from backup.</p>
+<h2>🛠️ Step 4: Understand the Boundaries</h2>
+<p>StatefulSet ordinals provide predictable identities such as <code>ledger-0</code> and <code>ledger-1</code>. The governing headless Service provides stable network identities, while <code>volumeClaimTemplates</code> requests a separate PVC for each Pod. A PersistentVolumeClaim is a request for storage; the StorageClass describes how the cluster can provision that storage.</p>
+<p>Deleting a Pod normally leaves its PVC intact so the replacement can reuse the data. Deleting a PVC is different: what happens to the underlying PersistentVolume depends on its reclaim policy and the storage provider. Inspect those policies before cleanup, and do not delete a claim containing data you need.</p>
+<p>Neither a StatefulSet nor a PVC is a backup system or an availability guarantee. Replicas may each have separate volumes and do not automatically replicate application-level data. Production systems still need tested backups and restores, an appropriate replication or failover design, monitoring, and a deliberate storage-failure plan.</p>
+<h3>Official documentation</h3>
+<p>These Kubernetes references describe the workload, claim, and storage-class behavior used in this example.</p>
+<ul>
+<li><a href="https://kubernetes.io/docs/concepts/workloads/controllers/statefulset/">StatefulSets</a></li>
+<li><a href="https://kubernetes.io/docs/concepts/storage/persistent-volumes/">Persistent Volumes and PersistentVolumeClaims</a></li>
+<li><a href="https://kubernetes.io/docs/concepts/storage/storage-classes/">StorageClasses</a></li>
+<li><a href="https://kubernetes.io/docs/concepts/services-networking/service/#headless-services">Headless Services</a></li>
+</ul>
+<hr>
+<h2>🏁 Conclusion</h2>
+<p>This example combines StatefulSet identity with a per-Pod PVC and confirms that the claim survives Pod replacement. Before using the pattern for production data, choose an explicit storage and retention policy, then rehearse a backup restore and the failure scenarios your application must handle.</p>]]></content:encoded>
+      <category><![CDATA[Kubernetes]]></category>
+      <category><![CDATA[Persistent Storage]]></category>
+      <category><![CDATA[Containerization]]></category>
+      <media:thumbnail url="https://suaybsimsek.com/images/kubernetes-statefulset-persistent-storage-thumbnail.webp" />
+    </item>
+    <item>
+      <title><![CDATA[One Helm Chart, Multiple Environments]]></title>
+      <link>https://suaybsimsek.com/posts/helm-multi-environment-chart</link>
+      <description><![CDATA[Build one Helm chart, tune it with development and production values, deploy isolated releases, inspect revisions, and roll back safely.]]></description>
+      <pubDate>Thu, 26 Nov 2026 00:00:00 GMT</pubDate>
+      <atom:updated>2026-11-29T00:00:00.000Z</atom:updated>
+      <guid isPermaLink="true">https://suaybsimsek.com/posts/helm-multi-environment-chart</guid>
+      <content:encoded><![CDATA[<p>Development and production usually need different replica counts, resource budgets, and endpoints, but maintaining a separate chart for each environment makes those differences drift. Helm lets one chart describe the application while values files supply environment-specific settings. This tutorial builds that workflow and keeps each deployed release identifiable and reversible.</p>
+<h2>🌟 Why Use One Chart?</h2>
+<p>A chart is the reusable package; a release is an installed instance of that chart. Keeping the templates common and the environment-specific settings in <code>values-dev.yaml</code> and <code>values-prod.yaml</code> makes the differences reviewable without duplicating Kubernetes manifests. Helm merges values files from left to right, so the last file wins for keys that overlap.</p>
+<p>This pattern does not make two environments equivalent by itself. Promote the same chart and application artifact through your delivery path, and review the configuration changes that distinguish each environment.</p>
+<h2>📋 Prerequisites</h2>
+<ul>
+<li>Helm CLI installed and available as <code>helm</code>.</li>
+<li><code>kubectl</code> configured for a Kubernetes cluster where you are allowed to create namespaces and workloads.</li>
+<li>A container image that can be pulled by that cluster. The example uses the public <code>nginx:stable-alpine</code> image to make the chart runnable; pin a reviewed image digest for production.</li>
+<li>Basic familiarity with YAML and Kubernetes Deployments.</li>
+</ul>
+<h2>🛠️ Step 1: Create the Chart</h2>
+<p>Create a starter chart, then inspect its templates and default values:</p>
+<pre><code class="language-bash">helm create multi-env-web
+</code></pre>
+<p>The command creates <code>multi-env-web/</code> with a <code>Chart.yaml</code>, a <code>values.yaml</code>, and starter templates. The generated Deployment template already reads values such as <code>replicaCount</code>, <code>image.repository</code>, <code>image.tag</code>, and <code>resources</code>, which gives us a useful baseline. Keep the generated chart metadata and templates under version control; remove example resources you do not intend to ship.</p>
+<h2>🛠️ Step 2: Add Environment Overlays</h2>
+<p>Create <code>values-dev.yaml</code> and <code>values-prod.yaml</code> beside the <code>multi-env-web/</code> chart directory, not inside it. Both describe the same application image and service, while production requests more replicas and a larger resource budget. Keeping deployment overlays outside the chart avoids bundling environment-specific files when the chart is packaged.</p>
+<pre><code class="language-yaml">replicaCount: 1
+
+image:
+  repository: nginx
+  tag: stable-alpine
+  pullPolicy: IfNotPresent
+
+service:
+  type: ClusterIP
+  port: 80
+
+resources:
+  requests:
+    cpu: 100m
+    memory: 128Mi
+  limits:
+    cpu: 500m
+    memory: 256Mi
+</code></pre>
+<pre><code class="language-yaml">replicaCount: 3
+
+image:
+  repository: nginx
+  tag: stable-alpine
+  pullPolicy: IfNotPresent
+
+service:
+  type: ClusterIP
+  port: 80
+
+resources:
+  requests:
+    cpu: 200m
+    memory: 256Mi
+  limits:
+    cpu: 1
+    memory: 512Mi
+</code></pre>
+<p>These keys match the chart generated by <code>helm create</code>. If you change its templates or values schema, keep the overlays aligned with those changes. The <code>stable-alpine</code> tag is convenient for a lab, but it can move; production should use an immutable digest and deliberately reviewed resource values.</p>
+<h2>🧪 Step 3: Lint and Render Both Configurations</h2>
+<p>Lint each overlay, then render it locally before contacting a cluster:</p>
+<pre><code class="language-bash">helm lint ./multi-env-web -f ./values-dev.yaml
+helm lint ./multi-env-web -f ./values-prod.yaml
+
+helm template web-dev ./multi-env-web \
+  --namespace web-dev \
+  -f ./values-dev.yaml
+
+helm template web-prod ./multi-env-web \
+  --namespace web-prod \
+  -f ./values-prod.yaml
+</code></pre>
+<p>Lint should report that the chart passes. In the rendered Deployment, the development release should have one replica and the production release three; both should use the image and resource values from their respective files. <code>helm template</code> renders locally and does not install resources. Compare the rendered output in review or CI so an incorrect overlay does not reach a cluster unnoticed.</p>
+<h2>▶️ Step 4: Install Separate Releases</h2>
+<p>Install the same chart twice, using a different release name and namespace for each environment:</p>
+<pre><code class="language-bash">helm upgrade --install web-dev ./multi-env-web \
+  --namespace web-dev \
+  --create-namespace \
+  -f ./values-dev.yaml
+
+helm upgrade --install web-prod ./multi-env-web \
+  --namespace web-prod \
+  --create-namespace \
+  -f ./values-prod.yaml
+</code></pre>
+<p><code>upgrade --install</code> installs a release when that name does not exist in the target namespace and upgrades it on later runs. A Helm release is scoped to its namespace, so <code>web-dev</code> in <code>web-dev</code> and <code>web-prod</code> in <code>web-prod</code> have separate histories and configuration. Namespace separation is useful operational isolation, but it is not a complete security boundary; apply appropriate RBAC and cluster policies as well.</p>
+<h2>🧪 Step 5: Verify, Upgrade, and Roll Back</h2>
+<p>Check that Helm has recorded both releases and that Kubernetes has created the expected workloads:</p>
+<pre><code class="language-bash">helm list --all-namespaces
+kubectl get deployments,pods -n web-dev
+kubectl get deployments,pods -n web-prod
+</code></pre>
+<p>The Helm list should show <code>web-dev</code> and <code>web-prod</code> in their respective namespaces with deployed status. The development Deployment should target one replica and production three; pods should become Ready. If a pod is not Ready, inspect it with <code>kubectl describe pod</code> and check its logs before treating the release as healthy.</p>
+<p>To create a new production revision for this demonstration, apply a temporary replica override, then inspect the history:</p>
+<pre><code class="language-bash">helm upgrade --install web-prod ./multi-env-web \
+  --namespace web-prod \
+  --create-namespace \
+  -f ./values-prod.yaml \
+  --set replicaCount=4
+
+helm history web-prod --namespace web-prod
+</code></pre>
+<p>The history should contain the original deployment and the newer revision. Choose the earlier revision number shown by <code>helm history</code> (revision <code>1</code> in a fresh example) and roll back:</p>
+<pre><code class="language-bash">helm rollback web-prod 1 --namespace web-prod
+helm history web-prod --namespace web-prod
+kubectl get deployments -n web-prod
+</code></pre>
+<p>Helm records a new revision for the rollback; it does not erase the failed or superseded revision. The Deployment should return to the earlier replica configuration. A Helm rollback cannot undo external side effects or safely reverse every database migration, so keep application and data migration compatibility in the release plan.</p>
+<h2>🛠️ Step 6: Keep Secrets Out of Values</h2>
+<p>Do not put passwords, tokens, private keys, or other credentials in <code>values-dev.yaml</code>, <code>values-prod.yaml</code>, or <code>--set</code> arguments. Values and rendered manifests can be retained in release records, exposed in command history, or printed during inspection. Base64-encoding a Kubernetes Secret is not encryption.</p>
+<p>Provision credentials through a managed secret store or a Kubernetes Secret workflow with encryption at rest and least-privilege RBAC. If the application needs a Secret, adapt the chart to reference an existing Secret or use a secret-management controller; avoid committing plaintext credentials or decrypted files. Protect access to Helm release data as well.</p>
+<p>For production, also pin chart and image versions, validate rendered manifests in CI, define resource and availability policies from measured workload behavior, and test rollback against the actual release process.</p>
+<h2>🛠️ Further Reading</h2>
+<ul>
+<li><a href="https://helm.sh/docs/helm/helm_create/">Helm: Create a chart</a></li>
+<li><a href="https://helm.sh/docs/chart_template_guide/values_files/">Helm: Values files</a></li>
+<li><a href="https://helm.sh/docs/helm/helm_lint/">Helm: Lint</a></li>
+<li><a href="https://helm.sh/docs/helm/helm_template/">Helm: Template</a></li>
+<li><a href="https://helm.sh/docs/helm/helm_upgrade/">Helm: Upgrade</a></li>
+<li><a href="https://helm.sh/docs/helm/helm_history/">Helm: History</a></li>
+<li><a href="https://helm.sh/docs/helm/helm_rollback/">Helm: Rollback</a></li>
+<li><a href="https://kubernetes.io/docs/concepts/security/secrets-good-practices/">Kubernetes: Good practices for Secrets</a></li>
+</ul>
+<hr>
+<h2>🏁 Conclusion</h2>
+<p>One chart with reviewed development and production overlays keeps templates consistent while release names and namespaces preserve separate deployment histories. The next production step is to promote immutable chart and image artifacts through CI, then rehearse rollback alongside database and secret-management procedures.</p>]]></content:encoded>
+      <category><![CDATA[Helm]]></category>
+      <category><![CDATA[Kubernetes]]></category>
+      <category><![CDATA[Containerization]]></category>
+      <media:thumbnail url="https://suaybsimsek.com/images/helm-multi-environment-chart-thumbnail.webp" />
+    </item>
+    <item>
+      <title><![CDATA[Configuration with ConfigMaps, Secrets, and Namespaces]]></title>
+      <link>https://suaybsimsek.com/posts/kubernetes-configmap-secret-namespace</link>
+      <description><![CDATA[Separate ordinary settings from credentials, scope Kubernetes resources with namespaces, and verify how environment variables and mounted files receive updates.]]></description>
+      <pubDate>Wed, 25 Nov 2026 00:00:00 GMT</pubDate>
+      <atom:updated>2026-11-29T00:00:00.000Z</atom:updated>
+      <guid isPermaLink="true">https://suaybsimsek.com/posts/kubernetes-configmap-secret-namespace</guid>
+      <content:encoded><![CDATA[<p>Applications need different settings in development and production, while credentials must stay out of source control. Kubernetes provides ConfigMaps for non-confidential configuration, Secrets for sensitive values, and Namespaces to scope namespaced objects. This tutorial creates each resource and checks how a Pod consumes and refreshes them.</p>
+<h2>🌟 What You Will Build</h2>
+<p>You will create a <code>demo</code> Namespace, store regular settings in a ConfigMap, and create a Secret from a temporary local file that is never placed in the repository. A Deployment will read configuration from environment variables and mounted files, while the Secret is mounted read-only.</p>
+<h2>📋 Prerequisites</h2>
+<ul>
+<li>A Kubernetes cluster you can administer for this tutorial and a working <code>kubectl</code> context.</li>
+<li><code>kubectl</code> installed and configured to reach that cluster.</li>
+<li>A terminal with <code>mktemp</code>, <code>chmod</code>, and <code>read</code> available.</li>
+<li>A non-production token for the Secret exercise; do not use a real credential in a shared or demonstration cluster.</li>
+</ul>
+<h2>🛠️ Step 1: Create a Namespace</h2>
+<p>Namespaces group namespaced resources within a cluster. ConfigMaps, Secrets, Pods, and Deployments belong to one Namespace; a Pod cannot directly reference a ConfigMap or Secret from another Namespace. Namespaces help organize access policies and quotas, but a Namespace alone is not a security boundary.</p>
+<p>Create a dedicated Namespace and confirm it exists:</p>
+<pre><code class="language-bash">kubectl create namespace demo
+kubectl get namespace demo
+</code></pre>
+<p>The second command should show <code>demo</code> with the <code>Active</code> status. Use <code>-n demo</code> on subsequent commands so the target Namespace is explicit; without it, <code>kubectl</code> uses the current context's default Namespace.</p>
+<h2>🛠️ Step 2: Store Non-Sensitive Settings in a ConfigMap</h2>
+<p>A ConfigMap holds non-confidential key-value settings or small configuration files. Keep passwords, tokens, private keys, and other credentials out of it.</p>
+<p>Save the following as <code>config.yaml</code>:</p>
+<pre><code class="language-yaml">apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: app-settings
+data:
+  APP_MODE: 'development'
+  LOG_LEVEL: 'info'
+  app.properties: |
+    feature.audit=true
+    request.timeout-seconds=5
+</code></pre>
+<p>Apply it to the <code>demo</code> Namespace and check the object metadata:</p>
+<pre><code class="language-bash">kubectl apply -n demo -f config.yaml
+kubectl get configmap app-settings -n demo
+</code></pre>
+<p>The ConfigMap should appear in the output. Its <code>data</code> values are configuration, not an appropriate place for secrets.</p>
+<h2>🛠️ Step 3: Create a Secret Without Saving Its Value in the Repository</h2>
+<p>This example reads a test token without echoing it, writes it to a temporary directory outside the repository, creates a Secret from the file, and removes the local copy. The token is not included in the command history or a committed manifest.</p>
+<p>Run these commands in Bash or Zsh:</p>
+<pre><code class="language-bash">secret_dir="$(mktemp -d)"
+chmod 700 "$secret_dir"
+printf 'Test API token (input hidden): '
+IFS= read -r -s APP_TOKEN
+printf '\n'
+printf '%s' "$APP_TOKEN" > "$secret_dir/api-token"
+unset APP_TOKEN
+
+kubectl create secret generic app-credentials \
+  --from-file=api-token="$secret_dir/api-token" \
+  --namespace=demo \
+  --dry-run=client -o yaml | kubectl apply -f -
+
+rm -f "$secret_dir/api-token"
+rmdir "$secret_dir"
+kubectl get secret app-credentials -n demo
+</code></pre>
+<p>The final command should show the Secret's name and type, not its value. Keep real credentials out of manifests and logs. If the application only accepts environment variables, a container can reference one key with <code>secretKeyRef</code>; prefer a read-only Secret volume when the application supports file-based credentials, and never print the value while testing:</p>
+<pre><code class="language-yaml">env:
+  - name: API_TOKEN
+    valueFrom:
+      secretKeyRef:
+        name: app-credentials
+        key: api-token
+</code></pre>
+<h2>🛠️ Step 4: Consume the ConfigMap and Secret</h2>
+<p>The following Deployment demonstrates both common ConfigMap delivery modes: <code>envFrom</code> sets environment variables, and a ConfigMap volume exposes the properties file. The Secret is mounted read-only so its value is not printed in the terminal.</p>
+<p>Save this as <code>app.yaml</code>:</p>
+<pre><code class="language-yaml">apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: config-demo
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: config-demo
+  template:
+    metadata:
+      labels:
+        app: config-demo
+    spec:
+      containers:
+        - name: nginx
+          image: nginx:stable
+          envFrom:
+            - configMapRef:
+                name: app-settings
+          volumeMounts:
+            - name: app-config
+              mountPath: /etc/app-config
+              readOnly: true
+            - name: app-secret
+              mountPath: /var/run/app-secrets
+              readOnly: true
+      volumes:
+        - name: app-config
+          configMap:
+            name: app-settings
+        - name: app-secret
+          secret:
+            secretName: app-credentials
+</code></pre>
+<p>Apply the Deployment and wait for its Pod:</p>
+<pre><code class="language-bash">kubectl apply -n demo -f app.yaml
+kubectl rollout status deployment/config-demo -n demo
+kubectl get pods -n demo
+</code></pre>
+<p>The rollout should complete and the Pod should be <code>Running</code> and <code>1/1</code> ready. Check the non-sensitive environment value and ConfigMap file, then test only that the Secret file exists and is non-empty:</p>
+<pre><code class="language-bash">kubectl exec -n demo deployment/config-demo -- printenv APP_MODE
+kubectl exec -n demo deployment/config-demo -- cat /etc/app-config/app.properties
+kubectl exec -n demo deployment/config-demo -- sh -c 'test -s /var/run/app-secrets/api-token &#x26;&#x26; echo "Secret file mounted"'
+</code></pre>
+<p>Expect <code>development</code>, the two properties, and <code>Secret file mounted</code>. The <code>nginx</code> container is only a convenient running Pod for this exercise; a real application must read these paths or environment variables itself.</p>
+<h2>🛠️ Step 5: Protect Secrets and Understand Updates</h2>
+<p>Base64 is an encoding format, not encryption. A Secret's values may be exposed to anyone who can read that Secret, and Kubernetes does not encrypt Secret data in etcd by default. Restrict <code>get</code>, <code>list</code>, and <code>watch</code> access with least-privilege RBAC, enable encryption at rest on the cluster, and consider an external secret manager for production. Mount Secret volumes read-only and avoid exposing credential values through logs, shell output, or application diagnostics.</p>
+<p>Updates reach a running application differently depending on how it consumes the value:</p>
+<ul>
+<li>Environment variables are set when a container starts. Editing a ConfigMap or Secret does not change the environment of an existing process; recreate the Pods to load new values.</li>
+<li>ConfigMap and Secret volumes are refreshed eventually by Kubernetes, but not synchronously. The application must reread or reload the files. A volume mounted with <code>subPath</code> does not receive updates.</li>
+<li>Applications that cannot reload mounted files need a controlled restart after a configuration or credential rotation.</li>
+</ul>
+<p>For example, after changing an environment-based value, restart the Deployment and check that the rollout finishes:</p>
+<pre><code class="language-bash">kubectl rollout restart deployment/config-demo -n demo
+kubectl rollout status deployment/config-demo -n demo
+</code></pre>
+<p>The new Pod receives the current ConfigMap and Secret values. Use your application's own safe health check to confirm it reloaded configuration; do not validate a Secret by printing its contents.</p>
+<h3>Official Documentation</h3>
+<p>These Kubernetes references describe the resource scope, data delivery, and Secret security controls:</p>
+<ul>
+<li><a href="https://kubernetes.io/docs/concepts/configuration/configmap/">ConfigMaps</a></li>
+<li><a href="https://kubernetes.io/docs/concepts/configuration/secret/">Secrets</a></li>
+<li><a href="https://kubernetes.io/docs/concepts/overview/working-with-objects/namespaces/">Namespaces</a></li>
+<li><a href="https://kubernetes.io/docs/concepts/security/secrets-good-practices/">Secret good practices</a></li>
+<li><a href="https://kubernetes.io/docs/tasks/administer-cluster/encrypt-data/">Encrypting Secret data at rest</a></li>
+<li><a href="https://kubernetes.io/docs/reference/access-authn-authz/rbac/">RBAC authorization</a></li>
+</ul>
+<hr>
+<h2>🏁 Conclusion</h2>
+<p>This setup separates ordinary settings from credentials, scopes both to an explicit Namespace, and makes their delivery paths testable. Before production, restrict Secret access with least-privilege RBAC and configure encryption at rest or an external secret provider.</p>]]></content:encoded>
+      <category><![CDATA[Kubernetes]]></category>
+      <category><![CDATA[Configuration]]></category>
+      <category><![CDATA[Security]]></category>
+      <media:thumbnail url="https://suaybsimsek.com/images/kubernetes-configmap-secret-namespace-thumbnail.webp" />
+    </item>
+    <item>
+      <title><![CDATA[Prepare an App for Production: Health Probes and Resource Limits]]></title>
+      <link>https://suaybsimsek.com/posts/kubernetes-probes-resource-limits</link>
+      <description><![CDATA[Configure Kubernetes startup, liveness, and readiness probes, then set CPU and memory requests and limits using measured application behavior.]]></description>
+      <pubDate>Tue, 24 Nov 2026 00:00:00 GMT</pubDate>
+      <atom:updated>2026-11-29T00:00:00.000Z</atom:updated>
+      <guid isPermaLink="true">https://suaybsimsek.com/posts/kubernetes-probes-resource-limits</guid>
+      <content:encoded><![CDATA[<p>A Pod being scheduled does not mean its application is ready to serve traffic, and a running process is not always a healthy one. Kubernetes probes help distinguish those states, while resource requests and limits make scheduling and runtime capacity explicit. This guide adds both to a web API Deployment and shows how to check the result.</p>
+<hr>
+<h2>🌟 What You Will Configure</h2>
+<p>You will use a startup probe to allow initialization, a liveness probe to detect a process that should be restarted, and a readiness probe to control whether a Pod receives Service traffic. You will also define CPU and memory requests and limits, then inspect rollout, probe, and resource behavior. The endpoint paths and resource values below are examples; your application must implement the endpoints, and resource values must be tuned to measured usage.</p>
+<hr>
+<h2>📋 Prerequisites</h2>
+<ul>
+<li>A Kubernetes cluster and a working <code>kubectl</code> context.</li>
+<li>A container image for your application, published to a registry the cluster can access.</li>
+<li>An HTTP API that listens on port <code>8080</code> and implements the three health endpoints used below.</li>
+<li>Permission to create or update a Deployment and inspect its Pods.</li>
+</ul>
+<hr>
+<h2>🛠️ Step 1: Define What Each Health Endpoint Means</h2>
+<p>The kubelet calls probe handlers inside the Pod. Kubernetes does not create application routes for you: <code>/health/startup</code>, <code>/health/live</code>, and <code>/health/ready</code> must exist in your image and return a successful HTTP status when their respective check passes. If your framework exposes different paths, use those paths instead.</p>
+<ul>
+<li><strong>Startup</strong> answers whether initialization has completed. While it is failing, Kubernetes holds off on running the liveness and readiness probes. If it never succeeds within the configured allowance, the container is restarted.</li>
+<li><strong>Liveness</strong> answers whether the process can continue making progress. Repeated failures cause Kubernetes to restart the container. It should not fail merely because a remote dependency is briefly unavailable; that can create restart loops and amplify an outage.</li>
+<li><strong>Readiness</strong> answers whether this instance can serve requests now. A failed readiness check marks the Pod not ready, so a matching Service stops sending it new traffic. The container keeps running and the kubelet continues checking it.</li>
+</ul>
+<p>Keep the checks fast and bounded. A liveness endpoint should usually report local process health rather than make a chain of network calls. Readiness can account for whether the app is able to serve its intended requests, including required initialization or dependencies, but avoid making it a source of excessive load.</p>
+<hr>
+<h2>🛠️ Step 2: Add Probes and Resource Budgets</h2>
+<p>Save the following as <code>deployment.yaml</code>. Replace the example image with your published image and make sure its health routes match the paths in the manifest. The numbers illustrate one small API workload; they are not universal production defaults.</p>
+<pre><code class="language-yaml">apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: checkout-api
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: checkout-api
+  template:
+    metadata:
+      labels:
+        app: checkout-api
+    spec:
+      containers:
+        - name: checkout-api
+          image: ghcr.io/your-org/checkout-api:1.0.0
+          ports:
+            - name: http-api
+              containerPort: 8080
+          startupProbe:
+            httpGet:
+              path: /health/startup
+              port: http-api
+            periodSeconds: 5
+            timeoutSeconds: 2
+            failureThreshold: 36
+          livenessProbe:
+            httpGet:
+              path: /health/live
+              port: http-api
+            periodSeconds: 10
+            timeoutSeconds: 2
+            failureThreshold: 3
+          readinessProbe:
+            httpGet:
+              path: /health/ready
+              port: http-api
+            periodSeconds: 5
+            timeoutSeconds: 2
+            failureThreshold: 2
+          resources:
+            requests:
+              cpu: 250m
+              memory: 256Mi
+            limits:
+              cpu: '1'
+              memory: 512Mi
+</code></pre>
+<p>With this startup configuration, the app has roughly three minutes for its startup endpoint to succeed before the kubelet treats startup as failed. Once it succeeds, liveness and readiness checks begin. The thresholds and intervals should reflect observed startup time and the time your service needs to recover from transient slowdowns.</p>
+<hr>
+<h2>🛠️ Step 3: Understand Requests and Limits</h2>
+<p>Requests and limits have different jobs:</p>
+<ul>
+<li><strong>CPU request (<code>250m</code>)</strong> is used when Kubernetes schedules Pods and influences their relative CPU share when a node is contended. <code>1000m</code> is one CPU core.</li>
+<li><strong>CPU limit (<code>1</code>)</strong> is a ceiling enforced by CPU throttling. A container can remain running while throttling makes responses slower, so investigate latency and throttling before simply raising the limit.</li>
+<li><strong>Memory request (<code>256Mi</code>)</strong> is used by the scheduler when placing the Pod on a node. It should reflect the application’s normal needs, with room for its runtime and workload.</li>
+<li><strong>Memory limit (<code>512Mi</code>)</strong> is a hard boundary. If the container exceeds it, the kernel can kill a process for out-of-memory (OOM); if the main process exits, Kubernetes may restart the container according to its restart policy.</li>
+</ul>
+<p>These sample values are intentionally illustrative. Observe representative startup and peak traffic, review historical usage, and leave headroom for bursts. A request set too high can leave Pods unschedulable; one set too low can lead to contention. A limit set too low can cause throttling or OOM kills. Adjust values from measurements and load tests, not from a copied template.</p>
+<hr>
+<h2>🛠️ Step 4: Apply and Validate the Deployment</h2>
+<p>Apply the manifest and wait for both replicas to become available:</p>
+<pre><code class="language-bash">kubectl apply -f deployment.yaml
+kubectl rollout status deployment/checkout-api
+kubectl get pods -l app=checkout-api
+</code></pre>
+<p>The rollout should complete and both Pods should show <code>Running</code> and <code>1/1</code> in the <code>READY</code> column. <code>Running</code> alone is not enough: confirm the Pods are also Ready. If your app exposes the routes through the Pod, you can forward a local port and check them directly:</p>
+<pre><code class="language-bash">kubectl port-forward deployment/checkout-api 8080:8080
+</code></pre>
+<p>In another terminal, request each route using the status codes your health contract defines. For a conventional HTTP probe, a successful response is a status from <code>200</code> through <code>399</code>; a missing route, connection refusal, timeout, or unsuccessful status makes the probe fail.</p>
+<pre><code class="language-bash">curl -i http://localhost:8080/health/startup
+curl -i http://localhost:8080/health/live
+curl -i http://localhost:8080/health/ready
+</code></pre>
+<p>Check probe events and configured resources when a Pod is not Ready:</p>
+<pre><code class="language-bash">kubectl describe pod -l app=checkout-api
+kubectl get events --sort-by=.lastTimestamp
+kubectl get pod -l app=checkout-api -o yaml
+</code></pre>
+<p>Look for <code>Unhealthy</code> events, connection errors, timeouts, or a path/port mismatch. A repeated restart with startup or liveness failures points to the check, application startup, or process health; a readiness failure should remove the Pod from Service traffic without restarting it. For resource symptoms, inspect <code>kubectl describe pod</code> for <code>OOMKilled</code> and restart counts. If Metrics Server is installed, <code>kubectl top pod -l app=checkout-api</code> can show current CPU and memory use, but it is not a substitute for historical metrics or a representative load test.</p>
+<hr>
+<h2>🛠️ Further Reading</h2>
+<ul>
+<li><a href="https://kubernetes.io/docs/concepts/configuration/liveness-readiness-startup-probes/">Configure Liveness, Readiness and Startup Probes</a></li>
+<li><a href="https://kubernetes.io/docs/concepts/configuration/manage-resources-containers/">Resource Management for Pods and Containers</a></li>
+</ul>
+<hr>
+<h2>🏁 Conclusion</h2>
+<p>Startup, liveness, and readiness checks describe different failure states; keeping those contracts separate prevents slow initialization or temporary dependency issues from becoming avoidable restarts. Requests guide placement, while limits constrain runtime use and can lead to CPU throttling or memory OOM kills. Before production, replace the sample endpoints and values with application-specific checks, then validate them under representative load and review the resulting metrics and events.</p>]]></content:encoded>
+      <category><![CDATA[Kubernetes]]></category>
+      <category><![CDATA[Monitoring]]></category>
+      <category><![CDATA[Containerization]]></category>
+      <media:thumbnail url="https://suaybsimsek.com/images/kubernetes-probes-resource-limits-thumbnail.webp" />
+    </item>
+    <item>
+      <title><![CDATA[Kubernetes First Steps: Deploy Your First App to a Local Cluster]]></title>
+      <link>https://suaybsimsek.com/posts/kubernetes-kind-first-app</link>
+      <description><![CDATA[Create a local kind cluster, deploy an NGINX app with a Deployment and ClusterIP Service, test it with port-forward, and clean up.]]></description>
+      <pubDate>Mon, 23 Nov 2026 00:00:00 GMT</pubDate>
+      <atom:updated>2026-11-29T00:00:00.000Z</atom:updated>
+      <guid isPermaLink="true">https://suaybsimsek.com/posts/kubernetes-kind-first-app</guid>
+      <content:encoded><![CDATA[<p>A local Kubernetes cluster is a practical place to learn how workloads and networking fit together, without creating cloud resources. In this tutorial, you will run a small NGINX application on kind, expose it inside the cluster with a ClusterIP Service, and reach it from your computer with port forwarding. You will also remove the cluster when you are done.</p>
+<hr>
+<h2>🌟 What You'll Build</h2>
+<p>The Deployment will keep two NGINX Pods running, while a Service provides a stable address for traffic to those Pods. A ClusterIP Service is reachable from within the cluster, not directly from your host; <code>kubectl port-forward</code> creates a temporary local path for the test.</p>
+<h2>📋 Prerequisites</h2>
+<ul>
+<li>A container runtime supported by kind, such as Docker or Podman, installed and running.</li>
+<li><code>kind</code> and <code>kubectl</code> installed and available in your terminal.</li>
+<li><code>curl</code> available for the HTTP check.</li>
+</ul>
+<p>kind can detect Docker, Podman, or nerdctl automatically. Rootless Podman needs additional setup; see kind's <a href="https://kind.sigs.k8s.io/docs/user/rootless/">rootless guide</a>.</p>
+<h2>▶️ Step 1: Create a Local Cluster</h2>
+<p>Create a named cluster and wait up to 60 seconds for its control plane to become ready:</p>
+<pre><code class="language-bash">kind create cluster --name first-app --wait 60s
+</code></pre>
+<p>kind configures a <code>kubectl</code> context named <code>kind-first-app</code>. Confirm that it points to the new cluster and that its node is ready:</p>
+<pre><code class="language-bash">kubectl cluster-info --context kind-first-app
+kubectl get nodes --context kind-first-app
+</code></pre>
+<p>The cluster-info command should return control-plane details, and the node should eventually show <code>Ready</code>. If the node is still starting, give it a little longer and run <code>kubectl get nodes</code> again.</p>
+<h2>🛠️ Step 2: Define a Deployment and Service</h2>
+<p>Save the following as <code>app.yaml</code>. The Deployment selector must match the labels on its Pod template; the Service uses that same label to find the Pods it should route to.</p>
+<pre><code class="language-yaml">apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: hello-nginx
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: hello-nginx
+  template:
+    metadata:
+      labels:
+        app: hello-nginx
+    spec:
+      containers:
+        - name: nginx
+          image: nginx:stable-alpine
+          ports:
+            - name: http
+              containerPort: 80
+              protocol: TCP
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: hello-nginx
+spec:
+  type: ClusterIP
+  selector:
+    app: hello-nginx
+  ports:
+    - name: http
+      protocol: TCP
+      port: 80
+      targetPort: http
+</code></pre>
+<p>The Service's <code>targetPort</code> refers to the named container port. Its <code>port</code> is the port clients use on the Service, so both the Service and the NGINX container listen on port 80 here.</p>
+<h2>▶️ Step 3: Apply the Manifest and Check the Workload</h2>
+<p>Apply both resources and wait for the Deployment rollout to finish:</p>
+<pre><code class="language-bash">kubectl apply -f app.yaml
+kubectl rollout status deployment/hello-nginx --timeout=120s
+</code></pre>
+<p>Inspect the Deployment, Pods, and Service:</p>
+<pre><code class="language-bash">kubectl get deployment hello-nginx
+kubectl get pods -l app=hello-nginx
+kubectl get service hello-nginx
+</code></pre>
+<p>The Deployment should report two available replicas, both selected Pods should reach <code>Running</code>, and the Service should have a ClusterIP. If the Pods do not become ready, inspect their events and container output with <code>kubectl describe pod &#x3C;pod-name></code> and <code>kubectl logs &#x3C;pod-name></code>.</p>
+<h2>🧪 Step 4: Forward a Local Port and Test HTTP</h2>
+<p>Start a temporary tunnel from local port 8080 to port 80 on the Service:</p>
+<pre><code class="language-bash">kubectl port-forward service/hello-nginx 8080:80
+</code></pre>
+<p>Leave that command running, open a second terminal, and request the NGINX welcome page:</p>
+<pre><code class="language-bash">curl --fail --silent --show-error http://127.0.0.1:8080/ | grep -F 'Welcome to nginx!'
+</code></pre>
+<p>The command should print a line containing <code>Welcome to nginx!</code>. Stop port forwarding with Ctrl+C when the check is complete. The tunnel is temporary and does not change the Service's ClusterIP type.</p>
+<h2>🛠️ Step 5: Clean Up and Continue Learning</h2>
+<p>To remove only the two Kubernetes resources and keep the cluster, run <code>kubectl delete -f app.yaml</code>. To remove this tutorial's entire local cluster, stop any port-forward command and run:</p>
+<pre><code class="language-bash">kind delete cluster --name first-app
+</code></pre>
+<p>kind should report that the <code>first-app</code> cluster is being deleted. This removes the cluster and its workloads from the local container runtime.</p>
+<h3>Further Reading</h3>
+<p>These official references cover the cluster lifecycle and the Kubernetes resources used in this walkthrough.</p>
+<ul>
+<li><a href="https://kind.sigs.k8s.io/docs/user/quick-start/">kind Quick Start</a></li>
+<li><a href="https://kind.sigs.k8s.io/docs/user/rootless/">kind with Rootless Podman</a></li>
+<li><a href="https://kubernetes.io/docs/concepts/workloads/">Kubernetes Workloads</a></li>
+<li><a href="https://kubernetes.io/docs/concepts/workloads/controllers/deployment/">Deployments</a></li>
+<li><a href="https://kubernetes.io/docs/concepts/services-networking/service/">Services</a></li>
+<li><a href="https://kubernetes.io/docs/reference/kubectl/generated/kubectl_port-forward/"><code>kubectl port-forward</code> reference</a></li>
+</ul>
+<hr>
+<h2>🏁 Conclusion</h2>
+<p>You have deployed a two-Pod workload, routed to it through a ClusterIP Service, and verified the response without exposing a public endpoint. Before adapting this pattern for production, add application-appropriate readiness and liveness probes and set resource requests and limits based on observed usage.</p>]]></content:encoded>
+      <category><![CDATA[Kubernetes]]></category>
+      <category><![CDATA[Containerization]]></category>
+      <category><![CDATA[Beginner Guide]]></category>
+      <media:thumbnail url="https://suaybsimsek.com/images/kubernetes-kind-first-app-thumbnail.webp" />
+    </item>
     <item>
       <title><![CDATA[Spring Boot gRPC]]></title>
       <link>https://suaybsimsek.com/posts/spring-boot-grpc</link>

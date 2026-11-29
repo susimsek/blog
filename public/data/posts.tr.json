@@ -1,5 +1,175 @@
 [
   {
+    "id": "kubernetes-statefulset-persistent-storage",
+    "title": "Kubernetes'te Kalıcı Veri: StatefulSet, PVC ve StorageClass",
+    "summary": "StatefulSet ile Pod başına PVC oluşturun, varsayılan StorageClass ön koşulunu anlayın ve Pod yenilendiğinde verinin korunduğunu doğrulayın.",
+    "thumbnail": "/images/kubernetes-statefulset-persistent-storage-thumbnail.webp",
+    "topics": [
+      {
+        "id": "kubernetes",
+        "name": "Kubernetes",
+        "color": "blue"
+      },
+      {
+        "id": "persistent-storage",
+        "name": "Kalıcı Depolama",
+        "color": "green"
+      },
+      {
+        "id": "containerization",
+        "name": "Konteynerizasyon",
+        "color": "orange"
+      }
+    ],
+    "updatedDate": "2026-11-29",
+    "publishedDate": "2026-11-27",
+    "source": "blog",
+    "category": {
+      "id": "programming",
+      "name": "Programlama",
+      "color": "blue",
+      "icon": "code"
+    },
+    "readingTimeMin": 3,
+    "searchText": "kubernetes te kalici veri statefulset pvc ve storageclass statefulset ile pod basina pvc olusturun varsayilan storageclass on kosulunu anlayin ve pod yenilendiginde verinin korundugunu dogrulayin kubernetes kalici depolama konteynerizasyon"
+  },
+  {
+    "id": "helm-multi-environment-chart",
+    "title": "Helm ile Tek Chart, Çok Ortam",
+    "summary": "Tek bir Helm chart oluşturun; geliştirme ve üretim values dosyalarıyla ayarlayın, release’leri ayırın, revision geçmişini inceleyip güvenle geri alın.",
+    "thumbnail": "/images/helm-multi-environment-chart-thumbnail.webp",
+    "topics": [
+      {
+        "id": "helm",
+        "name": "Helm",
+        "color": "blue"
+      },
+      {
+        "id": "kubernetes",
+        "name": "Kubernetes",
+        "color": "blue"
+      },
+      {
+        "id": "containerization",
+        "name": "Konteynerizasyon",
+        "color": "orange"
+      }
+    ],
+    "updatedDate": "2026-11-29",
+    "publishedDate": "2026-11-26",
+    "source": "blog",
+    "category": {
+      "id": "programming",
+      "name": "Programlama",
+      "color": "blue",
+      "icon": "code"
+    },
+    "readingTimeMin": 4,
+    "searchText": "helm ile tek chart cok ortam tek bir helm chart olusturun gelistirme ve uretim values dosyalariyla ayarlayin release leri ayirin revision gecmisini inceleyip guvenle geri alin helm kubernetes konteynerizasyon"
+  },
+  {
+    "id": "kubernetes-configmap-secret-namespace",
+    "title": "ConfigMap, Secret ve Namespace ile Yapılandırma Yönetimi",
+    "summary": "Sıradan ayarları kimlik bilgilerinden ayırın, Kubernetes kaynaklarını Namespace ile kapsamlandırın ve ortam değişkeni ile dosya güncellemelerini doğrulayın.",
+    "thumbnail": "/images/kubernetes-configmap-secret-namespace-thumbnail.webp",
+    "topics": [
+      {
+        "id": "kubernetes",
+        "name": "Kubernetes",
+        "color": "blue"
+      },
+      {
+        "id": "configuration",
+        "name": "Yapılandırma",
+        "color": "blue"
+      },
+      {
+        "id": "security",
+        "name": "Güvenlik",
+        "color": "blue"
+      }
+    ],
+    "updatedDate": "2026-11-29",
+    "publishedDate": "2026-11-25",
+    "source": "blog",
+    "category": {
+      "id": "programming",
+      "name": "Programlama",
+      "color": "blue",
+      "icon": "code"
+    },
+    "readingTimeMin": 3,
+    "searchText": "configmap secret ve namespace ile yapilandirma yonetimi siradan ayarlari kimlik bilgilerinden ayirin kubernetes kaynaklarini namespace ile kapsamlandirin ve ortam degiskeni ile dosya guncellemelerini dogrulayin kubernetes yapilandirma guvenlik"
+  },
+  {
+    "id": "kubernetes-probes-resource-limits",
+    "title": "Uygulamayı Üretime Hazırlamak: Health Check ve Kaynak Limitleri",
+    "summary": "Kubernetes startup, liveness ve readiness probe’larını yapılandırın; CPU ve bellek isteklerini ve limitlerini uygulamanın ölçülen davranışına göre belirleyin.",
+    "thumbnail": "/images/kubernetes-probes-resource-limits-thumbnail.webp",
+    "topics": [
+      {
+        "id": "kubernetes",
+        "name": "Kubernetes",
+        "color": "blue"
+      },
+      {
+        "id": "monitoring",
+        "name": "İzleme",
+        "color": "purple"
+      },
+      {
+        "id": "containerization",
+        "name": "Konteynerizasyon",
+        "color": "orange"
+      }
+    ],
+    "updatedDate": "2026-11-29",
+    "publishedDate": "2026-11-24",
+    "source": "blog",
+    "category": {
+      "id": "programming",
+      "name": "Programlama",
+      "color": "blue",
+      "icon": "code"
+    },
+    "readingTimeMin": 4,
+    "searchText": "uygulamayi uretime hazirlamak health check ve kaynak limitleri kubernetes startup liveness ve readiness probe larini yapilandirin cpu ve bellek isteklerini ve limitlerini uygulamanin olculen davranisina gore belirleyin kubernetes izleme konteynerizasyon"
+  },
+  {
+    "id": "kubernetes-kind-first-app",
+    "title": "Kubernetes'e İlk Adım: Yerel Kümede İlk Uygulamanı Yayına Al",
+    "summary": "kind ile yerel küme oluşturun; Deployment ve ClusterIP Service kullanarak NGINX dağıtın, port-forward ile test edin ve kaynakları temizleyin.",
+    "thumbnail": "/images/kubernetes-kind-first-app-thumbnail.webp",
+    "topics": [
+      {
+        "id": "kubernetes",
+        "name": "Kubernetes",
+        "color": "blue"
+      },
+      {
+        "id": "containerization",
+        "name": "Konteynerizasyon",
+        "color": "orange"
+      },
+      {
+        "id": "beginner-guide",
+        "name": "Başlangıç Rehberi",
+        "color": "orange"
+      }
+    ],
+    "updatedDate": "2026-11-29",
+    "publishedDate": "2026-11-23",
+    "source": "blog",
+    "category": {
+      "id": "programming",
+      "name": "Programlama",
+      "color": "blue",
+      "icon": "code"
+    },
+    "readingTimeMin": 3,
+    "searchText": "kubernetes e ilk adim yerel kumede ilk uygulamani yayina al kind ile yerel kume olusturun deployment ve clusterip service kullanarak nginx dagitin port forward ile test edin ve kaynaklari temizleyin kubernetes konteynerizasyon baslangic rehberi"
+  },
+  {
     "id": "captain-tsubasa-2-world-fighters",
     "title": "Captain Tsubasa 2: World Fighters",
     "summary": "Captain Tsubasa 2: World Fighters için Bandai Namco resmi sayfası ve topluluk takibine dayalı detaylı bir inceleme: platformlar, oynanış ölçeği, bilinen bilgiler ve çıkış öncesi açık noktalar.",

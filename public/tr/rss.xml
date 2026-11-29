@@ -8,9 +8,9 @@
     <docs>https://www.rssboard.org/rss-specification</docs>
     <generator><![CDATA[Şuayb's Blog RSS Generator]]></generator>
     <ttl>60</ttl>
-    <pubDate>Tue, 04 Aug 2026 00:00:00 GMT</pubDate>
-    <lastBuildDate>Tue, 04 Aug 2026 00:00:00 GMT</lastBuildDate>
-    <atom:updated>2026-08-04T00:00:00.000Z</atom:updated>
+    <pubDate>Fri, 27 Nov 2026 00:00:00 GMT</pubDate>
+    <lastBuildDate>Sun, 29 Nov 2026 00:00:00 GMT</lastBuildDate>
+    <atom:updated>2026-11-29T00:00:00.000Z</atom:updated>
     <language>tr-TR</language>
     <copyright><![CDATA[© 2026 Şuayb Şimşek. Tüm hakları saklıdır.]]></copyright>
     <image>
@@ -19,6 +19,632 @@
       <link>https://suaybsimsek.com/tr</link>
     </image>
     <atom:link rel="self" type="application/rss+xml" href="https://suaybsimsek.com/tr/rss.xml" />
+    <item>
+      <title><![CDATA[Kubernetes'te Kalıcı Veri: StatefulSet, PVC ve StorageClass]]></title>
+      <link>https://suaybsimsek.com/tr/posts/kubernetes-statefulset-persistent-storage</link>
+      <description><![CDATA[StatefulSet ile Pod başına PVC oluşturun, varsayılan StorageClass ön koşulunu anlayın ve Pod yenilendiğinde verinin korunduğunu doğrulayın.]]></description>
+      <pubDate>Fri, 27 Nov 2026 00:00:00 GMT</pubDate>
+      <atom:updated>2026-11-29T00:00:00.000Z</atom:updated>
+      <guid isPermaLink="true">https://suaybsimsek.com/tr/posts/kubernetes-statefulset-persistent-storage</guid>
+      <content:encoded><![CDATA[<p>Bir konteynerin yazılabilir katmanı uygulama verisini kalıcı tutmak için uygun değildir; Pod yenilendiğinde bu katman da kaybolur. Kubernetes depolamayı iş yükünden ayırırken StatefulSet her çoğaltmaya öngörülebilir bir kimlik ve kendi depolama talebini verir. Bu rehberde tek Pod'lu bir örnek kurup Pod silinip yeniden oluşturulduktan sonra işaret dosyasının kaldığını doğrulayacağız.</p>
+<h2>🌟 Ne Oluşturacağız?</h2>
+<p>Örnekte StatefulSet, headless Service ve <code>volumeClaimTemplates</code> birlikte kullanılıyor. Kubernetes, <code>ledger-0</code> Pod'u için <code>data-ledger-0</code> adlı bir PVC oluşturuyor; talep oluşturulurken StorageClass arka plandaki birimi sağlıyor. Pod yenilendiğinde aynı PVC'nin yeniden bağlanması bekleniyor.</p>
+<p>Bu kaynaklar iş yükü kimliği ve depolama bağlantısı sağlar; veriyi korumaz. StatefulSet ve PVC kendi başlarına yedek oluşturmaz, uygulama verisini çoğaltmaz ve tek kopyalı bir servisi yüksek erişilebilir hâle getirmez.</p>
+<h2>📋 Gereksinimler</h2>
+<ul>
+<li>Çalışan bir Kubernetes kümesi ve Service, StatefulSet ile PVC oluşturma yetkisi olan bir <code>kubectl</code> bağlamı.</li>
+<li>Dinamik olarak birim sağlayabilen varsayılan bir StorageClass veya taleple eşleşen, önceden oluşturulmuş bir PersistentVolume. <code>kubectl get storageclass</code> ile kontrol edin.</li>
+<li>İstenen <code>1Gi</code> birimi karşılayabilecek sağlıklı bir depolama sağlayıcısı.</li>
+</ul>
+<p>Varsayılan StorageClass ve eşleşen önceden oluşturulmuş birim yoksa PVC <code>Pending</code> durumda kalabilir. Bu durumda kümenin desteklediği bir StorageClass kullanın veya küme yöneticisinden eşleşen bir PersistentVolume sağlamasını isteyin.</p>
+<h2>🛠️ Adım 1: Headless Service ve StatefulSet Tanımlayın</h2>
+<p>Aşağıdaki bildirimi <code>ledger.yaml</code> adıyla kaydedin. Service adı <code>spec.serviceName</code> ile aynı olmalıdır; <code>clusterIP: None</code> bu Service'i headless yapar ve StatefulSet Pod'ları için kararlı DNS kimlikleri sağlar.</p>
+<pre><code class="language-yaml">apiVersion: v1
+kind: Service
+metadata:
+  name: ledger
+spec:
+  clusterIP: None
+  selector:
+    app: ledger
+  ports:
+    - name: peer
+      port: 80
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: ledger
+spec:
+  serviceName: ledger
+  replicas: 1
+  selector:
+    matchLabels:
+      app: ledger
+  template:
+    metadata:
+      labels:
+        app: ledger
+    spec:
+      containers:
+        - name: writer
+          image: busybox:1.37
+          command: ['/bin/sh', '-c']
+          args:
+            - >-
+              if [ ! -f /data/marker.txt ]; then date -u +%FT%TZ > /data/marker.txt; fi;
+              while true; do sleep 3600; done
+          volumeMounts:
+            - name: data
+              mountPath: /data
+  volumeClaimTemplates:
+    - metadata:
+        name: data
+      spec:
+        accessModes: ['ReadWriteOnce']
+        resources:
+          requests:
+            storage: 1Gi
+</code></pre>
+<p>StatefulSet Pod'a <code>ledger-0</code> kimliğini verir. Claim şablonu <code>data-ledger-0</code> PVC'sini oluşturur ve bu PVC <code>/data</code> dizinine bağlanır. <code>storageClassName</code> belirtilmediği için yapılandırılmışsa varsayılan StorageClass kullanılır; aksi durumda eşleşen, önceden sağlanmış bir birim gerekir. Gerçek ortamda örnek imajı kurumunuzun onayladığı ve sürüm politikanıza göre sabitlediğiniz bir imajla, erişim modunu ve depolama sınıfını da uygulamanızın ve kümenizin destekledikleriyle değiştirin.</p>
+<h2>▶️ Adım 2: İş Yükünü Oluşturun ve Depolamayı İnceleyin</h2>
+<p>Bildirimi uygulayın ve Pod hazır olana kadar bekleyin:</p>
+<pre><code class="language-bash">kubectl apply -f ledger.yaml
+kubectl rollout status statefulset/ledger --timeout=120s
+kubectl get pods
+kubectl get pvc
+</code></pre>
+<p>Beklenen Pod adı <code>ledger-0</code>, PVC adı <code>data-ledger-0</code> ve talep durumu <code>Bound</code> olmalıdır. Talep <code>Pending</code> ise Pod'u incelemeden önce <code>kubectl describe pvc data-ledger-0</code> ve <code>kubectl get storageclass</code> çıktısını kontrol edin. Gerekli birim kullanılabilir olana kadar zamanlayıcı Pod'u başlatamaz.</p>
+<h2>🧪 Adım 3: Pod'u Yenileyip Veriyi Doğrulayın</h2>
+<p>Birimde oluşturulan dosyayı okuyun, yalnızca Pod'u silin ve yerine yenisinin gelmesini bekleyin:</p>
+<pre><code class="language-bash">kubectl exec ledger-0 -- cat /data/marker.txt
+kubectl delete pod ledger-0
+kubectl wait --for=condition=Ready pod/ledger-0 --timeout=120s
+kubectl exec ledger-0 -- cat /data/marker.txt
+kubectl get pvc data-ledger-0
+</code></pre>
+<p>StatefulSet denetleyicisi <code>ledger-0</code> Pod'unu yeniden oluşturur ve aynı <code>data-ledger-0</code> talebi tekrar bağlanır. Silme öncesi ve sonrası yazdırılan zaman damgası aynı, PVC durumu da <code>Bound</code> olmalıdır. Bu test yalnızca Pod yenilenirken verinin kaldığını gösterir; düğüm arızasını, depolama arızasını veya yedekten geri yüklemeyi sınamaz.</p>
+<h2>🛠️ Adım 4: Sağlanan ve Sağlanmayan Güvenceleri Ayırın</h2>
+<p>StatefulSet, <code>ledger-0</code> ve <code>ledger-1</code> gibi öngörülebilir kimlikler sağlar. Bağlı headless Service kararlı ağ kimliklerini yayımlar; <code>volumeClaimTemplates</code> ise her Pod için ayrı bir PVC ister. PersistentVolumeClaim bir depolama talebidir; StorageClass kümenin bu depolamayı nasıl sağlayacağını tanımlar.</p>
+<p>Pod silindiğinde PVC normalde yerinde kalır ve yeni Pod aynı veriyi yeniden bağlayabilir. PVC'yi silmek farklı bir işlemdir: alttaki PersistentVolume'un akıbeti reclaim policy'ye ve depolama sağlayıcısına bağlıdır. Temizleme öncesinde bu politikaları inceleyin; ihtiyacınız olan veriyi içeren bir talebi silmeyin.</p>
+<p>StatefulSet de PVC de yedekleme sistemi veya erişilebilirlik garantisi değildir. Her Pod'un ayrı birimi olabilir ve bu birimler uygulama verisini otomatik olarak çoğaltmaz. Üretim sistemlerinde test edilmiş yedekleme ve geri yükleme, uygun bir çoğaltma veya devralma tasarımı, izleme ve depolama arızası planı ayrıca gerekir.</p>
+<h3>Resmi dokümantasyon</h3>
+<p>Aşağıdaki Kubernetes kaynakları örnekte kullanılan iş yükü, depolama talebi ve depolama sınıfı davranışlarını açıklar.</p>
+<ul>
+<li><a href="https://kubernetes.io/docs/concepts/workloads/controllers/statefulset/">StatefulSet</a></li>
+<li><a href="https://kubernetes.io/docs/concepts/storage/persistent-volumes/">PersistentVolume ve PersistentVolumeClaim</a></li>
+<li><a href="https://kubernetes.io/docs/concepts/storage/storage-classes/">StorageClass</a></li>
+<li><a href="https://kubernetes.io/docs/concepts/services-networking/service/#headless-services">Headless Service</a></li>
+</ul>
+<hr>
+<h2>🏁 Sonuç</h2>
+<p>Bu örnek StatefulSet kimliğini Pod başına PVC ile birleştiriyor ve Pod yenilendiğinde talebin aynı veriyi koruduğunu doğruluyor. Üretim verisi için kullanmadan önce açık bir depolama ve saklama politikası belirleyin; ardından yedekten geri yüklemeyi ve uygulamanızın karşılaması gereken arıza senaryolarını prova edin.</p>]]></content:encoded>
+      <category><![CDATA[Kubernetes]]></category>
+      <category><![CDATA[Kalıcı Depolama]]></category>
+      <category><![CDATA[Konteynerizasyon]]></category>
+      <media:thumbnail url="https://suaybsimsek.com/images/kubernetes-statefulset-persistent-storage-thumbnail.webp" />
+    </item>
+    <item>
+      <title><![CDATA[Helm ile Tek Chart, Çok Ortam]]></title>
+      <link>https://suaybsimsek.com/tr/posts/helm-multi-environment-chart</link>
+      <description><![CDATA[Tek bir Helm chart oluşturun; geliştirme ve üretim values dosyalarıyla ayarlayın, release’leri ayırın, revision geçmişini inceleyip güvenle geri alın.]]></description>
+      <pubDate>Thu, 26 Nov 2026 00:00:00 GMT</pubDate>
+      <atom:updated>2026-11-29T00:00:00.000Z</atom:updated>
+      <guid isPermaLink="true">https://suaybsimsek.com/tr/posts/helm-multi-environment-chart</guid>
+      <content:encoded><![CDATA[<p>Geliştirme ve üretim ortamlarında replica sayısı, kaynak bütçesi ve uç noktalar farklı olabilir. Her ortam için ayrı chart tutmak ise bu farkların zamanla birbirinden uzaklaşmasına yol açar. Helm, uygulamayı tek bir chart ile tanımlayıp ortama özel ayarları values dosyalarına taşımanızı sağlar. Bu rehber, bu akışı kurar ve her kurulumu ayrı bir release olarak izlenebilir ve geri alınabilir tutar.</p>
+<h2>🌟 Neden Tek Chart Kullanmalı?</h2>
+<p>Chart yeniden kullanılabilir pakettir; release ise chart’ın kurulu bir örneğidir. Ortak şablonları koruyup ortama özel ayarları <code>values-dev.yaml</code> ve <code>values-prod.yaml</code> dosyalarına koymak, Kubernetes manifestlerini çoğaltmadan farkları görünür ve gözden geçirilebilir hale getirir. Helm birden fazla values dosyasını soldan sağa birleştirir; çakışan anahtarlarda en son dosyanın değeri kullanılır.</p>
+<p>Bu düzen tek başına iki ortamı eşdeğer yapmaz. Dağıtım hattınız boyunca aynı chart’ı ve uygulama çıktısını ilerletin; ortamları ayıran yapılandırma değişikliklerini ayrıca inceleyin.</p>
+<h2>📋 Gereksinimler</h2>
+<ul>
+<li><code>helm</code> komutuyla erişilebilen Helm CLI.</li>
+<li>Namespace ve iş yükü oluşturma yetkisine sahip bir Kubernetes kümesine bağlı <code>kubectl</code>.</li>
+<li>Kümenin çekebileceği bir container image. Örnek, chart’ın çalıştırılabilmesi için herkese açık <code>nginx:stable-alpine</code> image’ını kullanır; üretimde gözden geçirilmiş, değişmez bir image digest’i sabitleyin.</li>
+<li>YAML ve Kubernetes Deployment’ları hakkında temel bilgi.</li>
+</ul>
+<h2>🛠️ Adım 1: Chart Oluşturun</h2>
+<p>Başlangıç chart’ı oluşturun ve şablonlarıyla varsayılan değerlerini inceleyin:</p>
+<pre><code class="language-bash">helm create multi-env-web
+</code></pre>
+<p>Komut, içinde <code>Chart.yaml</code>, <code>values.yaml</code> ve başlangıç şablonları bulunan <code>multi-env-web/</code> dizinini oluşturur. Üretilen Deployment şablonu <code>replicaCount</code>, <code>image.repository</code>, <code>image.tag</code> ve <code>resources</code> gibi values anahtarlarını zaten kullanır; bu da işe yarar bir temel sağlar. Chart metadata’sını ve şablonları sürüm kontrolünde tutun; göndermeyi planlamadığınız örnek kaynakları kaldırın.</p>
+<h2>🛠️ Adım 2: Ortam Override Dosyaları Ekleyin</h2>
+<p><code>multi-env-web/</code> chart dizininin yanına <code>values-dev.yaml</code> ve <code>values-prod.yaml</code> dosyalarını oluşturun, chart’ın içine koymayın. Her ikisi de aynı uygulama image’ını ve servisi tanımlar; üretim yapılandırması daha fazla replica ve daha yüksek bir kaynak bütçesi ister. Dağıtım overlay’lerini chart’ın dışında tutmak, chart paketine ortama özel dosyaların girmesini önler.</p>
+<pre><code class="language-yaml">replicaCount: 1
+
+image:
+  repository: nginx
+  tag: stable-alpine
+  pullPolicy: IfNotPresent
+
+service:
+  type: ClusterIP
+  port: 80
+
+resources:
+  requests:
+    cpu: 100m
+    memory: 128Mi
+  limits:
+    cpu: 500m
+    memory: 256Mi
+</code></pre>
+<pre><code class="language-yaml">replicaCount: 3
+
+image:
+  repository: nginx
+  tag: stable-alpine
+  pullPolicy: IfNotPresent
+
+service:
+  type: ClusterIP
+  port: 80
+
+resources:
+  requests:
+    cpu: 200m
+    memory: 256Mi
+  limits:
+    cpu: 1
+    memory: 512Mi
+</code></pre>
+<p>Bu anahtarlar <code>helm create</code> ile üretilen chart ile uyumludur. Şablonları veya values şemasını değiştirirseniz override dosyalarını da aynı değişikliklere göre güncelleyin. <code>stable-alpine</code> etiketi laboratuvar için pratiktir ancak zamanla farklı bir image’a işaret edebilir; üretimde değişmez digest kullanın ve kaynak değerlerini ölçümlere göre gözden geçirin.</p>
+<h2>🧪 Adım 3: Lint Çalıştırıp İki Yapılandırmayı Render Edin</h2>
+<p>Her iki override dosyasını lint’ten geçirin, ardından kümeye bağlanmadan yerel olarak render edin:</p>
+<pre><code class="language-bash">helm lint ./multi-env-web -f ./values-dev.yaml
+helm lint ./multi-env-web -f ./values-prod.yaml
+
+helm template web-dev ./multi-env-web \
+  --namespace web-dev \
+  -f ./values-dev.yaml
+
+helm template web-prod ./multi-env-web \
+  --namespace web-prod \
+  -f ./values-prod.yaml
+</code></pre>
+<p>Lint, chart’ın kontrollerden geçtiğini bildirmelidir. Render edilmiş Deployment’ta geliştirme release’i için bir, üretim release’i için üç replica; her ikisinde de ilgili dosyadaki image ve kaynak değerleri görünmelidir. <code>helm template</code> yalnızca yerel çıktı üretir, kaynakları kümeye kurmaz. Yanlış bir override’ın fark edilmeden kümeye ulaşmaması için çıktıları inceleyin veya CI’da karşılaştırın.</p>
+<h2>▶️ Adım 4: Ayrı Release’ler Kurun</h2>
+<p>Aynı chart’ı her ortam için ayrı bir release adı ve namespace ile kurun:</p>
+<pre><code class="language-bash">helm upgrade --install web-dev ./multi-env-web \
+  --namespace web-dev \
+  --create-namespace \
+  -f ./values-dev.yaml
+
+helm upgrade --install web-prod ./multi-env-web \
+  --namespace web-prod \
+  --create-namespace \
+  -f ./values-prod.yaml
+</code></pre>
+<p>Hedef namespace içinde bu isimde release yoksa <code>upgrade --install</code> kurulum yapar; sonraki çalıştırmalarda aynı release’i günceller. Helm release’i namespace kapsamında tanımlanır; dolayısıyla <code>web-dev</code>/<code>web-dev</code> ve <code>web-prod</code>/<code>web-prod</code> farklı geçmişlere ve yapılandırmalara sahip olur. Namespace ayrımı operasyonel izolasyon sağlar ama tek başına tam bir güvenlik sınırı değildir; uygun RBAC ve küme politikalarını da uygulayın.</p>
+<h2>🧪 Adım 5: Doğrulayın, Güncelleyin ve Geri Alın</h2>
+<p>Helm’in iki release’i kaydettiğini ve Kubernetes’in beklenen iş yüklerini oluşturduğunu kontrol edin:</p>
+<pre><code class="language-bash">helm list --all-namespaces
+kubectl get deployments,pods -n web-dev
+kubectl get deployments,pods -n web-prod
+</code></pre>
+<p>Helm listesinde <code>web-dev</code> ve <code>web-prod</code>, kendi namespace’lerinde <code>deployed</code> durumuyla görünmelidir. Geliştirme Deployment’ı bir, üretim Deployment’ı üç replica hedeflemelidir; pod’lar <code>Ready</code> durumuna geçmelidir. Bir pod hazır değilse release’i sağlıklı kabul etmeden önce <code>kubectl describe pod</code> ve pod loglarıyla sorunu inceleyin.</p>
+<p>Bu örnekte yeni bir üretim revision’ı oluşturmak için geçici bir replica override’ı uygulayın ve geçmişi inceleyin:</p>
+<pre><code class="language-bash">helm upgrade --install web-prod ./multi-env-web \
+  --namespace web-prod \
+  --create-namespace \
+  -f ./values-prod.yaml \
+  --set replicaCount=4
+
+helm history web-prod --namespace web-prod
+</code></pre>
+<p>Geçmişte ilk kurulum ve yeni revision görünmelidir. <code>helm history</code> çıktısındaki önceki revision numarasını seçin; yeni bir örnekte bu numara <code>1</code> olur ve geri alın:</p>
+<pre><code class="language-bash">helm rollback web-prod 1 --namespace web-prod
+helm history web-prod --namespace web-prod
+kubectl get deployments -n web-prod
+</code></pre>
+<p>Helm geri alma işlemi geçmişteki revision’ı silmez; geri alma için yeni bir revision kaydeder. Deployment önceki replica ayarına dönmelidir. Helm rollback harici yan etkileri geri alamaz ve her veritabanı migration’ını güvenle tersine çeviremez. Uygulama ile veri migration’larının sürüm uyumluluğunu dağıtım planınıza dahil edin.</p>
+<h2>🛠️ Adım 6: Gizli Bilgileri Values Dosyalarına Koymayın</h2>
+<p>Parola, token, özel anahtar veya başka bir kimlik bilgisini <code>values-dev.yaml</code>, <code>values-prod.yaml</code> ya da <code>--set</code> argümanlarına yazmayın. Values ve render edilmiş manifestler release kayıtlarında tutulabilir, komut geçmişine düşebilir veya inceleme sırasında yazdırılabilir. Kubernetes Secret içindeki Base64 kodlama şifreleme değildir.</p>
+<p>Kimlik bilgilerini yönetilen bir secret store veya şifreleme ve en az ayrıcalıklı RBAC ile korunan bir Kubernetes Secret akışı üzerinden sağlayın. Uygulama bir Secret’a ihtiyaç duyuyorsa chart’ı mevcut Secret’ı referans alacak şekilde uyarlayın ya da secret yönetim controller’ı kullanın; açık metin bilgileri ve çözülmüş secret dosyalarını repoya eklemeyin. Helm release verilerine erişimi de kısıtlayın.</p>
+<p>Üretimde ayrıca chart ve image sürümlerini sabitleyin, render edilmiş manifestleri CI’da doğrulayın, kaynak ve erişilebilirlik politikalarını gerçek iş yükü ölçümlerine göre belirleyin ve geri alma sürecini test edin.</p>
+<h2>🛠️ İleri Okuma</h2>
+<ul>
+<li><a href="https://helm.sh/docs/helm/helm_create/">Helm: Chart oluşturma</a></li>
+<li><a href="https://helm.sh/docs/chart_template_guide/values_files/">Helm: Values dosyaları</a></li>
+<li><a href="https://helm.sh/docs/helm/helm_lint/">Helm: Lint</a></li>
+<li><a href="https://helm.sh/docs/helm/helm_template/">Helm: Template</a></li>
+<li><a href="https://helm.sh/docs/helm/helm_upgrade/">Helm: Upgrade</a></li>
+<li><a href="https://helm.sh/docs/helm/helm_history/">Helm: History</a></li>
+<li><a href="https://helm.sh/docs/helm/helm_rollback/">Helm: Rollback</a></li>
+<li><a href="https://kubernetes.io/docs/concepts/security/secrets-good-practices/">Kubernetes: Secret kullanımı için iyi uygulamalar</a></li>
+</ul>
+<hr>
+<h2>🏁 Sonuç</h2>
+<p>Gözden geçirilmiş geliştirme ve üretim override’larına sahip tek chart, şablonları tutarlı tutarken ayrı release adları ve namespace’ler dağıtım geçmişlerini birbirinden ayırır. Üretim için sonraki adım, değişmez chart ve image çıktılarını CI üzerinden ilerletmek ve veritabanı ile secret yönetimi süreçleriyle birlikte rollback provasını yapmaktır.</p>]]></content:encoded>
+      <category><![CDATA[Helm]]></category>
+      <category><![CDATA[Kubernetes]]></category>
+      <category><![CDATA[Konteynerizasyon]]></category>
+      <media:thumbnail url="https://suaybsimsek.com/images/helm-multi-environment-chart-thumbnail.webp" />
+    </item>
+    <item>
+      <title><![CDATA[ConfigMap, Secret ve Namespace ile Yapılandırma Yönetimi]]></title>
+      <link>https://suaybsimsek.com/tr/posts/kubernetes-configmap-secret-namespace</link>
+      <description><![CDATA[Sıradan ayarları kimlik bilgilerinden ayırın, Kubernetes kaynaklarını Namespace ile kapsamlandırın ve ortam değişkeni ile dosya güncellemelerini doğrulayın.]]></description>
+      <pubDate>Wed, 25 Nov 2026 00:00:00 GMT</pubDate>
+      <atom:updated>2026-11-29T00:00:00.000Z</atom:updated>
+      <guid isPermaLink="true">https://suaybsimsek.com/tr/posts/kubernetes-configmap-secret-namespace</guid>
+      <content:encoded><![CDATA[<p>Uygulamaların geliştirme ve üretim ortamlarında farklı ayarlara, kimlik bilgilerinin ise kaynak kodundan ayrı tutulmaya ihtiyacı vardır. Kubernetes; gizli olmayan yapılandırmalar için ConfigMap, hassas değerler için Secret ve kaynakları kapsamlandırmak için Namespace sunar. Bu öğreticide kaynakları oluşturup bir Pod'un bunları nasıl kullandığını ve güncellemeleri nasıl aldığını doğrulayacağız.</p>
+<h2>🌟 Neler Oluşturacağız</h2>
+<p>Bir <code>demo</code> Namespace oluşturacak, sıradan ayarları ConfigMap'te saklayacak ve depoya hiç konmayan geçici bir yerel dosyadan Secret üreteceksiniz. Bir Deployment, yapılandırmayı ortam değişkenlerinden ve bağlı dosyalardan okuyacak; Secret ise salt okunur bağlanacak.</p>
+<h2>📋 Gereksinimler</h2>
+<ul>
+<li>Bu öğreticide kaynak oluşturma yetkiniz olan bir Kubernetes kümesi ve çalışan bir <code>kubectl</code> bağlamı.</li>
+<li>Kurulu ve kümeye erişecek şekilde yapılandırılmış <code>kubectl</code>.</li>
+<li><code>mktemp</code>, <code>chmod</code> ve <code>read</code> komutlarını destekleyen bir terminal.</li>
+<li>Secret alıştırması için üretim dışı bir token; gerçek bir kimlik bilgisini paylaşılan veya deneme kümesinde kullanmayın.</li>
+</ul>
+<h2>🛠️ Adım 1: Namespace Oluşturun</h2>
+<p>Namespace, küme içindeki kapsamlı kaynakları gruplar. ConfigMap, Secret, Pod ve Deployment belirli bir Namespace'e aittir; bir Pod başka bir Namespace içindeki ConfigMap veya Secret'a doğrudan başvuramaz. Namespace'ler erişim politikalarını ve kotaları düzenlemeye yardımcı olur, ancak tek başlarına bir güvenlik sınırı oluşturmaz.</p>
+<p>Ayrı bir Namespace oluşturup durumunu doğrulayın:</p>
+<pre><code class="language-bash">kubectl create namespace demo
+kubectl get namespace demo
+</code></pre>
+<p>İkinci komutta <code>demo</code> için <code>Active</code> durumunu görmelisiniz. Sonraki komutlarda hedef Namespace'i açıkça belirtmek için <code>-n demo</code> kullanın; aksi halde <code>kubectl</code> geçerli bağlamın varsayılan Namespace'ini kullanır.</p>
+<h2>🛠️ Adım 2: Gizli Olmayan Ayarları ConfigMap'te Saklayın</h2>
+<p>ConfigMap, gizli olmayan anahtar-değer ayarlarını veya küçük yapılandırma dosyalarını tutar. Parola, token, özel anahtar ve diğer kimlik bilgilerini ConfigMap'e koymayın.</p>
+<p>Aşağıdaki içeriği <code>config.yaml</code> adıyla kaydedin:</p>
+<pre><code class="language-yaml">apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: app-settings
+data:
+  APP_MODE: 'development'
+  LOG_LEVEL: 'info'
+  app.properties: |
+    feature.audit=true
+    request.timeout-seconds=5
+</code></pre>
+<p>Kaynağı <code>demo</code> Namespace'ine uygulayıp nesnenin varlığını kontrol edin:</p>
+<pre><code class="language-bash">kubectl apply -n demo -f config.yaml
+kubectl get configmap app-settings -n demo
+</code></pre>
+<p>Çıktıda ConfigMap'i görmelisiniz. İçindeki <code>data</code> değerleri yapılandırmadır; Secret saklamak için uygun değildir.</p>
+<h2>🛠️ Adım 3: Değeri Depoya Kaydetmeden Secret Oluşturun</h2>
+<p>Bu örnek, yazdıklarınızı ekrana yansıtmadan bir test token'ı okur, depodan ayrı geçici bir dizine yazar, dosyadan Secret oluşturur ve yerel kopyayı siler. Token komut geçmişine veya commit edilen bir manifest'e girmez.</p>
+<p>Komutları Bash veya Zsh içinde çalıştırın:</p>
+<pre><code class="language-bash">secret_dir="$(mktemp -d)"
+chmod 700 "$secret_dir"
+printf 'Test API tokenı (giriş gizli): '
+IFS= read -r -s APP_TOKEN
+printf '\n'
+printf '%s' "$APP_TOKEN" > "$secret_dir/api-token"
+unset APP_TOKEN
+
+kubectl create secret generic app-credentials \
+  --from-file=api-token="$secret_dir/api-token" \
+  --namespace=demo \
+  --dry-run=client -o yaml | kubectl apply -f -
+
+rm -f "$secret_dir/api-token"
+rmdir "$secret_dir"
+kubectl get secret app-credentials -n demo
+</code></pre>
+<p>Son komut Secret'ın adını ve türünü gösterir, değerini göstermez. Gerçek kimlik bilgilerini manifest'lere veya günlüklere yazmayın. Uygulama yalnızca ortam değişkeni kabul ediyorsa bir anahtara <code>secretKeyRef</code> ile başvurabilir; uygulama dosyadan kimlik bilgisi okuyabiliyorsa salt okunur Secret volume'ünü tercih edin ve test sırasında değeri yazdırmayın:</p>
+<pre><code class="language-yaml">env:
+  - name: API_TOKEN
+    valueFrom:
+      secretKeyRef:
+        name: app-credentials
+        key: api-token
+</code></pre>
+<h2>🛠️ Adım 4: ConfigMap ve Secret'ı Kullanın</h2>
+<p>Aşağıdaki Deployment, ConfigMap'i iki yaygın biçimde kullanır: <code>envFrom</code> ortam değişkenlerini ayarlar, ConfigMap volume'ü ise özellik dosyasını sunar. Secret salt okunur bağlanır; böylece değeri terminale yazdırılmaz.</p>
+<p>İçeriği <code>app.yaml</code> adıyla kaydedin:</p>
+<pre><code class="language-yaml">apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: config-demo
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: config-demo
+  template:
+    metadata:
+      labels:
+        app: config-demo
+    spec:
+      containers:
+        - name: nginx
+          image: nginx:stable
+          envFrom:
+            - configMapRef:
+                name: app-settings
+          volumeMounts:
+            - name: app-config
+              mountPath: /etc/app-config
+              readOnly: true
+            - name: app-secret
+              mountPath: /var/run/app-secrets
+              readOnly: true
+      volumes:
+        - name: app-config
+          configMap:
+            name: app-settings
+        - name: app-secret
+          secret:
+            secretName: app-credentials
+</code></pre>
+<p>Deployment'ı uygulayıp Pod'un hazır olmasını bekleyin:</p>
+<pre><code class="language-bash">kubectl apply -n demo -f app.yaml
+kubectl rollout status deployment/config-demo -n demo
+kubectl get pods -n demo
+</code></pre>
+<p>Dağıtım tamamlanmalı ve Pod <code>Running</code>, <code>1/1</code> hazır görünmelidir. Hassas olmayan ortam değişkeni ve ConfigMap dosyasını kontrol edin; Secret dosyasının yalnızca mevcut ve boş olmadığını doğrulayın:</p>
+<pre><code class="language-bash">kubectl exec -n demo deployment/config-demo -- printenv APP_MODE
+kubectl exec -n demo deployment/config-demo -- cat /etc/app-config/app.properties
+kubectl exec -n demo deployment/config-demo -- sh -c 'test -s /var/run/app-secrets/api-token &#x26;&#x26; echo "Secret dosyası bağlandı"'
+</code></pre>
+<p>Beklenen sonuçlar <code>development</code>, iki özellik satırı ve <code>Secret dosyası bağlandı</code> mesajıdır. <code>nginx</code> bu alıştırmada yalnızca üzerinde inceleme yapılabilen çalışan bir Pod sağlar; gerçek uygulamanız bu yolları veya ortam değişkenlerini kendisi okumalıdır.</p>
+<h2>🛠️ Adım 5: Secret'ları Koruyun ve Güncellemeleri Anlayın</h2>
+<p>Base64 bir kodlama biçimidir, şifreleme değildir. Secret değerleri bu Secret'ı okuyabilen kişilere açılabilir ve Kubernetes varsayılan olarak etcd içindeki Secret verisini şifrelemez. En az yetki ilkesiyle RBAC üzerinden <code>get</code>, <code>list</code> ve <code>watch</code> erişimini kısıtlayın, kümede bekleme sırasındaki şifrelemeyi etkinleştirin ve üretimde harici bir Secret yöneticisini değerlendirin. Secret volume'lerini salt okunur bağlayın; kimlik bilgilerinin günlüklerde, kabuk çıktısında veya uygulama tanılamalarında görünmesini önleyin.</p>
+<p>Değerlerin çalışan uygulamaya ulaşması, kaynağın nasıl tüketildiğine göre değişir:</p>
+<ul>
+<li>Ortam değişkenleri konteyner başlarken ayarlanır. ConfigMap veya Secret'ı düzenlemek çalışan sürecin ortamını değiştirmez; yeni değerler için Pod'ları yeniden oluşturun.</li>
+<li>ConfigMap ve Secret volume'leri Kubernetes tarafından zaman içinde güncellenir, ancak bu eşzamanlı gerçekleşmez. Uygulamanın dosyaları yeniden okuması veya yeniden yüklemesi gerekir. <code>subPath</code> ile bağlanan volume güncelleme almaz.</li>
+<li>Bağlı dosyaları yeniden yükleyemeyen uygulamalarda yapılandırma veya kimlik bilgisi rotasyonundan sonra kontrollü bir yeniden başlatma gerekir.</li>
+</ul>
+<p>Örneğin, ortam değişkeni olarak kullanılan bir değeri değiştirdikten sonra Deployment'ı yeniden başlatın ve dağıtımın tamamlandığını doğrulayın:</p>
+<pre><code class="language-bash">kubectl rollout restart deployment/config-demo -n demo
+kubectl rollout status deployment/config-demo -n demo
+</code></pre>
+<p>Yeni Pod güncel ConfigMap ve Secret değerlerini alır. Uygulamanın kendi güvenli sağlık kontrolüyle yapılandırmayı yeniden yüklediğini doğrulayın; Secret içeriğini yazdırarak test etmeyin.</p>
+<h3>Resmi Belgeler</h3>
+<p>Bu Kubernetes kaynakları nesne kapsamını, veri aktarımını ve Secret güvenlik kontrollerini açıklar:</p>
+<ul>
+<li><a href="https://kubernetes.io/docs/concepts/configuration/configmap/">ConfigMap</a></li>
+<li><a href="https://kubernetes.io/docs/concepts/configuration/secret/">Secret</a></li>
+<li><a href="https://kubernetes.io/docs/concepts/overview/working-with-objects/namespaces/">Namespace</a></li>
+<li><a href="https://kubernetes.io/docs/concepts/security/secrets-good-practices/">Secret için güvenlik uygulamaları</a></li>
+<li><a href="https://kubernetes.io/docs/tasks/administer-cluster/encrypt-data/">Secret verisini bekleme sırasında şifreleme</a></li>
+<li><a href="https://kubernetes.io/docs/reference/access-authn-authz/rbac/">RBAC yetkilendirmesi</a></li>
+</ul>
+<hr>
+<h2>🏁 Sonuç</h2>
+<p>Bu kurulum, sıradan ayarları kimlik bilgilerinden ayırır, ikisini de açık bir Namespace içinde sınırlar ve aktarım biçimlerini doğrulanabilir kılar. Üretime geçmeden önce Secret erişimini en az yetkili RBAC ile kısıtlayıp bekleme sırasında şifrelemeyi veya harici bir Secret sağlayıcısını yapılandırın.</p>]]></content:encoded>
+      <category><![CDATA[Kubernetes]]></category>
+      <category><![CDATA[Yapılandırma]]></category>
+      <category><![CDATA[Güvenlik]]></category>
+      <media:thumbnail url="https://suaybsimsek.com/images/kubernetes-configmap-secret-namespace-thumbnail.webp" />
+    </item>
+    <item>
+      <title><![CDATA[Uygulamayı Üretime Hazırlamak: Health Check ve Kaynak Limitleri]]></title>
+      <link>https://suaybsimsek.com/tr/posts/kubernetes-probes-resource-limits</link>
+      <description><![CDATA[Kubernetes startup, liveness ve readiness probe’larını yapılandırın; CPU ve bellek isteklerini ve limitlerini uygulamanın ölçülen davranışına göre belirleyin.]]></description>
+      <pubDate>Tue, 24 Nov 2026 00:00:00 GMT</pubDate>
+      <atom:updated>2026-11-29T00:00:00.000Z</atom:updated>
+      <guid isPermaLink="true">https://suaybsimsek.com/tr/posts/kubernetes-probes-resource-limits</guid>
+      <content:encoded><![CDATA[<p>Bir Pod’un zamanlanmış olması, içindeki uygulamanın trafiğe hazır olduğu anlamına gelmez; çalışan bir süreç de her zaman sağlıklı değildir. Kubernetes probe’ları bu durumları ayırt eder, kaynak istekleri ve limitleri ise zamanlama ve çalışma anındaki kapasiteyi tanımlar. Bu rehberde web API Deployment’ına probe ve kaynak ayarları ekleyip sonuçlarını doğrulayacağız.</p>
+<hr>
+<h2>🌟 Neleri Yapılandıracağız?</h2>
+<p>Başlatma sürecine zaman tanımak için startup probe, ilerleyemeyen süreci yeniden başlatmak için liveness probe, Pod’un Service trafiği alıp almayacağını belirlemek için readiness probe kullanacağız. Ayrıca CPU ve bellek istekleriyle limitlerini tanımlayıp dağıtımın, probe’ların ve kaynak kullanımının nasıl inceleneceğini göreceğiz. Aşağıdaki endpoint yolları ve kaynak değerleri örnektir: uygulamanız bu endpoint’leri sağlamalı, kaynak değerleri ise ölçümlere göre ayarlanmalıdır.</p>
+<hr>
+<h2>📋 Gereksinimler</h2>
+<ul>
+<li>Çalışan bir Kubernetes kümesi ve doğru kümeye bağlı <code>kubectl</code> context’i.</li>
+<li>Kümenin erişebildiği bir registry’de yayımlanmış uygulama imajı.</li>
+<li><code>8080</code> portunu dinleyen ve aşağıdaki üç health endpoint’ini sunan bir HTTP API.</li>
+<li>Deployment oluşturma veya güncelleme ve Pod’ları inceleme izni.</li>
+</ul>
+<hr>
+<h2>🛠️ Adım 1: Health Endpoint’lerinin Anlamını Belirleyin</h2>
+<p>Probe isteklerini Pod içindeki uygulamaya kubelet gönderir. Kubernetes uygulamanız için route oluşturmaz: <code>/health/startup</code>, <code>/health/live</code> ve <code>/health/ready</code> yolları imajınızdaki uygulama tarafından sunulmalı, ilgili kontrol başarılı olduğunda başarılı bir HTTP status code dönmelidir. Framework’ünüz farklı yollar sağlıyorsa manifestte bu yolları kullanın.</p>
+<ul>
+<li><strong>Startup</strong>, başlatma ve ilk hazırlık işlemlerinin tamamlanıp tamamlanmadığını bildirir. Başarısız olduğu sürece Kubernetes liveness ve readiness probe’larını çalıştırmaz. Tanımlanan süre içinde başarılı olmazsa container yeniden başlatılır.</li>
+<li><strong>Liveness</strong>, sürecin çalışmaya devam edip ilerleyebildiğini bildirir. Art arda başarısız kontroller container’ın yeniden başlatılmasına yol açar. Uzak bir bağımlılık kısa süreliğine erişilemez olduğunda başarısız olmamalıdır; aksi hâlde restart döngüsü kesintiyi büyütebilir.</li>
+<li><strong>Readiness</strong>, bu uygulama örneğinin şu anda istek karşılayıp karşılayamayacağını bildirir. Kontrol başarısız olursa Pod hazır değil olarak işaretlenir ve eşleşen Service yeni trafiği o Pod’a göndermez. Container çalışmaya devam eder ve kubelet kontrolü sürdürür.</li>
+</ul>
+<p>Kontroller hızlı ve süre sınırı olan işlemler olmalıdır. Liveness endpoint’i genellikle ağ üzerinden birden fazla bağımlılığı sorgulamak yerine uygulamanın yerel süreç sağlığını ölçmelidir. Readiness, uygulamanın istekleri karşılamaya hazır olup olmadığını ve gerekliyse ilk hazırlığı veya bağımlılıkları değerlendirebilir; ancak aşırı yük oluşturacak şekilde tasarlanmamalıdır.</p>
+<hr>
+<h2>🛠️ Adım 2: Probe’ları ve Kaynak Bütçelerini Ekleyin</h2>
+<p>Aşağıdaki içeriği <code>deployment.yaml</code> adıyla kaydedin. Örnek imajı registry’nizde yayımladığınız imajla değiştirin ve uygulamanın health route’larının manifestteki yollarla eşleştiğinden emin olun. Rakamlar küçük bir API için örnek değerlerdir; üretimde genel geçer varsayılanlar değildir.</p>
+<pre><code class="language-yaml">apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: checkout-api
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: checkout-api
+  template:
+    metadata:
+      labels:
+        app: checkout-api
+    spec:
+      containers:
+        - name: checkout-api
+          image: ghcr.io/your-org/checkout-api:1.0.0
+          ports:
+            - name: http-api
+              containerPort: 8080
+          startupProbe:
+            httpGet:
+              path: /health/startup
+              port: http-api
+            periodSeconds: 5
+            timeoutSeconds: 2
+            failureThreshold: 36
+          livenessProbe:
+            httpGet:
+              path: /health/live
+              port: http-api
+            periodSeconds: 10
+            timeoutSeconds: 2
+            failureThreshold: 3
+          readinessProbe:
+            httpGet:
+              path: /health/ready
+              port: http-api
+            periodSeconds: 5
+            timeoutSeconds: 2
+            failureThreshold: 2
+          resources:
+            requests:
+              cpu: 250m
+              memory: 256Mi
+            limits:
+              cpu: '1'
+              memory: 512Mi
+</code></pre>
+<p>Bu startup ayarı, kubelet başarısız kabul etmeden önce uygulamaya startup endpoint’ini başarılı kılması için yaklaşık üç dakika tanır. Endpoint başarılı olduktan sonra liveness ve readiness kontrolleri başlar. Eşikleri ve aralıkları gözlemlediğiniz başlatma süresine ve servisin geçici yavaşlamalardan toparlanma süresine göre belirleyin.</p>
+<hr>
+<h2>🛠️ Adım 3: İstekler ve Limitler Arasındaki Farkı Anlayın</h2>
+<p>Kaynak istekleriyle limitlerin görevleri farklıdır:</p>
+<ul>
+<li><strong>CPU isteği (<code>250m</code>)</strong>, Pod zamanlamasında kullanılır ve node üzerinde rekabet olduğunda göreli CPU payını etkiler. <code>1000m</code>, bir CPU çekirdeğine karşılık gelir.</li>
+<li><strong>CPU limiti (<code>1</code>)</strong>, CPU throttling ile uygulanan üst sınırdır. Container çalışmaya devam edebilir ancak throttling yanıt sürelerini uzatabilir. Limiti gelişigüzel artırmadan önce gecikme ve throttling ölçümlerini inceleyin.</li>
+<li><strong>Bellek isteği (<code>256Mi</code>)</strong>, scheduler’ın Pod’u node’a yerleştirirken kullandığı değerdir. Uygulamanın normal ihtiyacını, çalışma zamanı ve iş yükü için pay bırakarak yansıtmalıdır.</li>
+<li><strong>Bellek limiti (<code>512Mi</code>)</strong>, aşılması hâlinde çekirdeğin bir süreci out-of-memory (OOM) nedeniyle sonlandırabileceği kesin sınırdır. Ana süreç kapanırsa Kubernetes restart politikasına göre container’ı yeniden başlatabilir.</li>
+</ul>
+<p>Bu değerler yalnızca örnektir. Temsilî başlangıç ve yoğun trafik altında kullanım ölçümlerini inceleyin, geçmiş metrikleri gözden geçirin ve ani artışlar için pay bırakın. Çok yüksek istekler Pod’ların zamanlanamamasına, çok düşük istekler kaynak rekabetine neden olabilir. Gereğinden düşük limit ise throttling veya OOM kill oluşturabilir. Değerleri kopyalanmış bir şablona göre değil, ölçüm ve yük testlerine göre ayarlayın.</p>
+<hr>
+<h2>🛠️ Adım 4: Deployment’ı Uygulayın ve Doğrulayın</h2>
+<p>Manifesti uygulayın ve iki replica’nın da kullanılabilir olmasını bekleyin:</p>
+<pre><code class="language-bash">kubectl apply -f deployment.yaml
+kubectl rollout status deployment/checkout-api
+kubectl get pods -l app=checkout-api
+</code></pre>
+<p>Rollout tamamlanmalı ve iki Pod da <code>READY</code> sütununda <code>1/1</code>, durum sütununda <code>Running</code> göstermelidir. Yalnızca <code>Running</code> olması yeterli değildir; Pod’ların Ready olduğunu da doğrulayın. Uygulamanız bu yolları Pod üzerinden sunuyorsa yerel porta yönlendirme yapıp endpoint’leri kontrol edebilirsiniz:</p>
+<pre><code class="language-bash">kubectl port-forward deployment/checkout-api 8080:8080
+</code></pre>
+<p>Başka bir terminalde her endpoint’e, health sözleşmenizde belirlediğiniz status code’larla istek gönderin. Standart HTTP probe için <code>200</code> ile <code>399</code> arasındaki başarılı yanıtlar kabul edilir. Olmayan bir route, bağlantı reddi, timeout veya başarısız status code probe’un başarısız olmasına neden olur.</p>
+<pre><code class="language-bash">curl -i http://localhost:8080/health/startup
+curl -i http://localhost:8080/health/live
+curl -i http://localhost:8080/health/ready
+</code></pre>
+<p>Pod Ready değilse probe olaylarını ve kaynak ayarlarını inceleyin:</p>
+<pre><code class="language-bash">kubectl describe pod -l app=checkout-api
+kubectl get events --sort-by=.lastTimestamp
+kubectl get pod -l app=checkout-api -o yaml
+</code></pre>
+<p><code>Unhealthy</code> olaylarına, bağlantı hatalarına, timeout’a veya yanlış yol/port eşleşmesine bakın. Startup ya da liveness hatalarıyla tekrarlanan restart’lar kontrolü, uygulama başlangıcını veya süreç sağlığını incelemeniz gerektiğini gösterir. Readiness hatasında ise container yeniden başlamadan Pod Service trafiğinin dışında kalmalıdır. Kaynak sorunları için <code>kubectl describe pod</code> çıktısındaki <code>OOMKilled</code> durumunu ve restart sayısını inceleyin. Metrics Server kuruluysa <code>kubectl top pod -l app=checkout-api</code> anlık CPU ve bellek kullanımını gösterebilir; ancak geçmiş metriklerin veya temsilî yük testinin yerini tutmaz.</p>
+<hr>
+<h2>🛠️ İleri Okuma</h2>
+<ul>
+<li><a href="https://kubernetes.io/docs/concepts/configuration/liveness-readiness-startup-probes/">Liveness, Readiness ve Startup Probe’larını Yapılandırma</a></li>
+<li><a href="https://kubernetes.io/docs/concepts/configuration/manage-resources-containers/">Pod ve Container Kaynak Yönetimi</a></li>
+</ul>
+<hr>
+<h2>🏁 Sonuç</h2>
+<p>Startup, liveness ve readiness kontrollerini farklı durumlar için tanımlamak; yavaş başlatmanın veya geçici bağımlılık sorunlarının gereksiz restart’lara dönüşmesini önler. İstekler yerleşim kararlarını etkiler, limitler ise çalışma anındaki tüketimi sınırlar ve CPU throttling ya da bellek OOM kill’lerine yol açabilir. Üretime geçmeden önce örnek endpoint ve değerleri uygulamanıza göre değiştirin; ardından temsilî yük altında doğrulayıp metrik ve olayları inceleyin.</p>]]></content:encoded>
+      <category><![CDATA[Kubernetes]]></category>
+      <category><![CDATA[İzleme]]></category>
+      <category><![CDATA[Konteynerizasyon]]></category>
+      <media:thumbnail url="https://suaybsimsek.com/images/kubernetes-probes-resource-limits-thumbnail.webp" />
+    </item>
+    <item>
+      <title><![CDATA[Kubernetes'e İlk Adım: Yerel Kümede İlk Uygulamanı Yayına Al]]></title>
+      <link>https://suaybsimsek.com/tr/posts/kubernetes-kind-first-app</link>
+      <description><![CDATA[kind ile yerel küme oluşturun; Deployment ve ClusterIP Service kullanarak NGINX dağıtın, port-forward ile test edin ve kaynakları temizleyin.]]></description>
+      <pubDate>Mon, 23 Nov 2026 00:00:00 GMT</pubDate>
+      <atom:updated>2026-11-29T00:00:00.000Z</atom:updated>
+      <guid isPermaLink="true">https://suaybsimsek.com/tr/posts/kubernetes-kind-first-app</guid>
+      <content:encoded><![CDATA[<p>Yerel bir Kubernetes kümesi, bulutta kaynak oluşturmadan iş yüklerinin ve ağ iletişiminin nasıl çalıştığını öğrenmek için elverişli bir ortamdır. Bu rehberde kind üzerinde küçük bir NGINX uygulaması çalıştıracak, uygulama Pod'larına küme içinden erişim sağlayan bir ClusterIP Service tanımlayacak ve bilgisayarından port yönlendirmeyle istek göndereceksin. İşin bittiğinde kümeyi de kaldıracaksın.</p>
+<hr>
+<h2>🌟 Neler Oluşturacaksın?</h2>
+<p>Deployment iki NGINX Pod'unun çalışır durumda kalmasını sağlar; Service ise bu Pod'lara trafik göndermek için sabit bir adres sunar. ClusterIP Service'e doğrudan bilgisayarından değil, küme içinden erişilir. <code>kubectl port-forward</code> test sırasında bilgisayarın ile servis arasında geçici bir bağlantı kurar.</p>
+<h2>📋 Gereksinimler</h2>
+<ul>
+<li>Docker veya Podman gibi kind tarafından desteklenen, kurulmuş ve çalışır durumda bir konteyner çalışma zamanı.</li>
+<li>Terminalden çalıştırılabilen <code>kind</code> ve <code>kubectl</code> komut satırı araçları.</li>
+<li>HTTP kontrolü için <code>curl</code>.</li>
+</ul>
+<p>kind; Docker, Podman veya nerdctl çalışma zamanını otomatik algılayabilir. Rootless Podman için ek kurulum gerekir; kind'in <a href="https://kind.sigs.k8s.io/docs/user/rootless/">rootless kılavuzuna</a> bak.</p>
+<h2>▶️ Adım 1: Yerel Küme Oluştur</h2>
+<p>Adlandırılmış bir küme oluştur ve kontrol düzleminin hazır olması için en fazla 60 saniye bekle:</p>
+<pre><code class="language-bash">kind create cluster --name first-app --wait 60s
+</code></pre>
+<p>kind, <code>kind-first-app</code> adlı bir <code>kubectl</code> context'i yapılandırır. Bu context'in yeni kümeyi gösterdiğini ve düğümün hazır olduğunu doğrula:</p>
+<pre><code class="language-bash">kubectl cluster-info --context kind-first-app
+kubectl get nodes --context kind-first-app
+</code></pre>
+<p>İlk komut kontrol düzlemi bilgilerini göstermeli, düğümün durumu da sonunda <code>Ready</code> olmalıdır. Düğüm hâlâ başlatılıyorsa biraz bekleyip <code>kubectl get nodes</code> komutunu yeniden çalıştır.</p>
+<h2>🛠️ Adım 2: Deployment ve Service Tanımla</h2>
+<p>Aşağıdaki içeriği <code>app.yaml</code> adıyla kaydet. Deployment seçicisi, Pod şablonundaki etiketlerle eşleşmelidir; Service de trafik göndereceği Pod'ları bulmak için aynı etiketi kullanır.</p>
+<pre><code class="language-yaml">apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: hello-nginx
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: hello-nginx
+  template:
+    metadata:
+      labels:
+        app: hello-nginx
+    spec:
+      containers:
+        - name: nginx
+          image: nginx:stable-alpine
+          ports:
+            - name: http
+              containerPort: 80
+              protocol: TCP
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: hello-nginx
+spec:
+  type: ClusterIP
+  selector:
+    app: hello-nginx
+  ports:
+    - name: http
+      protocol: TCP
+      port: 80
+      targetPort: http
+</code></pre>
+<p>Service'in <code>targetPort</code> alanı, konteyner portunun adına başvurur. Service'teki <code>port</code>, istemcilerin Service üzerinde kullandığı porttur; bu örnekte hem Service hem de NGINX konteyneri 80 numaralı portu dinler.</p>
+<h2>▶️ Adım 3: Manifesti Uygula ve İş Yükünü Kontrol Et</h2>
+<p>İki kaynağı da oluştur ve Deployment dağıtımının tamamlanmasını bekle:</p>
+<pre><code class="language-bash">kubectl apply -f app.yaml
+kubectl rollout status deployment/hello-nginx --timeout=120s
+</code></pre>
+<p>Deployment, Pod'lar ve Service durumunu incele:</p>
+<pre><code class="language-bash">kubectl get deployment hello-nginx
+kubectl get pods -l app=hello-nginx
+kubectl get service hello-nginx
+</code></pre>
+<p>Deployment iki kullanılabilir kopya göstermeli, seçilen iki Pod da <code>Running</code> durumuna geçmeli ve Service bir ClusterIP almalıdır. Pod'lar hazır olmazsa olayları ve konteyner çıktısını <code>kubectl describe pod &#x3C;pod-name></code> ve <code>kubectl logs &#x3C;pod-name></code> komutlarıyla incele.</p>
+<h2>🧪 Adım 4: Yerel Porta Yönlendir ve HTTP'yi Test Et</h2>
+<p>Yerel 8080 portundan Service'in 80 numaralı portuna geçici bir tünel başlat:</p>
+<pre><code class="language-bash">kubectl port-forward service/hello-nginx 8080:80
+</code></pre>
+<p>Bu komut çalışmaya devam ederken ikinci bir terminal aç ve NGINX karşılama sayfasını iste:</p>
+<pre><code class="language-bash">curl --fail --silent --show-error http://127.0.0.1:8080/ | grep -F 'Welcome to nginx!'
+</code></pre>
+<p>Komut, <code>Welcome to nginx!</code> ifadesini içeren bir satır yazdırmalıdır. Kontrol bitince port yönlendirme komutunu Ctrl+C ile durdur. Bu geçici tünel, Service'in ClusterIP türünü değiştirmez.</p>
+<h2>🛠️ Adım 5: Kaynakları Temizle ve Devam Et</h2>
+<p>Kümeyi koruyup yalnızca iki Kubernetes kaynağını silmek için <code>kubectl delete -f app.yaml</code> komutunu çalıştır. Bu rehber için oluşturduğun yerel kümenin tamamını kaldırmak istiyorsan port yönlendirme komutunu durdur ve şunu çalıştır:</p>
+<pre><code class="language-bash">kind delete cluster --name first-app
+</code></pre>
+<p>kind, <code>first-app</code> kümesinin silinmekte olduğunu bildirmelidir. Bu işlem kümeyi ve içindeki iş yüklerini yerel konteyner çalışma zamanından kaldırır.</p>
+<h3>İleri Okuma</h3>
+<p>Bu resmi kaynaklar küme yaşam döngüsünü ve rehberde kullandığımız Kubernetes kaynaklarını ayrıntılı açıklar.</p>
+<ul>
+<li><a href="https://kind.sigs.k8s.io/docs/user/quick-start/">kind Hızlı Başlangıç</a></li>
+<li><a href="https://kind.sigs.k8s.io/docs/user/rootless/">kind ve Rootless Podman</a></li>
+<li><a href="https://kubernetes.io/docs/concepts/workloads/">Kubernetes İş Yükleri</a></li>
+<li><a href="https://kubernetes.io/docs/concepts/workloads/controllers/deployment/">Deployments</a></li>
+<li><a href="https://kubernetes.io/docs/concepts/services-networking/service/">Services</a></li>
+<li><a href="https://kubernetes.io/docs/reference/kubectl/generated/kubectl_port-forward/"><code>kubectl port-forward</code> başvurusu</a></li>
+</ul>
+<hr>
+<h2>🏁 Sonuç</h2>
+<p>İki Pod'lu bir iş yükü dağıttın, ClusterIP Service üzerinden ona trafik gönderdin ve herkese açık bir uç nokta oluşturmadan yanıtı doğruladın. Bu yaklaşımı üretime uyarlamadan önce uygulamana uygun readiness ve liveness probe'ları ekle; kaynak isteklerini ve limitlerini de ölçülen kullanıma göre belirle.</p>]]></content:encoded>
+      <category><![CDATA[Kubernetes]]></category>
+      <category><![CDATA[Konteynerizasyon]]></category>
+      <category><![CDATA[Başlangıç Rehberi]]></category>
+      <media:thumbnail url="https://suaybsimsek.com/images/kubernetes-kind-first-app-thumbnail.webp" />
+    </item>
     <item>
       <title><![CDATA[Spring Boot ile gRPC]]></title>
       <link>https://suaybsimsek.com/tr/posts/spring-boot-grpc</link>

@@ -86,16 +86,22 @@ Goal: make all **post visuals** (thumbnails + optional inline images) feel like 
 - Iram of the Pillars (Irem Şehri), ancient Arab myth-inspired lost city
 - endless columns, monumental palaces, sacred timeless atmosphere
 - terraced nature, clear water channels, reflective pools
-- golden-hour / “golden light” beams, volumetric light, cinematic haze
-- **no people**, no modern elements, no readable text/logos/watermarks
+- lighting suited to the selected city variant, volumetric light, cinematic haze
+- **no people**, no modern elements, no generated text, no invented logos/watermarks
+- reserve the lower-right corner for the exact official logo of the post's primary technology when one exists
 - style: fantastical realism, epic cinematic, wide angle, high detail
+- vary the environment for every new thumbnail; choose a scene theme that fits the subject instead of repeating the same warm oasis
+
+The reusable prompt generator includes the 30 Irem City variants supplied by the user: Forest Temple City, Mystic Flower Forest, Lightning Forest Realm, Bamboo Forest Realm, Baobab Tree Kingdom, Enchanted Mushroom Forest, Mystic Swamp Realm, Mystic Sunflower City, Lavender Garden City, Mysterious Valleys City, Golden Autumn Realm, Endless Meadow City, Rainbow Valley, Ice Waterfall City, Lighthouse Realm, Crystal Cavern City, Enchanted Waterfall City, Mystic Islands City, Canyon Kingdom, Snowy Summit City, Mystic Underwater City, Lake Realm City, Storm Forest City, Mystic Desert Oasis, Dream Forest City, Green Paradise Realm, Eternal Spring Realm, Mountain Wildflowers Realm, Misty Valley City, and Star Garden City. Auto mode shuffles these variants and assigns each at most once until the 30-item pool is exhausted. Keep Irem's monumental architecture recognizable, but change foliage, weather, light, composition, and dominant colors enough that neighboring thumbnails are clearly distinct.
 
 ### Generate base Iram prompts for all posts
 
-The helper script outputs one JSONL line per post with a single, topic-independent Iram prompt.
+The helper outputs one JSONL line per post and randomly assigns a different Irem City variant to each post until the 30-item pool is used. Override the batch theme when needed.
 
 ```bash
 node .agents/skills/blog-content-authoring/scripts/generate-thumbnail-prompts.mjs > /tmp/irem-prompts.jsonl
+# Or apply one chosen variant to a batch:
+node .agents/skills/blog-content-authoring/scripts/generate-thumbnail-prompts.mjs --theme winter > /tmp/irem-winter-prompts.jsonl
 ```
 
 ### Prompt template (copy/paste)
@@ -104,11 +110,20 @@ Use this as-is in your image generator (SDXL / Midjourney / etc.):
 
 **Base prompt**
 
-- “Iram of the Pillars (Irem Şehri), ancient Arab myth-inspired lost city, majestic and mysterious sacred place, timeless, uninhabited (no people), endless columns and towering palaces, monumental architecture, terraced gardens integrated with nature, clear water channels, reflective pools, golden hour light beams, volumetric light, atmospheric haze, epic cinematic mood, fantastical realism, ultra-detailed, wide-angle, HDR”
+- “Iram of the Pillars (Irem Şehri), ancient Arab myth-inspired lost city, majestic and mysterious sacred place, timeless, uninhabited (no people), endless columns and towering palaces, monumental architecture, terraced gardens integrated with nature, clear water channels, reflective pools, [choose one of the 30 distinct Irem City variants above], volumetric light, atmospheric haze, epic cinematic mood, fantastical realism, ultra-detailed, wide-angle, HDR; keep the lower-right corner visually quiet for the exact Dashboard Icons PNG to be composited later”
 
 **Negative prompt**
 
-- “people, faces, crowds, text, logos, watermark, lowres, blurry, noise, oversaturated, cartoon, anime”
+- “people, faces, crowds, text, generated or inaccurate logos, watermark, lowres, blurry, noise, oversaturated, cartoon, anime”
+
+### Official topic logo overlay (required when applicable)
+
+- Place one exact official logo for the post's primary technology in the **lower-right corner**, matching the anchor, visual size, and inset used by the existing Spring Boot marks in `public/images/*-thumbnail.webp`.
+- Generate the background without any logo and leave that corner visually quiet. Do not ask the image generator to draw, approximate, label, recolor, or warp a logo.
+- Composite the official vector/raster logo after the background is cropped to 1200x630. Preserve its aspect ratio, brand colors, transparency, and clear space; do not add a wordmark unless the existing treatment uses one.
+- Prefer the Dashboard Icons catalog for reusable technology artwork and keep a local source asset under `public/images/logos/`. Record the icon page and applicable license/trademark notice in the nearby README.
+- Use the primary technology mark by default. When a tutorial is explicitly about two cooperating technologies, compose both marks as one lower-right group, ordered left-to-right as requested. Never imply endorsement; marks identify the technologies discussed.
+- If the primary technology has no usable official mark, omit the logo rather than inventing one.
 
 ### Batch prompt generation for all existing posts
 
@@ -118,6 +133,8 @@ Generate one JSONL line per post (includes EN/TR prompts + negative prompt + sug
 node .agents/skills/blog-content-authoring/scripts/generate-thumbnail-prompts.mjs > /tmp/irem-prompts.jsonl
 ```
 
+Supported theme overrides are the 30 variants listed above. In `auto` mode, the generator shuffles the themes for each run and assigns distinct variants until all 30 are used; it only repeats after the pool is exhausted.
+
 Workflow suggestion:
 
 1. Pick a post from `/tmp/irem-prompts.jsonl`
@@ -125,8 +142,15 @@ Workflow suggestion:
 3. Convert/crop to blog thumbnail:
 
 ```bash
-node .agents/skills/blog-content-authoring/scripts/make-thumbnail.mjs --in /path/to/generated.png --out public/images/<slug>-thumbnail.webp
+node .agents/skills/blog-content-authoring/scripts/make-thumbnail.mjs \
+  --in /path/to/generated.png \
+  --out public/images/<slug>-thumbnail.webp \
+  --logo public/images/logos/<primary-topic>.png
 ```
+
+Repeat `--logo` to compose a multi-technology group. The first icon is placed on the left and the last icon is anchored on the right.
+
+Omit `--logo` only when the primary topic has no usable logo. The helper crops first, then composites each logo into a 110x110 transparent box, anchored 50px from the lower and right edges. Repeated logos use a 16px gap. A single logo matches the existing Spring Boot mark placement. Use `--logo-size`, `--logo-gap`, and `--logo-inset` only when matching a different established treatment.
 
 ### 1) Post thumbnail (required)
 
@@ -138,7 +162,8 @@ node .agents/skills/blog-content-authoring/scripts/make-thumbnail.mjs --in /path
 
 #### Thumbnail quality checklist (must pass)
 
-- No readable text (no UI text, no captions, no logos, no watermarks)
+- No readable/generated text, inaccurate logos, or watermarks
+- If an official primary-technology logo exists, verify its exact mark is cleanly composited in the lower-right corner at the existing Spring Boot logo scale and inset
 - Composition centered, with strong leading lines (columns/arches/perspective)
 - 1200x630 output (crop if needed; avoid distorted aspect ratios)
 - `webp` only
@@ -149,7 +174,8 @@ Generate:
 ```bash
 node .agents/skills/blog-content-authoring/scripts/make-thumbnail.mjs \
   --in /path/to/source.png \
-  --out public/images/<slug>-thumbnail.webp
+  --out public/images/<slug>-thumbnail.webp \
+  --logo public/images/logos/<primary-topic>.png
 ```
 
 If `sharp` is not available locally, use the Cloudinary fallback helper (upload -> transformed URL -> local `webp`):

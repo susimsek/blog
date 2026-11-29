@@ -53,5 +53,7 @@
   { "id": "ldap", "name": "LDAP", "color": "red" },
   { "id": "captain-tsubasa", "name": "Captain Tsubasa", "color": "orange" },
   { "id": "anime-game", "name": "Anime Game", "color": "purple" },
-  { "id": "sports-game", "name": "Sports Game", "color": "blue" }
+  { "id": "sports-game", "name": "Sports Game", "color": "blue" },
+  { "id": "helm", "name": "Helm", "color": "blue" },
+  { "id": "persistent-storage", "name": "Persistent Storage", "color": "green" }
 ]
