@@ -1,5 +1,267 @@
 [
   {
+    "id": "blockchain-evm-smart-contracts-introduction",
+    "title": "Blockchain ve EVM’e Giriş: Akıllı Sözleşmeler Nasıl Çalışır?",
+    "summary": "Blok, işlem, hesap, EVM, bytecode, ABI ve gas kavramlarının ilişkisini öğrenin; ardından küçük bir Solidity sözleşmesini Remix’te güvenle derleyip çalıştırın.",
+    "thumbnail": "/images/blockchain-evm-smart-contracts-introduction-thumbnail.webp",
+    "topics": [
+      {
+        "id": "solidity",
+        "name": "Solidity",
+        "color": "purple"
+      },
+      {
+        "id": "ethereum",
+        "name": "Ethereum",
+        "color": "red"
+      },
+      {
+        "id": "evm",
+        "name": "EVM",
+        "color": "cyan"
+      }
+    ],
+    "updatedDate": "2026-11-30",
+    "publishedDate": "2026-11-30",
+    "source": "blog",
+    "category": {
+      "id": "programming",
+      "name": "Programlama",
+      "color": "blue",
+      "icon": "code"
+    },
+    "readingTimeMin": 3,
+    "searchText": "blockchain ve evm e giris akilli sozlesmeler nasil calisir blok islem hesap evm bytecode abi ve gas kavramlarinin iliskisini ogrenin ardindan kucuk bir solidity sozlesmesini remix te guvenle derleyip calistirin solidity ethereum evm"
+  },
+  {
+    "id": "solidity-remix-first-smart-contract",
+    "title": "Solidity’ye İlk Adım: Remix ile İlk Akıllı Sözleşmeni Yaz",
+    "summary": "Küçük bir Solidity sayaç sözleşmesi yazın, Remix’te derleyip Remix VM’ye dağıtın; okuma çağrılarıyla durum değiştiren işlemlerin farkını görün.",
+    "thumbnail": "/images/solidity-remix-first-smart-contract-thumbnail.webp",
+    "topics": [
+      {
+        "id": "solidity",
+        "name": "Solidity",
+        "color": "purple"
+      },
+      {
+        "id": "remix",
+        "name": "Remix",
+        "color": "orange"
+      },
+      {
+        "id": "beginner-guide",
+        "name": "Başlangıç Rehberi",
+        "color": "pink"
+      }
+    ],
+    "updatedDate": "2026-11-30",
+    "publishedDate": "2026-11-30",
+    "source": "blog",
+    "category": {
+      "id": "programming",
+      "name": "Programlama",
+      "color": "blue",
+      "icon": "code"
+    },
+    "readingTimeMin": 3,
+    "searchText": "solidity ye ilk adim remix ile ilk akilli sozlesmeni yaz kucuk bir solidity sayac sozlesmesi yazin remix te derleyip remix vm ye dagitin okuma cagrilariyla durum degistiren islemlerin farkini gorun solidity remix baslangic rehberi"
+  },
+  {
+    "id": "solidity-types-variables-functions",
+    "title": "Solidity Temelleri: Değişkenler, Veri Tipleri ve Fonksiyonlar",
+    "summary": "Remix’te küçük bir sözleşme dağıtarak Solidity değer tiplerini, state ve yerel değişkenleri, fonksiyon görünürlüğü ve değiştirilebilirliğini, ayrıca storage, memory ve calldata’yı öğrenin.",
+    "thumbnail": "/images/solidity-types-variables-functions-thumbnail.webp",
+    "topics": [
+      {
+        "id": "solidity",
+        "name": "Solidity",
+        "color": "purple"
+      },
+      {
+        "id": "beginner-guide",
+        "name": "Başlangıç Rehberi",
+        "color": "pink"
+      }
+    ],
+    "updatedDate": "2026-11-30",
+    "publishedDate": "2026-11-30",
+    "source": "blog",
+    "category": {
+      "id": "programming",
+      "name": "Programlama",
+      "color": "blue",
+      "icon": "code"
+    },
+    "readingTimeMin": 3,
+    "searchText": "solidity temelleri degiskenler veri tipleri ve fonksiyonlar remix te kucuk bir sozlesme dagitarak solidity deger tiplerini state ve yerel degiskenleri fonksiyon gorunurlugu ve degistirilebilirligini ayrica storage memory ve calldata yi ogrenin solidity baslangic rehberi"
+  },
+  {
+    "id": "solidity-state-mapping-events-voting",
+    "title": "Sözleşme Durumu, Mapping ve Event’ler: Zincir Üzerinde Oylama Uygulaması",
+    "summary": "Kalıcı durumu, adres anahtarlı mapping yapısını, event’leri, özel hataları ve adres başına tek oy kuralını öğrenmek için küçük bir Solidity oylama sözleşmesi oluşturup test edin.",
+    "thumbnail": "/images/solidity-state-mapping-events-voting-thumbnail.webp",
+    "topics": [
+      {
+        "id": "solidity",
+        "name": "Solidity",
+        "color": "purple"
+      },
+      {
+        "id": "ethereum",
+        "name": "Ethereum",
+        "color": "red"
+      }
+    ],
+    "updatedDate": "2026-11-30",
+    "publishedDate": "2026-11-30",
+    "source": "blog",
+    "category": {
+      "id": "programming",
+      "name": "Programlama",
+      "color": "blue",
+      "icon": "code"
+    },
+    "readingTimeMin": 4,
+    "searchText": "sozlesme durumu mapping ve event ler zincir uzerinde oylama uygulamasi kalici durumu adres anahtarli mapping yapisini event leri ozel hatalari ve adres basina tek oy kuralini ogrenmek icin kucuk bir solidity oylama sozlesmesi olusturup test edin solidity ethereum"
+  },
+  {
+    "id": "foundry-solidity-project-test-deploy",
+    "title": "Foundry ile Solidity Projesi Kurma, Test Etme ve Dağıtma",
+    "summary": "Foundry ile Solidity projesi oluşturun, birim ve fuzz testi yazın, Anvil’i yerelde çalıştırın ve özel anahtarı açığa çıkarmadan küçük bir sözleşme dağıtın.",
+    "thumbnail": "/images/foundry-solidity-project-test-deploy-thumbnail.webp",
+    "topics": [
+      {
+        "id": "solidity",
+        "name": "Solidity",
+        "color": "purple"
+      },
+      {
+        "id": "foundry",
+        "name": "Foundry",
+        "color": "cyan"
+      },
+      {
+        "id": "testing",
+        "name": "Test",
+        "color": "orange"
+      }
+    ],
+    "updatedDate": "2026-11-30",
+    "publishedDate": "2026-11-30",
+    "source": "blog",
+    "category": {
+      "id": "programming",
+      "name": "Programlama",
+      "color": "blue",
+      "icon": "code"
+    },
+    "readingTimeMin": 4,
+    "searchText": "foundry ile solidity projesi kurma test etme ve dagitma foundry ile solidity projesi olusturun birim ve fuzz testi yazin anvil i yerelde calistirin ve ozel anahtari aciga cikarmadan kucuk bir sozlesme dagitin solidity foundry test"
+  },
+  {
+    "id": "solidity-access-control-escrow",
+    "title": "Solidity’de Erişim Kontrolü: Güvenli Bir Escrow Sözleşmesi Geliştirme",
+    "summary": "Açık roller, kontrollü durum geçişleri, iade onayı ve kontroller-etkiler-etkileşimler modeliyle alıcı-satıcı ETH escrow’u kurup test edin.",
+    "thumbnail": "/images/solidity-access-control-escrow-thumbnail.webp",
+    "topics": [
+      {
+        "id": "solidity",
+        "name": "Solidity",
+        "color": "purple"
+      },
+      {
+        "id": "security",
+        "name": "Güvenlik",
+        "color": "yellow"
+      }
+    ],
+    "updatedDate": "2026-11-30",
+    "publishedDate": "2026-11-30",
+    "source": "blog",
+    "category": {
+      "id": "programming",
+      "name": "Programlama",
+      "color": "blue",
+      "icon": "code"
+    },
+    "readingTimeMin": 3,
+    "searchText": "solidity de erisim kontrolu guvenli bir escrow sozlesmesi gelistirme acik roller kontrollu durum gecisleri iade onayi ve kontroller etkiler etkilesimler modeliyle alici satici eth escrow u kurup test edin solidity guvenlik"
+  },
+  {
+    "id": "openzeppelin-erc20-token",
+    "title": "OpenZeppelin ile ERC-20 Token Oluşturma ve Test Etme",
+    "summary": "OpenZeppelin Contracts 5.x ile sabit arzlı bir ERC-20 token oluşturun; Foundry ile transfer, allowance ve hata durumlarını test edin.",
+    "thumbnail": "/images/openzeppelin-erc20-token-thumbnail.webp",
+    "topics": [
+      {
+        "id": "solidity",
+        "name": "Solidity",
+        "color": "purple"
+      },
+      {
+        "id": "openzeppelin",
+        "name": "OpenZeppelin",
+        "color": "green"
+      },
+      {
+        "id": "erc-20",
+        "name": "ERC-20",
+        "color": "cyan"
+      },
+      {
+        "id": "testing",
+        "name": "Test",
+        "color": "orange"
+      }
+    ],
+    "updatedDate": "2026-11-30",
+    "publishedDate": "2026-11-30",
+    "source": "blog",
+    "category": {
+      "id": "programming",
+      "name": "Programlama",
+      "color": "blue",
+      "icon": "code"
+    },
+    "readingTimeMin": 3,
+    "searchText": "openzeppelin ile erc 20 token olusturma ve test etme openzeppelin contracts 5 x ile sabit arzli bir erc 20 token olusturun foundry ile transfer allowance ve hata durumlarini test edin solidity openzeppelin erc 20 test"
+  },
+  {
+    "id": "solidity-security-reentrancy-common-vulnerabilities",
+    "title": "Solidity Güvenliği: Reentrancy ve Yaygın Akıllı Sözleşme Hataları",
+    "summary": "Reentrancy, yetki hataları, güvensiz çağrılar, aritmetik sorunları ve hizmet engelleme risklerini öğrenirken korumalı bir Solidity kasası geliştirin ve test edin.",
+    "thumbnail": "/images/solidity-security-reentrancy-common-vulnerabilities-thumbnail.webp",
+    "topics": [
+      {
+        "id": "solidity",
+        "name": "Solidity",
+        "color": "purple"
+      },
+      {
+        "id": "security",
+        "name": "Güvenlik",
+        "color": "yellow"
+      },
+      {
+        "id": "testing",
+        "name": "Test",
+        "color": "orange"
+      }
+    ],
+    "updatedDate": "2026-11-30",
+    "publishedDate": "2026-11-30",
+    "source": "blog",
+    "category": {
+      "id": "programming",
+      "name": "Programlama",
+      "color": "blue",
+      "icon": "code"
+    },
+    "readingTimeMin": 3,
+    "searchText": "solidity guvenligi reentrancy ve yaygin akilli sozlesme hatalari reentrancy yetki hatalari guvensiz cagrilar aritmetik sorunlari ve hizmet engelleme risklerini ogrenirken korumali bir solidity kasasi gelistirin ve test edin solidity guvenlik test"
+  },
+  {
     "id": "spring-boot-kafka-transactional-outbox",
     "title": "Spring Boot ve Kafka ile Transactional Outbox: Güvenilir Olay Yayını",
     "summary": "İş verisiyle olayları birlikte kaydeden, Kafka’ya yeniden deneyerek yayın yapan ve yinelenen teslimatı güvenle işleyen bir Spring Boot outbox rölesi kurun.",

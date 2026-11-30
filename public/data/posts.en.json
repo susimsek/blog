@@ -1,5 +1,267 @@
 [
   {
+    "id": "blockchain-evm-smart-contracts-introduction",
+    "title": "Blockchain and the EVM: How Smart Contracts Work",
+    "summary": "Learn how blocks, transactions, accounts, the EVM, bytecode, ABI, and gas fit together, then compile and run a small Solidity contract safely in Remix.",
+    "thumbnail": "/images/blockchain-evm-smart-contracts-introduction-thumbnail.webp",
+    "topics": [
+      {
+        "id": "solidity",
+        "name": "Solidity",
+        "color": "purple"
+      },
+      {
+        "id": "ethereum",
+        "name": "Ethereum",
+        "color": "red"
+      },
+      {
+        "id": "evm",
+        "name": "EVM",
+        "color": "cyan"
+      }
+    ],
+    "updatedDate": "2026-11-30",
+    "publishedDate": "2026-11-30",
+    "source": "blog",
+    "category": {
+      "id": "programming",
+      "name": "Programming",
+      "color": "blue",
+      "icon": "code"
+    },
+    "readingTimeMin": 4,
+    "searchText": "blockchain and the evm how smart contracts work learn how blocks transactions accounts the evm bytecode abi and gas fit together then compile and run a small solidity contract safely in remix solidity ethereum evm"
+  },
+  {
+    "id": "solidity-remix-first-smart-contract",
+    "title": "Your First Solidity Contract: Write and Deploy with Remix",
+    "summary": "Write a small Solidity counter, compile it in Remix, deploy it to the Remix VM, and verify how read calls and state-changing transactions differ.",
+    "thumbnail": "/images/solidity-remix-first-smart-contract-thumbnail.webp",
+    "topics": [
+      {
+        "id": "solidity",
+        "name": "Solidity",
+        "color": "purple"
+      },
+      {
+        "id": "remix",
+        "name": "Remix",
+        "color": "orange"
+      },
+      {
+        "id": "beginner-guide",
+        "name": "Beginner Guide",
+        "color": "pink"
+      }
+    ],
+    "updatedDate": "2026-11-30",
+    "publishedDate": "2026-11-30",
+    "source": "blog",
+    "category": {
+      "id": "programming",
+      "name": "Programming",
+      "color": "blue",
+      "icon": "code"
+    },
+    "readingTimeMin": 4,
+    "searchText": "your first solidity contract write and deploy with remix write a small solidity counter compile it in remix deploy it to the remix vm and verify how read calls and state changing transactions differ solidity remix beginner guide"
+  },
+  {
+    "id": "solidity-types-variables-functions",
+    "title": "Solidity Fundamentals: Variables, Data Types, and Functions",
+    "summary": "Learn Solidity value types, state and local variables, function visibility and mutability, plus storage, memory, and calldata by deploying a small contract in Remix.",
+    "thumbnail": "/images/solidity-types-variables-functions-thumbnail.webp",
+    "topics": [
+      {
+        "id": "solidity",
+        "name": "Solidity",
+        "color": "purple"
+      },
+      {
+        "id": "beginner-guide",
+        "name": "Beginner Guide",
+        "color": "pink"
+      }
+    ],
+    "updatedDate": "2026-11-30",
+    "publishedDate": "2026-11-30",
+    "source": "blog",
+    "category": {
+      "id": "programming",
+      "name": "Programming",
+      "color": "blue",
+      "icon": "code"
+    },
+    "readingTimeMin": 4,
+    "searchText": "solidity fundamentals variables data types and functions learn solidity value types state and local variables function visibility and mutability plus storage memory and calldata by deploying a small contract in remix solidity beginner guide"
+  },
+  {
+    "id": "solidity-state-mapping-events-voting",
+    "title": "Contract State, Mappings, and Events: Build an On-Chain Voting App",
+    "summary": "Build and test a small Solidity voting contract to learn persistent state, address-keyed mappings, events, custom errors, and a one-vote-per-address rule.",
+    "thumbnail": "/images/solidity-state-mapping-events-voting-thumbnail.webp",
+    "topics": [
+      {
+        "id": "solidity",
+        "name": "Solidity",
+        "color": "purple"
+      },
+      {
+        "id": "ethereum",
+        "name": "Ethereum",
+        "color": "red"
+      }
+    ],
+    "updatedDate": "2026-11-30",
+    "publishedDate": "2026-11-30",
+    "source": "blog",
+    "category": {
+      "id": "programming",
+      "name": "Programming",
+      "color": "blue",
+      "icon": "code"
+    },
+    "readingTimeMin": 4,
+    "searchText": "contract state mappings and events build an on chain voting app build and test a small solidity voting contract to learn persistent state address keyed mappings events custom errors and a one vote per address rule solidity ethereum"
+  },
+  {
+    "id": "foundry-solidity-project-test-deploy",
+    "title": "Start a Solidity Project with Foundry: Test and Deploy",
+    "summary": "Create a Solidity project with Foundry, write unit and fuzz tests, run Anvil locally, and deploy a small contract without exposing a private key.",
+    "thumbnail": "/images/foundry-solidity-project-test-deploy-thumbnail.webp",
+    "topics": [
+      {
+        "id": "solidity",
+        "name": "Solidity",
+        "color": "purple"
+      },
+      {
+        "id": "foundry",
+        "name": "Foundry",
+        "color": "cyan"
+      },
+      {
+        "id": "testing",
+        "name": "Testing",
+        "color": "orange"
+      }
+    ],
+    "updatedDate": "2026-11-30",
+    "publishedDate": "2026-11-30",
+    "source": "blog",
+    "category": {
+      "id": "programming",
+      "name": "Programming",
+      "color": "blue",
+      "icon": "code"
+    },
+    "readingTimeMin": 4,
+    "searchText": "start a solidity project with foundry test and deploy create a solidity project with foundry write unit and fuzz tests run anvil locally and deploy a small contract without exposing a private key solidity foundry testing"
+  },
+  {
+    "id": "solidity-access-control-escrow",
+    "title": "Access Control in Solidity: Build a Safer Escrow Contract",
+    "summary": "Build and test a buyer-seller ETH escrow with explicit roles, guarded state transitions, refund approval, and checks-effects-interactions.",
+    "thumbnail": "/images/solidity-access-control-escrow-thumbnail.webp",
+    "topics": [
+      {
+        "id": "solidity",
+        "name": "Solidity",
+        "color": "purple"
+      },
+      {
+        "id": "security",
+        "name": "Security",
+        "color": "yellow"
+      }
+    ],
+    "updatedDate": "2026-11-30",
+    "publishedDate": "2026-11-30",
+    "source": "blog",
+    "category": {
+      "id": "programming",
+      "name": "Programming",
+      "color": "blue",
+      "icon": "code"
+    },
+    "readingTimeMin": 4,
+    "searchText": "access control in solidity build a safer escrow contract build and test a buyer seller eth escrow with explicit roles guarded state transitions refund approval and checks effects interactions solidity security"
+  },
+  {
+    "id": "openzeppelin-erc20-token",
+    "title": "Create and Test an ERC-20 Token with OpenZeppelin",
+    "summary": "Build a fixed-supply ERC-20 token with OpenZeppelin Contracts 5.x, then use Foundry to test transfers, allowances, and failure cases.",
+    "thumbnail": "/images/openzeppelin-erc20-token-thumbnail.webp",
+    "topics": [
+      {
+        "id": "solidity",
+        "name": "Solidity",
+        "color": "purple"
+      },
+      {
+        "id": "openzeppelin",
+        "name": "OpenZeppelin",
+        "color": "green"
+      },
+      {
+        "id": "erc-20",
+        "name": "ERC-20",
+        "color": "cyan"
+      },
+      {
+        "id": "testing",
+        "name": "Testing",
+        "color": "orange"
+      }
+    ],
+    "updatedDate": "2026-11-30",
+    "publishedDate": "2026-11-30",
+    "source": "blog",
+    "category": {
+      "id": "programming",
+      "name": "Programming",
+      "color": "blue",
+      "icon": "code"
+    },
+    "readingTimeMin": 4,
+    "searchText": "create and test an erc 20 token with openzeppelin build a fixed supply erc 20 token with openzeppelin contracts 5 x then use foundry to test transfers allowances and failure cases solidity openzeppelin erc 20 testing"
+  },
+  {
+    "id": "solidity-security-reentrancy-common-vulnerabilities",
+    "title": "Solidity Security: Reentrancy and Common Smart Contract Vulnerabilities",
+    "summary": "Build and test a defensive Solidity vault while learning to prevent reentrancy, access-control mistakes, unsafe calls, arithmetic bugs, and denial of service.",
+    "thumbnail": "/images/solidity-security-reentrancy-common-vulnerabilities-thumbnail.webp",
+    "topics": [
+      {
+        "id": "solidity",
+        "name": "Solidity",
+        "color": "purple"
+      },
+      {
+        "id": "security",
+        "name": "Security",
+        "color": "yellow"
+      },
+      {
+        "id": "testing",
+        "name": "Testing",
+        "color": "orange"
+      }
+    ],
+    "updatedDate": "2026-11-30",
+    "publishedDate": "2026-11-30",
+    "source": "blog",
+    "category": {
+      "id": "programming",
+      "name": "Programming",
+      "color": "blue",
+      "icon": "code"
+    },
+    "readingTimeMin": 4,
+    "searchText": "solidity security reentrancy and common smart contract vulnerabilities build and test a defensive solidity vault while learning to prevent reentrancy access control mistakes unsafe calls arithmetic bugs and denial of service solidity security testing"
+  },
+  {
     "id": "spring-boot-kafka-transactional-outbox",
     "title": "Spring Boot and Kafka Transactional Outbox: Reliable Event Publishing",
     "summary": "Build a Spring Boot outbox relay that commits business data and events together, publishes to Kafka with retries, and handles duplicate delivery safely.",
