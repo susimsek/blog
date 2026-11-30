@@ -96,6 +96,25 @@ Goal: make all **post visuals** (thumbnails + optional inline images) feel like 
 
 The reusable prompt generator includes the 30 Irem City variants supplied by the user: Forest Temple City, Mystic Flower Forest, Lightning Forest Realm, Bamboo Forest Realm, Baobab Tree Kingdom, Enchanted Mushroom Forest, Mystic Swamp Realm, Mystic Sunflower City, Lavender Garden City, Mysterious Valleys City, Golden Autumn Realm, Endless Meadow City, Rainbow Valley, Ice Waterfall City, Lighthouse Realm, Crystal Cavern City, Enchanted Waterfall City, Mystic Islands City, Canyon Kingdom, Snowy Summit City, Mystic Underwater City, Lake Realm City, Storm Forest City, Mystic Desert Oasis, Dream Forest City, Green Paradise Realm, Eternal Spring Realm, Mountain Wildflowers Realm, Misty Valley City, and Star Garden City. Auto mode shuffles these variants and assigns each at most once until the 30-item pool is exhausted. Keep Irem's monumental architecture recognizable, but change foliage, weather, light, composition, and dominant colors enough that neighboring thumbnails are clearly distinct.
 
+### Thumbnail uniqueness audit (mandatory)
+
+Treat the full existing thumbnail library as the comparison set for every batch, not only the latest posts or posts in the same topic. Two different filenames, logos, prompts, or theme labels do not make a repeated background acceptable.
+
+Before selecting or generating backgrounds:
+
+1. Run the similarity audit and create a labeled contact sheet for every existing thumbnail:
+
+   ```bash
+   node .agents/skills/blog-content-authoring/scripts/check-thumbnail-similarity.mjs \
+     --threshold 4 \
+     --contact-sheet /tmp/blog-thumbnails-before.jpg
+   ```
+
+2. Inspect the complete contact sheet and every flagged pair. Record the closest existing scene for each planned post, then vary the actual setting, season, dominant palette, lighting, and camera composition. Choosing a different name from the 30-variant list alone is insufficient if the resulting scene still looks like an existing thumbnail.
+3. Never reuse an existing source image/background or accept a visually near-identical scene, even when it is cropped differently or has another technology logo. If an existing candidate is too similar, choose a genuinely unused source/theme; do not make cosmetic edits to disguise a duplicate.
+
+After compositing the official logos, rerun the audit over the whole library and create a second labeled contact sheet. Review every new image against all existing thumbnails, not just its batch peers. Resolve all high-confidence matches and manually review the remaining visual similarities before committing. The perceptual hash is a screening aid, not a substitute for contact-sheet inspection; visually similar scenes can have different hashes, and broad architectural compositions can create false positives.
+
 ### Generate base Iram prompts for all posts
 
 The helper outputs one JSONL line per post and randomly assigns a different Irem City variant to each post until the 30-item pool is used. Override the batch theme when needed.
