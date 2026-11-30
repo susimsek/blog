@@ -906,6 +906,145 @@ curl -i http://127.0.0.1:8080/readyz
       <media:thumbnail url="https://suaybsimsek.com/images/go-graceful-shutdown-health-checks-thumbnail.webp" />
     </item>
     <item>
+      <title><![CDATA[Metrics Server, Prometheus ve Alarmlarla Kubernetes Gözlemlenebilirliği]]></title>
+      <link>https://suaybsimsek.com/tr/posts/kubernetes-observability-metrics-prometheus-alerts</link>
+      <description><![CDATA[Kubernetes kaynak metriklerini Prometheus zaman serilerinden ayırın, HPA yapılandırın, işe yarar bir alarm tanımlayın ve iki veri akışını doğrulayın.]]></description>
+      <pubDate>Fri, 27 Nov 2026 00:00:00 GMT</pubDate>
+      <atom:updated>2026-11-27T00:00:00.000Z</atom:updated>
+      <guid isPermaLink="true">https://suaybsimsek.com/tr/posts/kubernetes-observability-metrics-prometheus-alerts</guid>
+      <content:encoded><![CDATA[<p>Kubernetes kaynak metrikleri ile izleme sistemi aynı işi yapmaz. Bu yazıda önce Metrics API'yi kontrol edecek, CPU metriklerini HorizontalPodAutoscaler'a bağlayacak, ardından Prometheus alarmı tanımlayıp doğrulayacağız. Prometheus ayrıca kurulur; Kubernetes kümesi varsayılan olarak bir Prometheus sunucusu sağlamaz.</p>
+<h2>🌟 İki Metrik Akışı Ne İçin Kullanılır?</h2>
+<p>Metrics Server, kubelet'lerden yakın zamana ait CPU ve bellek kullanımını toplar ve Kubernetes Metrics API üzerinden sunar. <code>kubectl top</code> komutu ve kaynak metriklerine dayalı HPA bu API'yi kullanır. Bu akış kısa süreli kaynak ölçümleri içindir; geçmişi tutan bir izleme veritabanı değildir.</p>
+<p>Prometheus ise yapılandırılmış hedeflerden düzenli aralıklarla metrik toplar; zaman damgalı verileri sorgu, grafik ve alarm için saklar. Uygulama metriklerini ve dışa aktarıcıları zaman içinde izleyebilir, ancak varsayılan olarak HPA'nın metrik kaynağı haline gelmez. Kubernetes'in <a href="https://kubernetes.io/docs/concepts/cluster-administration/observability/">gözlemlenebilirlik kılavuzu</a> ile <a href="https://kubernetes.io/docs/tasks/debug/debug-cluster/resource-metrics-pipeline/">kaynak metrik hattı</a> yerleşik metrik akışını ve sınırlarını açıklar.</p>
+<h2>📋 Gereksinimler</h2>
+<ul>
+<li>Erişilebilir bir Kubernetes kümesi ve hedef bağlama ayarlı <code>kubectl</code>.</li>
+<li><code>default</code> namespace'inde Deployment ve HorizontalPodAutoscaler oluşturma izni.</li>
+<li>Metrics API adımları için kümeye kurulmuş Metrics Server. Bazı dağıtımlar bunu eklenti olarak kurar; mevcut olduğunu varsaymak yerine kontrol edin.</li>
+<li>Alarm adımları için kube-state-metrics'i tarayan, ayrıca kurulmuş bir Prometheus ve <code>PrometheusRule</code> CRD'siyle birlikte Prometheus Operator.</li>
+</ul>
+<h2>🛠️ Adım 1: Kaynak İstekleri Tanımlanmış Bir İş Yükü Dağıtın</h2>
+<p>HPA'nın CPU kullanım yüzdesi, konteynerlerin CPU isteklerine göre hesaplanır. Açık istek ve limitleri olan küçük bir Deployment oluşturun. Ortamınızın gerektirdiği durumda imajı kurumunuzun desteklediği bir imajla değiştirin.</p>
+<p>Bu manifesti <code>web.yaml</code> adıyla kaydedin:</p>
+<pre><code class="language-yaml">apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: web
+  namespace: default
+  labels:
+    app: web
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: web
+  template:
+    metadata:
+      labels:
+        app: web
+    spec:
+      containers:
+        - name: nginx
+          image: nginx:stable
+          ports:
+            - name: http
+              containerPort: 80
+          resources:
+            requests:
+              cpu: 100m
+              memory: 128Mi
+            limits:
+              cpu: 500m
+              memory: 256Mi
+</code></pre>
+<p>Uygulayın ve iki replikayı bekleyin:</p>
+<pre><code class="language-bash">kubectl apply -f web.yaml
+kubectl rollout status deployment/web
+kubectl get pods -l app=web
+</code></pre>
+<p>Rollout tamamlandığında iki Pod da hazır görünmelidir. Bir sonraki adımdaki HPA hedefi, CPU kullanımını bu manifestteki <code>requests.cpu</code> değerine göre değerlendirir.</p>
+<h2>🧪 Adım 2: Kaynak Metriklerini Kontrol Edip HPA Yapılandırın</h2>
+<p>Önce birleştirilmiş Metrics API'nin kayıtlı ve veri döndürüyor olduğunu kontrol edin:</p>
+<pre><code class="language-bash">kubectl get apiservice | grep metrics.k8s.io
+kubectl top nodes
+kubectl top pods -l app=web
+</code></pre>
+<p>APIService listesinde <code>metrics.k8s.io</code> girdisi bulunmalı; <code>kubectl top</code> ise yakın dönem CPU ve bellek değerlerini göstermelidir. API yoksa veya metriklerin alınamadığı bildirilirse kümenizin Metrics Server dağıtımını ve kubelet bağlantısını inceleyin. Kümenin eklentileri nasıl yönettiğini kontrol etmeden ikinci bir kopya kurmayın.</p>
+<p><code>web-hpa.yaml</code> dosyasını oluşturun:</p>
+<pre><code class="language-yaml">apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: web
+  namespace: default
+spec:
+  scaleTargetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: web
+  minReplicas: 2
+  maxReplicas: 6
+  metrics:
+    - type: Resource
+      resource:
+        name: cpu
+        target:
+          type: Utilization
+          averageUtilization: 60
+</code></pre>
+<p>Uygulayıp denetleyicinin gördüğü durumu inceleyin:</p>
+<pre><code class="language-bash">kubectl apply -f web-hpa.yaml
+kubectl get hpa web
+kubectl describe hpa web
+</code></pre>
+<p>Metrikler geldikten sonra mevcut CPU sütununda <code>&#x3C;unknown></code> yerine bir değer, HPA durumunda da geçerli bir hedef görünmelidir. Boştaki örnek iş yükü iki replikada kalabilir; ölçekleme ancak ölçülen ortalama CPU yapılandırılan hedefe ulaştığında gerçekleşir. Kaynak istekleri ve ölçekleme davranışı için <a href="https://kubernetes.io/docs/tasks/run-application/horizontal-pod-autoscale/">HPA belgelerine</a> bakabilirsiniz.</p>
+<h2>🛠️ Adım 3: Prometheus Tarama Akışını İzleyin</h2>
+<p>Prometheus ayrıca kurulmalıdır. Kurumunuzun platform ekibi üzerinden veya Prometheus Operator yığınının desteklenen bir dağıtımıyla kurun. Alarm kuralı yazmadan önce hedef Prometheus örneğinin çalıştığını ve tarama hedeflerinin tanımlandığını doğrulayın:</p>
+<pre><code class="language-bash">kubectl get pods -A | grep -i prometheus
+# Operator tabanlı kurulumlarda çalıştırın; CRD'ler kurulu değilse bu komutu atlayın.
+kubectl get servicemonitors,podmonitors -A
+</code></pre>
+<p>Bu özel kaynaklar yalnızca Prometheus Operator CRD'leri kuruluysa bulunur; doğrudan tarama yapılandırması kullanan kurulumlarda olmayabilir. Prometheus arayüzünde, yapılandırılmış hedeflerin taranıp taranmadığını görmek için <code>up</code> sorgusunu çalıştırın. Uygulama metrikleri için uygulamanın metrik sunan bir uç noktası ve buna uyan bir tarama yapılandırması (<code>ServiceMonitor</code>/<code>PodMonitor</code> seçimi dahil) gerekir; Kubernetes tüm uygulama metriklerini kendiliğinden sunmaz.</p>
+<p>Bu yol <code>kubectl top</code> akışından ayrıdır: Metrics API'nin çalışması Prometheus'un hedefleri taradığını kanıtlamaz; Prometheus panosunun bulunması da kaynak tabanlı HPA'nın Metrics API gereksinimini karşılamaz. Geçmiş veri ve alarmlar için Prometheus'un <a href="https://prometheus.io/docs/introduction/overview/">genel bakışını</a> okuyun ve kendi kümenizin gerçekten sunduğu hedefleri, serileri doğrulayın.</p>
+<h2>🧪 Adım 4: İşe Yarar Bir Alarm Tanımlayıp Doğrulayın</h2>
+<p>Aşağıdaki kural, konteyner yeniden başlatmalarındaki artışı namespace ve Pod bazında gruplar; incelemeye başlamak için gerekli bağlamı ekler. Kuralın çalışması için <code>kube_pod_container_status_restarts_total</code> serisini sunan kube-state-metrics'in taranıyor olması gerekir.</p>
+<p>Dosyayı <code>pod-restart-alert.yaml</code> adıyla kaydedin:</p>
+<pre><code class="language-yaml">apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: pod-restart-burst
+  namespace: monitoring
+  labels:
+    role: alert-rules
+    prometheus: platform
+spec:
+  groups:
+    - name: kubernetes.pod.rules
+      rules:
+        - alert: PodRestartBurst
+          expr: sum by (namespace, pod) (increase(kube_pod_container_status_restarts_total[10m])) >= 3
+          for: 5m
+          labels:
+            severity: warning
+            team: platform
+          annotations:
+            summary: 'Pod {{ $labels.namespace }}/{{ $labels.pod }} yeniden başlıyor'
+            description: 'Pod, beş dakika boyunca kayan 10 dakikalık pencerede en az üç konteyner yeniden başlatması kaydetti. Event kayıtlarını ve önceki konteyner loglarını inceleyin.'
+</code></pre>
+<p><code>PrometheusRule</code>, Prometheus Operator'a ait bir özel kaynaktır; Kubernetes'in yerleşik bir türü değildir. Önce Operator ve CRD kurulmalıdır. <code>prometheus: platform</code> ve <code>role: alert-rules</code> etiketleri örnektir: hedef Prometheus kaynağındaki <code>spec.ruleSelector</code> ile eşleşecek şekilde değiştirin. Kuralın namespace'i de <code>spec.ruleNamespaceSelector</code> tarafından kapsanmalıdır; varsayılan olarak kurallar aynı namespace içinden bulunur. Bu seçicilerin ayrıntıları Prometheus Operator'ın <a href="https://prometheus-operator.dev/docs/developer/alerting/">alarm kılavuzunda</a> yer alır.</p>
+<p>Kuralı uygulayıp kabul edildiğini doğrulayın:</p>
+<pre><code class="language-bash">kubectl apply --dry-run=server -f pod-restart-alert.yaml
+kubectl apply -f pod-restart-alert.yaml
+kubectl -n monitoring get prometheusrule pod-restart-burst
+</code></pre>
+<p>Sunucu tarafı doğrulaması yalnızca API'nin özel kaynağı tanıdığını gösterir; Prometheus'un kuralı seçtiğini veya değerlendirdiğini göstermez. Prometheus arayüzündeki yüklenmiş kurallarda <code>PodRestartBurst</code> kaydını doğrulayın. Koşul <code>pending</code> ya da <code>firing</code> durumundayken <code>ALERTS{alertname="PodRestartBurst"}</code> sorgusunu deneyin. Kural görünmüyorsa hata kabul etmeden önce hedef listesini ve kaynak seriyi kontrol edin. Bildirim teslimi için ayrıca yapılandırılmış bir Alertmanager ve kural etiketleriyle eşleşen bir yönlendirme gerekir.</p>
+<hr>
+<h2>🏁 Sonuç</h2>
+<p>Metrics Server, <code>kubectl top</code> ve kaynak tabanlı HPA kararları için yakın dönem kaynak kullanımını sağlar; Prometheus ise ayrıca yapılandırılan zaman serisi, sorgu ve alarm akışını yürütür. Üretim ortamında izleme bileşenlerini sürüm ve imaj açısından sabitleyin, kural seçicilerini bilinçli ayarlayın ve nöbet bildirimi üreten her alarma sorumlu ekip ile bir runbook ekleyin.</p>]]></content:encoded>
+      <category><![CDATA[Kubernetes]]></category>
+      <category><![CDATA[İzleme]]></category>
+      <media:thumbnail url="https://suaybsimsek.com/images/kubernetes-observability-metrics-prometheus-alerts-thumbnail.webp" />
+    </item>
+    <item>
       <title><![CDATA[Helm ile Tek Chart, Çok Ortam]]></title>
       <link>https://suaybsimsek.com/tr/posts/helm-multi-environment-chart</link>
       <description><![CDATA[Tek bir Helm chart oluşturun; geliştirme ve üretim values dosyalarıyla ayarlayın, release’leri ayırın, revision geçmişini inceleyip güvenle geri alın.]]></description>
@@ -1757,6 +1896,142 @@ go tool pprof 'http://127.0.0.1:6060/debug/pprof/heap'
       <category><![CDATA[Performans]]></category>
       <category><![CDATA[Test]]></category>
       <media:thumbnail url="https://suaybsimsek.com/images/go-performance-benchmarks-pprof-thumbnail.webp" />
+    </item>
+    <item>
+      <title><![CDATA[Kubernetes CRD ve Operator’ları: Custom Resource’tan Controller’a]]></title>
+      <link>https://suaybsimsek.com/tr/posts/kubernetes-custom-resources-operators</link>
+      <description><![CDATA[CRD ile şeması doğrulanan bir Kubernetes API’si tanımlayın, custom resource oluşturun ve controller’ın neyi reconcile etmesi gerektiğini görün.]]></description>
+      <pubDate>Thu, 26 Nov 2026 00:00:00 GMT</pubDate>
+      <atom:updated>2026-11-26T00:00:00.000Z</atom:updated>
+      <guid isPermaLink="true">https://suaybsimsek.com/tr/posts/kubernetes-custom-resources-operators</guid>
+      <content:encoded><![CDATA[<p>CustomResourceDefinition (CRD), Kubernetes API’sini platformunuza uygun bir kaynak türüyle genişletmenizi sağlar. API server’a bir şema ve nesneleri saklayacağı bir alan verir; ancak bu nesnelerin iş yapmasını sağlamaz. Bu rehberde küçük bir <code>CacheCluster</code> API’si tanımlayıp bir kaynak oluşturacak, API katmanı ile operator’ın ihtiyaç duyduğu controller arasındaki farkı netleştireceğiz.</p>
+<h2>🌟 Neler Öğreneceksiniz?</h2>
+<p>Namespace kapsamındaki bir <code>CacheCluster</code> türünü kaydedecek, <code>spec</code> alanını OpenAPI şemasıyla sınırlandıracak ve geçersiz bir değerin reddedildiğini doğrulayacaksınız. Ardından custom resource ile reconciliation arasındaki sınırı göreceksiniz: API server istenen durumu saklar; kümenin bu duruma gelmesi için bir controller’ın kaynağı izlemesi ve gerekli değişiklikleri yapması gerekir. Kubernetes belgelerinde CRD’ler, iş yükü uygulaması değil API’yi genişletme mekanizması olarak tanımlanır (<a href="https://kubernetes.io/docs/concepts/extend-kubernetes/api-extension/custom-resources/">custom resource kavramları</a>).</p>
+<h2>📋 Gereksinimler</h2>
+<ul>
+<li>İzole bir Kubernetes kümesi ve namespace ile küme kapsamlı CustomResourceDefinition oluşturma yetkisi olan bir <code>kubectl</code> context’i.</li>
+<li>Küme sürümüyle uyumlu bir <code>kubectl</code> ve Bash uyumlu terminal.</li>
+<li><code>cacheclusters.platform.example.com</code> adlı mevcut bir CRD bulunmamalı. CRD küme kapsamındadır; başka bir uygulamaya ait tanımı değiştirmeyin.</li>
+</ul>
+<p>Bu laboratuvar, küme genelinde bir API türü ve bir namespace ekler. Operator kurmaz ve cache iş yükü oluşturmaz. Test kümesi kullanın ve yalnızca laboratuvar için oluşturduğunuz kaynakları kaldırın.</p>
+<h2>🛠️ Adım 1: Kümeyi Kontrol Edin ve Kullanılmayan CRD Adını Doğrulayın</h2>
+<p>Küme kapsamlı kaynak oluşturmadan önce hedefi kontrol edin. CRD zaten varsa durun; mevcut tanımı değiştirmek yerine her iki manifestte de farklı bir API grubu ve ona karşılık gelen adlar kullanın.</p>
+<pre><code class="language-bash">kubectl config current-context
+kubectl get nodes
+kubectl get crd cacheclusters.platform.example.com
+</code></pre>
+<p>Son komut <code>NotFound</code> döndürmelidir. Mevcut bir CRD listelenirse bu adla devam etmeyin. Örneğe özel bir namespace oluşturun:</p>
+<pre><code class="language-bash">kubectl create namespace crd-operator-lab
+</code></pre>
+<p>Beklenen sonuç <code>namespace/crd-operator-lab created</code> mesajıdır. Namespace önceden varsa içeriğini inceleyin veya örnek manifesti güncelleyerek farklı bir namespace seçin.</p>
+<h2>🛠️ Adım 2: Custom API’yi ve Doğrulama Kurallarını Tanımlayın</h2>
+<p>Aşağıdaki içeriği <code>cachecluster-crd.yaml</code> adıyla kaydedin. API grubu ile çoğul kaynak adı birleşerek <code>cacheclusters.platform.example.com</code> CRD adını oluşturur. Yapısal şema <code>spec</code> alanını nesne olarak tanımlar, iki alanı da zorunlu kılar, <code>engine</code> değerini iki seçenekle ve <code>replicas</code> değerini 1–5 aralığıyla sınırlar. <code>apiextensions.k8s.io/v1</code> için yapısal bir OpenAPI şeması gerekir; API server oluşturma ve güncelleme sırasında custom resource’ları bu şemayla doğrular (<a href="https://kubernetes.io/docs/tasks/extend-kubernetes/custom-resources/custom-resource-definitions/">CRD şema başvurusu</a>).</p>
+<pre><code class="language-yaml">apiVersion: apiextensions.k8s.io/v1
+kind: CustomResourceDefinition
+metadata:
+  name: cacheclusters.platform.example.com
+spec:
+  group: platform.example.com
+  scope: Namespaced
+  names:
+    plural: cacheclusters
+    singular: cachecluster
+    kind: CacheCluster
+    shortNames:
+      - cc
+  versions:
+    - name: v1
+      served: true
+      storage: true
+      schema:
+        openAPIV3Schema:
+          type: object
+          required:
+            - spec
+          properties:
+            spec:
+              type: object
+              required:
+                - engine
+                - replicas
+              properties:
+                engine:
+                  type: string
+                  enum:
+                    - redis
+                    - valkey
+                replicas:
+                  type: integer
+                  minimum: 1
+                  maximum: 5
+</code></pre>
+<p>Tanımı uygulayın ve API server’ın kaynağı yayımlamasını bekleyin:</p>
+<pre><code class="language-bash">kubectl apply -f cachecluster-crd.yaml
+kubectl wait --for=condition=Established --timeout=60s \
+  crd/cacheclusters.platform.example.com
+kubectl api-resources --api-group=platform.example.com
+</code></pre>
+<p>Bekleme komutu <code>condition met</code> ile bitmelidir. API keşfi, <code>cacheclusters</code> kaynağını <code>CacheCluster</code> türü, namespaced kapsamı ve <code>v1</code> API sürümüyle göstermelidir. Bu, API türünün kaydedildiğini doğrular; bir controller’ın çalıştığını göstermez.</p>
+<h2>🧪 Adım 3: Custom Resource Oluşturun ve İnceleyin</h2>
+<p>Bu örneği <code>cachecluster.yaml</code> adıyla kaydedin. <code>apiVersion</code> ve <code>kind</code>, CRD’de tanımlanan API grubu, sürüm ve türle eşleşir; kaynak, laboratuvar namespace’inde üç Valkey replika isteği belirtir.</p>
+<pre><code class="language-yaml">apiVersion: platform.example.com/v1
+kind: CacheCluster
+metadata:
+  name: session-cache
+  namespace: crd-operator-lab
+spec:
+  engine: valkey
+  replicas: 3
+</code></pre>
+<p>Kaynağı uygulayıp saklanan nesneyi inceleyin:</p>
+<pre><code class="language-bash">kubectl apply -f cachecluster.yaml
+kubectl get cacheclusters -n crd-operator-lab
+kubectl get cachecluster session-cache -n crd-operator-lab -o yaml
+</code></pre>
+<p>Kubernetes kaynağın oluşturulduğunu bildirmeli ve listede <code>session-cache</code> görünmelidir. Dönen nesnenin <code>spec</code> alanında <code>engine: valkey</code> ve <code>replicas: 3</code> değerleri bulunur. API server istenen durumu saklar; buradan bir StatefulSet veya Pod oluşturulması gerektiği sonucunu çıkarmaz.</p>
+<p>Şimdi sunucu tarafında dry-run kullanarak şemanın dışındaki bir değeri gönderin. Bu komutun doğrulama hatasıyla başarısız olması beklenir; sıfırdan farklı çıkış kodunu laboratuvar kurulum hatası olarak değerlendirmeyin:</p>
+<pre><code class="language-bash">kubectl apply --dry-run=server -f - &#x3C;&#x3C;'EOF'
+apiVersion: platform.example.com/v1
+kind: CacheCluster
+metadata:
+  name: invalid-cache
+  namespace: crd-operator-lab
+spec:
+  engine: valkey
+  replicas: 0
+EOF
+</code></pre>
+<p>API server, <code>replicas: 0</code> değeri şemadaki en düşük değer olan <code>1</code>’in altında olduğu için isteği reddetmelidir. Bu bir dry-run olduğundan <code>invalid-cache</code> nesnesi saklanmaz. Şema, alanların biçimini ve kısıtlarını doğrular; Valkey’in çalışabildiğini veya istenen kapasitenin kümede bulunduğunu kanıtlamaz.</p>
+<h2>🛠️ Adım 4: Controller Reconciliation Döngüsünü İzleyin</h2>
+<p>Controller, küme durumunu gözlemleyen ve gerçek durumu istenen duruma yaklaştırmak için değişiklik yapan bir kontrol döngüsüdür (<a href="https://kubernetes.io/docs/concepts/architecture/controller/">controller kavramları</a>). Bu örnekte bir operator, <code>CacheCluster</code> nesnelerini izleyip <code>spec.engine</code> ve <code>spec.replicas</code> değerlerine uyan bir StatefulSet ve Service oluşturabilir veya güncelleyebilir.</p>
+<p>Bir reconcile döngüsü genellikle şu sırayı izler:</p>
+<ol>
+<li>Watch olayları ilgili nesnenin anahtarını kuyruğa ekler; controller, olay içeriğini kesin kabul etmek yerine API’den en güncel <code>CacheCluster</code> nesnesini okur.</li>
+<li>İstenen değerleri yönettiği kaynaklarla karşılaştırır ve yalnızca gerekli olanları oluşturur veya günceller.</li>
+<li>Gözlemlediği ilerlemeyi ya da hatayı <code>status</code> alanında bildirir; çoğu tasarımda koşullara ve işlenen <code>metadata.generation</code> değerine yer verir.</li>
+<li>İlgili değişikliklerden veya geçici hatalardan sonra yeniden dener; durum eşitlenene ya da müdahale gerektiren bir koşulu bildirene kadar çalışır.</li>
+</ol>
+<p>Reconciliation idempotent olmalıdır: aynı istenen durumla tekrar çalıştırıldığında aynı sonuca ulaşmalı; yinelenen Service’ler oluşturmamalı veya değişmeyen kaynakları durmadan güncellememelidir. Gerçek CRD’lerde controller’ın <code>status</code> alanını kullanıcıların yönettiği <code>spec</code> alanından ayrı güncelleyebilmesi için çoğunlukla <code>status</code> alt kaynağı etkinleştirilir; durum alanları da şemada tanımlanır. Bu eğitim controller uygulamasını ve status şemasını bilerek kapsam dışı bırakır.</p>
+<p>Operator, controller yaklaşımını yükseltmeleri hazırlama veya temizliği koordine etme gibi ürüne özgü davranışlarla genişletir. Tek başına CRD bir operator değildir. Bu laboratuvarda <code>CacheCluster</code> nesnesini izleyen bir controller yoktur; bu yüzden namespace içinde custom resource bulunur ama cache Deployment’ı veya StatefulSet’i oluşmaz:</p>
+<pre><code class="language-bash">kubectl get deployments,statefulsets,pods -n crd-operator-lab
+</code></pre>
+<p>Yeni oluşturulan bu namespace için Kubernetes eşleşen kaynak olmadığını bildirmelidir. Bu beklenen sonuçtur, CRD arızası değildir. Custom API’nin bu kaynakları oluşturabilmesi için uygun RBAC izinleriyle bir controller kurulmalıdır.</p>
+<h2>🛠️ Adım 5: Production Öncesi Status ve Finalizer’ları Anlayın</h2>
+<p><code>spec</code>, kullanıcının istediği durumu; <code>status</code> ise controller’ın gözlemleyip gerçekleştirdiği durumu anlatır. Bir controller yalnızca nesneyi kabul etti diye hazır olduğunu bildirmemelidir. Anlamlı koşullar döndürmeli, hangi generation’ı işlediğini belirtmeli ve bağımlılıklar kullanılamadığında sorunu açıklayan nedenleri korumalıdır.</p>
+<p>Finalizer’lar silme tamamlanmadan önce yapılması gereken temizliği yönetir. Finalizer içeren bir nesne silindiğinde Kubernetes <code>metadata.deletionTimestamp</code> alanını ayarlar ve controller temizliği tamamlayıp kendi finalizer’ını kaldırana kadar nesneyi tutar (<a href="https://kubernetes.io/docs/tasks/extend-kubernetes/custom-resources/custom-resource-definitions/#finalizers">finalizer davranışı</a>). Örneğin bir operator, <code>CacheCluster</code> nesnesinin silinmesine izin vermeden önce oluşturduğu harici cache’i kaldırabilir. Finalizer temizliği zaman aşımına dayanıklı, yeniden denenebilir ve hataları görünür olmalıdır; sorumlu controller finalizer’ı kaldırmazsa nesne <code>Terminating</code> durumunda kalabilir.</p>
+<p>CRD’yi kullanıma açmadan önce sürüm geçişlerini, gerektiğinde dönüşüm ve storage migration’ı, RBAC’i, resource quota’ları, status koşullarını ve silme davranışını tasarlayın. Eksik veya aşırı gevşek bir şema ileride yükseltmeleri zorlaştırabilir. Bir CRD’yi silmek API türünü ve onun üzerinden saklanan custom resource’ları kaldırır; paylaşılan bir CRD’yi gelişigüzel temizlik adımı olarak silmeyin.</p>
+<h2>🛠️ Adım 6: Laboratuvar Kaynaklarını Temizleyin</h2>
+<p>Önce örnek nesneyi ve namespace’i silin. Ardından CRD’yi yalnızca bu laboratuvar oluşturduysa ve başka hiçbir namespace veya uygulama kullanmıyorsa kaldırın:</p>
+<pre><code class="language-bash">kubectl delete -f cachecluster.yaml
+kubectl delete namespace crd-operator-lab
+kubectl delete -f cachecluster-crd.yaml
+</code></pre>
+<p>Komutlar sırasıyla <code>CacheCluster</code>, namespace ve CRD’nin silindiğini bildirmelidir. CRD’nin kaldırılması custom API türünü ve onun üzerinden saklanan tüm <code>CacheCluster</code> nesnelerini de siler; paylaşılan bir kümede son komuttan önce sahipliği doğrulayın.</p>
+<hr>
+<h2>🏁 Sonuç</h2>
+<p>CRD doğrulanan bir API türünü kaydeder, custom resource bu türde bir isteği saklar, controller ise isteği gerçek küme durumuna dönüştürür. Production’a giden sonraki adım; iş yükleri için bu API’ye güvenmeden önce en az yetkili RBAC, açık status koşulları, idempotent güncellemeler ve yeniden denenebilir finalizer temizliği olan bir controller geliştirip test etmektir.</p>]]></content:encoded>
+      <category><![CDATA[Kubernetes]]></category>
+      <media:thumbnail url="https://suaybsimsek.com/images/kubernetes-custom-resources-operators-thumbnail.webp" />
     </item>
     <item>
       <title><![CDATA[ConfigMap, Secret ve Namespace ile Yapılandırma Yönetimi]]></title>
@@ -2808,6 +3083,124 @@ func TestJSONLoggerWritesFilteredAndRedactedRecords(t *testing.T) {
       <media:thumbnail url="https://suaybsimsek.com/images/go-structured-logging-slog-thumbnail.webp" />
     </item>
     <item>
+      <title><![CDATA[Kubernetes Pod Güvenliği: SecurityContext ve Pod Security Admission]]></title>
+      <link>https://suaybsimsek.com/tr/posts/kubernetes-pod-security-context-pod-security-admission</link>
+      <description><![CDATA[Kubernetes iş yükünü root olmayan kullanıcı, salt okunur dosya sistemi, RuntimeDefault seccomp ve en az yetkili capabilities ile sıkılaştırıp ad alanında Pod Security Admission uygulayın.]]></description>
+      <pubDate>Wed, 25 Nov 2026 00:00:00 GMT</pubDate>
+      <atom:updated>2026-11-25T00:00:00.000Z</atom:updated>
+      <guid isPermaLink="true">https://suaybsimsek.com/tr/posts/kubernetes-pod-security-context-pod-security-admission</guid>
+      <content:encoded><![CDATA[<p>Konteyner varsayılanları uygulamanın ihtiyaç duyduğundan daha geniş olabilir: süreç root olarak başlayabilir, imaj dosya sisteminin her yerine yazabilir veya hiç kullanmayacağı yeteneklerle çalışabilir. Bu rehberde küçük bir iş yükünü <code>SecurityContext</code> ile sıkılaştırıp Restricted Pod Security Standard’ını ihlal eden Pod’ların ad alana alınmasını engelleyeceğiz.</p>
+<h2>🌟 Neler Oluşturacağız?</h2>
+<p><code>seccompProfile: RuntimeDefault</code> kullanan, root olmayan bir konteyner çalıştıracağız; Linux capabilities listesini boşaltacak, ayrıcalık yükseltmeyi kapatacak ve root dosya sistemini salt okunur yapacağız. Yalnızca <code>/work</code> konumuna bağlanan küçük bir <code>emptyDir</code> yazılabilir olacak; <code>fsGroup</code> bu volume’a erişimi sağlayacak. Pod Security Admission (PSA), ad alanında <code>restricted</code> politikasını uygulayacak.</p>
+<p>Örnekler Kubernetes’in <a href="https://kubernetes.io/docs/tasks/configure-pod-container/security-context/">konteyner güvenlik bağlamı</a>, <a href="https://kubernetes.io/docs/concepts/security/pod-security-standards/">Pod Security Standards</a> ve <a href="https://kubernetes.io/docs/concepts/security/pod-security-admission/">Pod Security Admission</a> belgelerini izler. PSA, Pod tanımlarını API’ye kabul edilirken denetler; Kubernetes API erişimini yöneten RBAC’ın veya seçili ağ trafiğini yöneten NetworkPolicy’nin yerine geçmez.</p>
+<h2>📋 Gereksinimler</h2>
+<ul>
+<li>Çalışan bir Kubernetes kümesi, doğru kümeye bağlı bir <code>kubectl</code> context’i ve ad alanı ile Deployment oluşturma izni.</li>
+<li>Kümenin API sunucusunda Pod Security Admission etkin olmalı. Admission eklentisi yoksa veya küme yapılandırması ad alanını muaf tutuyorsa etiketler kural uygulamaz.</li>
+<li>Örnek ad alanındaki Pod durumunu ve loglarını okuma izni.</li>
+</ul>
+<p>Örnek, shell ve <code>sleep</code> komutu için <code>busybox:1.36.1</code> imajını kullanır. Gerçek dağıtımda onaylı, değişmez bir digest’e sabitlenmiş imaj kullanın ve imajın seçilen root olmayan UID ile başladığını doğrulayın.</p>
+<h2>🛠️ Adım 1: Restricted Bir Ad Alanı Oluşturun</h2>
+<p>Yeni ve ayrılmış bir eğitim ad alanında Restricted politikasını enforcement, uyarı ve audit kiplerinde etkinleştirin. <code>latest</code>, kümenin sunduğu politika sürümünü izler; yükseltmelerde politika değişikliklerinin açıkça yönetilmesini istiyorsanız etiketleri kümenin Kubernetes minor sürümüne sabitleyin.</p>
+<pre><code class="language-yaml">apiVersion: v1
+kind: Namespace
+metadata:
+  name: pod-security-demo
+  labels:
+    pod-security.kubernetes.io/enforce: restricted
+    pod-security.kubernetes.io/enforce-version: latest
+    pod-security.kubernetes.io/warn: restricted
+    pod-security.kubernetes.io/warn-version: latest
+    pod-security.kubernetes.io/audit: restricted
+    pod-security.kubernetes.io/audit-version: latest
+</code></pre>
+<p>Bu içeriği <code>namespace.yaml</code> adıyla kaydedip uygulayın ve etiketleri görüntüleyin:</p>
+<pre><code class="language-sh">kubectl apply -f namespace.yaml
+kubectl get namespace pod-security-demo --show-labels
+</code></pre>
+<p>Enforcement hemen devreye girer. Mevcut bir ad alanında önce istenen seviyede <code>warn</code> ve <code>audit</code> etiketlerini ekleyin, uyarıları ve audit kayıtlarını inceleyin, etkilenen iş yüklerini düzeltin; ardından <code>enforce</code> uygulayın. Aksi hâlde uyumsuz Pod’ları yenilemeye çalışan bir rollout reddedilebilir.</p>
+<h2>🛠️ Adım 2: Pod Güvenlik Bağlamını Tanımlayın</h2>
+<p>Bu Deployment, konteyner için geçerli Restricted gereksinimlerini karşılar. Süreç UID ve GID <code>10001</code> ile çalışır; <code>fsGroup: 20001</code>, bağlanan çalışma volume’una grup erişimi sağlar. İmaj dosya sistemi salt okunur kalırken <code>emptyDir</code> yalnızca belirlediğimiz dizini yazılabilir yapar.</p>
+<pre><code class="language-yaml">apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: hardened-app
+  namespace: pod-security-demo
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: hardened-app
+  template:
+    metadata:
+      labels:
+        app: hardened-app
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        runAsGroup: 10001
+        fsGroup: 20001
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: app
+          image: busybox:1.36.1
+          command: ['sh', '-c']
+          args:
+            - 'id; printf "ready\n" > /work/ready; sleep 3600'
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ['ALL']
+          volumeMounts:
+            - name: work
+              mountPath: /work
+      volumes:
+        - name: work
+          emptyDir: {}
+</code></pre>
+<p>Dosyayı <code>deployment.yaml</code> olarak kaydedip iş yükünü başlatın:</p>
+<pre><code class="language-sh">kubectl apply -f deployment.yaml
+kubectl rollout status deployment/hardened-app -n pod-security-demo --timeout=120s
+</code></pre>
+<p>Rollout tamamlandığında kullanılabilir bir replika görmelisiniz. <code>runAsNonRoot</code>, imaj UID 0 olarak çalışmaya kalkarsa kubelet’in konteyneri başlatmamasını sağlar; açık UID de beklenen kimliği netleştirir. <code>allowPrivilegeEscalation: false</code>, set-user-ID benzeri mekanizmalarla ayrıcalık kazanılmasını engeller. <code>ALL</code> değerini düşürmek varsayılan capabilities’i kaldırır; yalnızca uygulama gereksinimi gösterildiyse bir tanesini geri ekleyin. Düşük bir porta bağlanma ihtiyacı varsa mümkünse 1023 üzerindeki portu kullanın; Restricted standardı eklenecek tek capability olarak <code>NET_BIND_SERVICE</code>’a izin verir.</p>
+<p><code>readOnlyRootFilesystem</code>, Restricted politikasının zorunlu kıldığı bir alan değil, ek bir sıkılaştırmadır. Uygulama geçici veya üretilen dosyalar yazacaksa tüm imaj dosya sistemini yazılabilir yapmak yerine yalnızca gereken konumlara özel volume bağlayın. <code>fsGroup</code> yalnızca sürecin desteklenen bir volume’a grup erişimi gerektiğinde yararlıdır. Büyük kalıcı volume’larda sahiplik değişiklikleri başlangıcı yavaşlatabilir; desteklenen volume türlerinde <code>fsGroupChangePolicy: OnRootMismatch</code> yardımcı olabilir ancak <code>emptyDir</code>, Secret veya ConfigMap volume’larında etkisi yoktur. CSI sürücüsü mount grubu yönetiyorsa sahiplik işini kendisi yapabilir.</p>
+<h2>🧪 Adım 3: Süreç Kimliğini ve Yazma Sınırını Doğrulayın</h2>
+<p>Sürecin kimliğini ve bağlanan volume’a yazdığı dosyayı kontrol edin. Ardından imaj dosya sistemine yazmayı deneyin; ikinci komut salt okunur dosya sistemi nedeniyle başarısız olmalıdır.</p>
+<pre><code class="language-sh">kubectl exec -n pod-security-demo deploy/hardened-app -- sh -c 'id; cat /work/ready'
+kubectl exec -n pod-security-demo deploy/hardened-app -- sh -c 'touch /tmp/should-fail'
+</code></pre>
+<p>İlk komut UID <code>10001</code>, GID <code>10001</code>, ek grup <code>20001</code> ve <code>ready</code> çıktısını göstermelidir. İkincisi salt okunur dosya sistemi hatası ve sıfırdan farklı bir çıkış kodu döndürmelidir. İlk komut başarısızsa güvenlik ayarlarını topluca gevşetmek yerine imajın kullanıcı desteğini, volume bağlamasını ve Pod event’lerini inceleyin.</p>
+<h2>🧪 Adım 4: Admission’ın Ayrıcalıklı Pod’u Reddettiğini Doğrulayın</h2>
+<p>Ad alanı politikasını ihlal eden bir Pod’u sunucu tarafında dry-run ile gönderin; böylece nesne kalıcı olarak kaydedilmez. API sunucusu bu isteği bir Pod Security ihlaliyle reddetmelidir.</p>
+<pre><code class="language-yaml">apiVersion: v1
+kind: Pod
+metadata:
+  name: privileged-probe
+  namespace: pod-security-demo
+spec:
+  containers:
+    - name: probe
+      image: busybox:1.36.1
+      command: ['sh', '-c', 'sleep 1']
+      securityContext:
+        privileged: true
+</code></pre>
+<p>İçeriği <code>privileged-probe.yaml</code> adıyla kaydedip çalıştırın:</p>
+<pre><code class="language-sh">kubectl apply --dry-run=server -f privileged-probe.yaml
+</code></pre>
+<p>Sıfırdan farklı çıkış kodu ve Pod’un <code>restricted</code> politikasını ihlal ettiğini belirten bir mesaj bekleyin. İstek kabul edilirse ad alanı etiketlerini doğrulayın; ayrıca kümenin bu ad alanını muaf tutmadığını ve PSA enforcement’ı devre dışı bırakmadığını kontrol edin. Probu <code>--dry-run=server</code> olmadan uygulamayın.</p>
+<hr>
+<h2>🏁 Sonuç</h2>
+<p>Bu iş yükü root olmayan kimliği, RuntimeDefault seccomp profilini, kaldırılmış capabilities listesini, kapalı ayrıcalık yükseltmesini ve salt okunur root dosya sistemini bir araya getirir; <code>fsGroup</code> yalnızca bağlanan çalışma dizinine erişim verir. Ad alanı düzeyindeki PSA, Restricted standardını admission sınırında uygular. Mevcut iş yüklerinde enforcement öncesi ihlalleri gözlemleyin; dosya yazan yolları ve Linux capability bağımlılıklarını her uygulama için sınayın.</p>]]></content:encoded>
+      <category><![CDATA[Kubernetes]]></category>
+      <category><![CDATA[Güvenlik]]></category>
+      <media:thumbnail url="https://suaybsimsek.com/images/kubernetes-pod-security-context-pod-security-admission-thumbnail.webp" />
+    </item>
+    <item>
       <title><![CDATA[Uygulamayı Üretime Hazırlamak: Health Check ve Kaynak Limitleri]]></title>
       <link>https://suaybsimsek.com/tr/posts/kubernetes-probes-resource-limits</link>
       <description><![CDATA[Kubernetes startup, liveness ve readiness probe’larını yapılandırın; CPU ve bellek isteklerini ve limitlerini uygulamanın ölçülen davranışına göre belirleyin.]]></description>
@@ -3710,6 +4103,107 @@ func CreateOrder(ctx context.Context, db *sql.DB, productID int64, quantity int)
       <category><![CDATA[Veritabanı]]></category>
       <category><![CDATA[Güvenlik]]></category>
       <media:thumbnail url="https://suaybsimsek.com/images/go-database-sql-transactions-thumbnail.webp" />
+    </item>
+    <item>
+      <title><![CDATA[Kubernetes’te Pod Sorunlarını Giderme: Events, Logs ve Ephemeral Containers]]></title>
+      <link>https://suaybsimsek.com/tr/posts/kubernetes-pod-debugging-events-logs-ephemeral-containers</link>
+      <description><![CDATA[Pod durumunu, Events kayıtlarını ve güncel ya da önceki container loglarını inceleyin; distroless imajlarda yetkileri gözeterek ephemeral container kullanın.]]></description>
+      <pubDate>Tue, 24 Nov 2026 00:00:00 GMT</pubDate>
+      <atom:updated>2026-11-24T00:00:00.000Z</atom:updated>
+      <guid isPermaLink="true">https://suaybsimsek.com/tr/posts/kubernetes-pod-debugging-events-logs-ephemeral-containers</guid>
+      <content:encoded><![CDATA[<p>Bir Pod sağlıksız olduğunda, kanıtları toplamadan manifesti değiştirmek sorunun kaynağını gizleyebilir. Güvenilir bir ilk inceleme; Pod durumunu ve Events kayıtlarını görmek, güncel container loglarını önceki çalıştırmanın loglarıyla karşılaştırmak ve imajda gerekli araçlar yoksa ancak o zaman bir debug container eklemektir. Bu rehberde uygulamanızı değiştirmeden bu sırayı deneyebileceğiniz, kasıtlı olarak hata veren bir Pod kullanacağız.</p>
+<h2>🌟 Kanıtları Koruyan İnceleme Sırası</h2>
+<p>Kubernetes belirtileri farklı katmanlarda raporlar: Pod koşulları zamanlama ve hazır olma durumunu, Events son eylem ve hataları, container logları ise sürecin çıktısını gösterir. Bunların hiçbiri tek başına olayların tam geçmişi değildir. Bir koşul veya event’i ayrıntılı incelemek gerektiğinde <a href="https://kubernetes.io/docs/tasks/debug/debug-application/debug-running-pod/">resmi Pod hata ayıklama rehberi</a> ve <a href="https://kubernetes.io/docs/concepts/workloads/pods/pod-lifecycle/">Pod yaşam döngüsü başvurusu</a> yardımcı olur.</p>
+<h2>📋 Gereksinimler</h2>
+<ul>
+<li>Test amaçlı bir Kubernetes kümesi ve bu kümeye bağlı bir <code>kubectl</code> context’i.</li>
+<li>Bir ad alanı ve Pod oluşturma; bu ad alanındaki Pod, log ve Events kayıtlarını okuma izni.</li>
+<li>Örnek BusyBox imajı için onaylı bir registry yolu. Ortamınız izin vermiyorsa örnek imajı kurumunuzun onayladığı imajla değiştirin.</li>
+<li>Ephemeral container bölümü için <code>pods/ephemeralcontainers</code> alt kaynağını güncelleme izni ve onaylı bir debug imajı.</li>
+</ul>
+<h2>🛠️ Adım 1: Tekrarlanabilir Bir CrashLoop Oluşturun</h2>
+<p>Bu Pod iki satır çıktı yazar ve <code>1</code> çıkış koduyla kapanır. Bir Pod’un varsayılan restart politikası nedeniyle Kubernetes container’ı yeniden başlatır; tekrarlanan hatalardan sonra container <code>CrashLoopBackOff</code> durumunda görünür. Bu durum kök nedeni değil, yeniden deneme ve bekleme davranışını belirtir.</p>
+<p>Yalıtılmış bir ad alanı oluşturun:</p>
+<pre><code class="language-sh">kubectl create namespace pod-debug-demo --dry-run=client -o yaml | kubectl apply -f -
+</code></pre>
+<p>Aşağıdaki içeriği <code>crash-demo.yaml</code> adıyla kaydedip uygulayın:</p>
+<pre><code class="language-yaml">apiVersion: v1
+kind: Pod
+metadata:
+  name: crash-demo
+  namespace: pod-debug-demo
+  labels:
+    app: crash-demo
+spec:
+  containers:
+    - name: app
+      image: busybox:1.36.1
+      command: ['sh', '-c']
+      args:
+        - |
+          echo "starting"
+          echo "simulated failure" >&#x26;2
+          exit 1
+</code></pre>
+<pre><code class="language-sh">kubectl apply -f crash-demo.yaml
+kubectl get pod crash-demo -n pod-debug-demo -w
+</code></pre>
+<p>Restart sayısının artmasını ve container’ın <code>CrashLoopBackOff</code> durumuna geçmesini bekleyin; ardından izlemeyi <code>Ctrl-C</code> ile durdurun. Container tekrar tekrar başlasa da Pod’un kendisi <code>Running</code> olabilir. Pod phase bilgisini tüm durumun özeti saymayın; container durumunu da inceleyin.</p>
+<h2>🧪 Adım 2: Pod Durumunu ve Events Kayıtlarını Okuyun</h2>
+<p>Önce doğru Pod ve ad alanını belirleyin. <code>describe</code>; koşulları, container durumunu, restart sayısını, imaj bilgilerini ve son Events kayıtlarını tek çıktıda toplar:</p>
+<pre><code class="language-sh">NS=pod-debug-demo
+POD=crash-demo
+CONTAINER=app
+
+kubectl get pod "$POD" -n "$NS" -o wide
+kubectl describe pod "$POD" -n "$NS"
+</code></pre>
+<p>Container durum alanlarını ayrıca inceleyebilirsiniz:</p>
+<pre><code class="language-sh">kubectl get pod "$POD" -n "$NS" \
+  -o jsonpath='{range .status.containerStatuses[*]}{.name}{" restarts="}{.restartCount}{" waiting="}{.state.waiting.reason}{" last="}{.lastState.terminated.reason}{" exitCode="}{.lastState.terminated.exitCode}{"\n"}{end}'
+</code></pre>
+<p>Bu örnekte restart sayısının artmasını, denemeler arasındaki beklemede <code>CrashLoopBackOff</code> nedenini ve sonlandırılan container örneğinde <code>1</code> çıkış kodunu görmelisiniz. Diğer yaygın ipuçları arasında yerleştirilemeyen Pod için <code>FailedScheduling</code>, volume sorunu için <code>FailedMount</code>, imaj indirme sorunu için <code>ErrImagePull</code> veya <code>ImagePullBackOff</code> bulunur. Yalnızca nedeni değil event mesajını ve etkilenen nesneyi de okuyun; tek başına bir status çoğu zaman hangi değişikliğin gerektiğini söylemez.</p>
+<p>Yalnızca bu Pod’a ait son Events kayıtlarına bakın:</p>
+<pre><code class="language-sh">kubectl get events -n "$NS" \
+  --field-selector "involvedObject.name=$POD" \
+  --sort-by=.metadata.creationTimestamp
+</code></pre>
+<p>Events kayıtları kısa ömürlü ipuçlarıdır; birleştirilebilir veya zamanla silinebilir. Uygulama loglarının ya da merkezi olay ve log sisteminin yerini tutmazlar. Çıktı boşsa hiçbir şey olmadığını varsaymadan önce <code>describe</code> çıktısını ve ad alanı ile Pod adını kontrol edin.</p>
+<h2>🛠️ Adım 3: Güncel ve Önceki Container Loglarını Karşılaştırın</h2>
+<p>Önce container’ın güncel çalıştırmasını, ardından sonlandırılmış önceki çalıştırmayı okuyun:</p>
+<pre><code class="language-sh">kubectl logs "$POD" -n "$NS" -c "$CONTAINER" --timestamps --tail=100
+kubectl logs "$POD" -n "$NS" -c "$CONTAINER" --previous --timestamps --tail=100
+</code></pre>
+<p>İkinci komut <code>starting</code> ve <code>simulated failure</code> satırlarını içermelidir. <code>--previous</code>, bu Pod’daki container’ın sonlandırılmış en son örneğinin loglarını ister; istenen herhangi bir tarihî çalıştırmayı getirmez. Container henüz yeniden başlamadıysa önceki bir örnek yoktur. Pod değiştirilmişse veya node seviyesindeki loglar döndürülüp silinmişse çıktı artık mevcut olmayabilir. Birden fazla container varsa <code>-c</code> ile her birini açıkça seçin; böylece sidecar çıktısını uygulamanın loglarıyla karıştırmazsınız.</p>
+<p>Kanıtları birlikte değerlendirin. Sıfırdan farklı çıkış kodu süreci veya başlangıç yapılandırmasını; imaj çekme eventi registry adresini ya da kimlik bilgilerini; zamanlama eventi ise yerleşim koşullarını veya kullanılabilir kapasiteyi işaret eder. Loglar boşsa sürecin standart çıktıya ve hataya yazıp yazmadığını, başlayıp başlamadığını ve doğru container’ı seçip seçmediğinizi kontrol edin. Bu akış, kanıta dayanmadan probe veya kaynak limitlerini değiştirmek için değil, hatanın hangi katmanda olduğunu bulmak içindir.</p>
+<h2>🛠️ Adım 4: İmajda Shell Yoksa Ephemeral Container Ekleyin</h2>
+<p>Minimal ve distroless imajlarda shell ve hata ayıklama araçları bilerek bulunmaz; bu nedenle <code>kubectl exec</code> kullanılamayabilir. Ephemeral container, mevcut Pod’a ayrı bir debug imajı ekler. <code>--target</code> ile Kubernetes’ten debug container’ın hedef container’ın process namespace’ini incelemesine izin vermesini istersiniz; bunun için container runtime desteği gerekir. Kullanım ve sınırlar için <a href="https://kubernetes.io/docs/concepts/workloads/pods/ephemeral-containers/">ephemeral container rehberine</a> bakın.</p>
+<p>Eklemeyi denemeden önce erişim iznini kontrol edin:</p>
+<pre><code class="language-sh">kubectl auth can-i patch pods/ephemeralcontainers -n "$NS"
+kubectl auth can-i update pods/ephemeralcontainers -n "$NS"
+</code></pre>
+<p><code>kubectl debug</code> için kümenin API ve yetkilendirme yapılandırmasının gerektirdiği fiile izin verilmelidir; çoğu kurulumda <code>patch</code>, bazılarında <code>update</code> de gerekebilir. Kontrollerden biri reddedilirse yöneticiden yalnızca gereken fiili hedef ad alanındaki bu alt kaynakla sınırlı olarak vermesini isteyin. Ardından mevcut Pod’a onaylı bir debug imajı bağlayın:</p>
+<pre><code class="language-sh">kubectl debug -it "$POD" -n "$NS" \
+  --image=busybox:1.36.1 \
+  --target="$CONTAINER"
+</code></pre>
+<p>Debug shell içinde, hedeflenen process namespace üzerinden görünür süreçleri inceleyin:</p>
+<pre><code class="language-sh">ps
+</code></pre>
+<p>Distroless bir uygulamada <code>POD</code> ve <code>CONTAINER</code> değerlerini mevcut Pod ve container adlarıyla değiştirin; kurumunuzun onayladığı debug imajını kullanın. Ephemeral container kendi shell ve araçlarını sağlayabilir, ancak çökmüş süreci yeniden oluşturmaz veya belleğini kurtarmaz. Hızlı bir CrashLoop sırasında uygulama, inceleme anında iki yeniden başlatma denemesi arasında olabilir. Sonlandırılmış denemenin logları için <code>--previous</code> kullanın; debug container’ı ise Pod hâlâ mevcutken gözlemlenebilen durumlar için kullanın. Runtime process namespace hedeflemesini desteklemiyorsa <code>ps</code> yalnızca debug container’ı gösterebilir. Debug imajının dosya sistemi ayrıdır; uygulama container’ının dosyalarını okuyabildiğini varsaymayın.</p>
+<p>Ephemeral container normal Pod patch izninden ayrı olarak <code>pods/ephemeralcontainers</code> alt kaynağı üzerinden eklenir. Tek başına silinemez veya yeniden başlatılamaz; debug container’ın kaldırılması gerekiyorsa Pod’u sahibi olan controller üzerinden silip yeniden oluşturun. Pod Security Admission ephemeral container’ları Pod’un güvenlik standartlarına göre değerlendirir; admission politikaları da bu alt kaynağı denetlemelidir. Üretimde yalnızca gereken ad alanı kapsamlı izni verin, incelenmiş bir imaj kullanın, shell açmak için güvenlik kontrollerini gevşetmeyin ve denetim/olay müdahale süreçlerini izleyin. Ayrıntılar için Kubernetes’in <a href="https://kubernetes.io/docs/concepts/workloads/pods/ephemeral-containers/#access-control">ephemeral container erişim denetimi rehberine</a> bakın.</p>
+<h2>▶️ Adım 5: Deneme İş Yükünü Kaldırın</h2>
+<p>Yalnızca bu rehber için oluşturduğunuz geçici ad alanını silin:</p>
+<pre><code class="language-sh">kubectl delete namespace "$NS"
+</code></pre>
+<p>Ad alanı ve içindeki Pod silinmelidir. Bu komutu üretim ad alanlarında kullanmayın; controller tarafından yönetilen üretim Pod’unu değiştirmeyi, ilgili Deployment veya başka bir workload controller üzerinden planlayın.</p>
+<hr>
+<h2>🏁 Sonuç</h2>
+<p>Durum ve Events kayıtlarını güncel ve önceki loglardan önce incelemek; zamanlama, başlatma, imaj çekme veya sürecin kendisinden kaynaklanan hataları ayırmaya yarayan kanıtları korur. Ephemeral container minimal bir imajda gerekli araçları sağlar, ancak sonlanmış süreci geri getiremez ve dikkatli erişim, admission ve temizleme denetimleri gerektirir. Üretimde uygulamadan önce debug imajını ve ad alanı kapsamlı izinleri kümenin güvenlik sorumlusuyla doğrulayın; olay müdahale ekibinin erişebileceği log ve Events saklama düzeni bulunduğundan emin olun.</p>]]></content:encoded>
+      <category><![CDATA[Kubernetes]]></category>
+      <category><![CDATA[İzleme]]></category>
+      <category><![CDATA[Konteynerizasyon]]></category>
+      <media:thumbnail url="https://suaybsimsek.com/images/kubernetes-pod-debugging-events-logs-ephemeral-containers-thumbnail.webp" />
     </item>
     <item>
       <title><![CDATA[Kubernetes'e İlk Adım: Yerel Kümede İlk Uygulamanı Yayına Al]]></title>
@@ -4701,6 +5195,111 @@ func TestValidateAllHonorsCanceledContext(t *testing.T) {
       <category><![CDATA[Generics]]></category>
       <category><![CDATA[Temiz Kodlama]]></category>
       <media:thumbnail url="https://suaybsimsek.com/images/go-interfaces-generics-thumbnail.webp" />
+    </item>
+    <item>
+      <title><![CDATA[Kubernetes Deployment Güncellemeleri: Rolling Update, maxSurge ve Rollback]]></title>
+      <link>https://suaybsimsek.com/tr/posts/kubernetes-deployment-rolling-updates-rollback</link>
+      <description><![CDATA[Güvenli bir Kubernetes Deployment dağıtımı yapılandırın; maxSurge ve maxUnavailable değerlerini anlayın, sürümleri inceleyin ve sorunlu bir yayını geri alın.]]></description>
+      <pubDate>Mon, 23 Nov 2026 00:00:00 GMT</pubDate>
+      <atom:updated>2026-11-23T00:00:00.000Z</atom:updated>
+      <guid isPermaLink="true">https://suaybsimsek.com/tr/posts/kubernetes-deployment-rolling-updates-rollback</guid>
+      <content:encoded><![CDATA[<p>Bir Deployment güncellemesi çalışan Pod'ları yerinde değiştirmez; Pod şablonunu günceller. Kubernetes yeni bir ReplicaSet oluşturup eski Pod'ları kademeli olarak yenileriyle değiştirir. Sürecin ne kadar ek kapasite kullanacağını ve kaç Pod'un kullanılamaz olabileceğini rollout ayarları belirler. Bu yazıda küçük bir Deployment kuracak, kontrollü bir güncelleme yapacak ve bilerek bozulan bir sürümü geri alacağız.</p>
+<h2>🌟 Neler Öğreneceksiniz</h2>
+<p><code>maxSurge</code> ve <code>maxUnavailable</code> değerlerini açıkça ayarlayacak, rollout'un tamamlanmasını izleyecek, sürüm geçmişini inceleyecek ve güncellemeyi duraklatıp sürdüreceksiniz. Örnek, güncelleme sırasında üç eski Pod'u kullanılabilir tutarken en fazla bir ek Pod oluşturur. Bu, rollout denetleyicisinin politikasıdır; node arızalarına veya uygulama hatalarına karşı kullanılabilirlik garantisi değildir.</p>
+<h2>📋 Gereksinimler</h2>
+<ul>
+<li>Yapılandırılmış bir <code>kubectl</code> bağlamı ve erişebildiğiniz bir Kubernetes kümesi.</li>
+<li>Geçerli namespace içinde Deployment oluşturma ve güncelleme yetkisi.</li>
+<li>Güncelleme sırasında dört Pod çalıştırmaya yetecek kapasite: istenen üç replika ve bir ek Pod.</li>
+<li>Küme node'larının genel NGINX imajını çekebilmesi için <code>registry-1.docker.io</code> erişimi.</li>
+</ul>
+<p>Herhangi bir kaynak oluşturmadan önce hedefi kontrol edin:</p>
+<pre><code class="language-bash">kubectl config current-context
+kubectl get nodes
+</code></pre>
+<p>Bağlamın kullanmayı amaçladığınız test kümesini göstermesi, node'ların da <code>Ready</code> olması gerekir.</p>
+<h2>🛠️ Adım 1: Güvenli Rollout Sınırlarına Sahip Deployment Tanımlayın</h2>
+<p>Manifest üç replika ister; denetleyiciye güncelleme sırasında sonlandırılmayan en fazla bir ek Pod oluşturma ve rollout nedeniyle kullanılabilir Pod sayısını üçün altına indirmeme talimatı verir. Readiness probe, HTTP uç noktası başarılı yanıt verene kadar yeni NGINX Pod'unu hazır saymaz; onu seçen bir Service daha sonra trafiği bu Pod'a yönlendirebilir.</p>
+<pre><code class="language-yaml">apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: rollout-demo
+spec:
+  replicas: 3
+  revisionHistoryLimit: 5
+  progressDeadlineSeconds: 300
+  selector:
+    matchLabels:
+      app: rollout-demo
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxSurge: 1
+      maxUnavailable: 0
+  template:
+    metadata:
+      labels:
+        app: rollout-demo
+    spec:
+      containers:
+        - name: web
+          image: nginx:1.25.0
+          ports:
+            - name: http
+              containerPort: 80
+          readinessProbe:
+            httpGet:
+              path: /
+              port: http
+            periodSeconds: 5
+            timeoutSeconds: 2
+            failureThreshold: 3
+</code></pre>
+<p>Dosyayı <code>deployment.yaml</code> adıyla kaydedin. İstenen replika sayısı üç olduğunda <code>maxSurge: 1</code>, güncelleme için sonlandırılmayan bir ek Pod'a izin verir. <code>maxUnavailable: 0</code> ise Deployment denetleyicisinin rollout kapsamında kullanılabilir replika sayısını planlı olarak azaltmamasını söyler. Ek Pod'u zamanlayabilmek için kümede boş kapasite gerekir. Bir Service Pod'ları seçiyorsa readiness probe trafiği yönlendirmeye yardımcı olur; uygulamanın her istekte doğru sonuç verdiğini kanıtlamaz.</p>
+<p>Silinmekte olan Pod'ların kapanması zaman alabilir. Bu nedenle gözlenen Pod sayısı ve kaynak kullanımı geçici olarak <code>replicas + maxSurge</code> değerini aşabilir. Surge sınırı, sonlandırılmakta olan tüm Pod'lar için kesin bir üst sınır değildir; ayrıntı için Deployment belgesindeki <a href="https://kubernetes.io/docs/concepts/workloads/controllers/deployment/#terminating-pods">sonlandırılan Pod'lar notuna</a> bakın.</p>
+<p>Bu iki alan yüzde değeri de kabul eder. Kubernetes, yüzde olarak verilen <code>maxSurge</code> değerini yukarı, <code>maxUnavailable</code> değerini aşağı yuvarlar. Her iki alanın varsayılanı yüzde 25'tir ve ikisi aynı anda sıfır olamaz. Ayrıntılar için resmi <a href="https://kubernetes.io/docs/concepts/workloads/controllers/deployment/#rolling-update-deployment">Deployment belgesindeki RollingUpdate bölümüne</a> bakabilirsiniz.</p>
+<h2>▶️ Adım 2: Kaynağı Uygulayın ve İlk Durumu Doğrulayın</h2>
+<p>Manifesti uygulayın, denetleyicinin işi tamamlamasını bekleyin ve imajı değiştirmeden önce üç replikayı da kullanılabilir durumda doğrulayın.</p>
+<pre><code class="language-bash">kubectl apply -f deployment.yaml
+kubectl rollout status deployment/rollout-demo --timeout=120s
+kubectl get deployment rollout-demo
+</code></pre>
+<p>Beklenen sonuç: <code>rollout status</code> Deployment'ın başarıyla güncellendiğini bildirir ve <code>READY</code> sütunu <code>3/3</code> gösterir. Bekleme zaman aşımına uğrarsa güncellemeye geçmeyin; önce başlangıç durumunun sağlıklı olması gerekir.</p>
+<h2>🧪 Adım 3: Sürümleri İnceleyin ve Kontrollü Güncelleme Yapın</h2>
+<p>Rollout geçmişi, Pod şablonundaki değişiklikleri kaydeder. Değişiklikleri gruplama davranışını görmek için imajı değiştirmeden önce Deployment'ı duraklatın. Duraklatılmışken şablonu güncelleyebilirsiniz, ancak denetleyici rollout'u siz devam ettirene kadar ilerletmez.</p>
+<pre><code class="language-bash">kubectl rollout history deployment/rollout-demo
+kubectl rollout history deployment/rollout-demo --revision=1
+
+kubectl rollout pause deployment/rollout-demo
+kubectl set image deployment/rollout-demo web=nginx:1.26.0
+kubectl get deployment rollout-demo -o jsonpath='{.spec.paused}{"\n"}'
+kubectl rollout resume deployment/rollout-demo
+kubectl rollout status deployment/rollout-demo --timeout=120s
+kubectl get deployment rollout-demo
+kubectl rollout history deployment/rollout-demo
+</code></pre>
+<p>Duraklatma kontrolü <code>true</code> yazdırmalıdır. Devam ettikten sonra durum komutu başarıyla tamamlanmalı ve Deployment yeniden <code>3/3</code> hazır replika göstermelidir. Geçmişte Pod şablonunda <code>nginx:1.26.0</code> kullanan bir revizyon görünür. Revizyon numaraları Kubernetes tarafından verilir; mevcut bir kümede numarayı varsaymak yerine geçmiş çıktısını inceleyin.</p>
+<p><code>kubectl rollout status</code> varsayılan olarak en son revizyonu izler. Başka bir güncelleme aynı anda başlayabilecekse doğrulamak istediğiniz revizyona sabitlemek için <code>--revision=N</code> kullanın. Resmi <a href="https://kubernetes.io/docs/tasks/run-application/update-deployment-rolling/">rolling update görevi</a> durum izleme, duraklatma ve sürdürme adımlarını açıklar. İş yükünü Git veya GitOps denetleyicisiyle yönetiyorsanız kaynağınızdaki imajı da güncelleyin; aksi takdirde uzlaştırma, yalnızca <code>kubectl set image</code> ile yaptığınız değişikliği geri alabilir.</p>
+<h2>🛠️ Adım 4: Hatalı Sürümü Taklit Edin ve Geri Alın</h2>
+<p>Bir sonraki imaj etiketi bilerek geçersiz seçilmiştir. <code>maxUnavailable: 0</code> sayesinde yeni Pod hazır olamazken mevcut üç hazır Pod'un kalması beklenir. Sınırlandırılmış durum beklemesinin zaman aşımına uğraması bu geri alma alıştırmasının beklenen parçasıdır.</p>
+<pre><code class="language-bash">kubectl set image deployment/rollout-demo web=nginx:0.0.0-does-not-exist
+kubectl rollout status deployment/rollout-demo --timeout=60s
+</code></pre>
+<p>Beklenen sonuç: ikinci komut tamamlanmış rollout bildirmek yerine zaman aşımıyla çıkar. Geri alınacak son sürümü belirlemek için geçmişi inceleyin ve en son güncellemeyi geri alın:</p>
+<pre><code class="language-bash">kubectl rollout history deployment/rollout-demo
+kubectl rollout undo deployment/rollout-demo
+kubectl rollout status deployment/rollout-demo --timeout=120s
+kubectl get deployment rollout-demo
+kubectl get deployment rollout-demo -o jsonpath='{.spec.template.spec.containers[?(@.name=="web")].image}{"\n"}'
+</code></pre>
+<p>Beklenen sonuç: geri alma tamamlanır, Deployment <code>3/3</code> durumuna döner ve imaj <code>nginx:1.26.0</code> olur; hatalı güncellemeden önce etkin olan şablon budur. Geçmişte tutulan belirli bir revizyona dönmek için <code>kubectl rollout undo deployment/rollout-demo --to-revision=N</code> komutundaki <code>N</code> değerini geçmiş çıktısından alın. Bu seçenek resmi <a href="https://kubernetes.io/docs/reference/kubectl/generated/kubectl_rollout/kubectl_rollout_undo/"><code>kubectl rollout undo</code> başvuru belgesinde</a> açıklanır.</p>
+<p>Duraklatılmış bir Deployment geri alınmadan önce sürdürülmelidir. Deployment rollback'i önceki Pod şablonunu geri yükler; veritabanı geçişlerini, harici yan etkileri veya yeni uygulamanın yazdığı verileri geri çevirmez. Bu değişiklikler için geriye uyumluluk ya da ayrı bir kurtarma planı gerekir. Ayrıca <code>revisionHistoryLimit</code> eski ReplicaSet'lerin kaç tanesinin tutulacağını belirler; bu nedenle daha eski bir sürüm artık geri alınabilir olmayabilir.</p>
+<hr>
+<h2>🏁 Sonuç</h2>
+<p>Açıkça tanımlanan surge ve kullanılabilirlik sınırları, rollout'un kapasite tercihlerini görünür kılar; sürüm geçmişi ve <code>kubectl rollout undo</code> ise saklanan bir Pod şablonuna hızlı dönüş sağlar. Üretimde kullanmadan önce örnek imaj etiketlerini incelenmiş değişmez digest'lerle değiştirin, readiness kontrolünün gerçek servis sağlığını ölçtüğünü doğrulayın ve rollback'i şema ya da veri değişiklikleriyle birlikte sınayın.</p>]]></content:encoded>
+      <category><![CDATA[Kubernetes]]></category>
+      <category><![CDATA[Konteynerizasyon]]></category>
+      <media:thumbnail url="https://suaybsimsek.com/images/kubernetes-deployment-rolling-updates-rollback-thumbnail.webp" />
     </item>
     <item>
       <title><![CDATA[Spring Boot ile gRPC]]></title>

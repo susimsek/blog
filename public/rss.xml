@@ -906,6 +906,145 @@ curl -i http://127.0.0.1:8080/readyz
       <media:thumbnail url="https://suaybsimsek.com/images/go-graceful-shutdown-health-checks-thumbnail.webp" />
     </item>
     <item>
+      <title><![CDATA[Kubernetes Observability with Metrics Server, Prometheus, and Alerts]]></title>
+      <link>https://suaybsimsek.com/posts/kubernetes-observability-metrics-prometheus-alerts</link>
+      <description><![CDATA[Separate Kubernetes resource metrics from Prometheus time series, configure an HPA, add an actionable alert, and verify both data paths.]]></description>
+      <pubDate>Fri, 27 Nov 2026 00:00:00 GMT</pubDate>
+      <atom:updated>2026-11-27T00:00:00.000Z</atom:updated>
+      <guid isPermaLink="true">https://suaybsimsek.com/posts/kubernetes-observability-metrics-prometheus-alerts</guid>
+      <content:encoded><![CDATA[<p>Kubernetes resource metrics and a monitoring system solve different problems. This tutorial checks the Metrics API, connects CPU metrics to a HorizontalPodAutoscaler, then defines and verifies a Prometheus alert. Prometheus is an additional component: a Kubernetes cluster does not provide a Prometheus server by default.</p>
+<h2>🌟 What Each Metrics Path Is For</h2>
+<p>Metrics Server collects recent CPU and memory usage from kubelets and makes it available through the Kubernetes Metrics API. Commands such as <code>kubectl top</code> and resource-based HPA scaling use that API. It is a short-lived resource signal, not a historical monitoring database.</p>
+<p>Prometheus scrapes configured targets and stores timestamped samples for queries, graphs, and alert rules. It can observe application metrics and cluster exporters over time, but it does not automatically become an HPA metrics source. The Kubernetes <a href="https://kubernetes.io/docs/concepts/cluster-administration/observability/">observability guide</a> and <a href="https://kubernetes.io/docs/tasks/debug/debug-cluster/resource-metrics-pipeline/">resource metrics pipeline</a> describe the built-in metrics path and its limits.</p>
+<h2>📋 Prerequisites</h2>
+<ul>
+<li>A reachable Kubernetes cluster and <code>kubectl</code> configured for the intended context.</li>
+<li>Permission to create Deployments and HorizontalPodAutoscalers in the <code>default</code> namespace.</li>
+<li>Metrics Server installed in the cluster for the Metrics API steps. Some distributions install it as an add-on; verify rather than assume it is present.</li>
+<li>For the alert steps, a separately installed Prometheus setup that scrapes kube-state-metrics, plus Prometheus Operator and its <code>PrometheusRule</code> CRD.</li>
+</ul>
+<h2>🛠️ Step 1: Deploy a Workload with Resource Requests</h2>
+<p>HPA CPU utilization is calculated against the containers' CPU requests. Create a small Deployment with explicit requests and limits; replace the image with an organization-supported image if required by your environment.</p>
+<p>Save this manifest as <code>web.yaml</code>:</p>
+<pre><code class="language-yaml">apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: web
+  namespace: default
+  labels:
+    app: web
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: web
+  template:
+    metadata:
+      labels:
+        app: web
+    spec:
+      containers:
+        - name: nginx
+          image: nginx:stable
+          ports:
+            - name: http
+              containerPort: 80
+          resources:
+            requests:
+              cpu: 100m
+              memory: 128Mi
+            limits:
+              cpu: 500m
+              memory: 256Mi
+</code></pre>
+<p>Apply it and wait for both replicas to become ready:</p>
+<pre><code class="language-bash">kubectl apply -f web.yaml
+kubectl rollout status deployment/web
+kubectl get pods -l app=web
+</code></pre>
+<p>The rollout should complete and show two ready Pods. The CPU request is the denominator used for the HPA utilization target in the next step.</p>
+<h2>🧪 Step 2: Check Resource Metrics and Configure HPA</h2>
+<p>First check whether the aggregated Metrics API is registered and returning data:</p>
+<pre><code class="language-bash">kubectl get apiservice | grep metrics.k8s.io
+kubectl top nodes
+kubectl top pods -l app=web
+</code></pre>
+<p>The APIService list should include a <code>metrics.k8s.io</code> entry, and <code>kubectl top</code> should return recent CPU and memory values. If the API is absent or the command reports that metrics are unavailable, inspect the cluster's Metrics Server deployment and kubelet connectivity. Do not install a second copy before checking how your cluster manages add-ons.</p>
+<p>Create <code>web-hpa.yaml</code>:</p>
+<pre><code class="language-yaml">apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: web
+  namespace: default
+spec:
+  scaleTargetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: web
+  minReplicas: 2
+  maxReplicas: 6
+  metrics:
+    - type: Resource
+      resource:
+        name: cpu
+        target:
+          type: Utilization
+          averageUtilization: 60
+</code></pre>
+<p>Apply it and inspect the controller's view:</p>
+<pre><code class="language-bash">kubectl apply -f web-hpa.yaml
+kubectl get hpa web
+kubectl describe hpa web
+</code></pre>
+<p>Once metrics arrive, the current CPU column should contain a value instead of <code>&#x3C;unknown></code>, and the HPA should report a valid target. The idle sample workload may stay at two replicas; scaling occurs only when measured average CPU reaches the configured target. The <a href="https://kubernetes.io/docs/tasks/run-application/horizontal-pod-autoscale/">HPA documentation</a> covers resource requests and scaling behavior.</p>
+<h2>🛠️ Step 3: Trace the Prometheus Scrape Path</h2>
+<p>Prometheus must be installed and configured independently, either by your platform team or with a supported distribution of the Prometheus Operator stack. Confirm that the intended Prometheus instance is running and has targets configured before writing alert rules:</p>
+<pre><code class="language-bash">kubectl get pods -A | grep -i prometheus
+# Operator-based installations only; skip if these CRDs are not installed.
+kubectl get servicemonitors,podmonitors -A
+</code></pre>
+<p>Those custom resources exist only when the Prometheus Operator CRDs are installed; installations that use scrape configuration directly may not have them. In the Prometheus UI, query <code>up</code> to see whether configured targets are being scraped. Application metrics require an instrumented endpoint and a matching scrape configuration (or a selected <code>ServiceMonitor</code>/<code>PodMonitor</code>); Kubernetes does not expose every application metric automatically.</p>
+<p>This is a separate path from <code>kubectl top</code>: a working Metrics API does not prove that Prometheus is scraping targets, and a Prometheus dashboard does not by itself satisfy the Metrics API used by a resource-based HPA. For history and alerting, use Prometheus's <a href="https://prometheus.io/docs/introduction/overview/">overview</a> and verify the targets and series your own cluster actually exposes.</p>
+<h2>🧪 Step 4: Define and Verify an Actionable Alert</h2>
+<p>The following rule detects a burst of container restarts, groups the result by namespace and Pod, and provides enough context to start an investigation. It depends on <code>kube-state-metrics</code> being scraped so that <code>kube_pod_container_status_restarts_total</code> exists.</p>
+<p>Save it as <code>pod-restart-alert.yaml</code>:</p>
+<pre><code class="language-yaml">apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: pod-restart-burst
+  namespace: monitoring
+  labels:
+    role: alert-rules
+    prometheus: platform
+spec:
+  groups:
+    - name: kubernetes.pod.rules
+      rules:
+        - alert: PodRestartBurst
+          expr: sum by (namespace, pod) (increase(kube_pod_container_status_restarts_total[10m])) >= 3
+          for: 5m
+          labels:
+            severity: warning
+            team: platform
+          annotations:
+            summary: 'Pod {{ $labels.namespace }}/{{ $labels.pod }} is restarting'
+            description: 'The Pod recorded at least three container restarts in a rolling 10-minute window for five minutes. Check its events and previous container logs.'
+</code></pre>
+<p><code>PrometheusRule</code> is a Prometheus Operator custom resource, not a built-in Kubernetes kind. Install the Operator and CRD first. The <code>prometheus: platform</code> and <code>role: alert-rules</code> labels are examples: change them to match the target Prometheus resource's <code>spec.ruleSelector</code>. The rule's namespace must also be allowed by <code>spec.ruleNamespaceSelector</code>; by default, rule discovery is namespace-scoped. The Operator's <a href="https://prometheus-operator.dev/docs/developer/alerting/">alerting guide</a> documents these selectors.</p>
+<p>Apply the rule and verify that it was accepted:</p>
+<pre><code class="language-bash">kubectl apply --dry-run=server -f pod-restart-alert.yaml
+kubectl apply -f pod-restart-alert.yaml
+kubectl -n monitoring get prometheusrule pod-restart-burst
+</code></pre>
+<p>Server-side validation confirms that the API recognizes the custom resource, not that Prometheus selected or evaluated it. In the Prometheus UI, confirm that <code>PodRestartBurst</code> appears under the loaded rules and query <code>ALERTS{alertname="PodRestartBurst"}</code> when the condition is pending or firing. Check the Prometheus target list for kube-state-metrics and verify the source series before treating a missing alert as a rule failure. Alert delivery also requires a configured Alertmanager and a route for the rule's labels.</p>
+<hr>
+<h2>🏁 Conclusion</h2>
+<p>Metrics Server supplies recent resource usage for <code>kubectl top</code> and resource-based HPA decisions; Prometheus supplies a separately configured time-series, query, and alerting path. For production, pin and review monitoring components, align rule selectors deliberately, and attach an owned runbook and notification route to each alert that can page someone.</p>]]></content:encoded>
+      <category><![CDATA[Kubernetes]]></category>
+      <category><![CDATA[Monitoring]]></category>
+      <media:thumbnail url="https://suaybsimsek.com/images/kubernetes-observability-metrics-prometheus-alerts-thumbnail.webp" />
+    </item>
+    <item>
       <title><![CDATA[One Helm Chart, Multiple Environments]]></title>
       <link>https://suaybsimsek.com/posts/helm-multi-environment-chart</link>
       <description><![CDATA[Build one Helm chart, tune it with development and production values, deploy isolated releases, inspect revisions, and roll back safely.]]></description>
@@ -1753,6 +1892,142 @@ go tool pprof 'http://127.0.0.1:6060/debug/pprof/heap'
       <category><![CDATA[Performance]]></category>
       <category><![CDATA[Testing]]></category>
       <media:thumbnail url="https://suaybsimsek.com/images/go-performance-benchmarks-pprof-thumbnail.webp" />
+    </item>
+    <item>
+      <title><![CDATA[Kubernetes CRDs and Operators: From Custom Resource to Controller]]></title>
+      <link>https://suaybsimsek.com/posts/kubernetes-custom-resources-operators</link>
+      <description><![CDATA[Define a validated Kubernetes API with a CRD, create a custom resource, and see what a controller must reconcile.]]></description>
+      <pubDate>Thu, 26 Nov 2026 00:00:00 GMT</pubDate>
+      <atom:updated>2026-11-26T00:00:00.000Z</atom:updated>
+      <guid isPermaLink="true">https://suaybsimsek.com/posts/kubernetes-custom-resources-operators</guid>
+      <content:encoded><![CDATA[<p>A CustomResourceDefinition (CRD) lets you extend the Kubernetes API with a type that fits your platform. It gives the API server a schema and a place to store instances, but it does not make those instances perform work. This tutorial defines a small <code>CacheCluster</code> API, submits one resource, and separates that API layer from the controller an operator would need.</p>
+<h2>🌟 What You Will Learn</h2>
+<p>You will register a namespaced <code>CacheCluster</code> kind, constrain its <code>spec</code> with an OpenAPI schema, and verify that Kubernetes rejects an invalid value. You will also trace the boundary between a custom resource and reconciliation: the API server stores the requested state, while a controller must observe it and make the cluster match it. Kubernetes documents CRDs as an API extension mechanism, not as workload implementations (<a href="https://kubernetes.io/docs/concepts/extend-kubernetes/api-extension/custom-resources/">custom resources</a>).</p>
+<h2>📋 Prerequisites</h2>
+<ul>
+<li>A disposable Kubernetes cluster and a <code>kubectl</code> context with permission to create namespaces and cluster-scoped CustomResourceDefinitions.</li>
+<li>A Bash-compatible terminal and a <code>kubectl</code> version compatible with the cluster.</li>
+<li>No existing <code>cacheclusters.platform.example.com</code> CRD. The name is cluster-scoped; do not replace a definition owned by another application.</li>
+</ul>
+<p>This lab adds a cluster-wide API type and a namespace. It does not install an operator or create cache workloads. Use a test cluster, and remove only the resources created for this lab.</p>
+<h2>🛠️ Step 1: Check the Cluster and Choose an Unused CRD Name</h2>
+<p>Confirm the target before creating cluster-scoped resources. If the CRD already exists, stop and choose another API group and matching names throughout both manifests rather than modifying an existing definition.</p>
+<pre><code class="language-bash">kubectl config current-context
+kubectl get nodes
+kubectl get crd cacheclusters.platform.example.com
+</code></pre>
+<p>The last command should report <code>NotFound</code>. If it prints an existing CRD, do not continue with this name. Create a namespace dedicated to this example:</p>
+<pre><code class="language-bash">kubectl create namespace crd-operator-lab
+</code></pre>
+<p>The expected result is <code>namespace/crd-operator-lab created</code>. If that namespace already exists, inspect it or select a different namespace and update the example manifest before continuing.</p>
+<h2>🛠️ Step 2: Define the Custom API and Its Validation Rules</h2>
+<p>Save the following as <code>cachecluster-crd.yaml</code>. The API group and plural resource name form the CRD name, <code>cacheclusters.platform.example.com</code>. The structural schema makes <code>spec</code> an object, requires both fields, restricts <code>engine</code> to two values, and limits <code>replicas</code> to 1–5. With <code>apiextensions.k8s.io/v1</code>, a structural OpenAPI schema is required; the API server uses it to validate custom objects on create and update (<a href="https://kubernetes.io/docs/tasks/extend-kubernetes/custom-resources/custom-resource-definitions/">CRD schema reference</a>).</p>
+<pre><code class="language-yaml">apiVersion: apiextensions.k8s.io/v1
+kind: CustomResourceDefinition
+metadata:
+  name: cacheclusters.platform.example.com
+spec:
+  group: platform.example.com
+  scope: Namespaced
+  names:
+    plural: cacheclusters
+    singular: cachecluster
+    kind: CacheCluster
+    shortNames:
+      - cc
+  versions:
+    - name: v1
+      served: true
+      storage: true
+      schema:
+        openAPIV3Schema:
+          type: object
+          required:
+            - spec
+          properties:
+            spec:
+              type: object
+              required:
+                - engine
+                - replicas
+              properties:
+                engine:
+                  type: string
+                  enum:
+                    - redis
+                    - valkey
+                replicas:
+                  type: integer
+                  minimum: 1
+                  maximum: 5
+</code></pre>
+<p>Apply the definition and wait for the API server to publish it:</p>
+<pre><code class="language-bash">kubectl apply -f cachecluster-crd.yaml
+kubectl wait --for=condition=Established --timeout=60s \
+  crd/cacheclusters.platform.example.com
+kubectl api-resources --api-group=platform.example.com
+</code></pre>
+<p>The wait should finish with <code>condition met</code>. API discovery should list <code>cacheclusters</code> with kind <code>CacheCluster</code>, namespaced scope, and API version <code>v1</code>. This means the API type is registered; it does not mean a controller is running.</p>
+<h2>🧪 Step 3: Create and Inspect a Custom Resource</h2>
+<p>Save this instance as <code>cachecluster.yaml</code>. It uses the API group, version, and kind declared in the CRD, and asks for three Valkey replicas in the lab namespace.</p>
+<pre><code class="language-yaml">apiVersion: platform.example.com/v1
+kind: CacheCluster
+metadata:
+  name: session-cache
+  namespace: crd-operator-lab
+spec:
+  engine: valkey
+  replicas: 3
+</code></pre>
+<p>Apply it and inspect the stored object:</p>
+<pre><code class="language-bash">kubectl apply -f cachecluster.yaml
+kubectl get cacheclusters -n crd-operator-lab
+kubectl get cachecluster session-cache -n crd-operator-lab -o yaml
+</code></pre>
+<p>Kubernetes should report that the resource was created, and the list should contain <code>session-cache</code>. The returned object should retain <code>engine: valkey</code> and <code>replicas: 3</code> under <code>spec</code>. The API server stores this desired state; it does not infer that it should create a StatefulSet or any Pods.</p>
+<p>Now submit a value outside the schema using a server-side dry run. This command is expected to fail validation, so do not interpret its non-zero exit status as a lab setup failure:</p>
+<pre><code class="language-bash">kubectl apply --dry-run=server -f - &#x3C;&#x3C;'EOF'
+apiVersion: platform.example.com/v1
+kind: CacheCluster
+metadata:
+  name: invalid-cache
+  namespace: crd-operator-lab
+spec:
+  engine: valkey
+  replicas: 0
+EOF
+</code></pre>
+<p>The API server should reject <code>replicas: 0</code> because it is below the schema's minimum of <code>1</code>. Since this is a dry run, no <code>invalid-cache</code> object should be stored. The schema checks shape and constraints; it does not prove that Valkey can run or that the requested capacity is available.</p>
+<h2>🛠️ Step 4: Follow the Controller Reconciliation Loop</h2>
+<p>A controller is a control loop that observes cluster state and makes changes to move actual state toward desired state (<a href="https://kubernetes.io/docs/concepts/architecture/controller/">controller concepts</a>). For this example, an operator might watch <code>CacheCluster</code> objects and create or update a StatefulSet and Service so they match <code>spec.engine</code> and <code>spec.replicas</code>.</p>
+<p>A practical reconcile cycle usually follows this sequence:</p>
+<ol>
+<li>Watch events enqueue the affected object key; the controller reads the latest <code>CacheCluster</code> from the API rather than treating an event payload as authoritative.</li>
+<li>It compares the requested values with the resources it manages, then creates or patches only what is needed.</li>
+<li>It reports observed progress or failure in <code>status</code>, often including conditions and the <code>metadata.generation</code> it has processed.</li>
+<li>It retries after relevant changes or transient failures until observed state converges, or until it surfaces a condition that needs intervention.</li>
+</ol>
+<p>Reconciliation must be idempotent: running it repeatedly with the same desired state should converge on the same result, not create duplicate Services or continually rewrite unchanged resources. A real CRD commonly enables the <code>status</code> subresource so the controller can update status separately from user-owned <code>spec</code>; the schema must also describe any status fields. This tutorial intentionally omits that controller implementation and status schema.</p>
+<p>An operator builds on controllers with domain-specific behavior, such as preparing dependent resources, handling upgrades, or coordinating cleanup. The CRD alone is not an operator. In this lab, no controller watches <code>CacheCluster</code>, so the namespace contains the custom resource but no cache Deployment or StatefulSet:</p>
+<pre><code class="language-bash">kubectl get deployments,statefulsets,pods -n crd-operator-lab
+</code></pre>
+<p>For this fresh namespace, Kubernetes should report no matching resources. That is the expected result, not a broken CRD. A controller must be installed and granted suitable RBAC before this custom API can cause those changes.</p>
+<h2>🛠️ Step 5: Understand Status and Finalizers Before Production</h2>
+<p><code>spec</code> describes what a user wants; <code>status</code> records what a controller has observed and achieved. A controller should not report readiness just because it accepted an object. It should report meaningful conditions, identify which generation it processed, and preserve actionable reasons when dependencies are unavailable.</p>
+<p>Finalizers handle cleanup that must happen before deletion completes. When an object with a finalizer is deleted, Kubernetes sets <code>metadata.deletionTimestamp</code> and keeps the object until its controller completes cleanup and removes its own finalizer (<a href="https://kubernetes.io/docs/tasks/extend-kubernetes/custom-resources/custom-resource-definitions/#finalizers">finalizer behavior</a>). For example, an operator might delete an external cache it created before allowing the <code>CacheCluster</code> object to disappear. Finalizers need bounded, retryable cleanup and clear failure visibility; if the responsible controller never removes one, the object can remain in <code>Terminating</code>.</p>
+<p>Before exposing a CRD to users, design version evolution, conversion/storage migration where needed, RBAC, resource quotas, status conditions, and deletion behavior. A permissive or incomplete schema can make future upgrades difficult, and deleting a CRD removes its API and the custom objects stored under it. Never delete a shared CRD as a casual cleanup step.</p>
+<h2>🛠️ Step 6: Remove the Lab Resources</h2>
+<p>Delete the example object and its namespace first. Then remove the CRD only if this lab created it and no other namespace or application is using it:</p>
+<pre><code class="language-bash">kubectl delete -f cachecluster.yaml
+kubectl delete namespace crd-operator-lab
+kubectl delete -f cachecluster-crd.yaml
+</code></pre>
+<p>The commands should report the <code>CacheCluster</code>, namespace, and CRD as deleted. Removing the CRD also removes the custom API type and any <code>CacheCluster</code> instances stored through it, so verify ownership before running the final command in a shared cluster.</p>
+<hr>
+<h2>🏁 Conclusion</h2>
+<p>A CRD registers a validated API type, a custom resource stores a request of that type, and a controller reconciles that request into real cluster state. The next production step is to implement and test a controller with least-privilege RBAC, explicit status conditions, idempotent updates, and retryable finalizer cleanup before relying on the API for workloads.</p>]]></content:encoded>
+      <category><![CDATA[Kubernetes]]></category>
+      <media:thumbnail url="https://suaybsimsek.com/images/kubernetes-custom-resources-operators-thumbnail.webp" />
     </item>
     <item>
       <title><![CDATA[Configuration with ConfigMaps, Secrets, and Namespaces]]></title>
@@ -2804,6 +3079,124 @@ func TestJSONLoggerWritesFilteredAndRedactedRecords(t *testing.T) {
       <media:thumbnail url="https://suaybsimsek.com/images/go-structured-logging-slog-thumbnail.webp" />
     </item>
     <item>
+      <title><![CDATA[Kubernetes Pod Security: SecurityContext and Pod Security Admission]]></title>
+      <link>https://suaybsimsek.com/posts/kubernetes-pod-security-context-pod-security-admission</link>
+      <description><![CDATA[Harden a non-root Kubernetes workload with a read-only root filesystem, RuntimeDefault seccomp, minimal capabilities, and namespace-level Pod Security Admission.]]></description>
+      <pubDate>Wed, 25 Nov 2026 00:00:00 GMT</pubDate>
+      <atom:updated>2026-11-25T00:00:00.000Z</atom:updated>
+      <guid isPermaLink="true">https://suaybsimsek.com/posts/kubernetes-pod-security-context-pod-security-admission</guid>
+      <content:encoded><![CDATA[<p>Container defaults are often broader than an application needs: a process may start as root, write anywhere in its image filesystem, or inherit capabilities it never uses. This tutorial hardens a small workload with <code>SecurityContext</code> and makes the namespace reject Pods that violate the Restricted Pod Security Standard.</p>
+<h2>🌟 What You Will Build</h2>
+<p>You will run a non-root container with <code>seccompProfile: RuntimeDefault</code>, no Linux capabilities, no privilege escalation, and a read-only root filesystem. A small <code>emptyDir</code> mounted at <code>/work</code> is the only writable path; <code>fsGroup</code> lets the process access that volume. Pod Security Admission (PSA) will enforce the <code>restricted</code> policy for the namespace.</p>
+<p>The examples follow Kubernetes guidance for <a href="https://kubernetes.io/docs/tasks/configure-pod-container/security-context/">container security contexts</a>, <a href="https://kubernetes.io/docs/concepts/security/pod-security-standards/">Pod Security Standards</a>, and <a href="https://kubernetes.io/docs/concepts/security/pod-security-admission/">Pod Security Admission</a>. PSA checks Pod specifications at admission time; it does not replace RBAC, which controls access to the Kubernetes API, or network policy, which controls selected traffic.</p>
+<h2>📋 Prerequisites</h2>
+<ul>
+<li>A Kubernetes cluster, a working <code>kubectl</code> context, and permission to create a namespace and Deployment.</li>
+<li>Pod Security Admission enabled by the cluster's API server. Namespace labels have no enforcement effect if the admission plugin is unavailable or exempted by cluster configuration.</li>
+<li>Permission to read Pods, their status, and logs in the example namespace.</li>
+</ul>
+<p>The sample uses the <code>busybox:1.36.1</code> image for a shell and <code>sleep</code> command. Use an approved image pinned to an immutable digest in a real deployment, and confirm that its entrypoint works as the selected non-root UID.</p>
+<h2>🛠️ Step 1: Create a Restricted Namespace</h2>
+<p>For a new tutorial namespace, apply the Restricted policy in enforcement, warning, and audit modes. The <code>latest</code> policy version follows the policy shipped with the cluster; pin the labels to the cluster's Kubernetes minor version instead when you need policy changes to be explicit during upgrades.</p>
+<pre><code class="language-yaml">apiVersion: v1
+kind: Namespace
+metadata:
+  name: pod-security-demo
+  labels:
+    pod-security.kubernetes.io/enforce: restricted
+    pod-security.kubernetes.io/enforce-version: latest
+    pod-security.kubernetes.io/warn: restricted
+    pod-security.kubernetes.io/warn-version: latest
+    pod-security.kubernetes.io/audit: restricted
+    pod-security.kubernetes.io/audit-version: latest
+</code></pre>
+<p>Save this as <code>namespace.yaml</code>, then apply and inspect the labels:</p>
+<pre><code class="language-sh">kubectl apply -f namespace.yaml
+kubectl get namespace pod-security-demo --show-labels
+</code></pre>
+<p>Enforcement is immediate. For an existing namespace, first add <code>warn</code> and <code>audit</code> labels at the desired level, review warnings and audit records, and fix affected workloads before setting <code>enforce</code>; otherwise a rollout can be rejected while replacing non-compliant Pods.</p>
+<h2>🛠️ Step 2: Define the Pod Security Context</h2>
+<p>This Deployment meets the Restricted requirements relevant to its container. The process uses UID and GID <code>10001</code>; <code>fsGroup: 20001</code> grants group access to the mounted work volume. The image filesystem stays read-only, while the <code>emptyDir</code> provides one deliberate writable directory.</p>
+<pre><code class="language-yaml">apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: hardened-app
+  namespace: pod-security-demo
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: hardened-app
+  template:
+    metadata:
+      labels:
+        app: hardened-app
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        runAsGroup: 10001
+        fsGroup: 20001
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: app
+          image: busybox:1.36.1
+          command: ['sh', '-c']
+          args:
+            - 'id; printf "ready\n" > /work/ready; sleep 3600'
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ['ALL']
+          volumeMounts:
+            - name: work
+              mountPath: /work
+      volumes:
+        - name: work
+          emptyDir: {}
+</code></pre>
+<p>Save it as <code>deployment.yaml</code> and start the workload:</p>
+<pre><code class="language-sh">kubectl apply -f deployment.yaml
+kubectl rollout status deployment/hardened-app -n pod-security-demo --timeout=120s
+</code></pre>
+<p>The rollout should complete with one available replica. <code>runAsNonRoot</code> makes the kubelet reject an image that resolves to UID 0, while the explicit UID makes the intended identity unambiguous. <code>allowPrivilegeEscalation: false</code> prevents gaining privileges through mechanisms such as set-user-ID binaries. Dropping <code>ALL</code> avoids granting capabilities by default; add one back only when a demonstrated application requirement justifies it. If an application needs to bind a low port, prefer a port above 1023 where possible; the Restricted standard permits only <code>NET_BIND_SERVICE</code> to be added.</p>
+<p><code>readOnlyRootFilesystem</code> is additional hardening, not a Restricted-policy requirement. If the application needs temporary or generated files, mount a dedicated writable volume at those specific paths instead of making the whole image filesystem writable. <code>fsGroup</code> is useful only when a process needs group access to a supported volume. On large persistent volumes, ownership changes can slow startup; <code>fsGroupChangePolicy: OnRootMismatch</code> can help for supported volume types, but it has no effect on <code>emptyDir</code>, Secret, or ConfigMap volumes. A CSI driver that handles mount groups may perform the ownership work itself.</p>
+<h2>🧪 Step 3: Verify the Process and Writable Boundary</h2>
+<p>Check the process identity and the file written to the mounted volume. Then attempt to write to the image filesystem; the second command should fail because the root filesystem is read-only.</p>
+<pre><code class="language-sh">kubectl exec -n pod-security-demo deploy/hardened-app -- sh -c 'id; cat /work/ready'
+kubectl exec -n pod-security-demo deploy/hardened-app -- sh -c 'touch /tmp/should-fail'
+</code></pre>
+<p>The first command should show UID <code>10001</code>, GID <code>10001</code>, the supplementary group <code>20001</code>, and <code>ready</code>. The second should return a read-only-filesystem error and a non-zero exit code. If the first command fails, check the image's user support, the mounted volume, and Pod events rather than disabling the security settings wholesale.</p>
+<h2>🧪 Step 4: Confirm Admission Rejects a Privileged Pod</h2>
+<p>Use a server-side dry run to submit a Pod that violates the namespace policy without persisting it. The API server should reject this request with a Pod Security violation.</p>
+<pre><code class="language-yaml">apiVersion: v1
+kind: Pod
+metadata:
+  name: privileged-probe
+  namespace: pod-security-demo
+spec:
+  containers:
+    - name: probe
+      image: busybox:1.36.1
+      command: ['sh', '-c', 'sleep 1']
+      securityContext:
+        privileged: true
+</code></pre>
+<p>Save it as <code>privileged-probe.yaml</code> and run:</p>
+<pre><code class="language-sh">kubectl apply --dry-run=server -f privileged-probe.yaml
+</code></pre>
+<p>Expect a non-zero exit and a message that the Pod violates the <code>restricted</code> policy. If it is accepted, verify the namespace labels and confirm that the cluster has not exempted the namespace or disabled PSA enforcement. Do not apply the probe without <code>--dry-run=server</code>.</p>
+<hr>
+<h2>🏁 Conclusion</h2>
+<p>This workload combines a non-root identity, RuntimeDefault seccomp, no added capabilities, disabled privilege escalation, and a read-only root filesystem, while <code>fsGroup</code> grants access only to its mounted work directory. Namespace-level PSA turns the Restricted standard into an admission guardrail; before enforcing it on existing workloads, observe violations and test every application path that writes files or depends on Linux capabilities.</p>]]></content:encoded>
+      <category><![CDATA[Kubernetes]]></category>
+      <category><![CDATA[Security]]></category>
+      <media:thumbnail url="https://suaybsimsek.com/images/kubernetes-pod-security-context-pod-security-admission-thumbnail.webp" />
+    </item>
+    <item>
       <title><![CDATA[Prepare an App for Production: Health Probes and Resource Limits]]></title>
       <link>https://suaybsimsek.com/posts/kubernetes-probes-resource-limits</link>
       <description><![CDATA[Configure Kubernetes startup, liveness, and readiness probes, then set CPU and memory requests and limits using measured application behavior.]]></description>
@@ -3706,6 +4099,107 @@ func CreateOrder(ctx context.Context, db *sql.DB, productID int64, quantity int)
       <category><![CDATA[Database]]></category>
       <category><![CDATA[Security]]></category>
       <media:thumbnail url="https://suaybsimsek.com/images/go-database-sql-transactions-thumbnail.webp" />
+    </item>
+    <item>
+      <title><![CDATA[Debugging Kubernetes Pods with Events, Logs, and Ephemeral Containers]]></title>
+      <link>https://suaybsimsek.com/posts/kubernetes-pod-debugging-events-logs-ephemeral-containers</link>
+      <description><![CDATA[Triage Kubernetes Pods with status, Events, current and previous logs, then use a permission-aware ephemeral container when a distroless image has no shell.]]></description>
+      <pubDate>Tue, 24 Nov 2026 00:00:00 GMT</pubDate>
+      <atom:updated>2026-11-24T00:00:00.000Z</atom:updated>
+      <guid isPermaLink="true">https://suaybsimsek.com/posts/kubernetes-pod-debugging-events-logs-ephemeral-containers</guid>
+      <content:encoded><![CDATA[<p>When a Pod is unhealthy, changing its manifest before collecting evidence can hide the cause. A reliable first pass is to inspect the Pod and its Events, compare the current container logs with the previous run, and only then attach a debug container if the image lacks the tools you need. This tutorial uses a deliberately failing Pod so you can practice that sequence without modifying an application.</p>
+<h2>🌟 A Triage Order That Preserves Evidence</h2>
+<p>Kubernetes reports symptoms at different layers: Pod conditions describe scheduling and readiness, Events record recent actions and failures, and container logs show process output. None is a complete incident history. The <a href="https://kubernetes.io/docs/tasks/debug/debug-application/debug-running-pod/">official Pod debugging guide</a> and <a href="https://kubernetes.io/docs/concepts/workloads/pods/pod-lifecycle/">Pod lifecycle reference</a> are useful companions when a condition or event needs deeper interpretation.</p>
+<h2>📋 Prerequisites</h2>
+<ul>
+<li>A test Kubernetes cluster and a <code>kubectl</code> context that points to it.</li>
+<li>Permission to create a namespace and Pod, and to read Pods, logs, and Events in that namespace.</li>
+<li>An approved registry path for the example BusyBox image. Replace the sample image with one allowed by your environment if necessary.</li>
+<li>For the ephemeral-container section, permission to update the <code>pods/ephemeralcontainers</code> subresource and an approved debugging image.</li>
+</ul>
+<h2>🛠️ Step 1: Create a Reproducible CrashLoop</h2>
+<p>This Pod writes two lines and exits with code <code>1</code>. With the default restart policy for a Pod, Kubernetes starts it again; after repeated failures, the container is shown in <code>CrashLoopBackOff</code>. That status is a retry/backoff symptom, not a diagnosis.</p>
+<p>Create an isolated namespace:</p>
+<pre><code class="language-sh">kubectl create namespace pod-debug-demo --dry-run=client -o yaml | kubectl apply -f -
+</code></pre>
+<p>Save the following as <code>crash-demo.yaml</code> and apply it:</p>
+<pre><code class="language-yaml">apiVersion: v1
+kind: Pod
+metadata:
+  name: crash-demo
+  namespace: pod-debug-demo
+  labels:
+    app: crash-demo
+spec:
+  containers:
+    - name: app
+      image: busybox:1.36.1
+      command: ['sh', '-c']
+      args:
+        - |
+          echo "starting"
+          echo "simulated failure" >&#x26;2
+          exit 1
+</code></pre>
+<pre><code class="language-sh">kubectl apply -f crash-demo.yaml
+kubectl get pod crash-demo -n pod-debug-demo -w
+</code></pre>
+<p>Wait for the restart count to increase and the container to enter <code>CrashLoopBackOff</code>, then stop the watch with <code>Ctrl-C</code>. The Pod itself may still be <code>Running</code> while its container is repeatedly restarting; inspect container status rather than treating the Pod phase as the whole story.</p>
+<h2>🧪 Step 2: Read Pod Status and Events</h2>
+<p>Start with the exact Pod and namespace. <code>describe</code> combines conditions, container state, restart counts, image details, and recent Events in one view:</p>
+<pre><code class="language-sh">NS=pod-debug-demo
+POD=crash-demo
+CONTAINER=app
+
+kubectl get pod "$POD" -n "$NS" -o wide
+kubectl describe pod "$POD" -n "$NS"
+</code></pre>
+<p>You can also inspect the container status fields directly:</p>
+<pre><code class="language-sh">kubectl get pod "$POD" -n "$NS" \
+  -o jsonpath='{range .status.containerStatuses[*]}{.name}{" restarts="}{.restartCount}{" waiting="}{.state.waiting.reason}{" last="}{.lastState.terminated.reason}{" exitCode="}{.lastState.terminated.exitCode}{"\n"}{end}'
+</code></pre>
+<p>For this example, expect the restart count to grow, a waiting reason of <code>CrashLoopBackOff</code> between attempts, and the last terminated instance to report exit code <code>1</code>. Other common clues include <code>FailedScheduling</code> for a Pod that cannot be placed, <code>FailedMount</code> for a volume problem, and <code>ErrImagePull</code> or <code>ImagePullBackOff</code> for an image retrieval problem. Read the event message and affected object; a reason by itself rarely identifies the underlying fix.</p>
+<p>To focus on this Pod's recent Events:</p>
+<pre><code class="language-sh">kubectl get events -n "$NS" \
+  --field-selector "involvedObject.name=$POD" \
+  --sort-by=.metadata.creationTimestamp
+</code></pre>
+<p>Events are useful, short-lived clues and may be aggregated or expire. They do not replace application logs or a central event and log store. If the output is empty, check <code>describe</code> and confirm the namespace and Pod name before concluding that nothing happened.</p>
+<h2>🛠️ Step 3: Compare Current and Previous Container Logs</h2>
+<p>Read the current container attempt first, then the last terminated attempt:</p>
+<pre><code class="language-sh">kubectl logs "$POD" -n "$NS" -c "$CONTAINER" --timestamps --tail=100
+kubectl logs "$POD" -n "$NS" -c "$CONTAINER" --previous --timestamps --tail=100
+</code></pre>
+<p>The previous command should include <code>starting</code> and <code>simulated failure</code>. <code>--previous</code> asks for the last terminated instance of that container in this Pod; it does not retrieve an arbitrary historical run. If the container has not restarted, there is no previous instance. If a Pod was replaced or node-level logs were rotated, the output may no longer be available. For multiple containers, name each one with <code>-c</code> so output from a sidecar is not mistaken for the application.</p>
+<p>Use the evidence together. A non-zero exit code points to the process or its startup configuration; an image pull event points to the registry reference or credentials; a scheduling event points to placement constraints or available capacity. If logs are empty, check whether the process writes to standard output/error, whether it starts at all, and whether you selected the right container. This workflow is about locating the failing layer, not changing probes or resource limits without evidence.</p>
+<h2>🛠️ Step 4: Add an Ephemeral Container When the Image Has No Shell</h2>
+<p>Minimal and distroless images intentionally omit shells and debugging utilities, so <code>kubectl exec</code> may not be an option. An ephemeral container adds a separate debugging image to the existing Pod. With <code>--target</code>, Kubernetes asks the runtime to let the debug container inspect the target container's process namespace; runtime support is required. The <a href="https://kubernetes.io/docs/concepts/workloads/pods/ephemeral-containers/">ephemeral containers guide</a> documents this use and its limits.</p>
+<p>Check access before attempting to add one:</p>
+<pre><code class="language-sh">kubectl auth can-i patch pods/ephemeralcontainers -n "$NS"
+kubectl auth can-i update pods/ephemeralcontainers -n "$NS"
+</code></pre>
+<p><code>kubectl debug</code> must be allowed to use the verb required by the cluster's API and authorization setup; <code>patch</code> is commonly needed, and some setups also require <code>update</code>. If either check is denied, ask an administrator to grant only the necessary verb on this subresource in the target namespace. Then attach an approved debugging image to the existing Pod:</p>
+<pre><code class="language-sh">kubectl debug -it "$POD" -n "$NS" \
+  --image=busybox:1.36.1 \
+  --target="$CONTAINER"
+</code></pre>
+<p>In the debug shell, inspect processes that are visible through the targeted process namespace:</p>
+<pre><code class="language-sh">ps
+</code></pre>
+<p>For a distroless application, replace <code>POD</code> and <code>CONTAINER</code> with the names of its existing Pod and container, and use your organization's approved debug image. An ephemeral container can provide its own shell and tools, but it does not recreate the crashed process or recover its memory. In a rapid CrashLoop, the application may be between attempts when you inspect it; use <code>--previous</code> logs for the terminated attempt and use the debug container for observations available while the Pod exists. If the runtime cannot target the process namespace, <code>ps</code> may show only the debug container. The debug image has its own filesystem; do not assume it can read the application container's files.</p>
+<p>Ephemeral containers are added through the <code>pods/ephemeralcontainers</code> subresource, not by ordinary Pod patch permission alone. They cannot be removed or restarted independently; delete and recreate the Pod through its controller when the debugging container should be gone. Pod Security Admission evaluates ephemeral containers against the Pod's security standards, and admission policies must account for this subresource. In production, grant only the required namespace-scoped access, use a reviewed image, avoid weakening security controls to get a shell, and follow audit and incident procedures. See Kubernetes' <a href="https://kubernetes.io/docs/concepts/workloads/pods/ephemeral-containers/#access-control">ephemeral-container access-control guidance</a>.</p>
+<h2>▶️ Step 5: Remove the Practice Workload</h2>
+<p>Delete only the disposable namespace created for this walkthrough:</p>
+<pre><code class="language-sh">kubectl delete namespace "$NS"
+</code></pre>
+<p>The namespace and its Pod should disappear. Do not use this cleanup command against a production namespace; for a controller-managed production Pod, coordinate replacement through the owning Deployment or other workload controller.</p>
+<hr>
+<h2>🏁 Conclusion</h2>
+<p>Inspecting status and Events before reading current and previous logs preserves the evidence needed to identify whether a failure comes from scheduling, startup, image retrieval, or the process itself. Ephemeral containers add useful tools when an application image is minimal, but they cannot recover a terminated process and require deliberate access, admission, and cleanup controls. Before using the workflow in production, validate the debug image and namespace-scoped permissions with the cluster security owner and ensure logs and Events are retained where incident responders can reach them.</p>]]></content:encoded>
+      <category><![CDATA[Kubernetes]]></category>
+      <category><![CDATA[Monitoring]]></category>
+      <category><![CDATA[Containerization]]></category>
+      <media:thumbnail url="https://suaybsimsek.com/images/kubernetes-pod-debugging-events-logs-ephemeral-containers-thumbnail.webp" />
     </item>
     <item>
       <title><![CDATA[Kubernetes First Steps: Deploy Your First App to a Local Cluster]]></title>
@@ -4695,6 +5189,111 @@ func TestValidateAllHonorsCanceledContext(t *testing.T) {
       <category><![CDATA[Generics]]></category>
       <category><![CDATA[Clean Coding]]></category>
       <media:thumbnail url="https://suaybsimsek.com/images/go-interfaces-generics-thumbnail.webp" />
+    </item>
+    <item>
+      <title><![CDATA[Kubernetes Deployment Updates: RollingUpdate, maxSurge, and Rollback]]></title>
+      <link>https://suaybsimsek.com/posts/kubernetes-deployment-rolling-updates-rollback</link>
+      <description><![CDATA[Configure a safe Kubernetes Deployment rollout, understand maxSurge and maxUnavailable, inspect revisions, pause or resume changes, and roll back a bad release.]]></description>
+      <pubDate>Mon, 23 Nov 2026 00:00:00 GMT</pubDate>
+      <atom:updated>2026-11-23T00:00:00.000Z</atom:updated>
+      <guid isPermaLink="true">https://suaybsimsek.com/posts/kubernetes-deployment-rolling-updates-rollback</guid>
+      <content:encoded><![CDATA[<p>A Deployment update changes the pod template, not the running Pods in place. Kubernetes creates a new ReplicaSet and replaces old Pods gradually, but the rollout settings determine how much temporary capacity and reduced availability the process can use. This tutorial builds a small Deployment, performs a controlled update, and rolls back an intentionally broken revision.</p>
+<h2>🌟 What You Will Learn</h2>
+<p>You will set explicit <code>maxSurge</code> and <code>maxUnavailable</code> values, watch a rollout complete, inspect its revision history, and use pause, resume, and undo safely. The example keeps three old Pods available while at most one replacement Pod is added; that is a rollout policy, not a guarantee against node failures or application errors.</p>
+<h2>📋 Prerequisites</h2>
+<ul>
+<li>A Kubernetes cluster and <code>kubectl</code> configured for it.</li>
+<li>Permission to create and update Deployments in the current namespace.</li>
+<li>Capacity for four Pods during an update: three desired replicas plus one surge Pod.</li>
+<li>Network access from cluster nodes to <code>registry-1.docker.io</code> to pull the public NGINX image.</li>
+</ul>
+<p>Check the target before applying anything:</p>
+<pre><code class="language-bash">kubectl config current-context
+kubectl get nodes
+</code></pre>
+<p>The context should point to a disposable or intended test cluster, and the nodes should be <code>Ready</code>.</p>
+<h2>🛠️ Step 1: Define a Deployment with a Safe Rollout Budget</h2>
+<p>This manifest requests three replicas and configures the controller to create at most one extra non-terminating Pod while not deliberately scaling below three available replicas during the rollout. The readiness probe makes a new NGINX Pod ready only after its HTTP endpoint responds successfully; a matching Service could then route traffic to it.</p>
+<pre><code class="language-yaml">apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: rollout-demo
+spec:
+  replicas: 3
+  revisionHistoryLimit: 5
+  progressDeadlineSeconds: 300
+  selector:
+    matchLabels:
+      app: rollout-demo
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxSurge: 1
+      maxUnavailable: 0
+  template:
+    metadata:
+      labels:
+        app: rollout-demo
+    spec:
+      containers:
+        - name: web
+          image: nginx:1.25.0
+          ports:
+            - name: http
+              containerPort: 80
+          readinessProbe:
+            httpGet:
+              path: /
+              port: http
+            periodSeconds: 5
+            timeoutSeconds: 2
+            failureThreshold: 3
+</code></pre>
+<p>Save it as <code>deployment.yaml</code>. With three desired replicas, <code>maxSurge: 1</code> allows one extra non-terminating Pod for the update, while <code>maxUnavailable: 0</code> tells the Deployment controller not to reduce the desired available count as part of that rollout. The cluster still needs spare capacity to schedule the extra Pod. A readiness probe helps gate traffic when a Service selects the Pods, but it cannot prove that the application works correctly for every request.</p>
+<p>Pods being terminated can take time to exit, so the observed total number of Pods and resource use may temporarily exceed <code>replicas + maxSurge</code>. The surge limit is not a hard cap on all terminating Pods; see the Deployment documentation's <a href="https://kubernetes.io/docs/concepts/workloads/controllers/deployment/#terminating-pods">terminating Pods note</a>.</p>
+<p>Both fields also accept percentages. Kubernetes rounds percentage <code>maxSurge</code> up and percentage <code>maxUnavailable</code> down. The default for each is 25%; the values cannot both be zero. The <a href="https://kubernetes.io/docs/concepts/workloads/controllers/deployment/#rolling-update-deployment">Deployment documentation</a> describes these limits and their interaction.</p>
+<h2>▶️ Step 2: Apply the Workload and Check Its Initial State</h2>
+<p>Apply the manifest, wait for the controller to finish, and confirm all three replicas are available before changing the image.</p>
+<pre><code class="language-bash">kubectl apply -f deployment.yaml
+kubectl rollout status deployment/rollout-demo --timeout=120s
+kubectl get deployment rollout-demo
+</code></pre>
+<p>Expected result: <code>rollout status</code> reports that the Deployment successfully rolled out, and <code>READY</code> is <code>3/3</code>. If the wait times out, do not proceed with the update; the baseline must be healthy first.</p>
+<h2>🧪 Step 3: Inspect Revisions and Perform a Controlled Update</h2>
+<p>Rollout history records changes to the Pod template. Pause the Deployment before changing its image to demonstrate batching; while it is paused, the template can change but the controller does not advance the rollout until it is resumed.</p>
+<pre><code class="language-bash">kubectl rollout history deployment/rollout-demo
+kubectl rollout history deployment/rollout-demo --revision=1
+
+kubectl rollout pause deployment/rollout-demo
+kubectl set image deployment/rollout-demo web=nginx:1.26.0
+kubectl get deployment rollout-demo -o jsonpath='{.spec.paused}{"\n"}'
+kubectl rollout resume deployment/rollout-demo
+kubectl rollout status deployment/rollout-demo --timeout=120s
+kubectl get deployment rollout-demo
+kubectl rollout history deployment/rollout-demo
+</code></pre>
+<p>The paused-state check should print <code>true</code>. After resume, the status command should finish successfully and the Deployment should return to <code>3/3</code> ready replicas. The history should now include a revision whose Pod template uses <code>nginx:1.26.0</code>. Revision numbers are assigned by Kubernetes, so inspect the history instead of assuming a number in an existing cluster.</p>
+<p><code>kubectl rollout status</code> watches the latest revision by default. If another update can start concurrently, pass <code>--revision=N</code> to pin the watch to the revision you intend to verify. The official <a href="https://kubernetes.io/docs/tasks/run-application/update-deployment-rolling/">rolling update task</a> documents status, pause, and resume. If you manage this workload from Git or a GitOps controller, update that source too; the imperative <code>kubectl set image</code> command alone can otherwise be overwritten by reconciliation.</p>
+<h2>🛠️ Step 4: Simulate a Bad Release and Roll It Back</h2>
+<p>The next image tag is intentionally invalid. With <code>maxUnavailable: 0</code>, the existing three ready Pods should remain while the new Pod cannot become ready. The bounded status wait is expected to time out; that failure is part of this rollback exercise.</p>
+<pre><code class="language-bash">kubectl set image deployment/rollout-demo web=nginx:0.0.0-does-not-exist
+kubectl rollout status deployment/rollout-demo --timeout=60s
+</code></pre>
+<p>Expected result: the second command exits with a timeout rather than reporting a completed rollout. Check the history to identify the last known-good revision, then undo the most recent update:</p>
+<pre><code class="language-bash">kubectl rollout history deployment/rollout-demo
+kubectl rollout undo deployment/rollout-demo
+kubectl rollout status deployment/rollout-demo --timeout=120s
+kubectl get deployment rollout-demo
+kubectl get deployment rollout-demo -o jsonpath='{.spec.template.spec.containers[?(@.name=="web")].image}{"\n"}'
+</code></pre>
+<p>Expected result: the rollback completes, the Deployment returns to <code>3/3</code>, and the image is <code>nginx:1.26.0</code>, the template that was active before the invalid update. To select a particular retained revision instead, use <code>kubectl rollout undo deployment/rollout-demo --to-revision=N</code> with the number shown by history. The official <a href="https://kubernetes.io/docs/reference/kubectl/generated/kubectl_rollout/kubectl_rollout_undo/"><code>kubectl rollout undo</code> reference</a> documents that option.</p>
+<p>A paused Deployment must be resumed before it can be rolled back. A Deployment rollback restores a previous Pod template; it does not reverse database migrations, external side effects, or data written by the newer application. Keep those changes backward-compatible or plan their recovery separately. Also, <code>revisionHistoryLimit</code> controls how many old ReplicaSets are retained, so an older revision may no longer be available to undo.</p>
+<hr>
+<h2>🏁 Conclusion</h2>
+<p>Explicit surge and availability limits make the rollout's capacity trade-off visible, while revision history and <code>kubectl rollout undo</code> provide a fast way back to a retained Pod template. Before production use, replace the illustrative image tags with reviewed immutable digests, verify readiness reflects real service health, and test the rollback alongside any schema or data changes.</p>]]></content:encoded>
+      <category><![CDATA[Kubernetes]]></category>
+      <category><![CDATA[Containerization]]></category>
+      <media:thumbnail url="https://suaybsimsek.com/images/kubernetes-deployment-rolling-updates-rollback-thumbnail.webp" />
     </item>
     <item>
       <title><![CDATA[Spring Boot gRPC]]></title>

@@ -197,6 +197,35 @@
     }
   },
   {
+    "id": "kubernetes-observability-metrics-prometheus-alerts",
+    "title": "Kubernetes Observability with Metrics Server, Prometheus, and Alerts",
+    "summary": "Separate Kubernetes resource metrics from Prometheus time series, configure an HPA, add an actionable alert, and verify both data paths.",
+    "thumbnail": "/images/kubernetes-observability-metrics-prometheus-alerts-thumbnail.webp",
+    "topics": [
+      {
+        "id": "kubernetes",
+        "name": "Kubernetes",
+        "color": "blue"
+      },
+      {
+        "id": "monitoring",
+        "name": "Monitoring",
+        "color": "cyan"
+      }
+    ],
+    "updatedDate": "2026-11-27",
+    "publishedDate": "2026-11-27",
+    "source": "blog",
+    "category": {
+      "id": "programming",
+      "name": "Programming",
+      "color": "blue",
+      "icon": "code"
+    },
+    "readingTimeMin": 4,
+    "searchText": "kubernetes observability with metrics server prometheus and alerts separate kubernetes resource metrics from prometheus time series configure an hpa add an actionable alert and verify both data paths kubernetes monitoring"
+  },
+  {
     "id": "helm-multi-environment-chart",
     "title": "One Helm Chart, Multiple Environments",
     "summary": "Build one Helm chart, tune it with development and production values, deploy isolated releases, inspect revisions, and roll back safely.",
@@ -392,6 +421,30 @@
       "color": "blue",
       "icon": "code"
     }
+  },
+  {
+    "id": "kubernetes-custom-resources-operators",
+    "title": "Kubernetes CRDs and Operators: From Custom Resource to Controller",
+    "summary": "Define a validated Kubernetes API with a CRD, create a custom resource, and see what a controller must reconcile.",
+    "thumbnail": "/images/kubernetes-custom-resources-operators-thumbnail.webp",
+    "topics": [
+      {
+        "id": "kubernetes",
+        "name": "Kubernetes",
+        "color": "blue"
+      }
+    ],
+    "updatedDate": "2026-11-26",
+    "publishedDate": "2026-11-26",
+    "source": "blog",
+    "category": {
+      "id": "programming",
+      "name": "Programming",
+      "color": "blue",
+      "icon": "code"
+    },
+    "readingTimeMin": 5,
+    "searchText": "kubernetes crds and operators from custom resource to controller define a validated kubernetes api with a crd create a custom resource and see what a controller must reconcile kubernetes"
   },
   {
     "id": "kubernetes-configmap-secret-namespace",
@@ -591,6 +644,35 @@
     }
   },
   {
+    "id": "kubernetes-pod-security-context-pod-security-admission",
+    "title": "Kubernetes Pod Security: SecurityContext and Pod Security Admission",
+    "summary": "Harden a non-root Kubernetes workload with a read-only root filesystem, RuntimeDefault seccomp, minimal capabilities, and namespace-level Pod Security Admission.",
+    "thumbnail": "/images/kubernetes-pod-security-context-pod-security-admission-thumbnail.webp",
+    "topics": [
+      {
+        "id": "kubernetes",
+        "name": "Kubernetes",
+        "color": "blue"
+      },
+      {
+        "id": "security",
+        "name": "Security",
+        "color": "yellow"
+      }
+    ],
+    "updatedDate": "2026-11-25",
+    "publishedDate": "2026-11-25",
+    "source": "blog",
+    "category": {
+      "id": "programming",
+      "name": "Programming",
+      "color": "blue",
+      "icon": "code"
+    },
+    "readingTimeMin": 4,
+    "searchText": "kubernetes pod security securitycontext and pod security admission harden a non root kubernetes workload with a read only root filesystem runtimedefault seccomp minimal capabilities and namespace level pod security admission kubernetes security"
+  },
+  {
     "id": "kubernetes-probes-resource-limits",
     "title": "Prepare an App for Production: Health Probes and Resource Limits",
     "summary": "Configure Kubernetes startup, liveness, and readiness probes, then set CPU and memory requests and limits using measured application behavior.",
@@ -788,6 +870,40 @@
     }
   },
   {
+    "id": "kubernetes-pod-debugging-events-logs-ephemeral-containers",
+    "title": "Debugging Kubernetes Pods with Events, Logs, and Ephemeral Containers",
+    "summary": "Triage Kubernetes Pods with status, Events, current and previous logs, then use a permission-aware ephemeral container when a distroless image has no shell.",
+    "thumbnail": "/images/kubernetes-pod-debugging-events-logs-ephemeral-containers-thumbnail.webp",
+    "topics": [
+      {
+        "id": "kubernetes",
+        "name": "Kubernetes",
+        "color": "blue"
+      },
+      {
+        "id": "monitoring",
+        "name": "Monitoring",
+        "color": "cyan"
+      },
+      {
+        "id": "containerization",
+        "name": "Containerization",
+        "color": "orange"
+      }
+    ],
+    "updatedDate": "2026-11-24",
+    "publishedDate": "2026-11-24",
+    "source": "blog",
+    "category": {
+      "id": "programming",
+      "name": "Programming",
+      "color": "blue",
+      "icon": "code"
+    },
+    "readingTimeMin": 5,
+    "searchText": "debugging kubernetes pods with events logs and ephemeral containers triage kubernetes pods with status events current and previous logs then use a permission aware ephemeral container when a distroless image has no shell kubernetes monitoring containerization"
+  },
+  {
     "id": "kubernetes-kind-first-app",
     "title": "Kubernetes First Steps: Deploy Your First App to a Local Cluster",
     "summary": "Create a local kind cluster, deploy an NGINX app with a Deployment and ClusterIP Service, test it with port-forward, and clean up.",
@@ -978,6 +1094,35 @@
       "color": "blue",
       "icon": "code"
     }
+  },
+  {
+    "id": "kubernetes-deployment-rolling-updates-rollback",
+    "title": "Kubernetes Deployment Updates: RollingUpdate, maxSurge, and Rollback",
+    "summary": "Configure a safe Kubernetes Deployment rollout, understand maxSurge and maxUnavailable, inspect revisions, pause or resume changes, and roll back a bad release.",
+    "thumbnail": "/images/kubernetes-deployment-rolling-updates-rollback-thumbnail.webp",
+    "topics": [
+      {
+        "id": "kubernetes",
+        "name": "Kubernetes",
+        "color": "blue"
+      },
+      {
+        "id": "containerization",
+        "name": "Containerization",
+        "color": "orange"
+      }
+    ],
+    "updatedDate": "2026-11-23",
+    "publishedDate": "2026-11-23",
+    "source": "blog",
+    "category": {
+      "id": "programming",
+      "name": "Programming",
+      "color": "blue",
+      "icon": "code"
+    },
+    "readingTimeMin": 4,
+    "searchText": "kubernetes deployment updates rollingupdate maxsurge and rollback configure a safe kubernetes deployment rollout understand maxsurge and maxunavailable inspect revisions pause or resume changes and roll back a bad release kubernetes containerization"
   },
   {
     "id": "spring-boot-grpc",
