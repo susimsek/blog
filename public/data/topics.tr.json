@@ -71,5 +71,12 @@
   { "id": "database", "name": "Veritabanı", "color": "cyan" },
   { "id": "structured-logging", "name": "Yapılandırılmış Loglama", "color": "green" },
   { "id": "performance", "name": "Performans", "color": "purple" },
-  { "id": "reliability", "name": "Güvenilirlik", "color": "green" }
+  { "id": "reliability", "name": "Güvenilirlik", "color": "green" },
+  { "id": "solidity", "name": "Solidity", "color": "purple" },
+  { "id": "ethereum", "name": "Ethereum", "color": "red" },
+  { "id": "evm", "name": "EVM", "color": "cyan" },
+  { "id": "remix", "name": "Remix", "color": "orange" },
+  { "id": "foundry", "name": "Foundry", "color": "cyan" },
+  { "id": "openzeppelin", "name": "OpenZeppelin", "color": "green" },
+  { "id": "erc-20", "name": "ERC-20", "color": "cyan" }
 ]

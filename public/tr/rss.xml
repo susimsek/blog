@@ -8,7 +8,7 @@
     <docs>https://www.rssboard.org/rss-specification</docs>
     <generator><![CDATA[Şuayb's Blog RSS Generator]]></generator>
     <ttl>60</ttl>
-    <pubDate>Fri, 27 Nov 2026 00:00:00 GMT</pubDate>
+    <pubDate>Mon, 30 Nov 2026 00:00:00 GMT</pubDate>
     <lastBuildDate>Mon, 30 Nov 2026 00:00:00 GMT</lastBuildDate>
     <atom:updated>2026-11-30T00:00:00.000Z</atom:updated>
     <language>tr-TR</language>
@@ -19,6 +19,938 @@
       <link>https://suaybsimsek.com/tr</link>
     </image>
     <atom:link rel="self" type="application/rss+xml" href="https://suaybsimsek.com/tr/rss.xml" />
+    <item>
+      <title><![CDATA[Blockchain ve EVM’e Giriş: Akıllı Sözleşmeler Nasıl Çalışır?]]></title>
+      <link>https://suaybsimsek.com/tr/posts/blockchain-evm-smart-contracts-introduction</link>
+      <description><![CDATA[Blok, işlem, hesap, EVM, bytecode, ABI ve gas kavramlarının ilişkisini öğrenin; ardından küçük bir Solidity sözleşmesini Remix’te güvenle derleyip çalıştırın.]]></description>
+      <pubDate>Mon, 30 Nov 2026 00:00:00 GMT</pubDate>
+      <atom:updated>2026-11-30T00:00:00.000Z</atom:updated>
+      <guid isPermaLink="true">https://suaybsimsek.com/tr/posts/blockchain-evm-smart-contracts-introduction</guid>
+      <content:encoded><![CDATA[<p>Akıllı sözleşme, yürütülmesi ve kalıcı verisi blokzincir ağı tarafından yönetilen programdır. Bu rehber işlemlerin paylaşılan durumu nasıl değiştirdiğini, Ethereum Virtual Machine’in (EVM) ne çalıştırdığını ve cüzdanın rolünü anlatır; ardından gerçek varlık kullanmadan küçük bir sözleşme çalıştırır.</p>
+<h2>🌟 Genel Bakış</h2>
+<p>Akıllı sözleşme geliştirme açısından Ethereum’u çoğaltılmış bir durum makinesi olarak düşünün. Durum; hesapları, bakiyeleri, nonce değerlerini, kodu ve sözleşme depolamasını içerir. Geçerli işlemlerin bloktaki sırayla uygulanması durumu ilerletir. Bloklar işlemleri ve state root gibi verilere kriptografik taahhütleri gruplar; her hesabın güncel verilerinin okunabilir kopyası değildir.</p>
+<p>EVM, sözleşme bytecode’unun durumu nasıl değiştireceğini tanımlar. Aynı işlemi aynı önceki duruma ve kurallara göre uygulayan düğümlerin aynı sonuca ulaşması, bağımsız katılımcıların uzlaşmasını sağlar. Ayrıntılar için Ethereum’un <a href="https://ethereum.org/developers/docs/blocks/">blok</a>, <a href="https://ethereum.org/developers/docs/transactions/">işlem</a> ve <a href="https://ethereum.org/developers/docs/evm/">EVM</a> belgelerine bakın.</p>
+<p>Solidity, EVM programlarını yüksek seviyeli ifadelerle yazmayı sağlar. Derleyici, dağıtılabilir EVM bytecode’u ve çağrı argümanlarını kodlayıp çözmeye yarayan ABI’yi üretir. Solidity EVM uyumlu ağlarda kullanılır; her blokzincirin yerel dili değildir.</p>
+<h2>📋 Gereksinimler</h2>
+<ul>
+<li>Remix’i kullanmak için güncel bir tarayıcı ve internet erişimi: <a href="https://remix.ethereum.org/">remix.ethereum.org</a>.</li>
+<li>Bu alıştırma için cüzdan, kripto para, komut satırı aracı veya ücretli ağ erişimi gerekmez.</li>
+<li>Değişken ve fonksiyon bilgisi yararlıdır, ancak şart değildir.</li>
+</ul>
+<p>Remix’in yerleşik JavaScript VM ortamı tarayıcıdaki yerel geliştirme ağıdır, Ethereum mainnet değildir. Kurtarma kelimelerinizi veya özel anahtarınızı tanımadığınız bir siteye girmeyin.</p>
+<h2>🛠️ Adım 1: Blok, İşlem ve Durum Modelini Kurun</h2>
+<p>Ortak durumunda <code>0</code> yazan bir sayaç düşünün. Ethereum’da bunu <code>1</code> yapmak için bir işlem imzalanıp düğüme gönderilir, ağ kurallarına göre denetlenir ve bloğa alınıp çalıştırılır. Yeni durum katılımcılara iletilir ve doğrulanır.</p>
+<p>İşlem sırası önemlidir: geçişler bakiyeleri, nonce değerlerini ve sözleşme depolamasını değiştirebilir. Bloklar bu sırayı ve sonucu doğrulamaya yarayan kriptografik taahhütleri kaydeder. Hash bağlantıları ve konsensüs geçmişi değiştirmeyi zorlaştırır, imkânsız kılmaz: yakın tarihli bloklar yeniden düzenlenebilir ve protokol güncellemeleri kuralları değiştirebilir. Uygulamalar yeni eklenen işlemi anında geri döndürülemez saymamalı, uygun onayları beklemelidir.</p>
+<h2>🛠️ Adım 2: Hesap, Cüzdan, RPC ve Ağ Kavramlarını Ayırın</h2>
+<p>Geleneksel hesap modelinde harici olarak sahip olunan hesap (EOA) özel anahtarla kontrol edilir ve işlem imzalar. Sözleşme hesabının adresinde kod ve kalıcı depolama vardır; başka bir hesap çağırdığında kodu çalışır. Sözleşme kendi başına işlem gönderemez.</p>
+<p>Cüzdan anahtarları kullanmaya, istekleri incelemeye ve işlem imzalamaya yarar; sözleşmeyi ağ adına çalıştırmaz. RPC uç noktası, zincir verisi okumak veya imzalı işlem göndermek için düğümün/sağlayıcının sunduğu API’dir. Ağ, durum değişikliklerini doğrulayıp yürüten düğümler ve kurallardır. Özetle cüzdan imzalar, RPC isteği taşır, ağ işlemi yürütür.</p>
+<p>Yazma işlemi sözleşme adresini ve kodlanmış çağrı verisini taşır. Okuma ise bir düğümde seçili durum üzerinden simüle edilebilir; işlem olarak yayımlanmaz ve durumu değiştirmez.</p>
+<h2>🛠️ Adım 3: Solidity’nin Neye Derlendiğini Görün</h2>
+<p>EVM, Solidity kaynak kodunu çalıştırmaz. Derleyici oluşturma bytecode’u, çalışma zamanı bytecode’u ve ABI gibi derleme bilgileri üretir. Dağıtımda oluşturma kodu çalışır ve yeni adreste saklanacak runtime kodunu döndürür; sonraki çağrılar bu kodu yürütür.</p>
+<p>Application Binary Interface (ABI), çağrı ve sonuçları kodlama/çözme şemasıdır. <code>setNumber(42)</code> bir fonksiyon seçicisi ve kodlanmış argümana dönüşür. ABI istemcilerin çağrı oluşturup yorumlamasını sağlar; çalıştırılabilir kod değildir. Solidity’nin <a href="https://docs.soliditylang.org/en/latest/introduction-to-smart-contracts.html">akıllı sözleşme girişini</a> ve <a href="https://docs.soliditylang.org/en/latest/abi-spec.html">ABI tanımını</a> inceleyin.</p>
+<h2>🛠️ Adım 4: Küçük Bir Solidity Sözleşmesi Yazın</h2>
+<p>Remix’te <code>Counter.sol</code> oluşturun. Sözleşme bir sayı saklar, otomatik getter sunar ve yazma işleminden sonra event yayımlar.</p>
+<pre><code class="language-solidity">// SPDX-License-Identifier: MIT
+pragma solidity ^0.8.20;
+
+contract Counter {
+    uint256 public number;
+
+    event NumberChanged(uint256 newNumber, address indexed changedBy);
+
+    function setNumber(uint256 newNumber) external {
+        number = newNumber;
+        emit NumberChanged(newNumber, msg.sender);
+    }
+
+    function increment() external {
+        number += 1;
+        emit NumberChanged(number, msg.sender);
+    }
+}
+</code></pre>
+<p><code>uint256</code>, işaretsiz 256 bitlik tam sayıdır. <code>public</code> değişken için otomatik <code>number</code> getter’ı üretilir; iki <code>external</code> fonksiyon da dışarıdan çağrılabilir. <code>msg.sender</code> çağıranın adresidir. Erişim kontrolü olmadığı için herkes sayacı değiştirebilir; bu kod yalnızca demo içindir.</p>
+<h2>🛠️ Adım 5: Remix’te Derleyin, Dağıtın ve Doğrulayın</h2>
+<p>Solidity Compiler panelinde <code>^0.8.20</code> ile uyumlu derleyici seçip <code>Counter.sol</code> dosyasını derleyin. Başarılı olunca Deploy &#x26; Run panelinde Remix VM’i ve <code>Counter</code>’ı seçip Deploy’a basın. Bu işlem mainnet’e gitmez ve gerçek ETH kullanmaz. Ayrıntılar için <a href="https://remix-ide.readthedocs.io/en/latest/run.html">Deploy &#x26; Run belgesine</a> bakın.</p>
+<p><code>number</code> getter’ı önce <code>0</code> döndürmelidir. <code>increment</code> başarılı olunca değer <code>1</code>; <code>setNumber</code> fonksiyonuna <code>42</code> verince değer <code>42</code> olur. İşlem kaydında <code>NumberChanged</code> event’leri görünür. Derleme başarısızsa derleyici sürümünü ve dosya içeriğini kontrol edin.</p>
+<h2>🛠️ Adım 6: Örneği Gas ve Okuma Çağrılarıyla İlişkilendirin</h2>
+<p><code>increment</code> ve <code>setNumber</code> kalıcı depolamayı değiştirir; herkese açık ağda işlem olarak zincire alınır ve gas tüketir. Gas, EVM işini ölçer. Gönderen kullanılan gas ve ağ ücret kurallarına göre ödeme yapar, ayrıca gas limitini belirler. Dağıtım da kod oluşturup sakladığı için gas harcar.</p>
+<p><code>number</code> getter’ını okumak işlem oluşturmaz ve zincir üstü işlem ücreti almaz; RPC sağlayıcısı yine de istekleri sınırlayabilir. Yazma işlemi revert ederse sözleşme değişiklikleri geri alınır, ancak bloğa alınmış başarısız işlem gas tüketebilir. Ayrıntılar Ethereum’un <a href="https://ethereum.org/developers/docs/gas/">gas</a> ve <a href="https://ethereum.org/developers/docs/smart-contracts/interacting/">sözleşmelerle etkileşim</a> belgelerinde.</p>
+<hr>
+<h2>🏁 Sonuç</h2>
+<p>Bloklar işlemleri sıralar, işlemler durumu değiştirir, EVM bytecode’u yürütür. Solidity ve ABI geliştirme/çağrı katmanlarını; cüzdan ve RPC ise imzalama ve iletimi sağlar. Değerli varlıkları yöneten sözleşmelere geçmeden önce yetkisiz değişikliği engelleyen testler ekleyin.</p>]]></content:encoded>
+      <category><![CDATA[Solidity]]></category>
+      <category><![CDATA[Ethereum]]></category>
+      <category><![CDATA[EVM]]></category>
+      <media:thumbnail url="https://suaybsimsek.com/images/blockchain-evm-smart-contracts-introduction-thumbnail.webp" />
+    </item>
+    <item>
+      <title><![CDATA[Solidity’ye İlk Adım: Remix ile İlk Akıllı Sözleşmeni Yaz]]></title>
+      <link>https://suaybsimsek.com/tr/posts/solidity-remix-first-smart-contract</link>
+      <description><![CDATA[Küçük bir Solidity sayaç sözleşmesi yazın, Remix’te derleyip Remix VM’ye dağıtın; okuma çağrılarıyla durum değiştiren işlemlerin farkını görün.]]></description>
+      <pubDate>Mon, 30 Nov 2026 00:00:00 GMT</pubDate>
+      <atom:updated>2026-11-30T00:00:00.000Z</atom:updated>
+      <guid isPermaLink="true">https://suaybsimsek.com/tr/posts/solidity-remix-first-smart-contract</guid>
+      <content:encoded><![CDATA[<p>İlk akıllı sözleşmenizi yazmak için bilgisayarınıza derleyici kurmanız veya cüzdan bağlamanız gerekmez. Bu rehberde tarayıcıdaki Remix ile bir sayaç oluşturacak, derleyip simüle edilmiş bir blokzincire dağıtacak ve durumunun nasıl değiştiğini gözlemleyeceksiniz.</p>
+<h2>🌟 Genel Bakış</h2>
+<p>Sözleşmede <code>count</code> adında bir <code>uint256</code> durum değişkeni ve <code>increment</code> adında bir fonksiyon bulunuyor. Solidity, başlangıç değeri atanmamış tamsayı durum değişkenlerini sıfırla başlatır. <code>count</code> değişkeni <code>public</code> olduğu için Solidity otomatik bir getter oluşturur; dolayısıyla değeri okumak için ayrıca fonksiyon yazmanız gerekmez. <code>increment</code> saklanan durumu değiştirdiğinden VM’de işlem olarak çalışır. <a href="https://docs.soliditylang.org/en/latest/introduction-to-smart-contracts.html">Solidity akıllı sözleşmelere giriş belgesi</a> durum değişkenleri ve getter kavramlarını açıklar.</p>
+<p>Amacımız üretimde kullanılacak bir sayaç geliştirmek değil, ilk akıllı sözleşme akışını anlamak. Remix’in <a href="https://remix-ide.readthedocs.io/en/latest/create_deploy.html">sözleşme oluşturma ve dağıtma rehberi</a> de kaynak dosyasından VM’deki sözleşme örneğine uzanan bu süreci izler.</p>
+<h2>📋 Gereksinimler</h2>
+<ul>
+<li>İnternet erişimi olan güncel bir tarayıcı. <a href="https://remix.ethereum.org/">Remix IDE’yi</a> açın; bilgisayarınıza Solidity kurmanız gerekmez.</li>
+<li>Remix kaynak kodu düzenleyicisi içerdiği için ayrı bir metin düzenleyici isteğe bağlıdır.</li>
+<li>Kod dosyaları, fonksiyonlar ve sayılar hakkında temel bilgi yararlıdır. Bu çalışma için cüzdan, test ağı token’ı veya blokzincir hesabı gerekmez.</li>
+</ul>
+<h2>🛠️ Adım 1: Solidity Dosyası Oluşturun</h2>
+<p>Remix’te File Explorer’ı kullanarak <code>Counter.sol</code> adında bir dosya oluşturun. Remix’in panel adları ve yerleşimi zamanla değişebilir; bu akış için File Explorer, Solidity Compiler ve Deploy &#x26; Run Transactions araçları yeterlidir. Derlemeden önce <code>Counter.sol</code> dosyasının düzenleyicide etkin olduğundan emin olun.</p>
+<h2>🛠️ Adım 2: Sayaç Sözleşmesini Yazın</h2>
+<p>Aşağıdaki sözleşmenin tamamını <code>Counter.sol</code> dosyasına yapıştırın:</p>
+<pre><code class="language-solidity">// SPDX-License-Identifier: MIT
+pragma solidity ^0.8.24;
+
+contract Counter {
+    uint256 public count;
+
+    function increment() external {
+        count += 1;
+    }
+}
+</code></pre>
+<p>SPDX satırı kaynak dosyanın lisansını belirtir; tek başına kullanım izni vermez. <code>pragma</code>, kaynak kodun kabul ettiği derleyici sürümlerini bildirir. Buradaki <code>^0.8.24</code>, Solidity 0.8.24 ve onunla uyumlu sonraki 0.8.x sürümlerine izin verir; 0.9.0 ve sonrasını kapsamaz. Derleyiciyi kurmaz veya seçmez. <a href="https://docs.soliditylang.org/en/latest/layout-of-source-files.html#version-pragma">Solidity sürüm pragma belgesi</a> bu uyumluluk denetimini açıklar.</p>
+<p><code>uint256</code>, işaretsiz 256 bitlik bir tamsayıdır. <code>public</code>, <code>count</code> için otomatik bir okuma fonksiyonu oluşturur. Bu örnekte <code>external</code>, <code>increment</code> fonksiyonunun sözleşme dışından çağrıldığını belirtir. Fonksiyon, sözleşmenin kalıcı durumuna bir ekler. Solidity 0.8 ve sonrasında aritmetik taşma sessizce başa dönmek yerine varsayılan olarak işlemi geri alır.</p>
+<h2>🛠️ Adım 3: Uyumlu Derleyiciyi Seçip Derleyin</h2>
+<p>Remix’in Solidity Compiler aracını açın. Derleyici sürümü listesinden 0.8.24’ü veya pragma’nın kabul ettiği başka bir 0.8.x sürümünü seçin. Sonuçları tekrarlanabilir kılmak için seçtiğiniz tam sürümü not edin; kesin sürüm tekrarlanabilirliğinin önemli olduğu projelerde pragma belirli bir sürüme sabitlenebilir. Remix bir sözleşme seçmenizi isterse <code>Counter</code>’ı seçin ve derlemeyi başlatın. <a href="https://remix-ide.readthedocs.io/en/latest/compile.html">Remix derleyici belgesi</a> sürüm seçicisini ve derleme akışını açıklar.</p>
+<p>Başarılı derleme, dağıtım için gereken sözleşme arayüzünü ve bytecode’u üretir. Derleyicide hata olmadığını ve seçilen sözleşmenin <code>Counter</code> olduğunu kontrol edin. Uyarı, her zaman derlemenin başarısız olduğu anlamına gelmez; yine de mesajı okuyun. Sürüm uyuşmazlığında genellikle seçilen derleyici kaynak dosyasındaki <code>pragma</code> koşulunu karşılamıyordur.</p>
+<h2>🛠️ Adım 4: Remix VM’ye Dağıtın</h2>
+<p>Deploy &#x26; Run Transactions aracını açın ve adı <code>Remix VM</code> ile başlayan bir ortam seçin. Bu ortam, Ethereum mainnet’i, herkese açık bir test ağı veya başka bir zincir değil, Remix’in yerel EVM simülasyonudur. Cüzdan ya da gerçek fon gerektirmeden işlemleri deneyebilmeniz için test hesapları ve simüle edilmiş bakiyeler sağlar. Ortamlar hakkında daha fazla bilgi için <a href="https://remix-ide.readthedocs.io/en/latest/run.html">Remix Deploy &#x26; Run belgesine</a> bakın.</p>
+<p><code>Counter</code>’ın seçili olduğundan emin olun ve dağıtın; bu sözleşmenin constructor parametresi yoktur. Dağıtım, VM’de sözleşme örneği oluşturan bir işlemdir. Tamamlandığında örneği dağıtılmış sözleşmeler bölümünde bulun. İlk <code>count</code> değeri <code>0</code> olmalıdır; çünkü Solidity bu tamsayı durum değişkenini varsayılan değeriyle başlatır.</p>
+<h2>🛠️ Adım 5: Değeri Okuyun, Değiştirin ve Sonucu İnceleyin</h2>
+<p>Dağıtılan sözleşme örneğindeki otomatik <code>count</code> kontrolünü kullanarak mevcut değeri okuyun. Sonuç <code>0</code> olmalıdır. Getter durumu değiştirmediğinden Remix bu çağrıyı, durum değiştiren bir işlem göndermeden çalıştırabilir.</p>
+<p>Şimdi <code>increment</code> fonksiyonunu çağırın. Sözleşme depolamasına yazdığı için Remix VM’ye bir işlem gönderir. İşlemin başarılı olduğunu görene kadar bekleyin, ardından <code>count</code> değerini yeniden okuyun. Beklenen sonuç <code>1</code>’dir. <code>increment</code> fonksiyonunu bir kez daha çağırıp değerin <code>2</code> olduğunu doğrulayın. İşlem sonucu, başarılı bir durum değişikliğini yalnızca veri döndüren bir okumadan ayırt etmenizi sağlar.</p>
+<p>Çağrı başarısız olursa önce sözleşmenin derlendiğini, doğru dağıtılmış örneğin seçili olduğunu ve ortamın hâlâ Remix VM olduğunu kontrol edin. İkinci bir örnek dağıtırsanız onun sayacı birbirinden bağımsız olarak sıfırdan başlar. Simüle edilmiş ortamı sıfırlamak veya değiştirmek de yerel hesapları, dağıtımları ve durumu silebilir.</p>
+<hr>
+<h2>🏁 Sonuç</h2>
+<p>Tarayıcıdan ayrılmadan bir Solidity sözleşmesi oluşturdunuz, derlediniz, dağıttınız, okudunuz ve güncellediniz. Remix VM, öğrenme için yalıtılmış bir ortamdır: adresi ve işlemleri herkese açık bir blokzincirde yayımlanmaz, oradaki durum da gerçek zincire taşınmaz. Gerçek bir ağa dağıtımdan veya fon kullanmaktan önce test ve güvenlik pratiklerini öğrenin; zinciri, cüzdanı, kaynak kodunu ve derleyici ayarlarını dikkatle doğrulayın.</p>]]></content:encoded>
+      <category><![CDATA[Solidity]]></category>
+      <category><![CDATA[Remix]]></category>
+      <category><![CDATA[Başlangıç Rehberi]]></category>
+      <media:thumbnail url="https://suaybsimsek.com/images/solidity-remix-first-smart-contract-thumbnail.webp" />
+    </item>
+    <item>
+      <title><![CDATA[Solidity Temelleri: Değişkenler, Veri Tipleri ve Fonksiyonlar]]></title>
+      <link>https://suaybsimsek.com/tr/posts/solidity-types-variables-functions</link>
+      <description><![CDATA[Remix’te küçük bir sözleşme dağıtarak Solidity değer tiplerini, state ve yerel değişkenleri, fonksiyon görünürlüğü ve değiştirilebilirliğini, ayrıca storage, memory ve calldata’yı öğrenin.]]></description>
+      <pubDate>Mon, 30 Nov 2026 00:00:00 GMT</pubDate>
+      <atom:updated>2026-11-30T00:00:00.000Z</atom:updated>
+      <guid isPermaLink="true">https://suaybsimsek.com/tr/posts/solidity-types-variables-functions</guid>
+      <content:encoded><![CDATA[<p>Solidity sözleşmeleri sıradan programlara benzer; ancak state değerleri blokzincirde kalıcı olabilir ve fonksiyonlar başka hesaplar tarafından çağrılabilir. Bu rehberde küçük bir sözleşmeyi okuyabilmek için gereken tipleri ve fonksiyon kurallarını öğrenecek, ardından davranışını Remix’in yerel sanal makinesinde doğrulayacaksınız.</p>
+<h2>🌟 Neler Öğreneceksiniz?</h2>
+<p>Kalıcı state ile geçici yerel değerleri ayırt edecek; <code>uint256</code>, <code>bool</code>, <code>address</code> ve <code>string</code> kullanacak; görünürlük ile değiştirilebilirlik belirleyicilerinin ne yaptığını anlayacaksınız. Ayrıca referans tiplerinde veri konumunun neden gerektiğini göreceksiniz. Örnekte yetkilendirmeyi göstermek için kısa bir sahip kontrolü var; çünkü bir fonksiyonun veya değişkenin <code>public</code> olması tek başına onu korumaz.</p>
+<p>Solidity’de tipler değer ve referans tipleri olarak sınıflandırılır. Tamsayılar, boolean değerler ve adresler değer tipidir; atama sırasında değerleri kopyalanır. String’ler, diziler ve struct’lar referans tipidir ve fonksiyon içinde tanımlandıklarında bir veri konumu gerektirir. Tip sistemi ve konumlar için <a href="https://docs.soliditylang.org/en/latest/types.html">Solidity tip başvurusuna</a> bakabilirsiniz.</p>
+<h2>📋 Gereksinimler</h2>
+<ul>
+<li>Erişebildiğiniz bir tarayıcı ve <a href="https://remix.ethereum.org/">Remix</a>; cüzdan, bakiye veya yerel derleyici gerekmez.</li>
+<li>Bir programlama dilindeki değişken ve fonksiyon kavramlarına temel aşinalık.</li>
+<li>Bu alıştırmada Remix VM kullanın. Bu, Ethereum ana ağı veya herkese açık bir test ağı değil, yerel bir simülasyondur.</li>
+</ul>
+<h2>🛠️ Adım 1: Temel Tipleri Tanıyın</h2>
+<p><code>uint256</code>, negatif değer alamayan işaretsiz 256 bitlik bir tamsayıdır; <code>uint</code> bunun takma adıdır. Solidity 0.8 ve sonrası taşmayı kontrol eder, sonuç tipe sığmıyorsa işlemi geri alır. <code>bool</code>, <code>true</code> veya <code>false</code> tutar. <code>address</code>, bir hesap ya da sözleşmenin 20 baytlık adresidir; Ether göndermek için <code>address payable</code> kullanılır. <code>string</code>, UTF-8 metin tutar ancak doğrudan karakter indeksleme sunmaz. Bayt düzeyinde işlemler için <code>bytes</code> tipine dönüştürün.</p>
+<p>State değişkenleri sözleşme gövdesinde tanımlanır ve sözleşme state’inde kalıcıdır. Yerel değişken bir fonksiyon içinde tanımlanır ve yalnızca o çağrı yürütülürken bulunur. Yerel değer tipleri çağrı sona erdikten sonra kalıcı olmaz. Referans tiplerinde ise kurallar, verinin kalıcı depolamada mı yoksa geçici çağrı verisinde mi bulunduğuna göre değişir; bunu sonraki adımda göreceğiz.</p>
+<h2>🛠️ Adım 2: Görünürlük, Değiştirilebilirlik ve Veri Konumu Seçin</h2>
+<p>Görünürlük, üyeye nereden erişilebildiğini belirtir; kimin çağırmaya yetkili olduğunu değil. <code>public</code> fonksiyonlar dışarıdan ve içeriden çağrılabilir; <code>public</code> state değişkeni otomatik bir okuma fonksiyonu oluşturur. <code>external</code> dış çağrılar içindir. <code>internal</code> üyeler sözleşmede ve türetilmiş sözleşmelerde, <code>private</code> üyeler yalnızca tanımlandıkları sözleşmede kullanılabilir. Bu anahtarlar zincir verisini gizlemez; herkese açık zincirde parola veya özel anahtar saklamayın. Solidity’nin <a href="https://docs.soliditylang.org/en/latest/contracts.html#visibility-and-getters">görünürlük ve getter belgeleri</a> ayrıntıları açıklar.</p>
+<p>Değiştirilebilirlik, fonksiyonun state ile etkileşimini açıklar. <code>view</code> kalıcı state’i okur ama değiştiremez; <code>pure</code> state’i ne okur ne değiştirir. <code>payable</code> Ether alabilir; anahtar yazılmayan fonksiyon varsayılan olarak alamaz. Bunların hiçbiri çağırana izin vermez. Veri konumları farklı bir soruyu yanıtlar:</p>
+<ul>
+<li><code>storage</code>, kalıcı sözleşme state’ini ifade eder. Storage değerindeki değişiklik kalıcı olur.</li>
+<li><code>memory</code>, bir çağrı boyunca geçici ve değiştirilebilir bir alandır. String döndürürken dönüş konumu olarak <code>memory</code> kullanılır.</li>
+<li><code>calldata</code>, geçici ve salt okunur girdi verisidir. Harici fonksiyonlardaki string veya dizi parametreleri için uygundur; fonksiyonun girdiyi değiştirmesini engeller.</li>
+</ul>
+<p>Bu konumlar <code>uint256</code> veya <code>bool</code> değil, string, dizi ve struct gibi referans tiplerine uygulanır. <code>calldata</code> string’ini state’e atamak içeriği storage’a kopyalar. Ayrıntılar resmi <a href="https://docs.soliditylang.org/en/latest/types.html#data-location">veri konumu rehberindedir</a>.</p>
+<h2>🛠️ Adım 3: Küçük Bir Sözleşme Yazın</h2>
+<p>Remix’te <code>SolidityBasics.sol</code> dosyası oluşturup aşağıdaki eksiksiz örneği yapıştırın. Sözleşme bir mesaj ve sayaç saklar. Sahip kontrolü yalnızca mesaj güncellemelerini korur; sayaç artırma işlemi bilerek herkese açıktır.</p>
+<pre><code class="language-solidity">// SPDX-License-Identifier: MIT
+pragma solidity ^0.8.24;
+
+contract SolidityBasics {
+    uint256 public count;
+    bool public isActive = true;
+    address public owner;
+    string private message;
+
+    event MessageChanged(address indexed caller, string newMessage);
+
+    constructor(string memory initialMessage) {
+        owner = msg.sender;
+        message = initialMessage;
+    }
+
+    function updateMessage(string calldata nextMessage) external {
+        require(msg.sender == owner, "Not owner");
+        message = nextMessage;
+        emit MessageChanged(msg.sender, nextMessage);
+    }
+
+    function readMessage() external view returns (string memory) {
+        return message;
+    }
+
+    function incrementBy(uint256 amount) external returns (uint256) {
+        uint256 nextCount = count + amount;
+        count = nextCount;
+        return nextCount;
+    }
+
+    function previewIncrement(uint256 amount) external view returns (uint256) {
+        return count + amount;
+    }
+}
+</code></pre>
+<p><code>count</code>, <code>isActive</code>, <code>owner</code> ve <code>message</code> state; <code>nextCount</code> yerel değişkendir. Constructor memory string alır; <code>updateMessage</code> salt okunur calldata alıp storage’a kopyalar. <code>readMessage</code> state’ten memory kopyası döndürür. Sayaç fonksiyonları state değiştiren dönüşü ve salt okunur <code>view</code> çağrısını gösterir. Herkes <code>incrementBy</code> çağırabilir; <code>updateMessage</code> önce <code>msg.sender</code> değerini denetler.</p>
+<h2>🛠️ Adım 4: Remix’te Derleyip Dağıtın</h2>
+<p>Gerekirse editörün yanında <a href="https://remix-ide.readthedocs.io/en/latest/create_deploy.html">Remix’in oluşturma ve dağıtma rehberini</a> açın.</p>
+<ol>
+<li><code>^0.8.24</code> ile uyumlu bir Solidity derleyici sürümü seçip <code>SolidityBasics.sol</code> dosyasını derleyin. Başarılı derlemede <code>SolidityBasics</code> hata olmadan listelenmelidir.</li>
+<li>Deploy &#x26; Run panelini açın, <code>Remix VM</code> ortamlarından birini seçin ve sözleşme olarak <code>SolidityBasics</code>’i belirleyin.</li>
+<li>Constructor’ın string argümanına <code>Hello, Solidity!</code> yazıp Deploy’a tıklayın. Dağıtılan sözleşme panelde görünmelidir.</li>
+</ol>
+<p>Remix VM tarayıcıda çalışan, silinebilir bir blokzincir simülasyonudur. Bu ders boyunca ortamı Remix VM’de bırakın; cüzdan bağlamayın veya herkese açık bir zincire işlem göndermeyin. Remix’in <a href="https://remix-ide.readthedocs.io/en/latest/run.html">Deploy &#x26; Run belgeleri</a> ortamı ve sözleşmeyle etkileşim kontrollerini açıklar.</p>
+<h2>🛠️ Adım 5: Çağrıları, Dönüşleri ve Yetkilendirmeyi Doğrulayın</h2>
+<p>Dağıtılan sözleşme örneğini genişletin ve sonuçları şu sırayla kontrol edin:</p>
+<ol>
+<li><code>owner</code> dağıtım hesabını, otomatik <code>count</code> getter’ı <code>0</code> değerini, <code>isActive</code> <code>true</code> değerini, <code>readMessage</code> ise <code>Hello, Solidity!</code> metnini döndürmelidir.</li>
+<li><code>incrementBy</code> alanına <code>3</code> gönderin. Remix <code>3</code> göstermeli ve <code>count</code> çağrısı da <code>3</code> dönmelidir.</li>
+<li><code>previewIncrement</code> fonksiyonunu <code>2</code> ile çağırın. <code>count</code> değişmeden <code>5</code> dönmelidir. Remix bu <code>view</code> çağrısını state değiştiren işlem olmadan değerlendirebilir.</li>
+<li>Dağıtım hesabıyla <code>updateMessage</code> fonksiyonuna <code>Variables are state</code> gönderin ve sonucu <code>readMessage</code> ile doğrulayın. Remix VM hesabını değiştirip tekrar deneyin: çağrı <code>Not owner</code> hatasıyla geri alınmalı, mesaj değişmemelidir.</li>
+</ol>
+<p>Görünürlük erişim kontrolü değildir: <code>public</code> getter’ı açar ama <code>count</code> değerine doğrudan atama izni vermez; <code>external</code> fonksiyonu dışarı açar ama çağıranları sınırlamaz. Yetkilendirme için açık kontrol gerekir. Üretimde <a href="https://docs.openzeppelin.com/contracts/5.x/access-control">OpenZeppelin Contracts erişim kontrolünü</a> değerlendirin ve ayrıcalıklı akışları test edin.</p>
+<hr>
+<h2>🏁 Sonuç</h2>
+<p>Tek bir dağıtılabilir örnekte değer tiplerini, kalıcı state’i, yerel değişkenleri, fonksiyon görünürlüğü ve değiştirilebilirliğini, ayrıca <code>storage</code>/<code>memory</code>/<code>calldata</code> ayrımını kullandınız. Sözleşmeyi genişletmeden önce yetkili ve yetkisiz çağrılar için test ekleyin; gizlilik için <code>private</code> anahtarına güvenmeyin ve gerçek varlıkları yöneten kodu güvenlik incelemesinden geçirin.</p>]]></content:encoded>
+      <category><![CDATA[Solidity]]></category>
+      <category><![CDATA[Başlangıç Rehberi]]></category>
+      <media:thumbnail url="https://suaybsimsek.com/images/solidity-types-variables-functions-thumbnail.webp" />
+    </item>
+    <item>
+      <title><![CDATA[Sözleşme Durumu, Mapping ve Event’ler: Zincir Üzerinde Oylama Uygulaması]]></title>
+      <link>https://suaybsimsek.com/tr/posts/solidity-state-mapping-events-voting</link>
+      <description><![CDATA[Kalıcı durumu, adres anahtarlı mapping yapısını, event’leri, özel hataları ve adres başına tek oy kuralını öğrenmek için küçük bir Solidity oylama sözleşmesi oluşturup test edin.]]></description>
+      <pubDate>Mon, 30 Nov 2026 00:00:00 GMT</pubDate>
+      <atom:updated>2026-11-30T00:00:00.000Z</atom:updated>
+      <guid isPermaLink="true">https://suaybsimsek.com/tr/posts/solidity-state-mapping-events-voting</guid>
+      <content:encoded><![CDATA[<p>Bir mapping ve sayaç basit bir oylama kuralı uygulayabilir; ancak ayrıntılar önemlidir: sözleşme durumu işlemler arasında kalıcıdır, çağrıyı yapan hesap adresiyle belirlenir ve emit edilen event’ler sözleşmenin okuyabildiği storage değerleri değil log’lardır. Bu eğitimde küçük bir oylama uygulaması oluşturup Remix’te gerçek cüzdan veya para kullanmadan davranışını sınayacaksınız.</p>
+<h2>🌟 Genel Bakış</h2>
+<p>Deploy sırasında sabitlenen aday listesine sahip bir sözleşme dağıtacak, her seçmenin oy kullanıp kullanmadığını mapping’de tutacak, seçilen adayın oy sayısını artıracak ve zincir dışı uygulamaların takip edebileceği bir event emit edeceksiniz. Ardından geçerli oyları, yinelenen denemeleri ve geçersiz aday kimliklerini Remix VM’de test edeceksiniz. Bu örnek Solidity mekaniklerini öğretir; güvenli veya adil bir genel yönetişim sistemi değildir.</p>
+<p>Solidity state değişkenleri sözleşme storage’ında kalıcıdır. Mapping bir anahtarı değerle eşleştirir; bu nedenle <code>mapping(address => bool)</code>, bir adresin oy verip vermediğini kaydetmek için uygundur. <code>public</code> belirteci bu mapping için otomatik bir okuma fonksiyonu da üretir. Event’ler ise istemcilerin ve indexer’ların işlemleri takip etmesi için ayrı ve verimli bir yol sağlar. Solidity’nin resmi belgelerinde <a href="https://docs.soliditylang.org/en/latest/types.html#mapping-types">mapping türlerini</a>, <a href="https://docs.soliditylang.org/en/latest/contracts.html#events">event’leri</a> ve <a href="https://docs.soliditylang.org/en/latest/contracts.html#custom-errors">özel hataları</a> inceleyebilirsiniz.</p>
+<h2>📋 Gereksinimler</h2>
+<ul>
+<li>Bir tarayıcı ve <a href="https://remix.ethereum.org/">Remix IDE</a> erişimi.</li>
+<li>Fonksiyonlar, diziler ve Ethereum adresleri hakkında temel bilgi.</li>
+<li>Cüzdan, test token’ı veya ücretli ağa gerek yok; yerel simülasyon olan Remix VM’yi kullanın.</li>
+</ul>
+<h2>🛠️ Adım 1: Oylama Sözleşmesini Yazın</h2>
+<p>Remix’te <code>Voting.sol</code> dosyası oluşturup aşağıdaki sözleşmenin tamamını yapıştırın. Sözleşme deploy edilirken aday adlarını alır, boş listeyi veya boş adları reddeder ve dağıtılmış bu örneğin yaşam süresi boyunca her adrese bir oy hakkı verir.</p>
+<pre><code class="language-solidity">// SPDX-License-Identifier: MIT
+pragma solidity ^0.8.20;
+
+contract Voting {
+    error EmptyCandidateList();
+    error EmptyCandidateName(uint256 candidateId);
+    error InvalidCandidate(uint256 candidateId);
+    error AlreadyVoted(address voter);
+
+    struct Candidate {
+        string name;
+        uint256 voteCount;
+    }
+
+    Candidate[] private candidates;
+    mapping(address => bool) public hasVoted;
+
+    event VoteCast(address indexed voter, uint256 indexed candidateId);
+
+    constructor(string[] memory candidateNames) {
+        if (candidateNames.length == 0) revert EmptyCandidateList();
+
+        for (uint256 i = 0; i &#x3C; candidateNames.length; i++) {
+            if (bytes(candidateNames[i]).length == 0) {
+                revert EmptyCandidateName(i);
+            }
+            candidates.push(Candidate({name: candidateNames[i], voteCount: 0}));
+        }
+    }
+
+    function candidateCount() external view returns (uint256) {
+        return candidates.length;
+    }
+
+    function candidate(uint256 candidateId)
+        external
+        view
+        returns (string memory name, uint256 voteCount)
+    {
+        if (candidateId >= candidates.length) revert InvalidCandidate(candidateId);
+        Candidate storage selected = candidates[candidateId];
+        return (selected.name, selected.voteCount);
+    }
+
+    function vote(uint256 candidateId) external {
+        if (hasVoted[msg.sender]) revert AlreadyVoted(msg.sender);
+        if (candidateId >= candidates.length) revert InvalidCandidate(candidateId);
+
+        hasVoted[msg.sender] = true;
+        candidates[candidateId].voteCount += 1;
+        emit VoteCast(msg.sender, candidateId);
+    }
+}
+</code></pre>
+<p>Constructor, dağıtım sırasında verilen her adı <code>candidates</code> storage dizisine kopyalar. Kurucu çalışırken parametre memory’dedir; okuma fonksiyonundaki <code>Candidate storage selected</code> ise ikinci bir storage kopyası oluşturmadan mevcut kayıt öğesine referans verir. Mapping anahtarlarının listesini tutmadığından sözleşme bilinen bir adresi kontrol edebilir, fakat yalnızca <code>hasVoted</code> üzerinden bütün seçmenleri listeleyemez.</p>
+<h2>🛠️ Adım 2: Remix VM’de Derleyip Dağıtın</h2>
+<p>Solidity Compiler panelini açın, <code>^0.8.20</code> ile uyumlu bir derleyici sürümü seçin ve <code>Voting.sol</code> dosyasını derleyin. Ardından Deploy &#x26; Run Transactions panelini açın, ortam olarak <code>Remix VM</code> seçin ve <code>Voting</code> sözleşmesini şu kurucu argümanıyla dağıtın:</p>
+<pre><code class="language-text">["Alice", "Bob"]
+</code></pre>
+<p>Sözleşme başarıyla dağıtılmalıdır. Dağıtılmış örneği genişletip <code>candidateCount</code> çağrısını yapın; sonuç <code>2</code> olmalıdır. <code>candidate(0)</code> ve <code>candidate(1)</code> çağrıları sırasıyla <code>Alice, 0</code> ve <code>Bob, 0</code> döndürmelidir. Remix’in simüle edilmiş ortamı ve sözleşmeyle etkileşim için <a href="https://remix-ide.readthedocs.io/en/latest/run.html">Deploy &#x26; Run belgelerine</a> bakabilirsiniz.</p>
+<h2>🛠️ Adım 3: Oy Kullanın ve Sonucu Doğrulayın</h2>
+<p>İlk Remix VM hesabı seçiliyken <code>vote</code> alanına <code>0</code> girip işlemi gönderin. Çağrı kalıcı durumu değiştirdiği için Remix bunu salt okunur bir çağrı olarak değil, işlem olarak gönderir. İşlem başarılı olduktan sonra yeniden <code>candidate(0)</code> sorgulayın: oy sayısı <code>1</code> olmalıdır. Seçili hesap adresini <code>hasVoted</code> fonksiyonuna verin; sonuç <code>true</code> olmalıdır.</p>
+<p>İşlem ayrıntılarında emit edilen <code>VoteCast</code> log’unu inceleyin. Indexlenmiş alanları seçmen ve aday kimliğine göre filtrelemeyi sağlar. Event daha sonra sözleşmenin sorgulayabildiği bir değer değildir: sözleşmeler storage’ı okur, zincir dışı uygulamalar ise log’ları inceleyebilir. Solidity’nin <a href="https://docs.soliditylang.org/en/latest/contracts.html#events">event belgeleri</a> bu ayrımı açıklar.</p>
+<h2>🛠️ Adım 4: Yinelenen ve Geçersiz Oyları Sınayın</h2>
+<p>Aynı hesaptan tekrar <code>vote(0)</code> gönderin. Remix <code>AlreadyVoted</code> hatasıyla işlemi geri çevirmeli ve oy sayısı <code>1</code> olarak kalmalıdır. Kontrol, çağrıyı yapan adres olan <code>msg.sender</code> değerini mapping anahtarı olarak kullanır. Böylece bu sözleşme örneğinde aynı adresin ikinci kez oy vermesi engellenir.</p>
+<p>İlk geçerli oydan önce, yeni bir dağıtımda veya henüz oy kullanmamış Remix hesabıyla <code>vote(2)</code> deneyin. Yalnızca iki aday olduğundan geçerli kimlikler <code>0</code> ve <code>1</code>’dir; işlem <code>InvalidCandidate(2)</code> hatasıyla geri dönmelidir. Geri çevrilen çağrının denenen state yazımları kalıcı olmaz; <code>hasVoted</code> false kalır ve oy sayısı artmaz. Gerçek ağda, durumu geri alınan başarısız bir işlem yine de gas tüketebilir.</p>
+<p>Başka bir Remix VM hesabı seçip aday <code>1</code> için oy kullanın. Bu adresin işlemi başarılı olmalı ve <code>candidate(1)</code> sonucu <code>1</code> oy göstermelidir. Bu test adres bazında takibi doğrular; kişi başına tek oy garantisini değil. Aynı kişi birden fazla adres kullanabilir.</p>
+<h2>🛠️ Adım 5: State Yazımlarını, Gas’i ve Demo Sınırlarını Anlayın</h2>
+<p>Her başarılı oy iki storage değerini günceller: çağıranın <code>hasVoted</code> kaydı ve adaylardan birinin <code>voteCount</code> değeri. Ayrıca <code>VoteCast</code> için bir log yazar. Durum değiştiren bu işlemler gerçek EVM işlemlerinde gas harcar; salt okunur <code>view</code> çağrıları sözleşme durumunu değiştirmez. Kesin maliyet derleyici çıktısına, ağ kurallarına ve storage alanlarının ilk kez mi oluşturulduğuna yoksa güncellendiğine mi bağlıdır. Bu nedenle Remix VM’de görünen maliyeti üretim tahmini saymayın. Ethereum’un <a href="https://ethereum.org/developers/docs/transactions/">işlem belgeleri</a> gas ve state değişikliklerini açıklar.</p>
+<p>Bu sözleşmede seçim tarihleri, uygunluk kontrolleri, seçmen kimlik doğrulaması, gizlilik, vekâleten oy veya bir kişinin çok sayıda adres oluşturmasına karşı koruma yoktur. Oylar ve seçmen adresleri zincirde herkese açıktır. Aday adları dağıtımda sabitlenir; yönetici veya sıfırlama fonksiyonu bulunmaz. Bunlar örneği küçük tutar, yönetişime hazır hâle getirmez. Değer tutan veya önemli kararlar veren sözleşmeler tasarlamadan önce Solidity’nin <a href="https://docs.soliditylang.org/en/latest/security-considerations.html">güvenlik değerlendirmelerini</a> okuyun.</p>
+<hr>
+<h2>🏁 Sonuç</h2>
+<p>Oylama uygulaması kalıcı durumu, <code>msg.sender</code> anahtarlı mapping’i, sınır kontrollerini, özel hataları ve zincir dışı araçların indeksleyebileceği bir event’i bir araya getirir. Remix VM temel davranışları yerelde doğrulamayı sağlar; ancak adres başına kural, her adresin farklı bir insana ait olduğunu kanıtlamaz. Bu yaklaşımı gerçek bir seçimde kullanmadan önce kimlik, gizlilik, katılım koşulları, zamanlama ve bağımsız güvenlik incelemesi gereksinimlerini belirleyin.</p>]]></content:encoded>
+      <category><![CDATA[Solidity]]></category>
+      <category><![CDATA[Ethereum]]></category>
+      <media:thumbnail url="https://suaybsimsek.com/images/solidity-state-mapping-events-voting-thumbnail.webp" />
+    </item>
+    <item>
+      <title><![CDATA[Foundry ile Solidity Projesi Kurma, Test Etme ve Dağıtma]]></title>
+      <link>https://suaybsimsek.com/tr/posts/foundry-solidity-project-test-deploy</link>
+      <description><![CDATA[Foundry ile Solidity projesi oluşturun, birim ve fuzz testi yazın, Anvil’i yerelde çalıştırın ve özel anahtarı açığa çıkarmadan küçük bir sözleşme dağıtın.]]></description>
+      <pubDate>Mon, 30 Nov 2026 00:00:00 GMT</pubDate>
+      <atom:updated>2026-11-30T00:00:00.000Z</atom:updated>
+      <guid isPermaLink="true">https://suaybsimsek.com/tr/posts/foundry-solidity-project-test-deploy</guid>
+      <content:encoded><![CDATA[<p>Bir akıllı sözleşme yazmak, Solidity projesinin yalnızca bir parçasıdır. Tekrarlanabilir bir derleme, bilinen durumları ve farklı girdileri sınayan testler ve anahtarları riske atmayan bir dağıtım akışı da gerekir. Bu rehberde küçük bir sayaç sözleşmesi üzerinden Foundry ile bu iş akışını kuracağız.</p>
+<h2>🌟 Genel Bakış</h2>
+<p>Bir Forge projesi başlatacak, sözleşmeyi derleyecek, bir birim testi ve bir fuzz testi ekleyecek, ardından aynı sözleşmeyi bir Solidity betiğiyle yerel Anvil zincirine dağıtacaksınız. Forge derleme ve testleri yürütür; Anvil ise yalıtılmış bir yerel Ethereum düğümü sağlar. Bu alıştırma için herkese açık ağa, fonlanmış bir cüzdana veya özel anahtara gerek yoktur.</p>
+<h2>📋 Gereksinimler</h2>
+<ul>
+<li>macOS, Linux veya WSL üzerinde bir terminal.</li>
+<li>Kurulmuş Foundry. <a href="https://www.getfoundry.sh/introduction/installation">Resmi kurulum rehberini</a> izleyin ve <code>forge --version</code> ile <code>anvil --version</code> komutlarının çalıştığını doğrulayın.</li>
+<li>Solidity fonksiyonları ve işaretsiz tam sayılar hakkında temel bilgi.</li>
+<li>İlk derleyici ve bağımlılık indirmeleri için internet erişimi.</li>
+</ul>
+<h2>▶️ Adım 1: Forge Projesi Başlatın</h2>
+<p>Yeni bir dizinde proje oluşturun. <code>forge init</code>, standart <code>src/</code>, <code>test/</code> ve <code>script/</code> dizinlerini, <code>foundry.toml</code> yapılandırmasını ve Forge Standard Library bağımlılığını hazırlar. Varsayılan şablon kendi Counter örneğini içerebilir; sonraki adımlarda ilgili kaynak ve test dosyalarının yerine yenilerini koyacağız.</p>
+<pre><code class="language-bash">forge init foundry-counter
+cd foundry-counter
+</code></pre>
+<p>Oluşturulan proje ve derleyici kurulumunun çalıştığını görmek için önce başlangıç derlemesini yapın:</p>
+<pre><code class="language-bash">forge build
+</code></pre>
+<p>Beklenen sonuç <code>Compiler run successful!</code> mesajıdır. İlk derleme, proje yapılandırmasının seçtiği Solidity derleyicisini indirebilir. Derleyici ayarlarını değiştirmeden önce oluşturulan <code>foundry.toml</code> dosyasını inceleyin; her Solidity dosyasındaki pragma, yapılandırılan derleyici sürümüyle uyumlu olmalıdır. Ayrıntılar için <a href="https://www.getfoundry.sh/projects">Foundry proje kurulum rehberine</a> ve <a href="https://docs.soliditylang.org/en/latest/introduction-to-smart-contracts.html">Solidity akıllı sözleşme girişine</a> bakın.</p>
+<h2>🛠️ Adım 2: Küçük Bir Sözleşme Yazın</h2>
+<p><code>src/Counter.sol</code> dosyasını aşağıdakiyle değiştirin. Sözleşmede bir durum değişkeni, değer atama fonksiyonu ve artırma fonksiyonu bulunuyor. <code>public</code> durum değişkeni, derleyicinin <code>number</code> adlı bir getter üretmesini sağlar; değişkeni değiştirmek için yine bir fonksiyon üzerinden işlem göndermek gerekir.</p>
+<pre><code class="language-solidity">// SPDX-License-Identifier: MIT
+pragma solidity ^0.8.20;
+
+contract Counter {
+    uint256 public number;
+
+    function setNumber(uint256 newNumber) public {
+        number = newNumber;
+    }
+
+    function increment() public {
+        number += 1;
+    }
+}
+</code></pre>
+<p>Test davranışını belirgin tutmak için sözleşme bilerek küçük tutuldu. Bu, erişim kontrollü bir sayaç değildir; herkes değeri değiştirebilir. Para tutan veya sahiplik kuralları uygulayan sözleşmeler için bu örneği şablon olarak kullanmayın.</p>
+<h2>🧪 Adım 3: Birim ve Fuzz Testi Ekleyin</h2>
+<p><code>test/Counter.t.sol</code> dosyasını değiştirin. Foundry, adında <code>test</code> öneki bulunan fonksiyonları test olarak keşfeder. Her testten önce <code>setUp</code> çalışır; bu nedenle iki test de yeni bir sözleşmeyle başlar. İlk test belirli bir beklenen geçişi kontrol eder. İkinci testte Forge farklı <code>uint256</code> değerleri üretip atama ve getter işlemlerini birlikte sınar.</p>
+<pre><code class="language-solidity">// SPDX-License-Identifier: MIT
+pragma solidity ^0.8.20;
+
+import {Test} from "forge-std/Test.sol";
+import {Counter} from "../src/Counter.sol";
+
+contract CounterTest is Test {
+    Counter internal counter;
+
+    function setUp() public {
+        counter = new Counter();
+    }
+
+    function test_Increment() public {
+        counter.increment();
+        assertEq(counter.number(), 1);
+    }
+
+    function testFuzz_SetNumber(uint256 value) public {
+        counter.setNumber(value);
+        assertEq(counter.number(), value);
+    }
+}
+</code></pre>
+<p>Test paketini çalıştırın:</p>
+<pre><code class="language-bash">forge test
+</code></pre>
+<p>İki testin de geçmesi beklenir. Standart yapılandırmada fuzz testi varsayılan olarak 256 tur boyunca üretilmiş değerlerle çalışır; başarısızlık durumunda tekrar çalıştırılabilen bir karşı örnek raporlanır. Fuzz testi girdi çeşitliliğini artırır ancak sözleşmenin her etkileşimde güvenli veya doğru olduğunu kanıtlamaz. Test keşfi, assertion’lar, fuzzing ve yapılandırma için <a href="https://www.getfoundry.sh/forge/testing">Foundry test rehberine</a> bakın.</p>
+<h2>▶️ Adım 4: Yalıtılmış Anvil Zincirini Başlatın</h2>
+<p>İkinci bir terminalde Anvil’i başlatın ve dağıtım boyunca çalışır durumda bırakın. Anvil yerelde dinler ve önceden fonlanmış geliştirme hesapları oluşturur. Sonraki adımda Anvil çıktısında listelenen hesaplardan birinin adresini kullanın; adres herkese açıktır, ona ait özel anahtar değildir.</p>
+<pre><code class="language-bash">anvil
+</code></pre>
+<p>Düğümün <code>127.0.0.1:8545</code> üzerinde dinlediğini ve geliştirme hesaplarını listelediğini görmelisiniz. Varsayılan Anvil anahtarlarının tamamını herkese açık test verisi sayın. Bunları testnet veya mainnet üzerinde asla yeniden kullanmayın ve başlangıç çıktısını herkese açık log’lara yapıştırmayın. Ayrıntılar <a href="https://www.getfoundry.sh/anvil">Anvil belgelerinde</a> yer alır.</p>
+<h2>🛠️ Adım 5: Dağıtım Betiği Oluşturun</h2>
+<p><code>script/Deploy.s.sol</code> dosyasını ekleyin. <code>vm.startBroadcast()</code>, sözleşme oluşturma işlemini ve sonraki uygun çağrıları yayınlanmak üzere işaretler; <code>vm.stopBroadcast()</code> bu kapsamı bitirir. Betik bir anahtar içermez ve üretim imzalayıcısı seçmez.</p>
+<pre><code class="language-solidity">// SPDX-License-Identifier: MIT
+pragma solidity ^0.8.20;
+
+import {Script, console} from "forge-std/Script.sol";
+import {Counter} from "../src/Counter.sol";
+
+contract DeployCounter is Script {
+    function run() external {
+        vm.startBroadcast();
+        Counter counter = new Counter();
+        vm.stopBroadcast();
+
+        console.log("Counter deployed at:", address(counter));
+    }
+}
+</code></pre>
+<p>Betik önce <code>--broadcast</code> olmadan simüle edilebilir. Yerel ağa işlem göndermek için <code>ANVIL_ADDRESS</code> değişkenine Anvil terminalinde listelenen bir hesap adresini koyun ve yerel düğümün imzalamasını sağlayın:</p>
+<pre><code class="language-bash">export ANVIL_ADDRESS=0xYourAnvilAccountAddress
+forge script script/Deploy.s.sol \
+  --rpc-url http://127.0.0.1:8545 \
+  --broadcast \
+  --unlocked \
+  --sender "$ANVIL_ADDRESS"
+</code></pre>
+<p>Forge başarılı bir işlem ve dağıtılan sözleşmenin adresini bildirmelidir. <code>--unlocked</code> imzalamayı RPC düğümüne bırakır; bu nedenle yalnızca kontrol ettiğiniz yerel Anvil düğümünde kullanın. Komutu herkese açık RPC adresine yönlendirmeyin. Foundry’nin <a href="https://www.getfoundry.sh/forge/scripting">betik ve broadcast seçenekleri</a> ile <a href="https://www.getfoundry.sh/guides/deploying-contracts">dağıtım rehberi</a> ayrıntıları açıklar.</p>
+<p>Herkese açık testnet için önce hedef ağa karşı simülasyon yapıp zinciri ve dağıtım parametrelerini inceleyin. Komutta, kaynak kodunda veya commit edilmiş <code>.env</code> dosyasında ham anahtar kullanmak yerine Foundry şifreli keystore takma adı ya da donanım cüzdanı kullanın. RPC adresini güvenli biçimde yapılandırıp <code>deployer</code> adlı bir keystore hesabı içe aktardıktan sonra broadcast komutu şöyledir:</p>
+<pre><code class="language-bash">forge script script/Deploy.s.sol \
+  --rpc-url "$SEPOLIA_RPC_URL" \
+  --broadcast \
+  --account deployer
+</code></pre>
+<p>Bu, Anvil alıştırmasını tamamlamak için gerekmeyen ayrı bir ağ akışıdır. Ortam değişkenleri ve şifreli keystore hakkında Foundry’nin <a href="https://www.getfoundry.sh/guides/encrypted-env">gizli bilgileri açık metinde tutmama rehberini</a> inceleyin.</p>
+<h2>🧪 Adım 6: Derlemeyi ve Dağıtımı Doğrulayın</h2>
+<p>Anvil’in çalıştığı terminalden ayrı olarak proje terminalinde betiği ekledikten sonra iki kontrolü de yeniden çalıştırın:</p>
+<pre><code class="language-bash">forge build
+forge test
+</code></pre>
+<p>Derleme başarılı olmalı ve test paketinde yine iki test geçmelidir. Betik broadcast yaptıktan sonra Anvil terminalinde kazılmış bir işlem görünür. Forge’un yazdırdığı adres yalnızca bu yerel dağıtımı tanımlar; başka bir ağda bulunmaz. İşiniz bittiğinde Anvil terminalinde <code>Ctrl+C</code> tuşlarına basın. Kalıcı durum ayarlamadıysanız bellekteki zincir durumu silinir.</p>
+<hr>
+<h2>🏁 Sonuç</h2>
+<p>Bu projede tekrarlanabilir bir derleme-test-dağıtım döngüsü kurduk: Forge kaynakları derliyor, birim ve fuzz testleri davranışı deniyor, betik de sözleşmeyi özel anahtarı açığa çıkarmadan yalıtılmış Anvil düğümüne dağıtıyor. Herkese açık dağıtımdan önce erişim kontrolü ve sözleşmeye özel güvenlik testleri ekleyin, simülasyon işlemlerini inceleyin, hedef zinciri doğrulayın ve özel keystore ya da donanım cüzdanı kullanın.</p>]]></content:encoded>
+      <category><![CDATA[Solidity]]></category>
+      <category><![CDATA[Foundry]]></category>
+      <category><![CDATA[Test]]></category>
+      <media:thumbnail url="https://suaybsimsek.com/images/foundry-solidity-project-test-deploy-thumbnail.webp" />
+    </item>
+    <item>
+      <title><![CDATA[Solidity’de Erişim Kontrolü: Güvenli Bir Escrow Sözleşmesi Geliştirme]]></title>
+      <link>https://suaybsimsek.com/tr/posts/solidity-access-control-escrow</link>
+      <description><![CDATA[Açık roller, kontrollü durum geçişleri, iade onayı ve kontroller-etkiler-etkileşimler modeliyle alıcı-satıcı ETH escrow’u kurup test edin.]]></description>
+      <pubDate>Mon, 30 Nov 2026 00:00:00 GMT</pubDate>
+      <atom:updated>2026-11-30T00:00:00.000Z</atom:updated>
+      <guid isPermaLink="true">https://suaybsimsek.com/tr/posts/solidity-access-control-escrow</guid>
+      <content:encoded><![CDATA[<p>Bir escrow sözleşmesi, üzerinde anlaşılan sonuç netleşene kadar alıcının ödemesini tutar. Zor olan ETH’yi saklamak değil; parayı kimin, hangi durumda taşıyabileceğini ve alıcı ödeme almayı reddederse ne olacağını belirlemektir. Bu eğitimde özellikle küçük, tek işlemlik bir escrow oluşturup bu sınırları test edeceğiz.</p>
+<h2>🌟 Genel Bakış: İşlemi Durum Makinesi Olarak Modelleyin</h2>
+<p>Sözleşmeyi oluşturan hesap alıcıdır; satıcı adresi oluşturma sırasında verilir. Alıcı belirlenmiş tutarı yatırır, ardından parayı satıcıya gönderebilir veya iade isteyebilir. İade isteği tek başına para transfer etmez: satıcının onay vermesi gerekir. Alıcı da isteği iptal edip işlemi yeniden fonlanmış duruma döndürebilir. Bu kurallar, bir yöneticinin taraflardan birinin parasını keyfî biçimde almasını önler; ancak satıcının ürünü teslim edip etmediğine dair anlaşmazlığı çözmez.</p>
+<p>Sözleşme kontroller-etkiler-etkileşimler modelini izler: çağıranı ve durumu doğrular, son durumu yazar, ancak bundan sonra alıcıya dış çağrı yapar. Düşük seviyeli ETH çağrısı başarısız olursa özel hata tüm işlemi geri alır; durum değişikliği ve event de zincirde kalmaz. Solidity’nin <a href="https://docs.soliditylang.org/en/latest/security-considerations.html">güvenlik değerlendirmeleri</a> dış çağrıların kontrolü devredebileceğini açıklar. <a href="https://docs.soliditylang.org/en/latest/solidity-by-example.html#safe-remote-purchase">Güvenli uzaktan satın alma örneği</a> karşılaştırma için yararlıdır.</p>
+<h2>📋 Gereksinimler</h2>
+<ul>
+<li>Solidity fonksiyonları, adresler, <code>payable</code> çağrılar ve işlemler hakkında temel bilgi.</li>
+<li>Solidity 0.8.24 veya uyumlu derleyici ve <a href="https://getfoundry.sh/">Foundry</a>.</li>
+<li>Yerel bir test ortamı. Bu eğitim sözleşmesini gerçek fonlarla dağıtmayın.</li>
+</ul>
+<h2>🛠️ Adım 1: Sözleşmeyi Oluşturun ve Tarafları Tanımlayın</h2>
+<p><code>src/SimpleEscrow.sol</code> dosyasını oluşturun. Kurucu, alıcıyı <code>msg.sender</code> olarak sabitler; sıfır veya alıcıyla aynı satıcı adresini reddeder ve tutarı değişmez kılar. Durum enum’u, birbiriyle ilgisiz boolean’lar yerine izin verilen geçişleri açıkça gösterir.</p>
+<pre><code class="language-solidity">// SPDX-License-Identifier: MIT
+pragma solidity ^0.8.24;
+
+contract SimpleEscrow {
+    enum State { AwaitingDeposit, Funded, RefundRequested, Released, Refunded }
+
+    address payable public immutable buyer;
+    address payable public immutable seller;
+    uint256 public immutable amount;
+    State public state = State.AwaitingDeposit;
+
+    error Unauthorized();
+    error InvalidParty();
+    error InvalidAmount();
+    error InvalidState(State current, State expected);
+    error IncorrectDeposit(uint256 sent, uint256 expected);
+    error EtherTransferFailed(address recipient, uint256 value);
+
+    event Deposited(address indexed buyer, uint256 amount);
+    event RefundRequested(address indexed buyer);
+    event RefundRequestCancelled(address indexed buyer);
+    event Released(address indexed buyer, address indexed seller, uint256 amount);
+    event Refunded(address indexed buyer, address indexed seller, uint256 amount);
+
+    modifier onlyBuyer() {
+        if (msg.sender != buyer) revert Unauthorized();
+        _;
+    }
+
+    modifier onlySeller() {
+        if (msg.sender != seller) revert Unauthorized();
+        _;
+    }
+
+    modifier inState(State expected) {
+        if (state != expected) revert InvalidState(state, expected);
+        _;
+    }
+
+    constructor(address payable seller_, uint256 amount_) {
+        if (seller_ == address(0) || seller_ == payable(msg.sender)) revert InvalidParty();
+        if (amount_ == 0) revert InvalidAmount();
+        buyer = payable(msg.sender);
+        seller = seller_;
+        amount = amount_;
+    }
+
+    function deposit() external payable onlyBuyer inState(State.AwaitingDeposit) {
+        if (msg.value != amount) revert IncorrectDeposit(msg.value, amount);
+        state = State.Funded;
+        emit Deposited(buyer, amount);
+    }
+
+    function requestRefund() external onlyBuyer inState(State.Funded) {
+        state = State.RefundRequested;
+        emit RefundRequested(buyer);
+    }
+
+    function cancelRefundRequest() external onlyBuyer inState(State.RefundRequested) {
+        state = State.Funded;
+        emit RefundRequestCancelled(buyer);
+    }
+
+    function release() external onlyBuyer inState(State.Funded) {
+        state = State.Released;
+        emit Released(buyer, seller, amount);
+        _send(seller);
+    }
+
+    function approveRefund() external onlySeller inState(State.RefundRequested) {
+        state = State.Refunded;
+        emit Refunded(buyer, seller, amount);
+        _send(buyer);
+    }
+
+    function _send(address payable recipient) private {
+        (bool success, ) = recipient.call{value: amount}("");
+        if (!success) revert EtherTransferFailed(recipient, amount);
+    }
+}
+</code></pre>
+<p>Modifier’lar her fonksiyondaki en az yetki ilkesini uygular: yalnızca alıcı para yatırabilir, satıcıya ödeme yapabilir veya iade isteğini yönetebilir; yalnızca satıcı iadeyi onaylayabilir. Sabit iki taraflı bir işlemde bu açık kontroller politikayı göstermek için yeterlidir. Birden çok rolün farklı yöneticilerce atandığı sistemlerde OpenZeppelin’in <a href="https://docs.openzeppelin.com/contracts/5.x/access-control">rol tabanlı <code>AccessControl</code></a> yaklaşımı daha uygun olabilir.</p>
+<h2>🛠️ Adım 2: Para Yatırma, Ödeme ve İade Akışlarını İzleyin</h2>
+<p>Sözleşmeyi alıcı olması gereken hesapla dağıtın; satıcı adresini ve tam fiyatı verin. Ardından alıcı tam bu tutarı <code>deposit</code> fonksiyonuna ekleyerek yatırır. Eksik veya fazla tutar işlemi geri alır; durum <code>AwaitingDeposit</code> olmadığı için ikinci yatırma da reddedilir.</p>
+<p>Kurucu <code>msg.sender</code> değerini alıcı olarak kaydeder. Dağıtımı bir factory yaparsa, isteği gönderen cüzdan değil factory alıcı olur. Factory escrow oluşturacaksa alıcı adresini açıkça parametre olarak verin ve oluşturma yolunu doğrulayın; işlemin kaynağının doğrudan kullanıcı olduğunu varsaymayın. <code>amount</code> wei cinsindendir. Arayüz, görüntülenen birimi dikkatle dönüştürmeli ve para yatırma isteğinden önce değiştirilemeyen satıcıyla fiyatı kullanıcıya göstermelidir.</p>
+<p>Alıcı ve satıcı adresleri değiştirilemez; yanlış adresle dağıtılan sözleşme sonradan düzeltilemez. Fon yatırmadan önce iki adresi de dağıtım işlemi üzerinden doğrulayın. Cüzdan kaybolur veya ele geçirilirse, fon yatırıldıktan sonra taraflardan hiçbiri değiştirilemez.</p>
+<p>Satıcıya ödeme yapmak için alıcı sözleşme <code>Funded</code> durumundayken <code>release</code> çağırır. İade istemek için <code>requestRefund</code> çağrılır; satıcı <code>approveRefund</code> çağırana kadar para sözleşmede kalır. Alıcı, onaydan önce <code>cancelRefundRequest</code> ile isteği iptal edip ödeme akışına dönebilir. Diğer çağıranlar, tekrarlanan çağrılar ve sırası yanlış geçişler revert eder.</p>
+<p>Her iki ödeme fonksiyonu da <code>_send</code> öncesinde terminal durumu yazar. <code>call</code>, kontrolü alıcıya devrettiğinden onun fallback fonksiyonu keyfî kod çalıştırabilir; alıcının tanıdık olması tek başına güvence değildir. Alıcı ETH’yi reddederse <code>EtherTransferFailed</code> işlemi geri alır ve escrow önceki durumuyla parasını korur. Alıcı daha sonra ödemeyi kabul ederse yeniden denemek mümkündür; ancak kalıcı biçimde reddeden bir alıcı için bu küçük tasarımda alternatif çekim yolu yoktur.</p>
+<h2>🧪 Adım 3: Yetkilendirmeyi ve Transfer Hatasını Test Edin</h2>
+<p><code>test/SimpleEscrow.t.sol</code> dosyasını oluşturun. <code>forge-std/Test.sol</code>, <code>vm.prank</code>, <code>vm.expectRevert</code> ve assertion yardımcılarını sağlar. Ödemeyi reddeden alıcı, başarısızlığın durum geçişini geri aldığını ve ETH’yi sözleşmede tuttuğunu doğrular.</p>
+<pre><code class="language-solidity">// SPDX-License-Identifier: MIT
+pragma solidity ^0.8.24;
+
+import {Test} from "forge-std/Test.sol";
+import {SimpleEscrow} from "../src/SimpleEscrow.sol";
+
+contract RejectEther {
+    receive() external payable { revert(); }
+}
+
+contract SimpleEscrowTest is Test {
+    address buyer = makeAddr("buyer");
+    address seller = makeAddr("seller");
+    uint256 constant AMOUNT = 1 ether;
+    SimpleEscrow escrow;
+
+    function setUp() public {
+        vm.deal(buyer, 3 ether);
+        vm.prank(buyer);
+        escrow = new SimpleEscrow(payable(seller), AMOUNT);
+        vm.prank(buyer);
+        escrow.deposit{value: AMOUNT}();
+    }
+
+    function testBuyerReleasesToSeller() public {
+        uint256 beforeBalance = seller.balance;
+        vm.prank(buyer);
+        escrow.release();
+        assertEq(seller.balance, beforeBalance + AMOUNT);
+        assertEq(uint256(escrow.state()), uint256(SimpleEscrow.State.Released));
+    }
+
+    function testSellerCannotRelease() public {
+        vm.expectRevert(SimpleEscrow.Unauthorized.selector);
+        vm.prank(seller);
+        escrow.release();
+    }
+
+    function testRefundRequiresBothParties() public {
+        uint256 beforeBalance = buyer.balance;
+        vm.prank(buyer);
+        escrow.requestRefund();
+        vm.prank(seller);
+        escrow.approveRefund();
+        assertEq(buyer.balance, beforeBalance + AMOUNT);
+        assertEq(uint256(escrow.state()), uint256(SimpleEscrow.State.Refunded));
+    }
+
+    function testRejectedPayoutRollsBack() public {
+        RejectEther rejector = new RejectEther();
+        vm.prank(buyer);
+        SimpleEscrow failing = new SimpleEscrow(payable(address(rejector)), AMOUNT);
+        vm.prank(buyer);
+        failing.deposit{value: AMOUNT}();
+        vm.expectRevert(SimpleEscrow.EtherTransferFailed.selector);
+        vm.prank(buyer);
+        failing.release();
+        assertEq(uint256(failing.state()), uint256(SimpleEscrow.State.Funded));
+        assertEq(address(failing).balance, AMOUNT);
+    }
+}
+</code></pre>
+<p>Testler başarılı ödemeyi, yetkisiz çağıranı, iki taraflı iade akışını ve ETH’yi reddeden alıcıyı kapsar. Yanlış yatırma tutarı, tekrar çağrı ve iade isteğini iptal etme durumlarını da ekleyin; her testte revert’i ve durumun değişmediğini doğrulayın.</p>
+<p>Foundry her testten önce <code>setUp</code> fonksiyonunu çalıştırır. <code>vm.deal</code> test hesabına bakiye verir; <code>vm.prank</code> ise tek bir sözleşme çağrısı için <code>msg.sender</code> değerini değiştirir. Assertion’lar hem alıcı bakiyesini hem enum durumunu denetler: yalnızca transfer, ödemenin bir kez yapıldığını; yalnızca durum değişikliği de tutarın alıcıya ulaştığını kanıtlamaz.</p>
+<h2>▶️ Adım 4: Derleyin ve Testleri Çalıştırın</h2>
+<p><code>forge init solidity-escrow</code> ile proje oluşturup sözleşme ve testi yukarıdaki konumlara yerleştirin. Şablon <code>forge-std</code> içermiyorsa <code>forge install foundry-rs/forge-std</code> komutuyla kurun. Ardından:</p>
+<pre><code class="language-bash">forge build
+forge test --match-contract SimpleEscrowTest -vv
+</code></pre>
+<p>Derleme başarılı olmalı ve adı verilen dört test geçmelidir. Foundry test sözleşmesi ve fonksiyonlarını adlandırma kuralıyla bulur; filtreleme ve çıktı seçenekleri için <a href="https://getfoundry.sh/forge/tests">test rehberine</a> bakın. Reddedilen alıcı testi başarısızsa hata seçicisini, çağrı sırasını veya rollback assertion’ını uygulamayla karşılaştırın.</p>
+<hr>
+<hr>
+<h2>🏁 Sonuç</h2>
+<p>Bu escrow her eylemi belirli bir tarafla sınırlar ve ödemeyi geçerli bir durum geçişine bağlar. Gerçek fonlara uyarlamadan önce zaman aşımı, anlaşmazlık çözümü ve erişilemeyen ya da ödemeyi reddeden alıcılar için kurtarma politikasını belirleyin; zorla gönderilebilen ETH’yi ve tehdit modelinin tamamını inceletip bağımsız bir güvenlik denetimi yaptırın.</p>]]></content:encoded>
+      <category><![CDATA[Solidity]]></category>
+      <category><![CDATA[Güvenlik]]></category>
+      <media:thumbnail url="https://suaybsimsek.com/images/solidity-access-control-escrow-thumbnail.webp" />
+    </item>
+    <item>
+      <title><![CDATA[OpenZeppelin ile ERC-20 Token Oluşturma ve Test Etme]]></title>
+      <link>https://suaybsimsek.com/tr/posts/openzeppelin-erc20-token</link>
+      <description><![CDATA[OpenZeppelin Contracts 5.x ile sabit arzlı bir ERC-20 token oluşturun; Foundry ile transfer, allowance ve hata durumlarını test edin.]]></description>
+      <pubDate>Mon, 30 Nov 2026 00:00:00 GMT</pubDate>
+      <atom:updated>2026-11-30T00:00:00.000Z</atom:updated>
+      <guid isPermaLink="true">https://suaybsimsek.com/tr/posts/openzeppelin-erc20-token</guid>
+      <content:encoded><![CDATA[<p>ERC-20 token, bakiyeler, transferler ve harcama izinleri için ortak bir arayüz sunan akıllı sözleşmedir. Bu öğreticide OpenZeppelin Contracts 5.x ile sabit arzlı bir token oluşturup temel davranışlarını Foundry kullanarak test edeceksiniz. Örnekte mekanikleri anlaşılır tutmak için arz politikasını özellikle basit seçiyoruz.</p>
+<h2>🌟 Genel Bakış</h2>
+<p>ERC-20; <code>transfer</code>, <code>approve</code>, <code>transferFrom</code>, <code>balanceOf</code> ve <code>allowance</code> gibi fonksiyonları, ayrıca <code>Transfer</code> ve <code>Approval</code> event’lerini standartlaştırır. Cüzdanlar ve diğer sözleşmeler token’larla bu ortak arayüz üzerinden çalışabilir. <a href="https://eips.ethereum.org/EIPS/eip-20">EIP-20 standardı</a> arayüzü tanımlar, ancak token arzının nasıl oluşturulacağını belirlemez.</p>
+<p>OpenZeppelin, standardın bakımı yapılan bir uygulamasını sunar. OpenZeppelin’in <code>ERC20</code> sözleşmesinden miras alacağız, token adını ve sembolünü constructor içinde belirleyeceğiz ve ilk arzı bir kez dağıtımı yapan hesaba basacağız. Bu sözleşmede owner veya herkese açık bir mint fonksiyonu olmayacak.</p>
+<p>ERC-20 bakiyeleri, temel birimlerde tutulan tamsayılardır. <code>decimals()</code> bu birimlerin cüzdanlarda nasıl gösterileceğini belirten metadata’dır: OpenZeppelin varsayılan olarak 18 kullanır; bu durumda ekranda bir token olarak gösterilen miktar geleneksel olarak <code>10 ** 18</code> temel birime karşılık gelir. Bu ayar Solidity aritmetiğine kesirli değer eklemez; sözleşme yine tamsayı <code>uint256</code> miktarları saklar ve transfer eder. <a href="https://docs.openzeppelin.com/contracts/5.x/erc20">OpenZeppelin ERC-20 rehberi</a> ve <a href="https://docs.openzeppelin.com/contracts/5.x/api/token/erc20">API başvurusu</a> konuyu ayrıntılandırır.</p>
+<h2>📋 Gereksinimler</h2>
+<ul>
+<li><code>forge</code> ve <code>cast</code> araçlarını içeren Foundry kurulumu.</li>
+<li>Solidity sözleşmeleri, adresler ve komut satırı araçları hakkında temel bilgi.</li>
+<li>OpenZeppelin Contracts bağımlılığını projeye eklemek için internet bağlantısı.</li>
+</ul>
+<p>Aşağıdaki komutlar yeni bir yerel projede çalıştırılır. Herhangi bir açık ağa dağıtım yapılmaz ve cüzdan anahtarı gerekmez.</p>
+<h2>🛠️ Adım 1: Foundry projesi oluşturun</h2>
+<p>Projeyi oluşturup OpenZeppelin Contracts bağımlılığını ekleyin:</p>
+<pre><code class="language-bash">forge init erc20-workshop
+cd erc20-workshop
+forge install OpenZeppelin/openzeppelin-contracts
+</code></pre>
+<p><code>foundry.toml</code> dosyasını açıp OpenZeppelin Contracts 5.x ile uyumlu bir derleyici sürümü belirleyin. Bu örnek Solidity 0.8.24 kullanır. <code>forge init</code> tarafından eklenen <code>forge-std</code> remapping’ini koruyarak OpenZeppelin içe aktarma remapping’ini ekleyin:</p>
+<pre><code class="language-toml">[profile.default]
+src = "src"
+test = "test"
+libs = ["lib"]
+solc_version = "0.8.24"
+remappings = [
+  "forge-std/=lib/forge-std/src/",
+  "@openzeppelin/contracts/=lib/openzeppelin-contracts/contracts/"
+]
+</code></pre>
+<p>Oluşturulan yapılandırmada başka ayarlar varsa, ilgisiz ayarları değiştirmek yerine eksik değerleri ekleyin. Üretime çıkmadan önce bağımlılık değişikliklerini sabitleyin ve gözden geçirin.</p>
+<h2>🛠️ Adım 2: Sabit arzlı token’ı uygulayın</h2>
+<p><code>src/Counter.sol</code> dosyasını <code>src/WorkshopToken.sol</code> olarak değiştirip şu sözleşmeyi ekleyin:</p>
+<pre><code class="language-solidity">// SPDX-License-Identifier: MIT
+pragma solidity 0.8.24;
+
+import {ERC20} from "@openzeppelin/contracts/token/ERC20/ERC20.sol";
+
+contract WorkshopToken is ERC20 {
+    constructor(uint256 initialSupply) ERC20("Workshop Token", "WORK") {
+        _mint(msg.sender, initialSupply);
+    }
+}
+</code></pre>
+<p>Üst sözleşmenin constructor’ı token adını ve sembolünü kaydeder. <code>_mint</code>, bakiyeyi ve toplam arzı günceller; ayrıca standardın gerektirdiği mint <code>Transfer</code> event’ini yayımlar. Constructor parametresi, kullanıcıya gösterilen token miktarı değil temel birim miktarıdır. 18 decimals ile 1.000 token’lık arz için <code>1_000 * 10 ** 18</code> verin.</p>
+<p>Dağıtımdan sonra çağrılabilir bir mint fonksiyonu olmadığı için bu tasarım sabit arzlıdır. OpenZeppelin, arz mekanizmasını bilinçli olarak türetilen sözleşmeye bırakır; <a href="https://docs.openzeppelin.com/contracts/5.x/erc20-supply">arz rehberi</a> yaygın seçenekleri açıklar. Arz sınırı koymak, yeni token basmak veya yakma desteği eklemek farklı ürün kararlarıdır. Mint gerekiyorsa <code>Ownable</code> ya da rol tabanlı erişim kontrolü eklemeden önce yetkinin kimde olacağını ve nasıl korunacağını belirleyin.</p>
+<h2>🧪 Adım 3: Transfer ve allowance davranışlarını test edin</h2>
+<p><code>test/Counter.t.sol</code> dosyasını <code>test/WorkshopToken.t.sol</code> olarak değiştirin. Aşağıdaki testler her senaryoda yeni bir token dağıtır; iki test hesabına transfer yapıp tamsayı bakiyelerini doğrular:</p>
+<pre><code class="language-solidity">// SPDX-License-Identifier: MIT
+pragma solidity 0.8.24;
+
+import {Test} from "forge-std/Test.sol";
+import {WorkshopToken} from "../src/WorkshopToken.sol";
+
+contract WorkshopTokenTest is Test {
+    uint256 private constant ONE_TOKEN = 10 ** 18;
+    uint256 private constant INITIAL_SUPPLY = 1_000 * ONE_TOKEN;
+
+    WorkshopToken private token;
+    address private alice = makeAddr("alice");
+    address private bob = makeAddr("bob");
+
+    function setUp() public {
+        token = new WorkshopToken(INITIAL_SUPPLY);
+    }
+
+    function testInitialSupplyBelongsToDeployer() public view {
+        assertEq(token.name(), "Workshop Token");
+        assertEq(token.symbol(), "WORK");
+        assertEq(token.decimals(), 18);
+        assertEq(token.totalSupply(), INITIAL_SUPPLY);
+        assertEq(token.balanceOf(address(this)), INITIAL_SUPPLY);
+    }
+
+    function testTransferUpdatesBalances() public {
+        token.transfer(alice, 100 * ONE_TOKEN);
+
+        assertEq(token.balanceOf(alice), 100 * ONE_TOKEN);
+        assertEq(token.balanceOf(address(this)), 900 * ONE_TOKEN);
+    }
+
+    function testAllowanceAndTransferFrom() public {
+        token.transfer(alice, 100 * ONE_TOKEN);
+
+        vm.prank(alice);
+        token.approve(address(this), 40 * ONE_TOKEN);
+        token.transferFrom(alice, bob, 25 * ONE_TOKEN);
+
+        assertEq(token.balanceOf(alice), 75 * ONE_TOKEN);
+        assertEq(token.balanceOf(bob), 25 * ONE_TOKEN);
+        assertEq(token.allowance(alice, address(this)), 15 * ONE_TOKEN);
+    }
+
+    function testTransferRevertsWhenBalanceIsTooLow() public {
+        token.transfer(alice, 10 * ONE_TOKEN);
+
+        vm.startPrank(alice);
+        vm.expectRevert();
+        token.transfer(bob, 11 * ONE_TOKEN);
+        vm.stopPrank();
+    }
+
+    function testTransferFromRevertsWhenAllowanceIsTooLow() public {
+        token.transfer(alice, 10 * ONE_TOKEN);
+
+        vm.prank(alice);
+        token.approve(address(this), 5 * ONE_TOKEN);
+
+        vm.expectRevert();
+        token.transferFrom(alice, bob, 6 * ONE_TOKEN);
+    }
+}
+</code></pre>
+<p><code>vm.prank(alice)</code>, sıradaki çağrının Alice adresinden yapılmış gibi çalışmasını sağlar; böylece test, token sahibinin onay vermesini sınar. Ardından test sözleşmesi spender rolünü üstlenir. OpenZeppelin Contracts 5.x başarısız transfer veya yetersiz allowance durumunda <code>false</code> döndürmek yerine revert eder; genel <code>vm.expectRevert()</code> her geçersiz işlemin başarısız olduğunu doğrular. Daha ayrıntılı kontroller için testte standart custom error ve argümanları da eşleştirilebilir. Foundry bu araçları <a href="https://getfoundry.sh/forge/tests">test rehberinde</a> açıklar.</p>
+<p>Allowance oluşturmak token’ları transfer etmez. Spender’a, onaylanan miktara kadar <code>transferFrom</code> çağrısı yapma izni verir; her başarılı çağrı kalan allowance değerini harcanan miktar kadar azaltır. Mevcut izni kaldırmak için allowance sıfıra ayarlanabilir. Bu nedenle test hem hesap bakiyelerini hem de harcama sonrasında kalan allowance miktarını doğrular.</p>
+<h2>🧪 Adım 4: Test paketini çalıştırın</h2>
+<p>Proje kök dizininde şu komutu çalıştırın:</p>
+<pre><code class="language-bash">forge test -vv
+</code></pre>
+<p>Beklenen sonuç beş başarılı test ve sıfır hatadır. Derleme başarısız olursa kaynak ve test dosyası adlarının import’larla eşleştiğini, OpenZeppelin remapping’inin <code>lib/openzeppelin-contracts/contracts/</code> yolunu gösterdiğini ve Solidity 0.8.24 seçildiğini kontrol edin. Bu testleri çalıştırmak için ağa dağıtım gerekmez.</p>
+<h2>🛠️ Adım 5: Arz ve yetki modelini gözden geçirin</h2>
+<p>Bu örneği değiştirmeden önce azami arzı, ilk token dağıtımını kimin alacağını ve gelecekte mint veya burn izni gerekip gerekmediğini yazılı olarak belirleyin. Bu sürümde owner ayrıcalığı bulunmaz: dağıtımdan sonra arayüz üzerinden kimse yeni token oluşturamaz. Owner kontrollü mint fonksiyonu eklemek güven modelini değiştirir; ürüne göre rol tabanlı izinler, arz sınırı, multisig kontrolü ve izleme gerekebilir. Bunlar ERC-20’nin zorunlulukları değil, güvenlik ve yönetişim kararlarıdır.</p>
+<p><code>decimals</code> değerini de değişmeyen bir gösterim metadata’sı olarak ele alın. Değeri değiştirmek veya kullanıcı girdisini yanlış birime çevirmek, zincirdeki tamsayı bakiyeler değişmese bile cüzdan ve entegrasyonlarda miktarların yanlış görünmesine neden olabilir. Arayüz dönüşümünü açıkça yapın ve sözleşmeye gönderilen temel birim miktarını test edin.</p>
+<hr>
+<h2>🏁 Sonuç</h2>
+<p>OpenZeppelin 5.x ile sabit arzlı bir ERC-20 oluşturdunuz; metadata, bakiyeler, transferler, allowance ve revert durumlarını test ettiniz. Üretime geçmeden önce arz politikasını belgeleyin, bağımlılık sürümlerini gözden geçirin, güvenlik odaklı testler ekleyin ve bağımsız bir sözleşme incelemesi yaptırın.</p>]]></content:encoded>
+      <category><![CDATA[Solidity]]></category>
+      <category><![CDATA[OpenZeppelin]]></category>
+      <category><![CDATA[ERC-20]]></category>
+      <category><![CDATA[Test]]></category>
+      <media:thumbnail url="https://suaybsimsek.com/images/openzeppelin-erc20-token-thumbnail.webp" />
+    </item>
+    <item>
+      <title><![CDATA[Solidity Güvenliği: Reentrancy ve Yaygın Akıllı Sözleşme Hataları]]></title>
+      <link>https://suaybsimsek.com/tr/posts/solidity-security-reentrancy-common-vulnerabilities</link>
+      <description><![CDATA[Reentrancy, yetki hataları, güvensiz çağrılar, aritmetik sorunları ve hizmet engelleme risklerini öğrenirken korumalı bir Solidity kasası geliştirin ve test edin.]]></description>
+      <pubDate>Mon, 30 Nov 2026 00:00:00 GMT</pubDate>
+      <atom:updated>2026-11-30T00:00:00.000Z</atom:updated>
+      <guid isPermaLink="true">https://suaybsimsek.com/tr/posts/solidity-security-reentrancy-common-vulnerabilities</guid>
+      <content:encoded><![CDATA[<p>Bir Solidity sözleşmesi derlense bile fonları, ayrıcalıklı işlemleri veya erişilebilirliği çağıranlara açık bırakabilir. Bu eğitimde küçük bir Ether kasası geliştirip savunma yöntemlerini Solidity 0.8.24+ ve OpenZeppelin Contracts 5.x ile test edeceğiz.</p>
+<h2>🌟 Genel Bakış</h2>
+<p>Para çekme işlemlerini Checks-Effects-Interactions (CEI) sıralaması ve OpenZeppelin <code>ReentrancyGuard</code> ile koruyacak, fazla bakiyenin yalnızca dağıtım yapan hesap tarafından çekilmesini sağlayacak ve callback deneyen bir alıcıyı test edeceksiniz. Ayrıca dış çağrıları, aritmetiği, dizi erişimini ve döngüleri nasıl gözden geçireceğinizi öğreneceksiniz. Bu kontroller bilinen riskleri azaltır; sözleşmenin güvenli olduğunu kanıtlamaz ve bağımsız denetimin yerini tutmaz.</p>
+<p>Dış çağrıları ve Ether transferlerini kontrol devri olarak değerlendirin: çağrı dönmeden alıcı kodu çalışabilir. Solidity'nin <a href="https://docs.soliditylang.org/en/latest/security-considerations.html">güvenlik değerlendirmeleri</a> bu riski ve CEI sıralamasını açıklar.</p>
+<h2>📋 Gereksinimler</h2>
+<ul>
+<li>Güncel bir Solidity derleyicisi (0.8.24 veya üstü) ve kurulu Foundry.</li>
+<li>Mapping, <code>payable</code> fonksiyonlar ve sözleşme dağıtımı hakkında temel bilgi.</li>
+<li>Denemeler için ayrılmış yerel bir proje. Deneysel sözleşmeleri gerçek fonlarla test etmeyin.</li>
+</ul>
+<p>Bir proje oluşturup OpenZeppelin Contracts'ı yükleyin. Kodun yeniden üretilebilmesi için bağımlılık sürümünü projenizde sabitleyin.</p>
+<pre><code class="language-bash">forge init vault-security
+cd vault-security
+forge install OpenZeppelin/openzeppelin-contracts
+</code></pre>
+<p>Foundry eklemediyse <code>@openzeppelin/contracts/</code> eşlemesini <code>lib/openzeppelin-contracts/contracts/</code> konumuna ayarlayın. Bir sonraki sözleşmeyi <code>src/CreditVault.sol</code> dosyasına koyun.</p>
+<h2>🛠️ Adım 1: Checks-Effects-Interactions ile Kasa Geliştirin</h2>
+<p>Kasa, her yatıranın alacağını kaydeder. Para çekme işlemi önce tutarı doğrular, ardından kullanıcının kredisini ve toplam yükümlülüğü azaltır; Ether'i en son gönderir. Guard ikinci bir savunma katmanıdır, durum güncelleme sıralamasının yerini almaz.</p>
+<pre><code class="language-solidity">// SPDX-License-Identifier: MIT
+pragma solidity ^0.8.24;
+
+import {ReentrancyGuard} from "@openzeppelin/contracts/utils/ReentrancyGuard.sol";
+
+contract CreditVault is ReentrancyGuard {
+    mapping(address => uint256) public credit;
+    uint256 public totalCredit;
+    address public immutable owner;
+
+    error ZeroDeposit();
+    error InvalidWithdrawal();
+    error Unauthorized(address caller);
+    error InsufficientSurplus();
+    error InvalidRecipient();
+    error TransferFailed();
+
+    constructor() {
+        owner = msg.sender;
+    }
+
+    modifier onlyOwner() {
+        if (msg.sender != owner) revert Unauthorized(msg.sender);
+        _;
+    }
+
+    function deposit() external payable {
+        if (msg.value == 0) revert ZeroDeposit();
+        credit[msg.sender] += msg.value;
+        totalCredit += msg.value;
+    }
+
+    function withdraw(uint256 amount) external nonReentrant {
+        if (amount == 0 || amount > credit[msg.sender]) revert InvalidWithdrawal();
+        credit[msg.sender] -= amount;
+        totalCredit -= amount;
+
+        (bool success,) = payable(msg.sender).call{value: amount}("");
+        if (!success) revert TransferFailed();
+    }
+
+    function sweepSurplus(address payable recipient, uint256 amount)
+        external
+        onlyOwner
+        nonReentrant
+    {
+        if (recipient == address(0)) revert InvalidRecipient();
+        uint256 surplus = address(this).balance - totalCredit;
+        if (amount > surplus) revert InsufficientSurplus();
+
+        (bool success,) = recipient.call{value: amount}("");
+        if (!success) revert TransferFailed();
+    }
+}
+</code></pre>
+<p><code>call</code> sonucu kontrol edilir; hata muhasebe değişikliklerini de geri alır. Alıcı kodu çalıştırıp gas aktarabildiğinden <code>call</code> durum değişikliklerinden sonra gelmelidir. Fazla bakiye kontrolü, sahibin yatıranlara borçlu olunan fonları çekmesini önler.</p>
+<h2>🛠️ Adım 2: Reentrancy Biçimini Tanıyın ve Engelleyin</h2>
+<p>Savunmasız örüntü bakiyeyi okur, Ether'i gönderir ve bakiyeyi bundan sonra sıfırlar. Kötü niyetli bir alıcı, <code>receive</code> fonksiyonundan <code>withdraw</code> fonksiyonunu tekrar çağırabilir; çünkü eski bakiye hâlâ görünürdür. Sözleşmede yeterli Ether varsa yinelenen callback'ler diğer kullanıcıların yatırımlarını da tüketebilir.</p>
+<pre><code class="language-solidity">// Savunmasız: kontrol alıcıya geçtikten sonra durum güncelleniyor.
+function unsafeWithdraw() external {
+    uint256 amount = credit[msg.sender];
+    (bool success,) = payable(msg.sender).call{value: amount}("");
+    require(success);
+    credit[msg.sender] = 0;
+}
+</code></pre>
+<p>CEI önce krediyi günceller; <code>nonReentrant</code> iç içe çağrıları reddeder. OpenZeppelin, korumalı fonksiyonların birbirini çağıramayacağını belirtir; ortak mantığı <code>internal</code>/<code>private</code> fonksiyona taşıyıp dış girişleri koruyun. <a href="https://docs.openzeppelin.com/contracts/5.x/api/utils#ReentrancyGuard">ReentrancyGuard 5.x API</a>. Token, hook, callback ve dolaylı sözleşme çağrıları da kontrolü devredebilir; duruma bağlı her etkileşimde CEI uygulayın.</p>
+<h2>🛠️ Adım 3: Yetkilendirmeyi Açıkça Tanımlayın</h2>
+<p>Örnek ayrıcalıklı işlemde <code>msg.sender == owner</code> denetimini kullanır. <code>tx.origin</code> ile yetki vermeyin: işlemi başlatanı gösterir, doğrudan çağıranı değil. Kötü niyetli bir aracı, sahibinin başlattığı işlem üzerinden bu farkı kötüye kullanabilir.</p>
+<p>Yönetici yolunun yanı sıra sınırı da test edin: ilgisiz bir hesabı taklit edip <code>sweepSurplus</code> çağırın ve <code>CreditVault.Unauthorized</code> bekleyin. Eski <code>tx.origin</code> denetimleri için aracı testi ekleyin; sahip işlemi başlattı diye aracı yetki kazanmamalıdır. Birden fazla rol için OpenZeppelin <a href="https://docs.openzeppelin.com/contracts/5.x/access-control"><code>AccessControl</code></a> kullanıp rol verme, geri alma ve yetkisiz çağrıları test edin. Bu değiştirilemez sahip modeli yönetişimi kapsamaz.</p>
+<h2>🧪 Adım 4: Callback'i ve Yükümlülük Değişmezini Test Edin</h2>
+<p>Aşağıdaki alıcı ve testi <code>test/CreditVault.t.sol</code> dosyasına ekleyin. Ödeme sırasında ikinci kez çekmeyi dener; reddedilen iç içe çağrıyı yakalaması geçerli çekimin tamamlanmasını sağlar.</p>
+<pre><code class="language-solidity">// SPDX-License-Identifier: MIT
+pragma solidity ^0.8.24;
+
+import {Test} from "forge-std/Test.sol";
+import {CreditVault} from "../src/CreditVault.sol";
+
+contract ReenteringReceiver {
+    CreditVault public immutable vault;
+    bool public attempted;
+
+    constructor(CreditVault vault_) {
+        vault = vault_;
+    }
+
+    function deposit() external payable {
+        vault.deposit{value: msg.value}();
+    }
+
+    function withdrawAll() external {
+        vault.withdraw(vault.credit(address(this)));
+    }
+
+    receive() external payable {
+        if (!attempted) {
+            attempted = true;
+            (bool success,) = address(vault).call(
+                abi.encodeCall(vault.withdraw, (1 wei))
+            );
+            require(!success, "reentry was not blocked");
+        }
+    }
+}
+
+contract CreditVaultTest is Test {
+    CreditVault private vault;
+
+    function setUp() public {
+        vault = new CreditVault();
+    }
+
+    function test_ReentrantWithdrawalCannotBreakLiabilities() public {
+        ReenteringReceiver receiver = new ReenteringReceiver(vault);
+        vm.deal(address(this), 1 ether);
+        receiver.deposit{value: 1 ether}();
+        receiver.withdrawAll();
+
+        assertTrue(receiver.attempted());
+        assertEq(address(receiver).balance, 1 ether);
+        assertEq(vault.credit(address(receiver)), 0);
+        assertEq(vault.totalCredit(), 0);
+        assertEq(address(vault).balance, 0);
+    }
+
+    function test_RevertWhen_NonOwnerSweeps() public {
+        address stranger = address(0xBEEF);
+        vm.prank(stranger);
+        vm.expectRevert(CreditVault.Unauthorized.selector);
+        vault.sweepSurplus(payable(stranger), 1 wei);
+    }
+}
+</code></pre>
+<p><code>forge test -vv</code> komutunu çalıştırın. İki test de geçmelidir: reentrancy reddedilir, yabancı hesap fazla bakiyeyi çekemez. Foundry <a href="https://book.getfoundry.sh/cheatcodes/expect-revert"><code>expectRevert</code></a> yetki hatalarını doğrular. Çekim tutarlarını fuzz edin ve keyfi yatırma/çekme dizilerinde <code>address(vault).balance >= vault.totalCredit()</code> invariant'ını denetleyin; <a href="https://book.getfoundry.sh/forge/invariant-testing">Foundry invariant testleri</a> rehberine bakın.</p>
+<h2>🛠️ Adım 5: Aritmetiği, Dizileri ve Dış Çağrıları Gözden Geçirin</h2>
+<p>Solidity 0.8+ tamsayı taşması ve eksilmesinde varsayılan olarak işlemi geri alır; <code>unchecked</code> bu korumayı kapatır. Sınırları kanıtlayıp gerçek bir ihtiyaç ölçmediyseniz kullanmayın. Sıfır, en büyük ve sınır dışı değerleri, fazla çekim denemeleriyle birlikte test edin. Beklenen sonuç geri almadır, bakiyenin başa sarması değil.</p>
+<p>Dizi erişimi çalışma anında sınır kontrolüne tabidir; <code>unchecked</code> bu kontrolü kaldırmaz, aritmetik taşma davranışını değiştirir. Yine de kullanıcı indekslerini doğrulayın ve anlaşılır hata verin. Sıfırıncı, son geçerli ve <code>index == array.length</code> durumlarını test edin. Ayrıntılar için <a href="https://docs.soliditylang.org/en/latest/control-structures.html#checked-or-unchecked-arithmetic">Solidity aritmetik belgesine</a> bakın.</p>
+<p>Her dış çağrıda hedefin güvenini, callback ihtimalini, hataları ve beklenmedik dönüş verisini değerlendirin. Düşük seviyeli çağrının başarısını kontrol edin. ERC-20'lerde <code>false</code> veya veri döndürmeyen token'lar için OpenZeppelin <code>SafeERC20</code> gibi incelenmiş bir sarmalayıcı kullanın.</p>
+<h2>🛠️ Adım 6: Sınırsız İş Yüküyle Hizmet Engellemeyi Önleyin</h2>
+<p>Büyüyen storage dizisindeki döngü blok gas sınırını aşabilir. Alıcılara sırayla ödeme yapan döngü, biri Ether'i reddederse başarısız olabilir. Kasa gibi çekme tabanlı ödemeleri tercih edin; zorunlu toplu işlemleri sınırlayın veya sayfalayın ve sürdürülebilir yapın.</p>
+<p>En büyük partiyi, boş girdiyi ve geri çeviren alıcıyı test edin; tek bir alıcı diğerlerini engellememelidir. Gas ölçümleri büyümeyi gösterir, ancak küçük veriyle geçen test durum büyüdüğünde çalışabilirliği kanıtlamaz.</p>
+<hr>
+<h2>🏁 Sonuç</h2>
+<p>Kasa; CEI sıralamasını, reentrancy guard'ını, açık çağıran yetkilendirmesini, düşük seviyeli transfer denetimini ve kullanıcıların ayrı ayrı çekebildiği ödeme modelini birleştirir. Yükümlülük değişmezini fuzz edilmiş çağrı dizileriyle koruyun, ayrıcalıklı veya dış etkileşimlerin olumsuz yollarını test edin ve üretim öncesinde dağıtılacak bytecode ile yapılandırmayı inceleyin. Bu kontrol listesi başlangıçtır, güvenlik denetimi değildir.</p>]]></content:encoded>
+      <category><![CDATA[Solidity]]></category>
+      <category><![CDATA[Güvenlik]]></category>
+      <category><![CDATA[Test]]></category>
+      <media:thumbnail url="https://suaybsimsek.com/images/solidity-security-reentrancy-common-vulnerabilities-thumbnail.webp" />
+    </item>
     <item>
       <title><![CDATA[Spring Boot ve Kafka ile Transactional Outbox: Güvenilir Olay Yayını]]></title>
       <link>https://suaybsimsek.com/tr/posts/spring-boot-kafka-transactional-outbox</link>

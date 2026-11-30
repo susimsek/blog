@@ -76,7 +76,7 @@ const isTestingStep = (locale, text) => {
     return /\b(test|testing|verify|validation|validate|curl)\b/.test(s);
   }
   // tr
-  return /\b(test|doğrula|dogrula|doğrulama|dogrulama|curl)\b/.test(s);
+  return /(?:\btest\p{L}*|\bdoğrula\p{L}*|\bdogrula\p{L}*|\bsına\p{L}*|\bsina\p{L}*|\bcurl\b)/u.test(s);
 };
 
 const isRunStep = (locale, text) => {

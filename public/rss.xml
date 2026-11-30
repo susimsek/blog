@@ -8,7 +8,7 @@
     <docs>https://www.rssboard.org/rss-specification</docs>
     <generator><![CDATA[Şuayb's Blog RSS Generator]]></generator>
     <ttl>60</ttl>
-    <pubDate>Fri, 27 Nov 2026 00:00:00 GMT</pubDate>
+    <pubDate>Mon, 30 Nov 2026 00:00:00 GMT</pubDate>
     <lastBuildDate>Mon, 30 Nov 2026 00:00:00 GMT</lastBuildDate>
     <atom:updated>2026-11-30T00:00:00.000Z</atom:updated>
     <language>en-US</language>
@@ -19,6 +19,938 @@
       <link>https://suaybsimsek.com</link>
     </image>
     <atom:link rel="self" type="application/rss+xml" href="https://suaybsimsek.com/rss.xml" />
+    <item>
+      <title><![CDATA[Blockchain and the EVM: How Smart Contracts Work]]></title>
+      <link>https://suaybsimsek.com/posts/blockchain-evm-smart-contracts-introduction</link>
+      <description><![CDATA[Learn how blocks, transactions, accounts, the EVM, bytecode, ABI, and gas fit together, then compile and run a small Solidity contract safely in Remix.]]></description>
+      <pubDate>Mon, 30 Nov 2026 00:00:00 GMT</pubDate>
+      <atom:updated>2026-11-30T00:00:00.000Z</atom:updated>
+      <guid isPermaLink="true">https://suaybsimsek.com/posts/blockchain-evm-smart-contracts-introduction</guid>
+      <content:encoded><![CDATA[<p>A smart contract is a program whose execution and persistent data are managed by a blockchain network. This tutorial explains how transactions change shared state, what the Ethereum Virtual Machine (EVM) executes, and where wallets fit, then runs a small contract without real funds.</p>
+<h2>🌟 Overview</h2>
+<p>For smart-contract development, think of Ethereum as a replicated state machine. Its state contains accounts, balances, nonces, code, and contract storage. Applying valid transactions in block order moves that state forward. Blocks group transactions and commit to a resulting state root, not a readable copy of all account data.</p>
+<p>The EVM defines how contract bytecode changes state. Nodes applying the same transaction to the same prior state under the same rules should reach the same result. See Ethereum's <a href="https://ethereum.org/developers/docs/blocks/">block</a>, <a href="https://ethereum.org/developers/docs/transactions/">transaction</a>, and <a href="https://ethereum.org/developers/docs/evm/">EVM</a> guides.</p>
+<p>Solidity is a high-level language for EVM programs. Its compiler produces deployable EVM bytecode and an ABI describing how callers encode inputs and decode outputs. Solidity also targets other EVM-compatible networks, not every blockchain.</p>
+<h2>📋 Prerequisites</h2>
+<ul>
+<li>A modern browser and internet access to use <a href="https://remix.ethereum.org/">Remix</a>.</li>
+<li>No wallet, cryptocurrency, command-line tools, or paid network access is needed for this exercise.</li>
+<li>Basic familiarity with variables and functions helps, but is not required.</li>
+</ul>
+<p>Use Remix's built-in JavaScript VM, a local browser environment rather than Ethereum mainnet. Never enter a recovery phrase or private key into an unfamiliar website.</p>
+<h2>🛠️ Step 1: Model Blocks, Transactions, and State</h2>
+<p>Suppose the shared state contains a counter set to <code>0</code>. Changing it to <code>1</code> on public Ethereum requires a signed transaction. A node checks it under network rules; once included and executed in a block, the resulting state is shared with other participants.</p>
+<p>Transaction order matters: transitions update balances, nonces, and contract storage. Blocks record order and cryptographic commitments. Hash links and consensus make history difficult, not impossible, to rewrite: recent blocks can reorganize and protocol changes can alter rules. Wait for suitable confirmation instead of treating a new transaction as irreversible.</p>
+<h2>🛠️ Step 2: Separate Accounts, Wallets, RPC, and Networks</h2>
+<p>In the traditional account model, an externally owned account (EOA) is controlled by a private key and can sign transactions. A contract account has code and persistent storage at its address; another account must call it. A contract cannot independently submit a transaction.</p>
+<p>A wallet helps manage keys, review requests, and sign transactions; it does not execute contracts for the network. An RPC endpoint is a node/provider API for reading chain data or submitting signed transactions. The network is the nodes and protocol rules that validate and execute state changes. The wallet signs, RPC relays, and the network processes.</p>
+<p>For a write, a transaction names the contract and includes encoded call data. A read can instead be simulated against a selected state without publishing a transaction or changing it.</p>
+<h2>🛠️ Step 3: See What Solidity Compiles To</h2>
+<p>The EVM does not execute Solidity source. The compiler emits creation bytecode, deployed runtime bytecode, and build information such as the ABI. Deployment runs the creation code, which returns the runtime code stored at the new address; later calls execute that code.</p>
+<p>The Application Binary Interface (ABI) is the schema for encoding and decoding calls. <code>setNumber(42)</code>, for example, becomes a function selector and encoded argument. The ABI helps clients construct and interpret calls; it is not executable code. See Solidity's <a href="https://docs.soliditylang.org/en/latest/introduction-to-smart-contracts.html">smart-contract introduction</a> and <a href="https://docs.soliditylang.org/en/latest/abi-spec.html">ABI specification</a>.</p>
+<h2>🛠️ Step 4: Write a Small Solidity Contract</h2>
+<p>In Remix, create <code>Counter.sol</code>. It stores a number, exposes a generated getter, and emits an event after writes.</p>
+<pre><code class="language-solidity">// SPDX-License-Identifier: MIT
+pragma solidity ^0.8.20;
+
+contract Counter {
+    uint256 public number;
+
+    event NumberChanged(uint256 newNumber, address indexed changedBy);
+
+    function setNumber(uint256 newNumber) external {
+        number = newNumber;
+        emit NumberChanged(newNumber, msg.sender);
+    }
+
+    function increment() external {
+        number += 1;
+        emit NumberChanged(number, msg.sender);
+    }
+}
+</code></pre>
+<p><code>uint256</code> is an unsigned 256-bit integer. The <code>public</code> state variable gets an automatic <code>number</code> getter; both <code>external</code> functions can be called from outside. <code>msg.sender</code> identifies the caller. There is no access control here, so anyone can change the counter; use this only as a demo.</p>
+<h2>🧪 Step 5: Compile, Deploy, and Verify in Remix</h2>
+<p>In Remix's Solidity Compiler panel, select a compiler compatible with <code>^0.8.20</code> and compile <code>Counter.sol</code>. On success, open Deploy &#x26; Run, choose Remix VM, select <code>Counter</code>, and click Deploy. This creates a local instance without mainnet or real ETH. See Remix's <a href="https://remix-ide.readthedocs.io/en/latest/run.html">Deploy &#x26; Run guide</a>.</p>
+<p>Call <code>number</code>; it should return <code>0</code>. Click <code>increment</code>, then call <code>number</code> again: the transaction should succeed and return <code>1</code>. Call <code>setNumber</code> with <code>42</code>; the getter should return <code>42</code>, and the log should show <code>NumberChanged</code>.</p>
+<h2>🛠️ Step 6: Connect the Example to Gas and Read Calls</h2>
+<p><code>increment</code> and <code>setNumber</code> change persistent storage, so on a public network they are transactions that consume gas. Gas measures EVM work; the sender pays according to gas used and network fee rules, within a chosen gas limit. Deployment also consumes gas because code is created and stored.</p>
+<p>The <code>number</code> getter uses a read call: it creates no transaction and charges no on-chain transaction fee, though an RPC provider may limit requests. If a write reverts, contract changes roll back, but an included failed transaction can still consume gas. See Ethereum's <a href="https://ethereum.org/developers/docs/gas/">gas guide</a> and <a href="https://ethereum.org/developers/docs/smart-contracts/interacting/">interaction guide</a>.</p>
+<hr>
+<h2>🏁 Conclusion</h2>
+<p>Blocks order transactions, transactions change shared state, and EVM bytecode defines contract execution. Solidity, ABI, wallets, and RPC endpoints provide the authoring and interaction layers. Before handling valuable assets, add tests proving unauthorized callers cannot change protected state.</p>]]></content:encoded>
+      <category><![CDATA[Solidity]]></category>
+      <category><![CDATA[Ethereum]]></category>
+      <category><![CDATA[EVM]]></category>
+      <media:thumbnail url="https://suaybsimsek.com/images/blockchain-evm-smart-contracts-introduction-thumbnail.webp" />
+    </item>
+    <item>
+      <title><![CDATA[Your First Solidity Contract: Write and Deploy with Remix]]></title>
+      <link>https://suaybsimsek.com/posts/solidity-remix-first-smart-contract</link>
+      <description><![CDATA[Write a small Solidity counter, compile it in Remix, deploy it to the Remix VM, and verify how read calls and state-changing transactions differ.]]></description>
+      <pubDate>Mon, 30 Nov 2026 00:00:00 GMT</pubDate>
+      <atom:updated>2026-11-30T00:00:00.000Z</atom:updated>
+      <guid isPermaLink="true">https://suaybsimsek.com/posts/solidity-remix-first-smart-contract</guid>
+      <content:encoded><![CDATA[<p>You do not need to install a compiler or connect a wallet to write your first smart contract. In this tutorial, you will use Remix in a browser to build a counter, compile it, deploy it to a simulated blockchain, and watch its state change.</p>
+<h2>🌟 Overview</h2>
+<p>The contract has one <code>uint256</code> state variable named <code>count</code> and one function, <code>increment</code>. Solidity initializes an unassigned integer state variable to zero. Because <code>count</code> is <code>public</code>, Solidity also generates a getter, so Remix can read its value without an additional function. Calling <code>increment</code> changes stored state and therefore runs as a transaction in the VM. The <a href="https://docs.soliditylang.org/en/latest/introduction-to-smart-contracts.html">Solidity introduction</a> explains the same state-variable and getter concepts.</p>
+<p>The goal is to understand the complete first workflow, not to build a production counter. Remix's <a href="https://remix-ide.readthedocs.io/en/latest/create_deploy.html">create-and-deploy guide</a> follows the same progression from a source file to a deployed VM instance.</p>
+<h2>📋 Prerequisites</h2>
+<ul>
+<li>A modern browser with internet access. Open <a href="https://remix.ethereum.org/">Remix IDE</a>; no local Solidity installation is required.</li>
+<li>A text editor is optional because Remix includes a source editor.</li>
+<li>Basic familiarity with code files, functions, and numbers is helpful. No wallet, testnet tokens, or blockchain account is needed for this exercise.</li>
+</ul>
+<h2>🛠️ Step 1: Create a Solidity File</h2>
+<p>In Remix, use the File Explorer to create a file named <code>Counter.sol</code>. Remix's panel names and layout can evolve, but the File Explorer, Solidity Compiler, and Deploy &#x26; Run Transactions tools are the parts needed for this workflow. Make sure <code>Counter.sol</code> is the active editor file before compiling.</p>
+<h2>🛠️ Step 2: Write the Counter</h2>
+<p>Paste this complete contract into <code>Counter.sol</code>:</p>
+<pre><code class="language-solidity">// SPDX-License-Identifier: MIT
+pragma solidity ^0.8.24;
+
+contract Counter {
+    uint256 public count;
+
+    function increment() external {
+        count += 1;
+    }
+}
+</code></pre>
+<p>The SPDX line labels the source's license; it does not grant permissions by itself. The <code>pragma</code> declares the compiler versions this source accepts. Here, <code>^0.8.24</code> allows Solidity 0.8.24 and later compatible 0.8.x releases, but excludes 0.9.0 and above. It does not install or select a compiler. The <a href="https://docs.soliditylang.org/en/latest/layout-of-source-files.html#version-pragma">Solidity version pragma documentation</a> describes this compatibility check.</p>
+<p><code>uint256</code> is an unsigned 256-bit integer. <code>public</code> exposes a generated read function for <code>count</code>. <code>external</code> means <code>increment</code> is called from outside this contract in this example. The function adds one to persistent contract state; in Solidity 0.8 and later, arithmetic overflow reverts by default rather than silently wrapping.</p>
+<h2>🛠️ Step 3: Select a Compatible Compiler and Compile</h2>
+<p>Open Remix's Solidity Compiler tool. In its compiler-version selector, choose 0.8.24 or another available 0.8.x compiler that satisfies the pragma. For repeatable results, record the exact compiler version you selected; a project can pin an exact version in its pragma when strict reproducibility is required. Select <code>Counter</code> if Remix asks which contract to compile, then run compilation. Remix documents the <a href="https://remix-ide.readthedocs.io/en/latest/compile.html">compiler selector and compile workflow</a>.</p>
+<p>Successful compilation produces the contract interface and bytecode that deployment needs. Check that the compiler reports no errors and that <code>Counter</code> is the selected contract. A warning is not always a compilation failure, but read its message rather than ignoring it. A version mismatch usually means the selected compiler does not satisfy the source's <code>pragma</code>.</p>
+<h2>🛠️ Step 4: Deploy to the Remix VM</h2>
+<p>Open Deploy &#x26; Run Transactions and select an environment whose name begins with <code>Remix VM</code>. This is Remix's local simulated EVM, not Ethereum mainnet, a public testnet, or another public chain. The environment provides test accounts and simulated balances so you can exercise transactions without a wallet or real funds. Remix's <a href="https://remix-ide.readthedocs.io/en/latest/run.html">Deploy &#x26; Run documentation</a> describes its deployment environments.</p>
+<p>Ensure <code>Counter</code> is selected and deploy it; this contract has no constructor arguments. The deployment itself is a VM transaction that creates a contract instance. When deployment completes, find that instance in the deployed-contracts area. Its initial <code>count</code> value should be <code>0</code> because Solidity initializes this integer state variable to its default value.</p>
+<h2>🛠️ Step 5: Read, Write, and Inspect the Result</h2>
+<p>Use the generated <code>count</code> control on the deployed instance to read the current value. It should return <code>0</code>. This getter does not modify state, so Remix can execute it as a read call without sending a state-changing transaction.</p>
+<p>Now call <code>increment</code>. Because it writes to contract storage, Remix submits a transaction to the VM. Wait until the transaction reports success, then read <code>count</code> again. The expected result is <code>1</code>. Call <code>increment</code> a second time and verify that the value becomes <code>2</code>. The transaction result lets you distinguish a successful state change from a read that merely returned data.</p>
+<p>If the call fails, first check that the contract compiled, the deployed instance is the one selected, and the environment is still a Remix VM. If you deploy a second instance, it starts with its own independent count. Resetting or switching the simulated environment can also discard its local accounts, deployments, and state.</p>
+<hr>
+<h2>🏁 Conclusion</h2>
+<p>You created, compiled, deployed, read, and updated a Solidity contract without leaving the browser. The Remix VM is an isolated learning environment: its address and transactions are not published to a public blockchain, and they do not persist as public-chain state. Before moving funds or deploying to a real network, learn testing and security practices, review the selected chain and wallet carefully, and verify the exact source and compiler settings.</p>]]></content:encoded>
+      <category><![CDATA[Solidity]]></category>
+      <category><![CDATA[Remix]]></category>
+      <category><![CDATA[Beginner Guide]]></category>
+      <media:thumbnail url="https://suaybsimsek.com/images/solidity-remix-first-smart-contract-thumbnail.webp" />
+    </item>
+    <item>
+      <title><![CDATA[Solidity Fundamentals: Variables, Data Types, and Functions]]></title>
+      <link>https://suaybsimsek.com/posts/solidity-types-variables-functions</link>
+      <description><![CDATA[Learn Solidity value types, state and local variables, function visibility and mutability, plus storage, memory, and calldata by deploying a small contract in Remix.]]></description>
+      <pubDate>Mon, 30 Nov 2026 00:00:00 GMT</pubDate>
+      <atom:updated>2026-11-30T00:00:00.000Z</atom:updated>
+      <guid isPermaLink="true">https://suaybsimsek.com/posts/solidity-types-variables-functions</guid>
+      <content:encoded><![CDATA[<p>Solidity contracts look like ordinary programs, but their state can persist on a blockchain and their functions can be called by other accounts. This tutorial introduces the types and function rules you need to read a small contract, then verifies its behavior in Remix's local virtual machine.</p>
+<h2>🌟 What You Will Learn</h2>
+<p>You will distinguish persistent state from temporary local values; use <code>uint256</code>, <code>bool</code>, <code>address</code>, and <code>string</code>; and understand what visibility and mutability do. You will also see why reference types need a data location. The example uses a short owner check to demonstrate authorization, because a <code>public</code> function or variable is not protected merely by being public.</p>
+<p>Solidity classifies types as value or reference types. Integers, booleans, and addresses are value types: assigning one copies its value. Strings, arrays, and structs are reference types and need a data location when declared in a function. The <a href="https://docs.soliditylang.org/en/latest/types.html">Solidity types reference</a> documents the type system and locations.</p>
+<h2>📋 Prerequisites</h2>
+<ul>
+<li>A browser with access to <a href="https://remix.ethereum.org/">Remix</a>; no wallet, funds, or local compiler is needed.</li>
+<li>Basic familiarity with variables and functions in a programming language.</li>
+<li>Use the built-in Remix VM for this exercise. It is a local simulation, not Ethereum mainnet or a public test network.</li>
+</ul>
+<h2>🛠️ Step 1: Recognize the Basic Types</h2>
+<p><code>uint256</code> is an unsigned 256-bit integer; <code>uint</code> is its alias. Solidity 0.8 and later checks ordinary integer arithmetic for overflow and reverts if a result cannot fit. <code>bool</code> stores <code>true</code> or <code>false</code>. An <code>address</code> holds a 20-byte account or contract address; use <code>address payable</code> when the contract must send Ether. A <code>string</code> holds UTF-8 text but has no direct character indexing. Convert it to <code>bytes</code> for byte-level operations.</p>
+<p>State variables are declared in the contract body and persist as contract state. A local variable is declared inside a function and exists only while that call executes. Local value types do not persist after the call. Solidity's rules for reference types also depend on whether the data is in persistent storage or temporary call data, which the next step covers.</p>
+<h2>🛠️ Step 2: Choose Visibility, Mutability, and Data Location</h2>
+<p>Visibility describes where a member can be called, not who is authorized. <code>public</code> functions can be called externally and internally; a <code>public</code> state variable gets an automatic read function. <code>external</code> functions are called from outside. <code>internal</code> members are available to the contract and derived contracts; <code>private</code> members only to their defining contract. Neither keyword hides on-chain data: never store passwords, private keys, or confidential text on a public chain. See Solidity's <a href="https://docs.soliditylang.org/en/latest/contracts.html#visibility-and-getters">visibility and getters documentation</a>.</p>
+<p>Mutability describes interaction with state. <code>view</code> can read but not change persistent state; <code>pure</code> can neither read nor change it. <code>payable</code> permits Ether, while functions without a mutability keyword are non-payable. None of these keywords grants caller permissions. Data locations answer a different question:</p>
+<ul>
+<li><code>storage</code> refers to persistent contract state. Updating a storage value persists the change.</li>
+<li><code>memory</code> is temporary and mutable for the duration of a call. Returning a string uses <code>memory</code> as its return location.</li>
+<li><code>calldata</code> is temporary, read-only input data. It is suitable for an external function's string or array parameter and avoids allowing the function to mutate that input.</li>
+</ul>
+<p>These locations apply to reference types such as strings, arrays, and structs, not <code>uint256</code> or <code>bool</code>. Assigning a <code>calldata</code> string to state copies it into storage. See the official <a href="https://docs.soliditylang.org/en/latest/types.html#data-location">data location guide</a>.</p>
+<h2>🛠️ Step 3: Write a Small Contract</h2>
+<p>Create <code>SolidityBasics.sol</code> in Remix and paste this complete example. It stores a message and a counter. The owner check protects only message updates; incrementing the counter is intentionally permissionless.</p>
+<pre><code class="language-solidity">// SPDX-License-Identifier: MIT
+pragma solidity ^0.8.24;
+
+contract SolidityBasics {
+    uint256 public count;
+    bool public isActive = true;
+    address public owner;
+    string private message;
+
+    event MessageChanged(address indexed caller, string newMessage);
+
+    constructor(string memory initialMessage) {
+        owner = msg.sender;
+        message = initialMessage;
+    }
+
+    function updateMessage(string calldata nextMessage) external {
+        require(msg.sender == owner, "Not owner");
+        message = nextMessage;
+        emit MessageChanged(msg.sender, nextMessage);
+    }
+
+    function readMessage() external view returns (string memory) {
+        return message;
+    }
+
+    function incrementBy(uint256 amount) external returns (uint256) {
+        uint256 nextCount = count + amount;
+        count = nextCount;
+        return nextCount;
+    }
+
+    function previewIncrement(uint256 amount) external view returns (uint256) {
+        return count + amount;
+    }
+}
+</code></pre>
+<p><code>count</code>, <code>isActive</code>, <code>owner</code>, and <code>message</code> are state variables; <code>nextCount</code> is local. The constructor receives a memory string, while <code>updateMessage</code> accepts read-only calldata and copies it to storage. <code>readMessage</code> returns a memory copy. The counter functions demonstrate a state-changing return and a read-only <code>view</code> call. Anyone can call <code>incrementBy</code>; <code>updateMessage</code> checks <code>msg.sender</code> first.</p>
+<h2>🛠️ Step 4: Compile and Deploy in Remix</h2>
+<p>Open the <a href="https://remix-ide.readthedocs.io/en/latest/create_deploy.html">Remix create-and-deploy guide</a> alongside the editor if needed.</p>
+<ol>
+<li>Select a compiler compatible with <code>^0.8.24</code> and compile the file. <code>SolidityBasics</code> should appear without errors.</li>
+<li>Open Deploy &#x26; Run, select a <code>Remix VM</code> environment, and choose <code>SolidityBasics</code> as the contract.</li>
+<li>Enter <code>Hello, Solidity!</code> as the constructor's string argument and click Deploy. The deployed contract should appear in the deployed-contracts panel.</li>
+</ol>
+<p>The Remix VM runs a disposable simulated blockchain in the browser. For this lesson, leave the environment on Remix VM and do not connect a wallet or send a transaction to a public chain. Remix's <a href="https://remix-ide.readthedocs.io/en/latest/run.html">Deploy &#x26; Run documentation</a> explains the environment and contract interaction controls.</p>
+<h2>🧪 Step 5: Verify Calls, Returns, and Authorization</h2>
+<p>Expand the deployed instance and check the results in this order:</p>
+<ol>
+<li>Call <code>owner</code>; it should return the deploying account. The generated <code>count</code> getter should return <code>0</code>, <code>isActive</code> should return <code>true</code>, and <code>readMessage</code> should return <code>Hello, Solidity!</code>.</li>
+<li>Submit <code>3</code> to <code>incrementBy</code>. Remix should show <code>3</code>; calling <code>count</code> again should also return <code>3</code>.</li>
+<li>Call <code>previewIncrement</code> with <code>2</code>. It should return <code>5</code> without changing <code>count</code>. Remix can evaluate this <code>view</code> call without a state-changing transaction.</li>
+<li>As the deploying account, call <code>updateMessage</code> with <code>Variables are state</code> and verify it via <code>readMessage</code>. Switch Remix VM accounts and try again: the call should revert with <code>Not owner</code>, leaving the message unchanged.</li>
+</ol>
+<p>Visibility is not access control: <code>public</code> exposes the getter but does not allow direct assignment to <code>count</code>; <code>external</code> exposes a function without limiting its callers. Authorization needs an explicit check. For production, consider <a href="https://docs.openzeppelin.com/contracts/5.x/access-control">OpenZeppelin Contracts access control</a> and test every privileged path.</p>
+<hr>
+<h2>🏁 Conclusion</h2>
+<p>You have used value types, persistent state, local variables, function visibility and mutability, and the <code>storage</code>/<code>memory</code>/<code>calldata</code> distinction in one deployable example. Next, add tests for authorized and unauthorized callers before extending the contract; never treat <code>private</code> as secrecy, and get a security review before handling real assets.</p>]]></content:encoded>
+      <category><![CDATA[Solidity]]></category>
+      <category><![CDATA[Beginner Guide]]></category>
+      <media:thumbnail url="https://suaybsimsek.com/images/solidity-types-variables-functions-thumbnail.webp" />
+    </item>
+    <item>
+      <title><![CDATA[Contract State, Mappings, and Events: Build an On-Chain Voting App]]></title>
+      <link>https://suaybsimsek.com/posts/solidity-state-mapping-events-voting</link>
+      <description><![CDATA[Build and test a small Solidity voting contract to learn persistent state, address-keyed mappings, events, custom errors, and a one-vote-per-address rule.]]></description>
+      <pubDate>Mon, 30 Nov 2026 00:00:00 GMT</pubDate>
+      <atom:updated>2026-11-30T00:00:00.000Z</atom:updated>
+      <guid isPermaLink="true">https://suaybsimsek.com/posts/solidity-state-mapping-events-voting</guid>
+      <content:encoded><![CDATA[<p>A mapping and a counter can enforce a simple voting rule, but the details matter: contract state persists between transactions, callers are identified by addresses, and emitted events are logs rather than readable contract storage. This tutorial builds a small voting app and checks its behavior in Remix without connecting a wallet or using real funds.</p>
+<h2>🌟 Overview</h2>
+<p>You will deploy a contract with a fixed candidate list, record each voter in a mapping, increment the selected candidate’s vote count, and emit an event for off-chain readers. You will then test valid votes, duplicate attempts, and invalid candidate IDs in Remix VM. The example teaches Solidity mechanics; it is not a secure or fair public governance system.</p>
+<p>Solidity state variables persist in contract storage. A mapping associates a key with a value, making <code>mapping(address => bool)</code> a natural way to record whether an address has voted. The <code>public</code> modifier also generates a read function for that mapping. Events provide a separate, efficient way for clients and indexers to observe transactions. See the official documentation for <a href="https://docs.soliditylang.org/en/latest/types.html#mapping-types">mapping types</a>, <a href="https://docs.soliditylang.org/en/latest/contracts.html#events">events</a>, and <a href="https://docs.soliditylang.org/en/latest/contracts.html#custom-errors">custom errors</a>.</p>
+<h2>📋 Prerequisites</h2>
+<ul>
+<li>A browser and access to <a href="https://remix.ethereum.org/">Remix IDE</a>.</li>
+<li>Basic familiarity with functions, arrays, and Ethereum addresses.</li>
+<li>No wallet, test tokens, or paid network is needed; use Remix VM, a local simulated blockchain.</li>
+</ul>
+<h2>🛠️ Step 1: Write the Voting Contract</h2>
+<p>In Remix, create <code>Voting.sol</code> and paste in this complete contract. It accepts candidate names at deployment, rejects an empty list or empty names, and gives each address one vote for the lifetime of this deployed instance.</p>
+<pre><code class="language-solidity">// SPDX-License-Identifier: MIT
+pragma solidity ^0.8.20;
+
+contract Voting {
+    error EmptyCandidateList();
+    error EmptyCandidateName(uint256 candidateId);
+    error InvalidCandidate(uint256 candidateId);
+    error AlreadyVoted(address voter);
+
+    struct Candidate {
+        string name;
+        uint256 voteCount;
+    }
+
+    Candidate[] private candidates;
+    mapping(address => bool) public hasVoted;
+
+    event VoteCast(address indexed voter, uint256 indexed candidateId);
+
+    constructor(string[] memory candidateNames) {
+        if (candidateNames.length == 0) revert EmptyCandidateList();
+
+        for (uint256 i = 0; i &#x3C; candidateNames.length; i++) {
+            if (bytes(candidateNames[i]).length == 0) {
+                revert EmptyCandidateName(i);
+            }
+            candidates.push(Candidate({name: candidateNames[i], voteCount: 0}));
+        }
+    }
+
+    function candidateCount() external view returns (uint256) {
+        return candidates.length;
+    }
+
+    function candidate(uint256 candidateId)
+        external
+        view
+        returns (string memory name, uint256 voteCount)
+    {
+        if (candidateId >= candidates.length) revert InvalidCandidate(candidateId);
+        Candidate storage selected = candidates[candidateId];
+        return (selected.name, selected.voteCount);
+    }
+
+    function vote(uint256 candidateId) external {
+        if (hasVoted[msg.sender]) revert AlreadyVoted(msg.sender);
+        if (candidateId >= candidates.length) revert InvalidCandidate(candidateId);
+
+        hasVoted[msg.sender] = true;
+        candidates[candidateId].voteCount += 1;
+        emit VoteCast(msg.sender, candidateId);
+    }
+}
+</code></pre>
+<p>The constructor copies each supplied name into the <code>candidates</code> storage array. The parameter is in memory while construction runs; <code>Candidate storage selected</code> in the read function refers to an existing stored item without making a second storage copy. A mapping does not keep an enumerable list of its keys, so this contract can check a known address but cannot list every voter from <code>hasVoted</code> alone.</p>
+<h2>🛠️ Step 2: Compile and Deploy in Remix VM</h2>
+<p>Open the Solidity Compiler panel, select a compiler version compatible with <code>^0.8.20</code>, and compile <code>Voting.sol</code>. Then open Deploy &#x26; Run Transactions, select <code>Remix VM</code> as the environment, and deploy <code>Voting</code> with this constructor argument:</p>
+<pre><code class="language-text">["Alice", "Bob"]
+</code></pre>
+<p>The contract should deploy successfully. Expand the deployed instance and call <code>candidateCount</code>; it should return <code>2</code>. Call <code>candidate(0)</code> and <code>candidate(1)</code>; the results should be <code>Alice, 0</code> and <code>Bob, 0</code>. Remix documents its simulated environment and contract interaction in <a href="https://remix-ide.readthedocs.io/en/latest/run.html">Deploy &#x26; Run</a>.</p>
+<h2>🧪 Step 3: Cast and Verify a Vote</h2>
+<p>With the first Remix VM account selected, enter <code>0</code> in <code>vote</code> and send the transaction. The call changes persistent state, so Remix submits a transaction rather than a read-only call. After it succeeds, query <code>candidate(0)</code> again: the count should now be <code>1</code>. Query <code>hasVoted</code> with the selected account address; it should return <code>true</code>.</p>
+<p>In the transaction details, inspect the emitted <code>VoteCast</code> log. Its indexed fields identify the voter and candidate ID so an external client can filter vote records. The event is not a value the contract can query later: contracts read storage, while off-chain applications can inspect logs. Solidity’s <a href="https://docs.soliditylang.org/en/latest/contracts.html#events">event documentation</a> explains this distinction.</p>
+<h2>🛠️ Step 4: Check Duplicate and Invalid Votes</h2>
+<p>Send <code>vote(0)</code> again from the same account. Remix should show a revert with <code>AlreadyVoted</code>; the count must remain <code>1</code>. The check uses <code>msg.sender</code>, the address that called the contract, as the mapping key. This prevents that address from voting twice in this contract instance.</p>
+<p>Before casting a valid vote from a fresh deployment or unused Remix account, try <code>vote(2)</code>. With only two candidates, valid IDs are <code>0</code> and <code>1</code>; the transaction should revert with <code>InvalidCandidate(2)</code>. A reverted call does not preserve attempted state writes, so <code>hasVoted</code> remains false and no vote count is added. On a real network, a reverting transaction can still consume gas even though its state changes are rolled back.</p>
+<p>Select another Remix VM account and vote for candidate <code>1</code>. That address should succeed independently, and <code>candidate(1)</code> should return a count of <code>1</code>. This verifies address-scoped tracking, not one-person-one-vote: the same person can control multiple addresses.</p>
+<h2>🛠️ Step 5: Understand State Writes, Gas, and the Demo’s Limits</h2>
+<p>Each successful vote updates two storage values: the caller’s <code>hasVoted</code> entry and one candidate’s <code>voteCount</code>. It also writes a log for <code>VoteCast</code>. These state-changing operations cost gas in a real EVM transaction; read-only <code>view</code> calls do not modify contract state. Exact costs depend on compiler output, network rules, and whether storage slots are being initialized or updated, so do not treat Remix VM’s displayed cost as a production estimate. Ethereum’s <a href="https://ethereum.org/developers/docs/transactions/">transaction documentation</a> describes gas and state changes.</p>
+<p>This contract has no election dates, eligibility checks, voter authentication, privacy, delegation, or protection against a person creating many addresses. Votes and voter addresses are public on-chain data. Candidate names are fixed at deployment, and there is no administrator or reset function. Those choices keep the example small, not governance-ready. Solidity’s <a href="https://docs.soliditylang.org/en/latest/security-considerations.html">security considerations</a> are a useful next read before designing contracts that hold value or make consequential decisions.</p>
+<hr>
+<h2>🏁 Conclusion</h2>
+<p>The voting app combines persistent state, a mapping keyed by <code>msg.sender</code>, bounds checks, custom errors, and an event that off-chain tools can index. Remix VM lets you verify its core behavior locally, but an address-level rule is not proof of a unique human voter. Before using this pattern for a real election, define identity, privacy, eligibility, timing, and independent security-review requirements.</p>]]></content:encoded>
+      <category><![CDATA[Solidity]]></category>
+      <category><![CDATA[Ethereum]]></category>
+      <media:thumbnail url="https://suaybsimsek.com/images/solidity-state-mapping-events-voting-thumbnail.webp" />
+    </item>
+    <item>
+      <title><![CDATA[Start a Solidity Project with Foundry: Test and Deploy]]></title>
+      <link>https://suaybsimsek.com/posts/foundry-solidity-project-test-deploy</link>
+      <description><![CDATA[Create a Solidity project with Foundry, write unit and fuzz tests, run Anvil locally, and deploy a small contract without exposing a private key.]]></description>
+      <pubDate>Mon, 30 Nov 2026 00:00:00 GMT</pubDate>
+      <atom:updated>2026-11-30T00:00:00.000Z</atom:updated>
+      <guid isPermaLink="true">https://suaybsimsek.com/posts/foundry-solidity-project-test-deploy</guid>
+      <content:encoded><![CDATA[<p>Writing a contract is only one part of a Solidity project. You also need a repeatable build, tests that check both known cases and a range of inputs, and a deployment path that does not put keys at risk. This tutorial uses Foundry to build that workflow around a small counter contract.</p>
+<h2>🌟 Overview</h2>
+<p>You will initialize a Forge project, compile a contract, add one unit test and one fuzz test, then deploy the same contract to a local Anvil chain with a Solidity script. Forge compiles and runs the tests; Anvil provides an isolated local Ethereum node. No public network, funded wallet, or private key is needed for the exercise.</p>
+<h2>📋 Prerequisites</h2>
+<ul>
+<li>A terminal on macOS, Linux, or Windows with WSL.</li>
+<li>Foundry installed. Follow the <a href="https://www.getfoundry.sh/introduction/installation">official installation guide</a> and confirm <code>forge --version</code> and <code>anvil --version</code> work.</li>
+<li>Basic familiarity with Solidity functions and unsigned integers.</li>
+<li>Internet access for the initial compiler and dependency downloads.</li>
+</ul>
+<h2>🛠️ Step 1: Initialize a Forge Project</h2>
+<p>Create a project in a new directory. <code>forge init</code> scaffolds the standard <code>src/</code>, <code>test/</code>, and <code>script/</code> directories, a <code>foundry.toml</code> configuration, and the Forge Standard Library dependency. The default template may include its own Counter example; the next steps replace the relevant source and test files.</p>
+<pre><code class="language-bash">forge init foundry-counter
+cd foundry-counter
+</code></pre>
+<p>Run the initial build once to check that the generated project and compiler setup work:</p>
+<pre><code class="language-bash">forge build
+</code></pre>
+<p>The expected result is <code>Compiler run successful!</code>. The first build may download the Solidity compiler selected by the project configuration. Read the generated <code>foundry.toml</code> before changing compiler settings; the pragma in each Solidity file must permit the configured compiler version. See the <a href="https://www.getfoundry.sh/projects">Foundry project setup guide</a> and the <a href="https://docs.soliditylang.org/en/latest/introduction-to-smart-contracts.html">Solidity contract introduction</a>.</p>
+<h2>🛠️ Step 2: Write a Small Contract</h2>
+<p>Replace <code>src/Counter.sol</code> with a state variable, a setter, and an increment function. The public state variable gives the compiler a read-only getter named <code>number</code>; changing it still requires a transaction through a function.</p>
+<pre><code class="language-solidity">// SPDX-License-Identifier: MIT
+pragma solidity ^0.8.20;
+
+contract Counter {
+    uint256 public number;
+
+    function setNumber(uint256 newNumber) public {
+        number = newNumber;
+    }
+
+    function increment() public {
+        number += 1;
+    }
+}
+</code></pre>
+<p>This contract is intentionally small so the test behavior is easy to see. It is not an access-controlled counter: anyone can change its value. Do not treat the example as a template for contracts that hold funds or enforce ownership.</p>
+<h2>🧪 Step 3: Add a Unit Test and a Fuzz Test</h2>
+<p>Replace <code>test/Counter.t.sol</code>. Foundry discovers test functions by their <code>test</code> prefix. <code>setUp</code> runs before each test, so both tests start with a fresh contract. The first test checks a specific expected transition; the second lets Forge supply many <code>uint256</code> values to check the setter and getter together.</p>
+<pre><code class="language-solidity">// SPDX-License-Identifier: MIT
+pragma solidity ^0.8.20;
+
+import {Test} from "forge-std/Test.sol";
+import {Counter} from "../src/Counter.sol";
+
+contract CounterTest is Test {
+    Counter internal counter;
+
+    function setUp() public {
+        counter = new Counter();
+    }
+
+    function test_Increment() public {
+        counter.increment();
+        assertEq(counter.number(), 1);
+    }
+
+    function testFuzz_SetNumber(uint256 value) public {
+        counter.setNumber(value);
+        assertEq(counter.number(), value);
+    }
+}
+</code></pre>
+<p>Run the suite:</p>
+<pre><code class="language-bash">forge test
+</code></pre>
+<p>Expect two passing tests. The fuzz test runs with generated values (256 runs by default in the standard configuration); a failure reports a counterexample that you can reproduce. Fuzzing increases input coverage, but it does not prove that a contract is secure or correct for every possible interaction. The <a href="https://www.getfoundry.sh/forge/testing">Foundry testing guide</a> explains test discovery, assertions, fuzzing, and configuration.</p>
+<h2>▶️ Step 4: Start an Isolated Anvil Chain</h2>
+<p>In a second terminal, start Anvil and leave it running while you deploy. It listens locally and creates prefunded development accounts. Use an account address printed by Anvil in the next step; an address is public, unlike the corresponding private key.</p>
+<pre><code class="language-bash">anvil
+</code></pre>
+<p>The node should report that it is listening on <code>127.0.0.1:8545</code> and list development accounts. Treat every default Anvil key as public test data. Never reuse it on a testnet or mainnet, and do not paste the startup output into a public log. See the <a href="https://www.getfoundry.sh/anvil">Anvil documentation</a>.</p>
+<h2>🛠️ Step 5: Create a Deployment Script</h2>
+<p>Add <code>script/Deploy.s.sol</code>. <code>vm.startBroadcast()</code> marks contract creation and subsequent eligible calls for broadcast; <code>vm.stopBroadcast()</code> ends that scope. The script does not embed a key or select a production signer.</p>
+<pre><code class="language-solidity">// SPDX-License-Identifier: MIT
+pragma solidity ^0.8.20;
+
+import {Script, console} from "forge-std/Script.sol";
+import {Counter} from "../src/Counter.sol";
+
+contract DeployCounter is Script {
+    function run() external {
+        vm.startBroadcast();
+        Counter counter = new Counter();
+        vm.stopBroadcast();
+
+        console.log("Counter deployed at:", address(counter));
+    }
+}
+</code></pre>
+<p>The script can first be simulated without <code>--broadcast</code>. For a local broadcast, set <code>ANVIL_ADDRESS</code> to an account address shown in the Anvil terminal, then use the unlocked local node to sign the transaction:</p>
+<pre><code class="language-bash">export ANVIL_ADDRESS=0xYourAnvilAccountAddress
+forge script script/Deploy.s.sol \
+  --rpc-url http://127.0.0.1:8545 \
+  --broadcast \
+  --unlocked \
+  --sender "$ANVIL_ADDRESS"
+</code></pre>
+<p>Forge should report a successful transaction and the deployed contract address. <code>--unlocked</code> delegates signing to the RPC node, so this is appropriate only for the local Anvil instance that you control. Do not point this command at a public RPC endpoint. Foundry documents the <a href="https://www.getfoundry.sh/forge/scripting">script lifecycle and broadcast options</a> and a <a href="https://www.getfoundry.sh/guides/deploying-contracts">deployment workflow</a>.</p>
+<p>For a public testnet, first simulate against the intended network and inspect the chain and deployment parameters. Use a Foundry encrypted keystore alias or a hardware wallet rather than a raw key in a command, source file, or committed <code>.env</code> file. For example, after configuring the RPC URL securely and importing a keystore account named <code>deployer</code>, the broadcast form is:</p>
+<pre><code class="language-bash">forge script script/Deploy.s.sol \
+  --rpc-url "$SEPOLIA_RPC_URL" \
+  --broadcast \
+  --account deployer
+</code></pre>
+<p>This is a separate network workflow; it is not needed to complete the Anvil tutorial. Foundry's <a href="https://www.getfoundry.sh/guides/encrypted-env">secrets guidance</a> covers environment references and encrypted keystores.</p>
+<h2>🧪 Step 6: Verify the Build and Deployment</h2>
+<p>Keep the test/build terminal separate from Anvil and rerun both checks after adding the script:</p>
+<pre><code class="language-bash">forge build
+forge test
+</code></pre>
+<p>The build should succeed and the suite should still show two passing tests. The Anvil terminal should show a mined transaction after the script broadcasts. Record the address printed by Forge; it identifies this local deployment only and will not exist on another network. When you finish, stop Anvil with <code>Ctrl+C</code> in its terminal. Its in-memory chain state is discarded unless you explicitly configure state persistence.</p>
+<hr>
+<h2>🏁 Conclusion</h2>
+<p>This project now has a repeatable compile-test-deploy loop: Forge builds the Solidity sources, unit and fuzz tests exercise behavior, and a script deploys the contract to an isolated Anvil node without exposing a key. Before a public deployment, add access control and contract-specific security tests, review the simulated transactions, verify the target chain, and use a dedicated keystore or hardware wallet.</p>]]></content:encoded>
+      <category><![CDATA[Solidity]]></category>
+      <category><![CDATA[Foundry]]></category>
+      <category><![CDATA[Testing]]></category>
+      <media:thumbnail url="https://suaybsimsek.com/images/foundry-solidity-project-test-deploy-thumbnail.webp" />
+    </item>
+    <item>
+      <title><![CDATA[Access Control in Solidity: Build a Safer Escrow Contract]]></title>
+      <link>https://suaybsimsek.com/posts/solidity-access-control-escrow</link>
+      <description><![CDATA[Build and test a buyer-seller ETH escrow with explicit roles, guarded state transitions, refund approval, and checks-effects-interactions.]]></description>
+      <pubDate>Mon, 30 Nov 2026 00:00:00 GMT</pubDate>
+      <atom:updated>2026-11-30T00:00:00.000Z</atom:updated>
+      <guid isPermaLink="true">https://suaybsimsek.com/posts/solidity-access-control-escrow</guid>
+      <content:encoded><![CDATA[<p>An escrow contract holds a buyer’s payment until the agreed outcome is clear. The hard part is not storing ETH; it is deciding who may move it, when a transition is valid, and what happens if the recipient rejects payment. This tutorial builds a deliberately small, single-deal escrow and tests those boundaries.</p>
+<h2>🌟 Overview: Model the Deal as a State Machine</h2>
+<p>The buyer is the account that deploys the contract, and the seller is supplied at deployment. The buyer deposits one exact amount, then can either release it to the seller or request a refund. A refund request does not move money: the seller must approve it. The buyer may cancel the request and return the deal to the funded state. These rules avoid an administrator who can arbitrarily take either party’s funds, but they do not resolve a disagreement about whether the seller delivered.</p>
+<p>The contract follows checks-effects-interactions: it verifies the caller and state, records the terminal state, and only then calls the recipient. If the low-level ETH call fails, a custom error reverts the whole transaction, including the state update and event. Solidity’s <a href="https://docs.soliditylang.org/en/latest/security-considerations.html">security considerations</a> explain why external calls can hand over control; its <a href="https://docs.soliditylang.org/en/latest/solidity-by-example.html#safe-remote-purchase">safe remote purchase example</a> is a useful comparison.</p>
+<h2>📋 Prerequisites</h2>
+<ul>
+<li>Basic familiarity with Solidity functions, addresses, payable calls, and transactions.</li>
+<li>Solidity 0.8.24 or a compatible compiler, plus <a href="https://getfoundry.sh/">Foundry</a>.</li>
+<li>A local test environment. Do not deploy this tutorial contract with real funds.</li>
+</ul>
+<h2>🛠️ Step 1: Create the Contract and Define Its Parties</h2>
+<p>Create <code>src/SimpleEscrow.sol</code>. The constructor binds the buyer to <code>msg.sender</code>, rejects a zero or identical seller, and fixes the amount. The state enum makes valid transitions explicit instead of relying on loosely related booleans.</p>
+<pre><code class="language-solidity">// SPDX-License-Identifier: MIT
+pragma solidity ^0.8.24;
+
+contract SimpleEscrow {
+    enum State { AwaitingDeposit, Funded, RefundRequested, Released, Refunded }
+
+    address payable public immutable buyer;
+    address payable public immutable seller;
+    uint256 public immutable amount;
+    State public state = State.AwaitingDeposit;
+
+    error Unauthorized();
+    error InvalidParty();
+    error InvalidAmount();
+    error InvalidState(State current, State expected);
+    error IncorrectDeposit(uint256 sent, uint256 expected);
+    error EtherTransferFailed(address recipient, uint256 value);
+
+    event Deposited(address indexed buyer, uint256 amount);
+    event RefundRequested(address indexed buyer);
+    event RefundRequestCancelled(address indexed buyer);
+    event Released(address indexed buyer, address indexed seller, uint256 amount);
+    event Refunded(address indexed buyer, address indexed seller, uint256 amount);
+
+    modifier onlyBuyer() {
+        if (msg.sender != buyer) revert Unauthorized();
+        _;
+    }
+
+    modifier onlySeller() {
+        if (msg.sender != seller) revert Unauthorized();
+        _;
+    }
+
+    modifier inState(State expected) {
+        if (state != expected) revert InvalidState(state, expected);
+        _;
+    }
+
+    constructor(address payable seller_, uint256 amount_) {
+        if (seller_ == address(0) || seller_ == payable(msg.sender)) revert InvalidParty();
+        if (amount_ == 0) revert InvalidAmount();
+        buyer = payable(msg.sender);
+        seller = seller_;
+        amount = amount_;
+    }
+
+    function deposit() external payable onlyBuyer inState(State.AwaitingDeposit) {
+        if (msg.value != amount) revert IncorrectDeposit(msg.value, amount);
+        state = State.Funded;
+        emit Deposited(buyer, amount);
+    }
+
+    function requestRefund() external onlyBuyer inState(State.Funded) {
+        state = State.RefundRequested;
+        emit RefundRequested(buyer);
+    }
+
+    function cancelRefundRequest() external onlyBuyer inState(State.RefundRequested) {
+        state = State.Funded;
+        emit RefundRequestCancelled(buyer);
+    }
+
+    function release() external onlyBuyer inState(State.Funded) {
+        state = State.Released;
+        emit Released(buyer, seller, amount);
+        _send(seller);
+    }
+
+    function approveRefund() external onlySeller inState(State.RefundRequested) {
+        state = State.Refunded;
+        emit Refunded(buyer, seller, amount);
+        _send(buyer);
+    }
+
+    function _send(address payable recipient) private {
+        (bool success, ) = recipient.call{value: amount}("");
+        if (!success) revert EtherTransferFailed(recipient, amount);
+    }
+}
+</code></pre>
+<p>The modifiers enforce least privilege at each entry point: only the buyer can deposit, release, or manage a refund request; only the seller can approve that request. In a fixed two-party deal, these explicit checks are enough to demonstrate the policy. Systems with many independently administered roles may benefit from OpenZeppelin’s <a href="https://docs.openzeppelin.com/contracts/5.x/access-control">role-based <code>AccessControl</code></a> instead.</p>
+<h2>🛠️ Step 2: Trace the Deposit, Release, and Refund Paths</h2>
+<p>Deploy from the intended buyer account and pass the seller address and exact price. The buyer then calls <code>deposit</code> with precisely that value. A smaller or larger payment reverts, and a second deposit is rejected because the state is no longer <code>AwaitingDeposit</code>.</p>
+<p>Because the constructor captures <code>msg.sender</code>, deploying through a factory makes the factory the buyer, not the wallet that requested deployment. If a factory will create escrows, pass the buyer explicitly and authenticate that deployment path instead of assuming the transaction origin is the buyer. <code>amount</code> is denominated in wei; a front end should convert display units carefully and show the immutable seller and price before asking for a deposit.</p>
+<p>The buyer and seller are immutable, so a deployment with the wrong address cannot be repaired in place. Before funding, verify both addresses on the deployment transaction; after funding, neither party can be replaced if a wallet is lost or compromised.</p>
+<p>To pay the seller, the buyer calls <code>release</code> while the contract is <code>Funded</code>. To seek a refund, the buyer calls <code>requestRefund</code>; the deal remains funded in the contract until the seller calls <code>approveRefund</code>. The buyer can call <code>cancelRefundRequest</code> before approval to resume the release path. All other callers, repeated calls, and out-of-order transitions revert.</p>
+<p>Both payout functions set a terminal state before <code>_send</code>. <code>call</code> forwards control to the recipient, so its fallback may execute arbitrary code; it is not safe merely because the recipient is familiar. If the recipient rejects ETH, <code>EtherTransferFailed</code> reverts and the escrow keeps its funds with the previous state intact. This makes retry possible if the recipient later accepts payment, but a permanently rejecting recipient has no alternate withdrawal path in this small design.</p>
+<h2>🧪 Step 3: Test Authorization and Transfer Failure</h2>
+<p>Create <code>test/SimpleEscrow.t.sol</code>. <code>forge-std/Test.sol</code> supplies <code>vm.prank</code>, <code>vm.expectRevert</code>, and assertions. The rejecting receiver verifies that failure rolls back the payout transition as well as preserving the ETH.</p>
+<pre><code class="language-solidity">// SPDX-License-Identifier: MIT
+pragma solidity ^0.8.24;
+
+import {Test} from "forge-std/Test.sol";
+import {SimpleEscrow} from "../src/SimpleEscrow.sol";
+
+contract RejectEther {
+    receive() external payable { revert(); }
+}
+
+contract SimpleEscrowTest is Test {
+    address buyer = makeAddr("buyer");
+    address seller = makeAddr("seller");
+    uint256 constant AMOUNT = 1 ether;
+    SimpleEscrow escrow;
+
+    function setUp() public {
+        vm.deal(buyer, 3 ether);
+        vm.prank(buyer);
+        escrow = new SimpleEscrow(payable(seller), AMOUNT);
+        vm.prank(buyer);
+        escrow.deposit{value: AMOUNT}();
+    }
+
+    function testBuyerReleasesToSeller() public {
+        uint256 beforeBalance = seller.balance;
+        vm.prank(buyer);
+        escrow.release();
+        assertEq(seller.balance, beforeBalance + AMOUNT);
+        assertEq(uint256(escrow.state()), uint256(SimpleEscrow.State.Released));
+    }
+
+    function testSellerCannotRelease() public {
+        vm.expectRevert(SimpleEscrow.Unauthorized.selector);
+        vm.prank(seller);
+        escrow.release();
+    }
+
+    function testRefundRequiresBothParties() public {
+        uint256 beforeBalance = buyer.balance;
+        vm.prank(buyer);
+        escrow.requestRefund();
+        vm.prank(seller);
+        escrow.approveRefund();
+        assertEq(buyer.balance, beforeBalance + AMOUNT);
+        assertEq(uint256(escrow.state()), uint256(SimpleEscrow.State.Refunded));
+    }
+
+    function testRejectedPayoutRollsBack() public {
+        RejectEther rejector = new RejectEther();
+        vm.prank(buyer);
+        SimpleEscrow failing = new SimpleEscrow(payable(address(rejector)), AMOUNT);
+        vm.prank(buyer);
+        failing.deposit{value: AMOUNT}();
+        vm.expectRevert(SimpleEscrow.EtherTransferFailed.selector);
+        vm.prank(buyer);
+        failing.release();
+        assertEq(uint256(failing.state()), uint256(SimpleEscrow.State.Funded));
+        assertEq(address(failing).balance, AMOUNT);
+    }
+}
+</code></pre>
+<p>The suite covers a valid release, a caller that lacks permission, the two-party refund path, and a recipient that rejects ETH. You can add cases for wrong deposit values, duplicate calls, and cancelling a refund request; each should assert both the revert and the unchanged state.</p>
+<p>Foundry runs <code>setUp</code> before each test. <code>vm.deal</code> funds the test account, while <code>vm.prank</code> changes <code>msg.sender</code> for one contract call. The assertions check both the recipient balance and the enum state: a transfer alone does not prove it happened only once, and a state change alone does not prove the value arrived.</p>
+<h2>▶️ Step 4: Build and Run the Tests</h2>
+<p>Initialize a project with <code>forge init solidity-escrow</code>, place the contract and test in the paths above, and install <code>forge-std</code> if the template does not already include it with <code>forge install foundry-rs/forge-std</code>. Run:</p>
+<pre><code class="language-bash">forge build
+forge test --match-contract SimpleEscrowTest -vv
+</code></pre>
+<p>Compilation should succeed and the four named tests should pass. Foundry discovers test contracts and functions by convention; see its <a href="https://getfoundry.sh/forge/tests">testing guide</a> for test filtering and output options. A failure in the rejecting-recipient case usually means the error selector, call order, or state rollback assertion differs from the implementation.</p>
+<hr>
+<hr>
+<h2>🏁 Conclusion</h2>
+<p>This escrow limits each action to an explicit party and makes every payment depend on a valid state transition. Before adapting it for real funds, define deadlines, dispute resolution, and recovery for unavailable or rejecting recipients; review forced-ETH handling and the full threat model, then obtain an independent security audit.</p>]]></content:encoded>
+      <category><![CDATA[Solidity]]></category>
+      <category><![CDATA[Security]]></category>
+      <media:thumbnail url="https://suaybsimsek.com/images/solidity-access-control-escrow-thumbnail.webp" />
+    </item>
+    <item>
+      <title><![CDATA[Create and Test an ERC-20 Token with OpenZeppelin]]></title>
+      <link>https://suaybsimsek.com/posts/openzeppelin-erc20-token</link>
+      <description><![CDATA[Build a fixed-supply ERC-20 token with OpenZeppelin Contracts 5.x, then use Foundry to test transfers, allowances, and failure cases.]]></description>
+      <pubDate>Mon, 30 Nov 2026 00:00:00 GMT</pubDate>
+      <atom:updated>2026-11-30T00:00:00.000Z</atom:updated>
+      <guid isPermaLink="true">https://suaybsimsek.com/posts/openzeppelin-erc20-token</guid>
+      <content:encoded><![CDATA[<p>An ERC-20 token is a smart contract with a shared interface for balances, transfers, and spending approvals. In this tutorial, you will build a fixed-supply token on OpenZeppelin Contracts 5.x and test its main behaviors with Foundry. The example keeps the supply policy deliberately small so the mechanics stay clear.</p>
+<h2>🌟 Overview</h2>
+<p>ERC-20 standardizes functions such as <code>transfer</code>, <code>approve</code>, <code>transferFrom</code>, <code>balanceOf</code>, and <code>allowance</code>, along with the <code>Transfer</code> and <code>Approval</code> events. Wallets and other contracts can integrate with tokens through this common interface. The <a href="https://eips.ethereum.org/EIPS/eip-20">EIP-20 specification</a> defines that interface, but it does not prescribe how a token creates its supply.</p>
+<p>OpenZeppelin provides a maintained implementation of the standard. We will inherit from its <code>ERC20</code> contract, set the token name and symbol in the constructor, and mint the initial supply once to the deployer. This contract will expose no owner and no public mint function.</p>
+<p>ERC-20 balances are integers in base units. <code>decimals()</code> is metadata that helps wallets display those units: the OpenZeppelin default is 18, so a displayed token is conventionally represented by <code>10 ** 18</code> base units. This does not add fractional values to Solidity arithmetic; the contract still stores and transfers integer <code>uint256</code> amounts. See the <a href="https://docs.openzeppelin.com/contracts/5.x/erc20">OpenZeppelin ERC-20 guide</a> and <a href="https://docs.openzeppelin.com/contracts/5.x/api/token/erc20">API reference</a>.</p>
+<h2>📋 Prerequisites</h2>
+<ul>
+<li>Foundry installed, including <code>forge</code> and <code>cast</code>.</li>
+<li>Basic familiarity with Solidity contracts, addresses, and command-line tools.</li>
+<li>An internet connection for installing OpenZeppelin Contracts into the project.</li>
+</ul>
+<p>All commands below run in a new local project. They do not deploy to a public network or require a wallet key.</p>
+<h2>🛠️ Step 1: Create a Foundry project</h2>
+<p>Create the project and add OpenZeppelin Contracts as a dependency:</p>
+<pre><code class="language-bash">forge init erc20-workshop
+cd erc20-workshop
+forge install OpenZeppelin/openzeppelin-contracts
+</code></pre>
+<p>Open <code>foundry.toml</code> and set the compiler version to one supported by OpenZeppelin Contracts 5.x. This example uses Solidity 0.8.24. Add the OpenZeppelin import remapping while preserving the <code>forge-std</code> remapping created by <code>forge init</code>:</p>
+<pre><code class="language-toml">[profile.default]
+src = "src"
+test = "test"
+libs = ["lib"]
+solc_version = "0.8.24"
+remappings = [
+  "forge-std/=lib/forge-std/src/",
+  "@openzeppelin/contracts/=lib/openzeppelin-contracts/contracts/"
+]
+</code></pre>
+<p>If your generated configuration already has other settings, keep them and add the missing values rather than replacing unrelated project configuration. Pin and review dependency changes before a production release.</p>
+<h2>🛠️ Step 2: Implement a fixed-supply token</h2>
+<p>Replace <code>src/Counter.sol</code> with <code>src/WorkshopToken.sol</code> and add this contract:</p>
+<pre><code class="language-solidity">// SPDX-License-Identifier: MIT
+pragma solidity 0.8.24;
+
+import {ERC20} from "@openzeppelin/contracts/token/ERC20/ERC20.sol";
+
+contract WorkshopToken is ERC20 {
+    constructor(uint256 initialSupply) ERC20("Workshop Token", "WORK") {
+        _mint(msg.sender, initialSupply);
+    }
+}
+</code></pre>
+<p>The parent constructor stores the name and symbol. <code>_mint</code> updates the balance and total supply and emits the required mint <code>Transfer</code> event. The constructor argument is a base-unit amount, not a human-formatted token count. For a supply of 1,000 tokens with 18 decimals, pass <code>1_000 * 10 ** 18</code>.</p>
+<p>This is a fixed-supply design because there is no callable mint function after deployment. OpenZeppelin intentionally leaves supply creation to the derived contract; its <a href="https://docs.openzeppelin.com/contracts/5.x/erc20-supply">supply guide</a> explains common choices. A capped supply, ongoing minting, and burn support are different product decisions. If minting is needed, decide who can mint and how that authority is protected before adding <code>Ownable</code> or role-based access control.</p>
+<h2>🧪 Step 3: Test transfers and allowances</h2>
+<p>Replace <code>test/Counter.t.sol</code> with <code>test/WorkshopToken.t.sol</code>. The tests below deploy a fresh token for each case, transfer to two test accounts, and verify the resulting integer balances:</p>
+<pre><code class="language-solidity">// SPDX-License-Identifier: MIT
+pragma solidity 0.8.24;
+
+import {Test} from "forge-std/Test.sol";
+import {WorkshopToken} from "../src/WorkshopToken.sol";
+
+contract WorkshopTokenTest is Test {
+    uint256 private constant ONE_TOKEN = 10 ** 18;
+    uint256 private constant INITIAL_SUPPLY = 1_000 * ONE_TOKEN;
+
+    WorkshopToken private token;
+    address private alice = makeAddr("alice");
+    address private bob = makeAddr("bob");
+
+    function setUp() public {
+        token = new WorkshopToken(INITIAL_SUPPLY);
+    }
+
+    function testInitialSupplyBelongsToDeployer() public view {
+        assertEq(token.name(), "Workshop Token");
+        assertEq(token.symbol(), "WORK");
+        assertEq(token.decimals(), 18);
+        assertEq(token.totalSupply(), INITIAL_SUPPLY);
+        assertEq(token.balanceOf(address(this)), INITIAL_SUPPLY);
+    }
+
+    function testTransferUpdatesBalances() public {
+        token.transfer(alice, 100 * ONE_TOKEN);
+
+        assertEq(token.balanceOf(alice), 100 * ONE_TOKEN);
+        assertEq(token.balanceOf(address(this)), 900 * ONE_TOKEN);
+    }
+
+    function testAllowanceAndTransferFrom() public {
+        token.transfer(alice, 100 * ONE_TOKEN);
+
+        vm.prank(alice);
+        token.approve(address(this), 40 * ONE_TOKEN);
+        token.transferFrom(alice, bob, 25 * ONE_TOKEN);
+
+        assertEq(token.balanceOf(alice), 75 * ONE_TOKEN);
+        assertEq(token.balanceOf(bob), 25 * ONE_TOKEN);
+        assertEq(token.allowance(alice, address(this)), 15 * ONE_TOKEN);
+    }
+
+    function testTransferRevertsWhenBalanceIsTooLow() public {
+        token.transfer(alice, 10 * ONE_TOKEN);
+
+        vm.startPrank(alice);
+        vm.expectRevert();
+        token.transfer(bob, 11 * ONE_TOKEN);
+        vm.stopPrank();
+    }
+
+    function testTransferFromRevertsWhenAllowanceIsTooLow() public {
+        token.transfer(alice, 10 * ONE_TOKEN);
+
+        vm.prank(alice);
+        token.approve(address(this), 5 * ONE_TOKEN);
+
+        vm.expectRevert();
+        token.transferFrom(alice, bob, 6 * ONE_TOKEN);
+    }
+}
+</code></pre>
+<p><code>vm.prank(alice)</code> makes the next call originate from Alice, which lets the test exercise approval as the token holder. The test contract then acts as the spender. OpenZeppelin Contracts 5.x reverts on failed transfers and insufficient allowance rather than returning <code>false</code>; the generic <code>vm.expectRevert()</code> checks that each invalid operation fails. For more specific assertions, tests can match the standard custom error and its arguments. Foundry documents these tools in its <a href="https://getfoundry.sh/forge/tests">testing guide</a>.</p>
+<p>An allowance does not transfer tokens when it is created. It authorizes a spender to call <code>transferFrom</code> up to the approved amount; each successful call reduces the remaining allowance by the amount spent. Setting an allowance to zero revokes the current permission. That is why the test checks both account balances and the allowance left after spending.</p>
+<h2>🧪 Step 4: Run the test suite</h2>
+<p>From the project root, run:</p>
+<pre><code class="language-bash">forge test -vv
+</code></pre>
+<p>The expected result is five passing tests and no failures. If compilation fails, check that the source and test filenames match the imports, the OpenZeppelin remapping points to <code>lib/openzeppelin-contracts/contracts/</code>, and the selected compiler is Solidity 0.8.24. No network deployment is needed to run these tests.</p>
+<h2>🛠️ Step 5: Review the supply and authority model</h2>
+<p>Before adapting this sample, write down the maximum supply, who receives the initial allocation, and whether future minting or burning is allowed. This version has no owner privilege: after construction, nobody can create additional tokens through its interface. Adding an owner-controlled mint function changes the trust model; role-based permissions, a supply cap, multisig control, and monitoring may be appropriate depending on the product. These are security and governance choices, not requirements of ERC-20.</p>
+<p>Also treat <code>decimals</code> as stable display metadata. Changing it or interpreting user input in the wrong units can make wallets and integrations show amounts incorrectly, even though the stored integer balances remain unchanged. Keep UI conversion explicit and test the exact base-unit values submitted to the contract.</p>
+<hr>
+<h2>🏁 Conclusion</h2>
+<p>You now have a fixed-supply ERC-20 built on OpenZeppelin 5.x and tests for metadata, balances, transfers, allowances, and reverts. Before production, add a documented supply policy, review dependency versions, and run security-focused tests and an independent contract review.</p>]]></content:encoded>
+      <category><![CDATA[Solidity]]></category>
+      <category><![CDATA[OpenZeppelin]]></category>
+      <category><![CDATA[ERC-20]]></category>
+      <category><![CDATA[Testing]]></category>
+      <media:thumbnail url="https://suaybsimsek.com/images/openzeppelin-erc20-token-thumbnail.webp" />
+    </item>
+    <item>
+      <title><![CDATA[Solidity Security: Reentrancy and Common Smart Contract Vulnerabilities]]></title>
+      <link>https://suaybsimsek.com/posts/solidity-security-reentrancy-common-vulnerabilities</link>
+      <description><![CDATA[Build and test a defensive Solidity vault while learning to prevent reentrancy, access-control mistakes, unsafe calls, arithmetic bugs, and denial of service.]]></description>
+      <pubDate>Mon, 30 Nov 2026 00:00:00 GMT</pubDate>
+      <atom:updated>2026-11-30T00:00:00.000Z</atom:updated>
+      <guid isPermaLink="true">https://suaybsimsek.com/posts/solidity-security-reentrancy-common-vulnerabilities</guid>
+      <content:encoded><![CDATA[<p>A Solidity contract can compile and still expose funds, privileged actions, or availability to callers. This tutorial builds a small Ether vault and tests defensive patterns with Solidity 0.8.24+ and OpenZeppelin Contracts 5.x.</p>
+<h2>🌟 Overview</h2>
+<p>You will protect withdrawals with Checks-Effects-Interactions (CEI) and OpenZeppelin's <code>ReentrancyGuard</code>, restrict surplus withdrawals to the deployer, and test a receiver that attempts a callback. You will also learn how to review external calls, arithmetic, array access, and loops. These controls reduce known risks; they do not prove that a contract is secure or replace an independent audit.</p>
+<p>Treat every external call or Ether transfer as a control handoff: recipient code can run before the call returns. Solidity's <a href="https://docs.soliditylang.org/en/latest/security-considerations.html">security considerations</a> cover this risk and CEI.</p>
+<h2>📋 Prerequisites</h2>
+<ul>
+<li>A recent Solidity compiler (0.8.24 or later) and Foundry installed.</li>
+<li>Basic familiarity with mappings, payable functions, and contract deployment.</li>
+<li>A disposable local project. Do not test experimental contracts with real funds.</li>
+</ul>
+<p>Create a project and install OpenZeppelin Contracts. Keep the dependency version recorded in your project so the code can be reproduced.</p>
+<pre><code class="language-bash">forge init vault-security
+cd vault-security
+forge install OpenZeppelin/openzeppelin-contracts
+</code></pre>
+<p>Configure the <code>@openzeppelin/contracts/</code> remapping to <code>lib/openzeppelin-contracts/contracts/</code> if Foundry did not add it automatically. Put the next contract in <code>src/CreditVault.sol</code>.</p>
+<h2>🛠️ Step 1: Implement a Vault with Checks-Effects-Interactions</h2>
+<p>The vault records each depositor's claim. A withdrawal first validates the amount, then reduces both the user's credit and the total liability, and only then sends Ether. The guard adds defense in depth; it does not replace the state-update ordering.</p>
+<pre><code class="language-solidity">// SPDX-License-Identifier: MIT
+pragma solidity ^0.8.24;
+
+import {ReentrancyGuard} from "@openzeppelin/contracts/utils/ReentrancyGuard.sol";
+
+contract CreditVault is ReentrancyGuard {
+    mapping(address => uint256) public credit;
+    uint256 public totalCredit;
+    address public immutable owner;
+
+    error ZeroDeposit();
+    error InvalidWithdrawal();
+    error Unauthorized(address caller);
+    error InsufficientSurplus();
+    error InvalidRecipient();
+    error TransferFailed();
+
+    constructor() {
+        owner = msg.sender;
+    }
+
+    modifier onlyOwner() {
+        if (msg.sender != owner) revert Unauthorized(msg.sender);
+        _;
+    }
+
+    function deposit() external payable {
+        if (msg.value == 0) revert ZeroDeposit();
+        credit[msg.sender] += msg.value;
+        totalCredit += msg.value;
+    }
+
+    function withdraw(uint256 amount) external nonReentrant {
+        if (amount == 0 || amount > credit[msg.sender]) revert InvalidWithdrawal();
+        credit[msg.sender] -= amount;
+        totalCredit -= amount;
+
+        (bool success,) = payable(msg.sender).call{value: amount}("");
+        if (!success) revert TransferFailed();
+    }
+
+    function sweepSurplus(address payable recipient, uint256 amount)
+        external
+        onlyOwner
+        nonReentrant
+    {
+        if (recipient == address(0)) revert InvalidRecipient();
+        uint256 surplus = address(this).balance - totalCredit;
+        if (amount > surplus) revert InsufficientSurplus();
+
+        (bool success,) = recipient.call{value: amount}("");
+        if (!success) revert TransferFailed();
+    }
+}
+</code></pre>
+<p>The code checks <code>call</code>'s result; failure reverts the accounting too. Because <code>call</code> executes recipient code and forwards gas, it must follow the effects. The surplus check prevents the owner from taking funds owed to depositors.</p>
+<h2>🛠️ Step 2: Recognize and Block a Reentrancy Shape</h2>
+<p>The vulnerable pattern reads a balance, sends Ether, and clears the balance afterward. A malicious receiver can call <code>withdraw</code> again from its <code>receive</code> function while the old balance is still visible. If the contract has enough Ether, repeated callbacks can drain other users' deposits too.</p>
+<pre><code class="language-solidity">// Vulnerable: state is updated after control is handed to the recipient.
+function unsafeWithdraw() external {
+    uint256 amount = credit[msg.sender];
+    (bool success,) = payable(msg.sender).call{value: amount}("");
+    require(success);
+    credit[msg.sender] = 0;
+}
+</code></pre>
+<p>CEI updates the credit first; <code>nonReentrant</code> rejects nested calls. OpenZeppelin warns guarded functions cannot call one another; share internal/private logic and guard external entry points. See the <a href="https://docs.openzeppelin.com/contracts/5.x/api/utils#ReentrancyGuard">ReentrancyGuard 5.x API</a>. Calls to tokens, hooks, callbacks, or indirect contracts can also hand over control, so apply CEI after every state-dependent decision.</p>
+<h2>🛠️ Step 3: Make Authorization Explicit</h2>
+<p>The example uses <code>msg.sender == owner</code> for its privileged operation. Never authorize with <code>tx.origin</code>: it identifies the original signer, not necessarily the direct caller. A malicious intermediary can exploit that difference to pass an unsafe check.</p>
+<p>Test the boundary as well as the owner path: impersonate an unrelated account, call <code>sweepSurplus</code>, and expect <code>CreditVault.Unauthorized</code>. For legacy <code>tx.origin</code> checks, test a relay to ensure it gains no privileges just because the owner initiated the transaction. For multiple roles, use a reviewed system such as OpenZeppelin <a href="https://docs.openzeppelin.com/contracts/5.x/access-control"><code>AccessControl</code></a> and test grants, revocations, and unauthorized calls. This immutable owner is not a governance model.</p>
+<h2>🧪 Step 4: Test a Callback and Liability Invariant</h2>
+<p>Add this receiver and test to <code>test/CreditVault.t.sol</code>. During payout it attempts a second withdrawal; catching the rejected nested call lets the legitimate withdrawal finish.</p>
+<pre><code class="language-solidity">// SPDX-License-Identifier: MIT
+pragma solidity ^0.8.24;
+
+import {Test} from "forge-std/Test.sol";
+import {CreditVault} from "../src/CreditVault.sol";
+
+contract ReenteringReceiver {
+    CreditVault public immutable vault;
+    bool public attempted;
+
+    constructor(CreditVault vault_) {
+        vault = vault_;
+    }
+
+    function deposit() external payable {
+        vault.deposit{value: msg.value}();
+    }
+
+    function withdrawAll() external {
+        vault.withdraw(vault.credit(address(this)));
+    }
+
+    receive() external payable {
+        if (!attempted) {
+            attempted = true;
+            (bool success,) = address(vault).call(
+                abi.encodeCall(vault.withdraw, (1 wei))
+            );
+            require(!success, "reentry was not blocked");
+        }
+    }
+}
+
+contract CreditVaultTest is Test {
+    CreditVault private vault;
+
+    function setUp() public {
+        vault = new CreditVault();
+    }
+
+    function test_ReentrantWithdrawalCannotBreakLiabilities() public {
+        ReenteringReceiver receiver = new ReenteringReceiver(vault);
+        vm.deal(address(this), 1 ether);
+        receiver.deposit{value: 1 ether}();
+        receiver.withdrawAll();
+
+        assertTrue(receiver.attempted());
+        assertEq(address(receiver).balance, 1 ether);
+        assertEq(vault.credit(address(receiver)), 0);
+        assertEq(vault.totalCredit(), 0);
+        assertEq(address(vault).balance, 0);
+    }
+
+    function test_RevertWhen_NonOwnerSweeps() public {
+        address stranger = address(0xBEEF);
+        vm.prank(stranger);
+        vm.expectRevert(CreditVault.Unauthorized.selector);
+        vault.sweepSurplus(payable(stranger), 1 wei);
+    }
+}
+</code></pre>
+<p>Run <code>forge test -vv</code>. Both tests should pass: reentry is rejected and a stranger cannot sweep surplus. Foundry's <a href="https://book.getfoundry.sh/cheatcodes/expect-revert"><code>expectRevert</code></a> asserts authorization failures. Add fuzzed withdrawal amounts and an invariant requiring <code>address(vault).balance >= vault.totalCredit()</code> after arbitrary deposits and withdrawals; see Foundry's <a href="https://book.getfoundry.sh/forge/invariant-testing">invariant testing guide</a>.</p>
+<h2>🛠️ Step 5: Review Arithmetic, Arrays, and External Calls</h2>
+<p>Solidity 0.8+ reverts on integer overflow and underflow by default; <code>unchecked</code> disables that protection. Use it only after proving bounds and measuring a need. Test zero, maximum, and out-of-range values, including excess withdrawals. Expect a revert, not a wrapped balance.</p>
+<p>Dynamic-array access is bounds-checked, and <code>unchecked</code> does not remove that check; it changes arithmetic overflow behavior. Still validate user indexes and return clear errors. Test zero, the last valid index, and <code>index == array.length</code>. See the <a href="https://docs.soliditylang.org/en/latest/control-structures.html#checked-or-unchecked-arithmetic">Solidity arithmetic documentation</a>.</p>
+<p>For each external call, assess trust, callbacks, reverts, and unexpected return data. Check low-level call success. For ERC-20s, use a vetted wrapper such as OpenZeppelin <code>SafeERC20</code> to handle tokens that return <code>false</code> or no data.</p>
+<h2>🛠️ Step 6: Avoid Denial-of-Service Through Unbounded Work</h2>
+<p>A loop over a growing storage array can exceed the block gas limit. A push-payment loop can fail when one recipient rejects Ether. Prefer pull payments, as in the vault; cap or paginate unavoidable batches and make progress resumable.</p>
+<p>Test the maximum batch, empty input, and a recipient that reverts; one recipient must not block others. Gas snapshots reveal growth, but small-data tests cannot prove a loop will remain callable as state grows.</p>
+<hr>
+<h2>🏁 Conclusion</h2>
+<p>The vault combines CEI, a reentrancy guard, explicit caller authorization, checked low-level transfers, and pull-based withdrawals. Keep the liability invariant under fuzzed call sequences, test negative paths for every privileged or external interaction, and review the exact deployed bytecode and configuration before production. This checklist is a starting point, not a security audit.</p>]]></content:encoded>
+      <category><![CDATA[Solidity]]></category>
+      <category><![CDATA[Security]]></category>
+      <category><![CDATA[Testing]]></category>
+      <media:thumbnail url="https://suaybsimsek.com/images/solidity-security-reentrancy-common-vulnerabilities-thumbnail.webp" />
+    </item>
     <item>
       <title><![CDATA[Spring Boot and Kafka Transactional Outbox: Reliable Event Publishing]]></title>
       <link>https://suaybsimsek.com/posts/spring-boot-kafka-transactional-outbox</link>
