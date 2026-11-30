@@ -20,6 +20,287 @@
     </image>
     <atom:link rel="self" type="application/rss+xml" href="https://suaybsimsek.com/rss.xml" />
     <item>
+      <title><![CDATA[Spring Boot and Kafka Transactional Outbox: Reliable Event Publishing]]></title>
+      <link>https://suaybsimsek.com/posts/spring-boot-kafka-transactional-outbox</link>
+      <description><![CDATA[Build a Spring Boot outbox relay that commits business data and events together, publishes to Kafka with retries, and handles duplicate delivery safely.]]></description>
+      <pubDate>Fri, 27 Nov 2026 00:00:00 GMT</pubDate>
+      <atom:updated>2026-11-30T00:00:00.000Z</atom:updated>
+      <guid isPermaLink="true">https://suaybsimsek.com/posts/spring-boot-kafka-transactional-outbox</guid>
+      <content:encoded><![CDATA[<p>Writing an order to a database and publishing its event to Kafka are two separate operations. If the database commits but Kafka is unavailable, downstream services never hear about the order; reversing the order can publish an event for a transaction that later rolls back. The transactional outbox stores the event in the same database transaction as the business change, then a relay publishes it asynchronously.</p>
+<h2>🌟 What You’ll Build</h2>
+<p>The example uses Spring Boot, PostgreSQL, and Kafka. A transaction inserts an order and an outbox row together. A relay claims pending rows, publishes each event with its aggregate ID as the Kafka key, and marks it only after the broker acknowledges it. A consumer records event IDs in an inbox table alongside its own database effect, making redelivery harmless. This is an at-least-once design: it avoids losing committed events, but it does not promise end-to-end exactly-once processing.</p>
+<h2>📋 Prerequisites</h2>
+<ul>
+<li>Java 17 or later and a Spring Boot application with Spring JDBC, Spring Kafka, and PostgreSQL driver dependencies managed by the Spring Boot parent or BOM.</li>
+<li>PostgreSQL and Kafka available locally, plus a topic named <code>orders.events</code>.</li>
+<li>A database user allowed to create and update the application and outbox tables.</li>
+<li>Familiarity with <code>@Transactional</code> and Kafka consumer groups.</li>
+</ul>
+<p>Spring’s transaction documentation describes the proxy-based <code>@Transactional</code> boundary; keep the method on a Spring-managed service and call it through that bean, rather than using self-invocation. See <a href="https://docs.spring.io/spring-framework/reference/data-access/transaction/declarative.html">Spring transaction management</a>.</p>
+<h2>🛠️ Step 1: Configure the Database and Producer</h2>
+<p>Let Spring Boot manage compatible dependency versions. Configure the connection and a durable producer acknowledgement; producer idempotence can reduce duplicates caused by producer retries, but it does not replace the outbox or consumer deduplication.</p>
+<pre><code class="language-properties">spring.datasource.url=jdbc:postgresql://localhost:5432/orders
+spring.datasource.username=app
+spring.datasource.password=change-me
+spring.kafka.bootstrap-servers=localhost:9092
+spring.kafka.producer.acks=all
+spring.kafka.producer.properties.enable.idempotence=true
+spring.kafka.producer.key-serializer=org.apache.kafka.common.serialization.StringSerializer
+spring.kafka.producer.value-serializer=org.apache.kafka.common.serialization.StringSerializer
+spring.kafka.consumer.group-id=billing
+spring.kafka.consumer.enable-auto-commit=false
+spring.kafka.consumer.key-deserializer=org.apache.kafka.common.serialization.StringDeserializer
+spring.kafka.consumer.value-deserializer=org.apache.kafka.common.serialization.StringDeserializer
+spring.kafka.listener.ack-mode=record
+</code></pre>
+<p><code>KafkaTemplate.send</code> is asynchronous and returns a future; the relay below waits for that result before updating the outbox. See the <a href="https://docs.spring.io/spring-kafka/reference/kafka/sending-messages.html">Spring Kafka sending messages reference</a>.</p>
+<h2>🛠️ Step 2: Store the Business Change and Event Together</h2>
+<p>Create an outbox row in the same database transaction as the order. Keep a stable event ID and an aggregate sequence so consumers can deduplicate and detect gaps.</p>
+<pre><code class="language-sql">CREATE TABLE orders (
+  id UUID PRIMARY KEY,
+  customer_id UUID NOT NULL,
+  sku TEXT NOT NULL
+);
+
+CREATE TABLE outbox_event (
+  event_id UUID PRIMARY KEY,
+  aggregate_id UUID NOT NULL,
+  aggregate_sequence BIGINT NOT NULL,
+  event_type TEXT NOT NULL,
+  payload JSONB NOT NULL,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  published_at TIMESTAMPTZ,
+  attempts INTEGER NOT NULL DEFAULT 0,
+  next_attempt_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  locked_until TIMESTAMPTZ,
+  UNIQUE (aggregate_id, aggregate_sequence)
+);
+</code></pre>
+<p>In the service, serialize the event including <code>eventId</code>, <code>aggregateId</code>, <code>sequence</code>, <code>type</code>, and <code>data</code>; then insert both records with <code>JdbcTemplate</code>:</p>
+<pre><code class="language-java">@Transactional
+public UUID placeOrder(UUID customerId, String sku) {
+    UUID orderId = UUID.randomUUID();
+    jdbc.update("INSERT INTO orders(id, customer_id, sku) VALUES (?, ?, ?)",
+            orderId, customerId, sku);
+
+    UUID eventId = UUID.randomUUID();
+    String payload = toJson(new EventEnvelope(
+            eventId, orderId, 1, "OrderPlaced", Map.of("sku", sku)));
+    jdbc.update("""
+        INSERT INTO outbox_event(event_id, aggregate_id, aggregate_sequence,
+                                 event_type, payload)
+        VALUES (?, ?, 1, 'OrderPlaced', CAST(? AS jsonb))
+        """, eventId, orderId, payload);
+    return orderId;
+}
+</code></pre>
+<p>Use your domain’s persisted version for later events instead of hard-coding sequence <code>1</code>. If either insert fails, the transaction rolls both back. There is no Kafka call inside this transaction.</p>
+<h2>🛠️ Step 3: Relay Events with Leases and Retries</h2>
+<p>Poll in a scheduled worker. In a short database transaction, claim one eligible row, set <code>locked_until</code>, and commit the claim before contacting Kafka. This PostgreSQL query atomically claims the earliest eligible row while preventing later unpublished events for the same aggregate from overtaking it:</p>
+<pre><code class="language-sql">WITH candidate AS (
+  SELECT o.event_id
+  FROM outbox_event o
+  WHERE o.published_at IS NULL
+    AND o.next_attempt_at &#x3C;= now()
+    AND (o.locked_until IS NULL OR o.locked_until &#x3C; now())
+    AND NOT EXISTS (
+      SELECT 1 FROM outbox_event earlier
+      WHERE earlier.aggregate_id = o.aggregate_id
+        AND earlier.published_at IS NULL
+        AND earlier.aggregate_sequence &#x3C; o.aggregate_sequence
+    )
+  ORDER BY o.created_at
+  LIMIT 1
+  FOR UPDATE SKIP LOCKED
+)
+UPDATE outbox_event o
+SET locked_until = now() + interval '30 seconds'
+FROM candidate c
+WHERE o.event_id = c.event_id
+RETURNING o.*;
+</code></pre>
+<p>Run it inside a short transaction and commit the lease before contacting Kafka. The lease should exceed the bounded send timeout and be renewed for longer work. PostgreSQL documents row-locking clauses in <a href="https://www.postgresql.org/docs/current/sql-select.html"><code>SELECT</code></a>.</p>
+<p>Publish the claimed payload with the aggregate ID as key, then mark the row published in a new database transaction:</p>
+<pre><code class="language-java">kafkaTemplate.send("orders.events", event.aggregateId().toString(), event.payload())
+        .get(10, TimeUnit.SECONDS);
+outboxRepository.markPublished(event.eventId());
+</code></pre>
+<p>On timeout or send failure, leave the row unpublished, increment <code>attempts</code>, clear or expire its lease, and set <code>next_attempt_at</code> with capped exponential backoff. The relay must not mark a failed send as published. If Kafka accepted a record but the relay crashed before its database update, it will send the same event again; that duplicate is expected. A poison event blocks later events for its aggregate, so alert and repair or explicitly replay it rather than silently skipping it. Configure retry/error behavior deliberately; Spring Kafka documents listener error handlers and backoff in its <a href="https://docs.spring.io/spring-kafka/reference/kafka/annotation-error-handling.html">error-handling reference</a>.</p>
+<h2>🧪 Step 4: Make the Consumer Idempotent and Preserve Order</h2>
+<p>Create an inbox table with a unique event ID. In one consumer-side database transaction, insert the ID first; apply the local business effect only when the insert succeeds. A duplicate conflicts and becomes a no-op.</p>
+<pre><code class="language-sql">CREATE TABLE processed_event (
+  event_id UUID PRIMARY KEY,
+  processed_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+</code></pre>
+<pre><code class="language-java">@KafkaListener(topics = "orders.events", groupId = "billing")
+public void onEvent(String json) throws JsonProcessingException {
+    EventEnvelope event = objectMapper.readValue(json, EventEnvelope.class);
+    transactionTemplate.executeWithoutResult(status -> {
+        int inserted = jdbc.update("""
+            INSERT INTO processed_event(event_id) VALUES (?)
+            ON CONFLICT DO NOTHING
+            """, event.eventId());
+        if (inserted == 1) billingService.apply(event);
+    });
+}
+</code></pre>
+<p>The inbox insert and effect must use the same database transaction. With record acknowledgement configured, let the listener return only after the transaction commits; a handler or commit failure must not acknowledge the offset. A duplicate event ID skips the effect. Use the aggregate ID as the Kafka record key: records with the same key go to the same partition and Kafka preserves append order within it. Keep one in-flight relay event per aggregate and validate sequence at consumers; defer a later event if a gap appears. A lease alone cannot fence a stale publisher whose send outlives its lease, so strict order across relay failover also requires ownership fencing or stable single-publisher sharding. Changing a topic’s partition count can remap keys. Kafka’s <a href="https://kafka.apache.org/documentation/#semantics">delivery-semantics documentation</a> distinguishes broker guarantees from application-level processing.</p>
+<h2>🧪 Step 5: Verify Failure Cases and Operate the Outbox</h2>
+<p>Run the application with <code>./mvnw spring-boot:run</code> (or <code>./gradlew bootRun</code>) and tests with <code>./mvnw test</code> (or <code>./gradlew test</code>). Expected checks: a failed order transaction leaves neither row; with Kafka stopped, committed orders remain with unpublished outbox rows; after Kafka returns, the relay publishes them; killing the relay after broker acknowledgement can produce a duplicate, while the inbox applies the effect once. Check your test output and database rows to confirm each result.</p>
+<p>Monitor the age of the oldest unpublished row, retry counts, lease expirations, and consumer lag. Delete published rows only after your replay and audit retention window; use bounded batches to avoid long locks. For example, select up to 1,000 rows older than the retention cutoff in a CTE and delete those IDs, repeating the statement until no rows remain. Keep event payloads versioned and ensure schema changes remain readable by deployed consumers.</p>
+<h2>🏁 Conclusion</h2>
+<p>The outbox closes the database-to-Kafka dual-write gap by committing business state and the event record together; a leased relay, stable aggregate key, and transactional inbox make retries and duplicates manageable without claiming end-to-end exactly-once delivery. Before production, add metrics and alerts, test relay failover and poison-event recovery, and document the event-retention and replay policy.</p>]]></content:encoded>
+      <category><![CDATA[Spring Boot]]></category>
+      <category><![CDATA[Kafka]]></category>
+      <category><![CDATA[Messaging]]></category>
+      <media:thumbnail url="https://suaybsimsek.com/images/spring-boot-kafka-transactional-outbox-thumbnail.webp" />
+    </item>
+    <item>
+      <title><![CDATA[Spring Boot OAuth2 Resource Server: JWT Validation and Authorization]]></title>
+      <link>https://suaybsimsek.com/posts/spring-boot-oauth2-resource-server-jwt-authorization</link>
+      <description><![CDATA[Build a stateless Spring API that validates JWT issuer and audience claims, maps scopes to authorities, and rejects unauthorized requests safely.]]></description>
+      <pubDate>Fri, 27 Nov 2026 00:00:00 GMT</pubDate>
+      <atom:updated>2026-11-30T00:00:00.000Z</atom:updated>
+      <guid isPermaLink="true">https://suaybsimsek.com/posts/spring-boot-oauth2-resource-server-jwt-authorization</guid>
+      <content:encoded><![CDATA[<p>A signed JWT is useful only when an API checks that it was issued by the expected authority and was meant for that API. This tutorial configures a Spring Boot resource server to validate those claims, turn OAuth scopes into authorities, and distinguish authentication failures from authorization denials.</p>
+<h2>🌟 What You Will Build</h2>
+<p>The API will trust an external OpenID Connect/OAuth 2.0 issuer, verify bearer-token signatures using its published JWK Set, require a specific <code>iss</code> and <code>aud</code>, then guard routes by scope. The authorization server remains responsible for issuing tokens and holding private signing keys; the resource server keeps only the issuer and API audience configuration. Spring Security documents this JWT resource-server flow and the default authority mapping in its <a href="https://docs.spring.io/spring-security/reference/servlet/oauth2/resource-server/jwt.html">JWT resource server reference</a>.</p>
+<h2>📋 Prerequisites</h2>
+<ul>
+<li>Java 17 or later and a Spring Boot application using Maven.</li>
+<li>An OAuth 2.0/OIDC issuer with HTTPS metadata and a JWK Set endpoint.</li>
+<li>A registered API audience such as <code>api://orders</code>, plus access tokens whose <code>scope</code> claim contains values such as <code>orders.read</code>.</li>
+<li>The issuer must publish public signing keys; the API must never receive the issuer's private key.</li>
+</ul>
+<h2>🛠️ Step 1: Add the Resource Server Dependencies</h2>
+<p>Use Spring Boot's dependency management so the Spring Security artifacts stay aligned. Add the following dependencies to <code>pom.xml</code>; retain your existing Boot parent or BOM rather than pinning Spring Security independently.</p>
+<pre><code class="language-xml">&#x3C;dependencies>
+  &#x3C;dependency>
+    &#x3C;groupId>org.springframework.boot&#x3C;/groupId>
+    &#x3C;artifactId>spring-boot-starter-web&#x3C;/artifactId>
+  &#x3C;/dependency>
+  &#x3C;dependency>
+    &#x3C;groupId>org.springframework.boot&#x3C;/groupId>
+    &#x3C;artifactId>spring-boot-starter-oauth2-resource-server&#x3C;/artifactId>
+  &#x3C;/dependency>
+  &#x3C;dependency>
+    &#x3C;groupId>org.springframework.boot&#x3C;/groupId>
+    &#x3C;artifactId>spring-boot-starter-test&#x3C;/artifactId>
+    &#x3C;scope>test&#x3C;/scope>
+  &#x3C;/dependency>
+  &#x3C;dependency>
+    &#x3C;groupId>org.springframework.security&#x3C;/groupId>
+    &#x3C;artifactId>spring-security-test&#x3C;/artifactId>
+    &#x3C;scope>test&#x3C;/scope>
+  &#x3C;/dependency>
+&#x3C;/dependencies>
+</code></pre>
+<p>The starter supplies JWT bearer support; test dependencies add MockMvc and JWT request helpers.</p>
+<h2>🛠️ Step 2: Declare the Trusted Issuer and API Audience</h2>
+<p>Configure the issuer URI and keep the audience in application configuration. Replace the example host and audience with values registered by your identity provider; neither is a secret.</p>
+<pre><code class="language-yaml">spring:
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          issuer-uri: https://id.example.com/realms/platform
+
+app:
+  security:
+    audience: api://orders
+</code></pre>
+<p>Spring discovers provider metadata and signing keys from the issuer URI, then verifies the signature, standard time claims, and <code>iss</code>. A valid signature alone does not prove that a token targets this API, so the next step adds an audience check. JWT defines <code>iss</code> and <code>aud</code> as separate claims; see <a href="https://www.rfc-editor.org/rfc/rfc7519">RFC 7519</a>.</p>
+<h2>🛠️ Step 3: Validate the Audience and Configure the Filter Chain</h2>
+<p>Use the framework's issuer-aware decoder, then compose its default issuer/time checks with an audience validator. The default scope converter maps <code>orders.read</code> to <code>SCOPE_orders.read</code>.</p>
+<pre><code class="language-java">import org.springframework.beans.factory.annotation.Value;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+import org.springframework.security.config.Customizer;
+import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
+import org.springframework.security.config.annotation.web.builders.HttpSecurity;
+import org.springframework.security.config.http.SessionCreationPolicy;
+import org.springframework.security.oauth2.core.DelegatingOAuth2TokenValidator;
+import org.springframework.security.oauth2.core.OAuth2Error;
+import org.springframework.security.oauth2.core.OAuth2TokenValidator;
+import org.springframework.security.oauth2.core.OAuth2TokenValidatorResult;
+import org.springframework.security.oauth2.jwt.Jwt;
+import org.springframework.security.oauth2.jwt.JwtDecoder;
+import org.springframework.security.oauth2.jwt.JwtDecoders;
+import org.springframework.security.oauth2.jwt.JwtValidators;
+import org.springframework.security.oauth2.jwt.NimbusJwtDecoder;
+import org.springframework.security.web.SecurityFilterChain;
+
+@Configuration
+@EnableMethodSecurity
+class SecurityConfig {
+  @Bean
+  SecurityFilterChain api(HttpSecurity http) throws Exception {
+    return http
+        .csrf(csrf -> csrf.disable())
+        .sessionManagement(session -> session
+            .sessionCreationPolicy(SessionCreationPolicy.STATELESS))
+        .authorizeHttpRequests(auth -> auth
+            .requestMatchers("/actuator/health").permitAll()
+            .requestMatchers("/api/admin/**").hasAuthority("SCOPE_admin")
+            .requestMatchers("/api/orders/**").hasAuthority("SCOPE_orders.read")
+            .anyRequest().authenticated())
+        .oauth2ResourceServer(resourceServer -> resourceServer.jwt(
+            Customizer.withDefaults()))
+        .build();
+  }
+
+  @Bean
+  JwtDecoder jwtDecoder(
+      @Value("${spring.security.oauth2.resourceserver.jwt.issuer-uri}") String issuer,
+      @Value("${app.security.audience}") String audience) {
+    NimbusJwtDecoder decoder = JwtDecoders.fromIssuerLocation(issuer);
+    OAuth2TokenValidator&#x3C;Jwt> issuerAndTime =
+        JwtValidators.createDefaultWithIssuer(issuer);
+    OAuth2TokenValidator&#x3C;Jwt> audienceValidator = jwt ->
+        jwt.getAudience().contains(audience)
+            ? OAuth2TokenValidatorResult.success()
+            : OAuth2TokenValidatorResult.failure(new OAuth2Error(
+                "invalid_token", "Required audience is missing", null));
+    decoder.setJwtValidator(new DelegatingOAuth2TokenValidator&#x3C;>(
+        issuerAndTime, audienceValidator));
+    return decoder;
+  }
+}
+</code></pre>
+<p>This configuration disables CSRF because the API accepts bearer tokens in the <code>Authorization</code> header, not browser cookies. Keep CSRF enabled if cookie authentication is also used. If issuer metadata is unreachable at startup, fix that dependency instead of accepting unverified tokens.</p>
+<h2>🛠️ Step 4: Enforce Scopes at the Route or Method</h2>
+<p>An access token should carry a scope granted by the issuer, for example <code>"scope": "orders.read"</code>, and its <code>aud</code> should include <code>api://orders</code>. The filter chain returns access only to matching authorities. For a business operation that needs a second guard, method security can express the same requirement:</p>
+<pre><code class="language-java">@PreAuthorize("hasAuthority('SCOPE_orders.read')")
+public Order getOrder(String id) {
+  return orderService.findById(id);
+}
+</code></pre>
+<p><code>@EnableMethodSecurity</code> activates <code>@PreAuthorize</code>; do not assume that declaring the annotation alone enables it. Keep route rules and method rules intentional: the former protects HTTP entry points, while the latter can protect a service operation called from more than one path. Spring's <a href="https://docs.spring.io/spring-security/reference/servlet/authorization/method-security.html">method security reference</a> describes this interception model.</p>
+<h2>🧪 Step 5: Test Allowed and Denied Requests</h2>
+<p>Use <code>spring-security-test</code> to check the authorization contract with MockMvc:</p>
+<pre><code class="language-java">mockMvc.perform(get("/api/orders")
+        .with(jwt().authorities(
+            new SimpleGrantedAuthority("SCOPE_orders.read"))))
+    .andExpect(status().isOk());
+
+mockMvc.perform(get("/api/orders")
+        .with(jwt().authorities(
+            new SimpleGrantedAuthority("SCOPE_profile"))))
+    .andExpect(status().isForbidden());
+</code></pre>
+<p>The first request reaches the handler; the second is authenticated but lacks the required scope and receives <code>403</code>. A request without a bearer token should receive <code>401</code>. The <code>jwt()</code> test helper creates an authenticated test token and bypasses signature decoding, issuer discovery, and your audience validator. Add decoder-level tests using signed test tokens and a local/mock JWK Set endpoint to prove that wrong issuer, wrong audience, expired token, bad signature, and key rotation are rejected or accepted as expected.</p>
+<h2>🛠️ Step 6: Rotate Keys and Keep Failures Safe</h2>
+<p>The resource server obtains public keys from the issuer's JWK Set. Providers can publish a new key while retaining the old key during a transition; Spring Security's JWT support can refresh keys as the JWK Set changes. Coordinate rotation so tokens signed by the old key expire before that key is removed, and verify the behavior with an integration test. Keep TLS validation enabled, restrict outbound access to the configured issuer, and never trust a token-selected key URL. The <a href="https://www.rfc-editor.org/rfc/rfc7517">JWK specification</a> defines the public-key set format.</p>
+<p>Keep Spring Security's generic bearer error responses unless there is a clear API contract for custom JSON. Invalid or missing credentials should remain <code>401</code>; a valid identity without permission should remain <code>403</code>, as described in <a href="https://www.rfc-editor.org/rfc/rfc6750">RFC 6750</a>. Do not return decoder exceptions, issuer metadata, raw tokens, or sensitive claims to clients or logs. Log a request correlation ID and a sanitized failure category instead.</p>
+<h2>🏁 Conclusion</h2>
+<p>This resource server verifies issuer, signature, time claims, and API audience before translating OAuth scopes into route and method authorities. As a production hardening next step, run integration tests against your real identity-provider configuration and rehearse overlapping-key rotation before deploying a signing-key change.</p>]]></content:encoded>
+      <category><![CDATA[Spring Boot]]></category>
+      <category><![CDATA[Security]]></category>
+      <category><![CDATA[JWT]]></category>
+      <media:thumbnail url="https://suaybsimsek.com/images/spring-boot-oauth2-resource-server-jwt-authorization-thumbnail.webp" />
+    </item>
+    <item>
       <title><![CDATA[Persistent Data in Kubernetes: StatefulSets, PVCs, and StorageClasses]]></title>
       <link>https://suaybsimsek.com/posts/kubernetes-statefulset-persistent-storage</link>
       <description><![CDATA[Build a small StatefulSet, provision a per-Pod volume with a PVC, and verify that its data survives Pod replacement while learning what storage does not protect.]]></description>
@@ -1045,6 +1326,434 @@ kubectl -n monitoring get prometheusrule pod-restart-burst
       <media:thumbnail url="https://suaybsimsek.com/images/kubernetes-observability-metrics-prometheus-alerts-thumbnail.webp" />
     </item>
     <item>
+      <title><![CDATA[OpenTelemetry in Go Services: Distributed Traces and Metrics]]></title>
+      <link>https://suaybsimsek.com/posts/go-opentelemetry-http-service-tracing-metrics</link>
+      <description><![CDATA[Instrument a Go HTTP service with OpenTelemetry traces and metrics, propagate W3C trace context, export through OTLP, and shut down providers without losing buffered data.]]></description>
+      <pubDate>Thu, 26 Nov 2026 00:00:00 GMT</pubDate>
+      <atom:updated>2026-11-30T00:00:00.000Z</atom:updated>
+      <guid isPermaLink="true">https://suaybsimsek.com/posts/go-opentelemetry-http-service-tracing-metrics</guid>
+      <content:encoded><![CDATA[<p>When a request crosses several handlers or services, a log line alone rarely shows where time was spent or which operation failed. OpenTelemetry gives a Go service a common way to create traces and measurements, then export them to a collector instead of binding application code to one observability vendor. This tutorial instruments a small HTTP API and verifies both signals locally.</p>
+<h2>🌟 What You’ll Build</h2>
+<p>The service will create an HTTP server span with <code>otelhttp</code>, add a child span around application work, record a request counter and duration histogram, and export through OTLP over gRPC. A W3C <code>traceparent</code> header will demonstrate inbound context propagation; a short client example shows how to propagate the same context to another service. The OpenTelemetry <a href="https://opentelemetry.io/docs/languages/go/instrumentation/">Go instrumentation guide</a> explains providers and manual instrumentation, while the <a href="https://opentelemetry.io/docs/languages/go/exporters/">OTLP exporter guide</a> covers sending data to an OpenTelemetry Collector.</p>
+<p>Traces answer how one operation moved through a system. Metrics aggregate measurements across requests, which makes them useful for rates and latency distributions without storing one time series for every request. Both are emitted by the SDK, but they have different data models and should be queried with the backend suited to each signal.</p>
+<h2>📋 Prerequisites</h2>
+<ul>
+<li>A Go toolchain meeting the minimum declared by the resolved OpenTelemetry modules, plus a terminal and <code>curl</code>. The sample also uses <code>errors.Join</code>, available in the standard library since Go 1.20.</li>
+<li>Docker Compose for the local Collector, or an OTLP/gRPC endpoint reachable at <code>localhost:4317</code>.</li>
+<li>Basic familiarity with Go HTTP handlers and environment-specific configuration. The example uses an insecure local OTLP connection only; use TLS and authentication for a remote collector.</li>
+</ul>
+<h2>🛠️ Step 1: Create the Module and Local Collector</h2>
+<p>Create a module and resolve the OpenTelemetry API, SDK, OTLP exporters, and HTTP instrumentation package. <code>go get</code> records the selected module versions in <code>go.mod</code> and <code>go.sum</code>; commit those files in a real application so builds use the same dependency graph.</p>
+<pre><code class="language-bash">mkdir otel-http-demo
+cd otel-http-demo
+go mod init example.com/otel-http-demo
+go get go.opentelemetry.io/otel go.opentelemetry.io/otel/sdk \
+  go.opentelemetry.io/otel/exporters/otlp/otlptrace/otlptracegrpc \
+  go.opentelemetry.io/otel/exporters/otlp/otlpmetric/otlpmetricgrpc \
+  go.opentelemetry.io/contrib/instrumentation/net/http/otelhttp
+</code></pre>
+<p>Save this as <code>otel-collector.yaml</code>. It receives OTLP/gRPC on the standard local port and prints the received trace and metric records to its own log. Pin the Collector image to a release approved by your environment rather than relying on a moving <code>latest</code> tag.</p>
+<pre><code class="language-yaml">receivers:
+  otlp:
+    protocols:
+      grpc:
+        endpoint: 0.0.0.0:4317
+exporters:
+  debug:
+    verbosity: detailed
+service:
+  pipelines:
+    traces:
+      receivers: [otlp]
+      exporters: [debug]
+    metrics:
+      receivers: [otlp]
+      exporters: [debug]
+</code></pre>
+<p>Save this as <code>compose.yaml</code>, using a Collector image tag your team has tested:</p>
+<pre><code class="language-yaml">services:
+  otel-collector:
+    image: otel/opentelemetry-collector-contrib:0.120.0
+    command: ['--config=/etc/otelcol-contrib/config.yaml']
+    volumes:
+      - ./otel-collector.yaml:/etc/otelcol-contrib/config.yaml:ro
+    ports:
+      - '4317:4317'
+</code></pre>
+<p>Start the receiver before the application:</p>
+<pre><code class="language-bash">docker compose up -d
+</code></pre>
+<p>The Collector should stay running and listen on port <code>4317</code>. If the port is already used, change the host-side mapping and set the matching endpoint in the Go exporters below.</p>
+<h2>🛠️ Step 2: Add Trace and Metric Instrumentation</h2>
+<p>Create <code>main.go</code>. The setup assigns a stable service identity, registers both providers globally, and chooses W3C Trace Context plus Baggage propagation. The request middleware extracts incoming trace context; the child span and measurements use the context passed to the handler.</p>
+<pre><code class="language-go">package main
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"log"
+	"net/http"
+	"os"
+	"os/signal"
+	"syscall"
+	"time"
+
+	"go.opentelemetry.io/otel"
+	"go.opentelemetry.io/otel/attribute"
+	"go.opentelemetry.io/otel/codes"
+	"go.opentelemetry.io/otel/exporters/otlp/otlpmetric/otlpmetricgrpc"
+	"go.opentelemetry.io/otel/exporters/otlp/otlptrace/otlptracegrpc"
+	"go.opentelemetry.io/otel/metric"
+	"go.opentelemetry.io/otel/propagation"
+	sdkmetric "go.opentelemetry.io/otel/sdk/metric"
+	"go.opentelemetry.io/otel/sdk/resource"
+	sdktrace "go.opentelemetry.io/otel/sdk/trace"
+	"go.opentelemetry.io/contrib/instrumentation/net/http/otelhttp"
+)
+
+func setupTelemetry(ctx context.Context) (func(context.Context) error, error) {
+	res, err := resource.New(ctx, resource.WithAttributes(
+		attribute.String("service.name", "catalog-api"),
+		attribute.String("service.version", "1.0.0"),
+	))
+	if err != nil {
+		return nil, fmt.Errorf("create telemetry resource: %w", err)
+	}
+
+	traceExporter, err := otlptracegrpc.New(ctx,
+		otlptracegrpc.WithEndpoint("localhost:4317"),
+		otlptracegrpc.WithInsecure(),
+	)
+	if err != nil {
+		return nil, fmt.Errorf("create OTLP trace exporter: %w", err)
+	}
+	metricExporter, err := otlpmetricgrpc.New(ctx,
+		otlpmetricgrpc.WithEndpoint("localhost:4317"),
+		otlpmetricgrpc.WithInsecure(),
+	)
+	if err != nil {
+		_ = traceExporter.Shutdown(ctx)
+		return nil, fmt.Errorf("create OTLP metric exporter: %w", err)
+	}
+
+	tracerProvider := sdktrace.NewTracerProvider(
+		sdktrace.WithResource(res),
+		sdktrace.WithBatcher(traceExporter),
+		sdktrace.WithSampler(sdktrace.ParentBased(sdktrace.TraceIDRatioBased(0.1))),
+	)
+	meterProvider := sdkmetric.NewMeterProvider(
+		sdkmetric.WithResource(res),
+		sdkmetric.WithReader(sdkmetric.NewPeriodicReader(
+			metricExporter,
+			sdkmetric.WithInterval(10*time.Second),
+		)),
+	)
+	otel.SetTracerProvider(tracerProvider)
+	otel.SetMeterProvider(meterProvider)
+	otel.SetTextMapPropagator(propagation.NewCompositeTextMapPropagator(
+		propagation.TraceContext{},
+		propagation.Baggage{},
+	))
+
+	return func(ctx context.Context) error {
+		return errors.Join(meterProvider.Shutdown(ctx), tracerProvider.Shutdown(ctx))
+	}, nil
+}
+
+func main() {
+	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+	defer stop()
+
+	shutdownTelemetry, err := setupTelemetry(ctx)
+	if err != nil {
+		log.Fatal(err)
+	}
+
+	meter := otel.Meter("catalog-api")
+	requestCount, err := meter.Int64Counter("app.http.server.requests",
+		metric.WithDescription("Number of requests handled by the hello route"))
+	if err != nil {
+		log.Fatal(err)
+	}
+	requestDuration, err := meter.Float64Histogram("app.http.server.duration",
+		metric.WithUnit("s"), metric.WithDescription("Time spent handling hello requests"))
+	if err != nil {
+		log.Fatal(err)
+	}
+	tracer := otel.Tracer("catalog-api")
+
+	mux := http.NewServeMux()
+	mux.Handle("/hello", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		started := time.Now()
+		status := http.StatusOK
+		ctx, span := tracer.Start(r.Context(), "catalog.lookup")
+		defer func() {
+			attrs := metric.WithAttributes(
+				attribute.String("http.route", "/hello"),
+				attribute.String("http.request.method", r.Method),
+				attribute.Int("http.response.status_code", status),
+			)
+			requestCount.Add(ctx, 1, attrs)
+			requestDuration.Record(ctx, time.Since(started).Seconds(), attrs)
+			span.End()
+		}()
+		span.SetAttributes(attribute.String("catalog.operation", "lookup"))
+		if r.URL.Query().Get("fail") == "1" {
+			status = http.StatusInternalServerError
+			err := errors.New("simulated lookup failure")
+			span.RecordError(err)
+			span.SetStatus(codes.Error, "lookup failed")
+			http.Error(w, "lookup failed", status)
+			return
+		}
+		_, _ = fmt.Fprintln(w, "hello from catalog-api")
+	}))
+	mux.HandleFunc("/dependency", func(w http.ResponseWriter, _ *http.Request) {
+		_, _ = fmt.Fprintln(w, "dependency ok")
+	})
+
+	server := &#x26;http.Server{
+		Addr: ":8080", Handler: otelhttp.NewHandler(mux, "catalog-api"),
+		ReadHeaderTimeout: 5 * time.Second,
+	}
+	serverErr := make(chan error, 1)
+	go func() { serverErr &#x3C;- server.ListenAndServe() }()
+	log.Println("listening on :8080")
+
+	select {
+	case &#x3C;-ctx.Done():
+	case err := &#x3C;-serverErr:
+		if !errors.Is(err, http.ErrServerClosed) {
+			log.Printf("HTTP server stopped: %v", err)
+		}
+	}
+
+	shutdownCtx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	if err := server.Shutdown(shutdownCtx); err != nil {
+		log.Printf("HTTP shutdown: %v", err)
+	}
+	cancel()
+	flushCtx, cancelFlush := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancelFlush()
+	if err := shutdownTelemetry(flushCtx); err != nil {
+		log.Printf("telemetry shutdown: %v", err)
+	}
+}
+</code></pre>
+<p>Format and run the service:</p>
+<pre><code class="language-bash">gofmt -w main.go
+go mod tidy
+go run .
+</code></pre>
+<p>The server logs <code>listening on :8080</code>. <code>otelhttp.NewHandler</code> creates the server-side span and extracts the configured propagators. The handler adds <code>catalog.lookup</code> as a child span, records errors with an error status, and emits a counter and duration histogram. The <code>http.route</code> label is a fixed route template, not the raw URL path.</p>
+<h2>🧪 Step 3: Propagate Context to an Outgoing HTTP Call</h2>
+<p>Automatic server instrumentation handles incoming requests. For outgoing calls, wrap the client's transport and build the request with the current context so the client span is a child of the active operation and the propagator injects trace headers:</p>
+<pre><code class="language-go">client := &#x26;http.Client{Transport: otelhttp.NewTransport(http.DefaultTransport)}
+req, err := http.NewRequestWithContext(ctx, http.MethodGet, dependencyURL, nil)
+if err != nil {
+	return err
+}
+resp, err := client.Do(req)
+if err != nil {
+	return err
+}
+defer resp.Body.Close()
+</code></pre>
+<p>Read or drain the response body before returning a reused connection to the pool. If the receiving service also uses OpenTelemetry HTTP instrumentation, its server span should continue the same trace. The <a href="https://pkg.go.dev/go.opentelemetry.io/contrib/instrumentation/net/http/otelhttp">otelhttp package documentation</a> describes its handler and transport wrappers. Do not put credentials or personal data in baggage: propagation sends it across service boundaries.</p>
+<h2>🧪 Step 4: Generate and Inspect Both Signals</h2>
+<p>With the server running, send an ordinary request and one request carrying a sampled W3C parent:</p>
+<pre><code class="language-bash">curl -i http://localhost:8080/hello
+curl -i -H 'traceparent: 00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-01' \
+  http://localhost:8080/hello
+curl -i 'http://localhost:8080/hello?fail=1'
+docker compose logs -f otel-collector
+</code></pre>
+<p>The first two calls return <code>hello from catalog-api</code>; the third returns HTTP 500 with <code>lookup failed</code>. Collector output should include resource attributes such as <code>service.name: catalog-api</code>, the server and <code>catalog.lookup</code> spans, and the counter/histogram after the periodic export interval. The supplied <code>traceparent</code> has its sampled flag set, so the parent-based sampler keeps its trace. Without a sampled incoming parent, the configured root ratio keeps approximately one in ten traces. Metrics remain independent of trace sampling.</p>
+<p>Stop the Go process with Ctrl+C after a metric export has appeared. The signal handler first drains HTTP requests, then calls both provider shutdown methods with a deadline. The batch span processor and periodic metric reader flush pending data during shutdown; a process that exits without provider shutdown can lose buffered telemetry. The Collector's <code>debug</code> exporter is for this local check, not durable storage or production alerting.</p>
+<h2>🛠️ Step 5: Keep Sampling and Metric Cardinality Deliberate</h2>
+<p>The ratio in <code>TraceIDRatioBased(0.1)</code> is an example, not a universal target. Parent-based sampling respects a trace decision made upstream, which keeps sampled distributed traces connected across services. Choose a root sampling policy from traffic volume, storage limits, and the traces needed for diagnosis; check how your backend treats unsampled traces before reducing the rate. Sampling traces does not reduce metric volume.</p>
+<p>Metric attributes define time-series dimensions. The example uses a bounded route, method, and status code. Never label a metric with raw paths containing IDs, user or session identifiers, query strings, or arbitrary error text: each distinct value can create another series. Keep detailed, request-specific context in traces, redact sensitive values, and check the SDK's cardinality-limit behavior and your backend's series budget. OpenTelemetry documents <a href="https://opentelemetry.io/docs/specs/otel/trace/sdk/#sampling">trace sampling</a> and <a href="https://opentelemetry.io/docs/specs/otel/metrics/sdk/#cardinality-limits">metric cardinality limits</a> separately because they control different costs.</p>
+<h2>🏁 Conclusion</h2>
+<p>This service now connects incoming context, server and application spans, bounded request metrics, OTLP export, and a deadline-bound shutdown in one small Go process. Before production, the next step is to secure the Collector connection, export to your chosen trace and metric backends, and test queue capacity, sampling, and shutdown behavior under representative load.</p>]]></content:encoded>
+      <category><![CDATA[Go]]></category>
+      <category><![CDATA[Monitoring]]></category>
+      <media:thumbnail url="https://suaybsimsek.com/images/go-opentelemetry-http-service-tracing-metrics-thumbnail.webp" />
+    </item>
+    <item>
+      <title><![CDATA[Spring Boot Integration Tests with Testcontainers for PostgreSQL and Kafka]]></title>
+      <link>https://suaybsimsek.com/posts/spring-boot-testcontainers-database-kafka</link>
+      <description><![CDATA[Run Spring Boot integration tests against disposable PostgreSQL and Kafka containers, wire their endpoints into the application, and assert real persistence and message delivery.]]></description>
+      <pubDate>Thu, 26 Nov 2026 00:00:00 GMT</pubDate>
+      <atom:updated>2026-11-30T00:00:00.000Z</atom:updated>
+      <guid isPermaLink="true">https://suaybsimsek.com/posts/spring-boot-testcontainers-database-kafka</guid>
+      <content:encoded><![CDATA[<p>Mocks can verify a service's decisions, but they cannot tell you whether your application starts against the PostgreSQL driver and Kafka broker it will use outside a unit test. Testcontainers runs those dependencies in disposable Docker containers, so an integration test can exercise real connections without sharing a developer database. This walkthrough connects both services to Spring Boot and checks a database write plus Kafka listener delivery.</p>
+<h2>🌟 What This Test Proves</h2>
+<p>The test will start PostgreSQL and Kafka once for the test class, register their runtime addresses with Spring, and load the application context. It then writes and reads a row through <code>JdbcTemplate</code>, publishes a Kafka record, and waits for a Spring listener to receive it. These checks cover wiring and protocol interactions; they do not replace focused unit tests or tests of your production schema and business rules.</p>
+<p>Spring Boot's <a href="https://docs.spring.io/spring-boot/reference/testing/testcontainers.html">Testcontainers support</a> includes service connections for supported container types. This tutorial uses <code>@DynamicPropertySource</code> for both services because it makes every connection setting visible and works as a clear baseline. A service-connection alternative for PostgreSQL is shown below.</p>
+<h2>📋 Prerequisites</h2>
+<ul>
+<li>A Spring Boot application with its normal dependency-management setup and a test source set.</li>
+<li>Java, Maven Wrapper (<code>./mvnw</code>), and a Docker-compatible runtime that is running and reachable by the test process.</li>
+<li>A PostgreSQL image reference and a Kafka image reference supported by the Testcontainers Kafka module. Set them as <code>TEST_POSTGRES_IMAGE</code> and <code>TEST_KAFKA_IMAGE</code>; use tags or digests approved by your team rather than a moving <code>latest</code> tag.</li>
+<li>A test application context that can create the Kafka topic and start the listener shown in Step 3.</li>
+</ul>
+<h2>🛠️ Step 1: Add the Test Dependencies</h2>
+<p>Keep the application dependencies that provide JDBC and Kafka, then add the test-scoped modules. If your Spring Boot dependency-management BOM manages these artifacts, omit explicit versions. Otherwise import a Testcontainers BOM compatible with the Spring Boot and Java versions already selected by your project; do not mix independently chosen module versions.</p>
+<pre><code class="language-xml">&#x3C;dependency>
+  &#x3C;groupId>org.springframework.boot&#x3C;/groupId>
+  &#x3C;artifactId>spring-boot-starter-jdbc&#x3C;/artifactId>
+&#x3C;/dependency>
+&#x3C;dependency>
+  &#x3C;groupId>org.postgresql&#x3C;/groupId>
+  &#x3C;artifactId>postgresql&#x3C;/artifactId>
+  &#x3C;scope>runtime&#x3C;/scope>
+&#x3C;/dependency>
+&#x3C;dependency>
+  &#x3C;groupId>org.springframework.kafka&#x3C;/groupId>
+  &#x3C;artifactId>spring-kafka&#x3C;/artifactId>
+&#x3C;/dependency>
+&#x3C;dependency>
+  &#x3C;groupId>org.springframework.boot&#x3C;/groupId>
+  &#x3C;artifactId>spring-boot-starter-test&#x3C;/artifactId>
+  &#x3C;scope>test&#x3C;/scope>
+&#x3C;/dependency>
+&#x3C;dependency>
+  &#x3C;groupId>org.testcontainers&#x3C;/groupId>
+  &#x3C;artifactId>junit-jupiter&#x3C;/artifactId>
+  &#x3C;scope>test&#x3C;/scope>
+&#x3C;/dependency>
+&#x3C;dependency>
+  &#x3C;groupId>org.testcontainers&#x3C;/groupId>
+  &#x3C;artifactId>postgresql&#x3C;/artifactId>
+  &#x3C;scope>test&#x3C;/scope>
+&#x3C;/dependency>
+&#x3C;dependency>
+  &#x3C;groupId>org.testcontainers&#x3C;/groupId>
+  &#x3C;artifactId>kafka&#x3C;/artifactId>
+  &#x3C;scope>test&#x3C;/scope>
+&#x3C;/dependency>
+</code></pre>
+<p>The Testcontainers <a href="https://java.testcontainers.org/test_framework_integration/junit_5/">JUnit Jupiter</a>, <a href="https://java.testcontainers.org/modules/databases/postgres/">PostgreSQL</a>, and <a href="https://java.testcontainers.org/modules/kafka/">Kafka</a> guides document the modules and container APIs. If you want to use Spring Boot's <code>@ServiceConnection</code> for PostgreSQL, also add the test-scoped <code>spring-boot-testcontainers</code> module.</p>
+<h2>🛠️ Step 2: Start Containers and Register Their Addresses</h2>
+<p>Create <code>InfrastructureIntegrationTest</code> in the test package containing your Spring Boot application. The image references come from the environment so CI can pin them centrally. The <code>@Container</code> fields are static: JUnit's Testcontainers extension starts each container before this class's tests and stops them after the class finishes.</p>
+<pre><code class="language-java">@SpringBootTest
+@Testcontainers
+@Import(InfrastructureIntegrationTest.KafkaTestConfiguration.class)
+class InfrastructureIntegrationTest {
+  private static DockerImageName image(String variable) {
+    return DockerImageName.parse(Objects.requireNonNull(
+        System.getenv(variable), variable + " must name a pinned image"));
+  }
+
+  @Container
+  static final PostgreSQLContainer&#x3C;?> postgres =
+      new PostgreSQLContainer&#x3C;>(image("TEST_POSTGRES_IMAGE"));
+
+  @Container
+  static final KafkaContainer kafka = new KafkaContainer(image("TEST_KAFKA_IMAGE"));
+
+  @DynamicPropertySource
+  static void infrastructureProperties(DynamicPropertyRegistry properties) {
+    properties.add("spring.datasource.url", postgres::getJdbcUrl);
+    properties.add("spring.datasource.username", postgres::getUsername);
+    properties.add("spring.datasource.password", postgres::getPassword);
+    properties.add("spring.kafka.bootstrap-servers", kafka::getBootstrapServers);
+    properties.add("spring.kafka.producer.key-serializer",
+        () -> StringSerializer.class.getName());
+    properties.add("spring.kafka.producer.value-serializer",
+        () -> StringSerializer.class.getName());
+    properties.add("spring.kafka.consumer.key-deserializer",
+        () -> StringDeserializer.class.getName());
+    properties.add("spring.kafka.consumer.value-deserializer",
+        () -> StringDeserializer.class.getName());
+    properties.add("spring.kafka.consumer.group-id", () -> "integration-tests");
+    properties.add("spring.kafka.consumer.auto-offset-reset", () -> "earliest");
+  }
+</code></pre>
+<p>Add the imports for the two container classes, <code>DockerImageName</code>, <code>@Container</code>, <code>@Testcontainers</code>, <code>@DynamicPropertySource</code>, <code>DynamicPropertyRegistry</code>, and Kafka's string serializer classes. The container ports are mapped dynamically, so do not hard-code <code>localhost:5432</code> or a Kafka port. The property suppliers are evaluated while Spring creates the context, after the containers have started.</p>
+<p>To let Spring Boot provide PostgreSQL connection details, add <code>spring-boot-testcontainers</code>, import <code>@ServiceConnection</code>, and annotate the PostgreSQL field with it:</p>
+<pre><code class="language-java">  @Container
+  @ServiceConnection
+  static final PostgreSQLContainer&#x3C;?> postgres =
+      new PostgreSQLContainer&#x3C;>(image("TEST_POSTGRES_IMAGE"));
+</code></pre>
+<p>In that variant, remove the three <code>spring.datasource.*</code> registrations; keep Kafka on <code>@DynamicPropertySource</code>. Use a Spring Boot release whose service-connection support recognizes the selected PostgreSQL container.</p>
+<h2>🧪 Step 3: Configure a Topic and Listener for the Test</h2>
+<p>Add these members inside the test class. Spring Boot's Kafka auto-configuration uses the registered broker address; the <code>NewTopic</code> bean asks Kafka administration to create the topic. The listener places received values in a blocking queue so the test can wait for asynchronous delivery without sleeping for an arbitrary interval.</p>
+<pre><code class="language-java">  @TestConfiguration
+  static class KafkaTestConfiguration {
+    @Bean
+    NewTopic integrationProbeTopic() {
+      return TopicBuilder.name("integration-probe")
+          .partitions(1).replicas(1).build();
+    }
+
+    @Bean
+    ProbeListener probeListener() {
+      return new ProbeListener();
+    }
+  }
+
+  static class ProbeListener {
+    private final BlockingQueue&#x3C;String> messages = new LinkedBlockingQueue&#x3C;>();
+
+    @KafkaListener(topics = "integration-probe")
+    void receive(String value) {
+      messages.add(value);
+    }
+  }
+</code></pre>
+<p>Import <code>NewTopic</code>, <code>TopicBuilder</code>, <code>@KafkaListener</code>, and the queue types. Ensure the application's test context includes Spring Kafka's listener infrastructure. A dedicated topic and consumer group keep this example isolated; production tests should use names that cannot collide with parallel test runs when tests share a broker.</p>
+<h2>🧪 Step 4: Verify a Real PostgreSQL Round Trip</h2>
+<p>Inject <code>JdbcTemplate</code> into the test class and add this test. The temporary table keeps the example self-contained; in a real application, prefer invoking a repository backed by the same migrations and schema used by the application.</p>
+<pre><code class="language-java">  @Autowired
+  JdbcTemplate jdbc;
+
+  @Test
+  void writesAndReadsFromPostgres() {
+    jdbc.execute("create table integration_probe (id bigserial primary key, payload text not null)");
+    jdbc.update("insert into integration_probe(payload) values (?)", "stored-by-postgres");
+
+    String stored = jdbc.queryForObject(
+        "select payload from integration_probe", String.class);
+
+    assertEquals("stored-by-postgres", stored);
+  }
+</code></pre>
+<p>The assertion proves that Spring resolved the container's JDBC URL and credentials, opened a real connection, executed SQL, and read the persisted value. If startup fails, inspect the container logs and the JDBC driver dependency before changing the test to use an in-memory database.</p>
+<h2>🧪 Step 5: Publish and Assert Kafka Delivery</h2>
+<p>Inject <code>KafkaTemplate&#x3C;String, String></code> and the <code>ProbeListener</code>. Wait for the send result and then poll the listener queue with a bounded timeout:</p>
+<pre><code class="language-java">  @Autowired
+  KafkaTemplate&#x3C;String, String> kafkaTemplate;
+
+  @Autowired
+  ProbeListener probeListener;
+
+  @Test
+  void deliversRecordToSpringKafkaListener() throws Exception {
+    String value = UUID.randomUUID().toString();
+    kafkaTemplate.send("integration-probe", value).get(10, TimeUnit.SECONDS);
+
+    assertEquals(value, probeListener.messages.poll(10, TimeUnit.SECONDS));
+  }
+}
+</code></pre>
+<p>The send future confirms the producer operation completed; the queue assertion separately proves that the broker delivered the record to the Spring listener. A timeout fails instead of hanging the build. For your production path, publish the actual event and assert its consumer-side effect, such as a database update, rather than only checking that a test listener saw a string. Spring Kafka documents additional <a href="https://docs.spring.io/spring-kafka/reference/testing.html">testing utilities</a> for consumer and embedded-broker tests.</p>
+<h2>🛠️ Step 6: Run Locally and in CI</h2>
+<p>Set <code>TEST_POSTGRES_IMAGE</code> and <code>TEST_KAFKA_IMAGE</code> to the pinned image references used by your CI environment, then run:</p>
+<pre><code class="language-bash">./mvnw -Dtest=InfrastructureIntegrationTest test
+</code></pre>
+<p>The expected result is a passing database assertion and a Kafka listener receiving the published value. The test process needs Docker access and permission to pull the selected images unless they are already cached. In CI, provision the Docker-compatible runtime before Maven starts and fail the job if the runtime is unavailable; do not silently skip these integration tests.</p>
+<p>Static <code>@Container</code> fields are scoped to this test class. If several test classes share one cached Spring context, a class-scoped container can stop while the context still holds its connection details. Keep the end-to-end checks together, or use Spring-managed container beans and service connections so container lifetime follows the cached context. Spring Boot's <a href="https://docs.spring.io/spring-boot/reference/testing/testcontainers.html#testing.testcontainers.service-connections"><code>@ServiceConnection</code> reference</a> describes the managed alternative for supported container types. For PostgreSQL, annotating its container with <code>@ServiceConnection</code> supplies database connection details; Kafka can remain on <code>@DynamicPropertySource</code> when that better matches the Testcontainers module in your dependency set.</p>
+<h2>🏁 Conclusion</h2>
+<p>The test now validates the wiring that mocks cannot: Spring connects to a real PostgreSQL instance, persists data, and sends a record through a real Kafka broker to a Spring listener. The next production-hardening step is to replace the probe table and message with a real repository migration and domain event, then run the test in CI with pinned container images and Docker readiness checks.</p>]]></content:encoded>
+      <category><![CDATA[Spring Boot]]></category>
+      <category><![CDATA[Kafka]]></category>
+      <category><![CDATA[Database]]></category>
+      <media:thumbnail url="https://suaybsimsek.com/images/spring-boot-testcontainers-database-kafka-thumbnail.webp" />
+    </item>
+    <item>
       <title><![CDATA[One Helm Chart, Multiple Environments]]></title>
       <link>https://suaybsimsek.com/posts/helm-multi-environment-chart</link>
       <description><![CDATA[Build one Helm chart, tune it with development and production values, deploy isolated releases, inspect revisions, and roll back safely.]]></description>
@@ -2028,6 +2737,366 @@ kubectl delete -f cachecluster-crd.yaml
 <p>A CRD registers a validated API type, a custom resource stores a request of that type, and a controller reconciles that request into real cluster state. The next production step is to implement and test a controller with least-privilege RBAC, explicit status conditions, idempotent updates, and retryable finalizer cleanup before relying on the API for workloads.</p>]]></content:encoded>
       <category><![CDATA[Kubernetes]]></category>
       <media:thumbnail url="https://suaybsimsek.com/images/kubernetes-custom-resources-operators-thumbnail.webp" />
+    </item>
+    <item>
+      <title><![CDATA[Terraform and GitHub Actions: Secretless Cloud Access with OIDC]]></title>
+      <link>https://suaybsimsek.com/posts/terraform-github-actions-oidc-cloud-auth</link>
+      <description><![CDATA[Replace stored AWS access keys with GitHub Actions OIDC, narrowly scoped IAM trust, short-lived credentials, and an approval-gated Terraform apply.]]></description>
+      <pubDate>Wed, 25 Nov 2026 00:00:00 GMT</pubDate>
+      <atom:updated>2026-11-30T00:00:00.000Z</atom:updated>
+      <guid isPermaLink="true">https://suaybsimsek.com/posts/terraform-github-actions-oidc-cloud-auth</guid>
+      <content:encoded><![CDATA[<p>Terraform automation often relies on an AWS access key stored as a GitHub secret. OpenID Connect (OIDC) lets a workflow prove its identity to AWS and receive temporary credentials instead. This tutorial sets up that trust, a main-branch plan, and an approved production apply without giving pull requests cloud access.</p>
+<h2>🌟 Exchange Workflow Identity for Temporary Credentials</h2>
+<p>GitHub Actions requests a signed OIDC token for a job; AWS Security Token Service exchanges it for short-lived role credentials. A trust policy can restrict which workflow identity may assume each role, so no AWS key needs to live in GitHub. See GitHub’s <a href="https://docs.github.com/en/actions/security-for-github-actions/security-hardening-your-deployments/configuring-openid-connect-in-amazon-web-services">AWS OIDC guide</a> and <a href="https://docs.github.com/en/actions/security-for-github-actions/security-hardening-your-deployments/about-security-hardening-with-openid-connect">OIDC security overview</a>.</p>
+<p>Use two IAM roles: a plan role trusted only for <code>main</code>, and an apply role trusted only for a protected GitHub <code>production</code> environment. Give each only the state-backend and infrastructure permissions it needs. A reviewed plan can still become stale if state or cloud conditions change before apply.</p>
+<h2>📋 Prerequisites</h2>
+<ul>
+<li>AWS access to create an IAM OIDC provider, roles, trust policies, and scoped permission policies.</li>
+<li>A repository with Terraform configuration in <code>infra/</code>, a committed <code>.terraform.lock.hcl</code>, and remote state.</li>
+<li>A <code>production</code> GitHub environment requiring reviewers and allowing deployments from <code>main</code> only; see <a href="https://docs.github.com/en/actions/deployment/targeting-different-environments/using-environments-for-deployment">environment protection</a>.</li>
+<li>Repository variables <code>TERRAFORM_VERSION</code>, <code>TF_PLAN_ROLE_ARN</code>, <code>TF_APPLY_ROLE_ARN</code>, and <code>AWS_REGION</code>. They are identifiers, not credentials.</li>
+</ul>
+<h2>🛠️ Step 1: Register GitHub as an AWS OIDC Provider</h2>
+<p>In IAM, add an OpenID Connect provider with URL <code>https://token.actions.githubusercontent.com</code> and audience <code>sts.amazonaws.com</code>. Its ARN has this form:</p>
+<pre><code class="language-text">arn:aws:iam::123456789012:oidc-provider/token.actions.githubusercontent.com
+</code></pre>
+<p>Replace the account number with yours. AWS validates the issuer and audience before checking role trust. Keep the provider audience aligned with the credentials action’s default AWS audience.</p>
+<h2>🛠️ Step 2: Constrain Each Role’s Trust Policy</h2>
+<p>Create a plan role with this trust policy. Substitute the exact, case-sensitive organization and repository names.</p>
+<pre><code class="language-json">{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Effect": "Allow",
+      "Principal": {
+        "Federated": "arn:aws:iam::123456789012:oidc-provider/token.actions.githubusercontent.com"
+      },
+      "Action": "sts:AssumeRoleWithWebIdentity",
+      "Condition": {
+        "StringEquals": {
+          "token.actions.githubusercontent.com:aud": "sts.amazonaws.com",
+          "token.actions.githubusercontent.com:sub": "repo:OWNER/REPOSITORY:ref:refs/heads/main"
+        }
+      }
+    }
+  ]
+}
+</code></pre>
+<p>For the apply role, use the same provider, action, and audience, but set <code>sub</code> to <code>repo:OWNER/REPOSITORY:environment:production</code>. Since this subject names an environment, restrict that environment to <code>main</code> and require a reviewer. Keep both subjects exact; a wildcard broadens trust. If you rename the environment, update the subject too.</p>
+<p>Attach separate permission policies based on the configuration’s AWS actions and resource ARNs; do not grant administrator access. Planning needs resource and state reads, plus narrowly scoped lock-object writes when using S3 state locking. Apply also needs only the mutations for resources this root module owns. State may contain sensitive values, so limit access to its bucket and key even for a read-only role.</p>
+<h2>🛠️ Step 3: Validate Pull Requests Without Cloud Credentials</h2>
+<p>Run pull-request checks in a separate workflow with no AWS credentials and no <code>id-token: write</code>. A proposed Terraform change or provider must not execute with cloud access. Use these steps with <code>contents: read</code>; backend-free initialization needs no AWS role:</p>
+<pre><code class="language-yaml">permissions:
+  contents: read
+steps:
+  - run: terraform -chdir=infra fmt -check -recursive
+  - run: terraform -chdir=infra init -backend=false -input=false -lockfile=readonly
+  - run: terraform -chdir=infra validate
+</code></pre>
+<p>The checks should finish successfully without requesting an OIDC token.</p>
+<h2>🛠️ Step 4: Plan on Main and Gate Apply</h2>
+<p>Save this as <code>.github/workflows/terraform.yml</code>. Define the repository variables above. Before production, pin each action to a reviewed full commit SHA.</p>
+<pre><code class="language-yaml">name: Terraform
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  plan:
+    if: github.event_name != 'pull_request' &#x26;&#x26; github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: ${{ vars.TERRAFORM_VERSION }}
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.TF_PLAN_ROLE_ARN }}
+          aws-region: ${{ vars.AWS_REGION }}
+      - run: terraform -chdir=infra init -input=false -lockfile=readonly
+      - run: terraform -chdir=infra plan -input=false -out=tfplan
+      - uses: actions/upload-artifact@v4
+        with:
+          name: terraform-plan
+          path: infra/tfplan
+          retention-days: 1
+
+  apply:
+    needs: plan
+    if: github.event_name != 'pull_request' &#x26;&#x26; github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    environment: production
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: ${{ vars.TERRAFORM_VERSION }}
+      - uses: actions/download-artifact@v4
+        with:
+          name: terraform-plan
+          path: infra
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.TF_APPLY_ROLE_ARN }}
+          aws-region: ${{ vars.AWS_REGION }}
+      - run: terraform -chdir=infra init -input=false -lockfile=readonly
+      - run: terraform -chdir=infra apply -input=false tfplan
+</code></pre>
+<p><code>id-token: write</code> permits token requests, not AWS actions. The credentials action exchanges the token for temporary STS credentials, which the AWS provider reads from the environment. Plan and apply use different roles; apply waits for environment approval and consumes the saved plan. See Terraform’s <a href="https://developer.hashicorp.com/terraform/cli/commands/plan"><code>plan</code></a> and <a href="https://developer.hashicorp.com/terraform/cli/commands/apply"><code>apply</code></a> references.</p>
+<p>Treat <code>tfplan</code> as sensitive because it can contain values marked sensitive. Limit artifact access, retain it briefly, and never upload it from an untrusted pull request. Both jobs check out the same event commit and initialize the same backend before using the plan.</p>
+<h2>🛠️ Step 5: Verify the Federation and Review the Plan</h2>
+<p>Open a pull request with a harmless change. The separate checks should format and validate it without OIDC. After review and merge to <code>main</code>, the plan job should assume the plan role and publish a one-day artifact. CloudTrail should show that role, not a user access key. For <code>AccessDenied</code>, distinguish a trust-subject mismatch from a missing resource permission.</p>
+<p>Review the proposed changes, then approve the <code>production</code> deployment. Apply should assume its separate role and execute the saved plan. If state or configuration makes that plan stale, rerun planning and review the replacement. A run from another branch must not match the plan subject; the apply subject is constrained by the environment’s branch rule.</p>
+<h2>🏁 Conclusion</h2>
+<p>OIDC replaces a stored AWS key with short-lived credentials; exact subjects, separate roles, and environment approval control infrastructure changes. Before production, test both trust paths in a non-production account and audit action pins, resource permissions, and state access.</p>]]></content:encoded>
+      <category><![CDATA[Terraform]]></category>
+      <category><![CDATA[Infrastructure as Code]]></category>
+      <category><![CDATA[Security]]></category>
+      <media:thumbnail url="https://suaybsimsek.com/images/terraform-github-actions-oidc-cloud-auth-thumbnail.webp" />
+    </item>
+    <item>
+      <title><![CDATA[Rate Limiting in Go: net/http Middleware and a Token Bucket]]></title>
+      <link>https://suaybsimsek.com/posts/go-http-rate-limiting-token-bucket</link>
+      <description><![CDATA[Build and test a concurrency-safe per-client token bucket as net/http middleware, with burst and refill semantics, HTTP 429 responses, and a practical review of proxy and multi-instance limits.]]></description>
+      <pubDate>Wed, 25 Nov 2026 00:00:00 GMT</pubDate>
+      <atom:updated>2026-11-30T00:00:00.000Z</atom:updated>
+      <guid isPermaLink="true">https://suaybsimsek.com/posts/go-http-rate-limiting-token-bucket</guid>
+      <content:encoded><![CDATA[<p>An endpoint that works under normal traffic can still become unreliable when one caller sends requests faster than the service can process them. A token bucket limits sustained traffic while allowing a small, deliberate burst, and middleware keeps that policy outside individual handlers. This tutorial implements a per-client limiter with the standard library and verifies both its timing and HTTP behavior.</p>
+<h2>🌟 Why Use a Token Bucket?</h2>
+<p>A bucket starts with a fixed number of tokens. Each accepted request consumes one; tokens return at a configured rate until the bucket reaches its capacity. For example, a rate of five tokens per second and a burst of ten permits ten immediate requests, then replenishes at five requests per second. It does not promise a fixed number in every calendar second: the burst and refill are independent parts of the policy.</p>
+<p>The Go <a href="https://pkg.go.dev/net/http#Handler"><code>net/http</code> Handler contract</a> makes middleware a natural fit: a wrapper can decide whether to call the next handler or write a response. Go's <a href="https://pkg.go.dev/golang.org/x/time/rate"><code>golang.org/x/time/rate</code></a> package is a maintained option when you do not need to teach the algorithm. Here, a small implementation keeps the bucket state and synchronization visible.</p>
+<h2>📋 Prerequisites</h2>
+<ul>
+<li>Go installed and a terminal with permission to create a project directory.</li>
+<li>Basic familiarity with Go structs, interfaces, and HTTP status codes.</li>
+<li>An HTTP handler to protect. The example uses only the Go standard library, so no external module is required.</li>
+</ul>
+<h2>🛠️ Step 1: Create a Module</h2>
+<p>Create a scratch module for the example. If you are adding the limiter to an existing service, keep that service's module and package layout instead.</p>
+<pre><code class="language-bash">mkdir rate-limited-api
+cd rate-limited-api
+go mod init example.com/rate-limited-api
+</code></pre>
+<p>The command creates <code>go.mod</code>. The limiter below can live in <code>limiter.go</code> in the same package as your server, or in a package imported by it.</p>
+<h2>🛠️ Step 2: Implement the Bucket and Middleware</h2>
+<p>Create <code>limiter.go</code>. The mutex protects both map access and bucket updates, so two simultaneous requests cannot spend the same token. The first request for a key receives a full bucket. <code>allowAt</code> accepts a time argument so tests can exercise refill without sleeping; production middleware supplies <code>time.Now</code>.</p>
+<pre><code class="language-go">package main
+
+import (
+	"fmt"
+	"math"
+	"net"
+	"net/http"
+	"strconv"
+	"sync"
+	"time"
+)
+
+type bucket struct {
+	tokens float64
+	last   time.Time
+}
+
+type clientLimiter struct {
+	mu      sync.Mutex
+	buckets map[string]*bucket
+	rate    float64 // tokens per second
+	burst   float64
+	now     func() time.Time
+}
+
+func newClientLimiter(tokensPerSecond float64, burst int) *clientLimiter {
+	if tokensPerSecond &#x3C;= 0 || math.IsNaN(tokensPerSecond) || math.IsInf(tokensPerSecond, 0) || burst &#x3C; 1 {
+		panic("rate must be finite and positive; burst must be at least one")
+	}
+	return &#x26;clientLimiter{
+		buckets: make(map[string]*bucket),
+		rate:    tokensPerSecond,
+		burst:   float64(burst),
+		now:     time.Now,
+	}
+}
+
+func (l *clientLimiter) allow(key string) (bool, time.Duration) {
+	return l.allowAt(key, l.now())
+}
+
+func (l *clientLimiter) allowAt(key string, now time.Time) (bool, time.Duration) {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+
+	b, ok := l.buckets[key]
+	if !ok {
+		b = &#x26;bucket{tokens: l.burst, last: now}
+		l.buckets[key] = b
+	}
+	if elapsed := now.Sub(b.last).Seconds(); elapsed > 0 {
+		b.tokens = math.Min(l.burst, b.tokens+elapsed*l.rate)
+		b.last = now
+	}
+	if b.tokens >= 1 {
+		b.tokens--
+		return true, 0
+	}
+
+	seconds := (1 - b.tokens) / l.rate
+	maxDuration := time.Duration(1&#x3C;&#x3C;63 - 1)
+	if seconds >= float64(maxDuration)/float64(time.Second) {
+		return false, maxDuration
+	}
+	return false, time.Duration(math.Ceil(seconds * float64(time.Second)))
+}
+
+func clientKey(r *http.Request) string {
+	host, _, err := net.SplitHostPort(r.RemoteAddr)
+	if err == nil &#x26;&#x26; host != "" {
+		return host
+	}
+	return r.RemoteAddr
+}
+
+func (l *clientLimiter) Middleware(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		allowed, wait := l.allow(clientKey(r))
+		if !allowed {
+			seconds := int64(math.Ceil(wait.Seconds()))
+			if seconds &#x3C; 1 {
+				seconds = 1
+			}
+			w.Header().Set("Content-Type", "application/json; charset=utf-8")
+			w.Header().Set("Cache-Control", "no-store")
+			w.Header().Set("Retry-After", strconv.FormatInt(seconds, 10))
+			w.WriteHeader(http.StatusTooManyRequests)
+			_, _ = fmt.Fprintln(w, `{"error":"rate limit exceeded"}`)
+			return
+		}
+		next.ServeHTTP(w, r)
+	})
+}
+</code></pre>
+<p>The retry delay is rounded up to a whole second because the <code>Retry-After</code> delta form uses integer seconds. It is a conservative hint for when one token should be available; a concurrent request can consume that token first. The response uses <code>429 Too Many Requests</code>, the status defined for rate limiting by <a href="https://www.rfc-editor.org/rfc/rfc6585#section-4">RFC 6585, Section 4</a>. The optional <code>Retry-After</code> field follows <a href="https://www.rfc-editor.org/rfc/rfc9110#section-10.2.3">RFC 9110, Section 10.2.3</a>.</p>
+<h2>🛠️ Step 3: Wrap the Routes</h2>
+<p>Build your normal mux first, then wrap it once at the server boundary. The middleware does not need to know which route it protects.</p>
+<pre><code class="language-go">package main
+
+import (
+	"log"
+	"net/http"
+	"time"
+)
+
+func main() {
+mux := http.NewServeMux()
+	mux.HandleFunc("/v1/reports", func(w http.ResponseWriter, _ *http.Request) {
+		w.WriteHeader(http.StatusNoContent)
+	})
+
+limiter := newClientLimiter(5, 10)
+server := &#x26;http.Server{
+	Addr:              ":8080",
+	Handler:           limiter.Middleware(mux),
+	ReadHeaderTimeout: 5 * time.Second,
+}
+log.Fatal(server.ListenAndServe())
+}
+</code></pre>
+<p>Start the server with <code>go run .</code>. With this policy, one client can spend its initial ten-token burst immediately. Later requests are admitted as tokens refill. Issue a short burst with <code>curl</code>; requests within the available budget receive <code>204</code>, while an excess request receives status <code>429</code>, JSON content type, and <code>Retry-After</code>. After waiting for refill, requests are accepted again. Keep ordinary authentication, validation, and authorization in their usual handlers; a rate limiter is not a substitute for them.</p>
+<h2>🧪 Step 4: Test Refill, Rejection, and Concurrency</h2>
+<p>Add <code>limiter_test.go</code>. A fixed clock makes the refill assertion exact, and the middleware test checks the status and response header rather than relying on log output.</p>
+<pre><code class="language-go">package main
+
+import (
+	"net/http"
+	"net/http/httptest"
+	"sync"
+	"sync/atomic"
+	"testing"
+	"time"
+)
+
+func TestBurstAndRefill(t *testing.T) {
+	limiter := newClientLimiter(2, 2)
+	now := time.Unix(0, 0)
+	limiter.now = func() time.Time { return now }
+
+	for i := 0; i &#x3C; 2; i++ {
+		if allowed, _ := limiter.allow("client"); !allowed {
+			t.Fatal("initial burst was rejected")
+		}
+	}
+	if allowed, wait := limiter.allow("client"); allowed || wait != 500*time.Millisecond {
+		t.Fatalf("third request: allowed=%v wait=%v", allowed, wait)
+	}
+	now = now.Add(500 * time.Millisecond)
+	if allowed, _ := limiter.allow("client"); !allowed {
+		t.Fatal("request was rejected after one token refilled")
+	}
+}
+
+func TestMiddlewareReturns429(t *testing.T) {
+	limiter := newClientLimiter(1, 1)
+	limiter.now = func() time.Time { return time.Unix(0, 0) }
+	handler := limiter.Middleware(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		w.WriteHeader(http.StatusNoContent)
+	}))
+
+	for i, want := range []int{http.StatusNoContent, http.StatusTooManyRequests} {
+		response := httptest.NewRecorder()
+		handler.ServeHTTP(response, httptest.NewRequest(http.MethodGet, "/", nil))
+		if response.Code != want {
+			t.Fatalf("request %d: got %d, want %d", i+1, response.Code, want)
+		}
+		if i == 1 &#x26;&#x26; response.Header().Get("Retry-After") != "1" {
+			t.Fatalf("Retry-After = %q, want 1", response.Header().Get("Retry-After"))
+		}
+	}
+}
+
+func TestConcurrentRequestsRespectBurst(t *testing.T) {
+	limiter := newClientLimiter(1, 10)
+	now := time.Unix(0, 0)
+	var accepted atomic.Int64
+	var wg sync.WaitGroup
+	for i := 0; i &#x3C; 100; i++ {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			if ok, _ := limiter.allowAt("same-client", now); ok {
+				accepted.Add(1)
+			}
+		}()
+	}
+	wg.Wait()
+	if got := accepted.Load(); got != 10 {
+		t.Fatalf("accepted %d requests, want burst of 10", got)
+	}
+}
+</code></pre>
+<p>Run the suite with the race detector:</p>
+<pre><code class="language-bash">go test -race ./...
+</code></pre>
+<p>The refill test should accept the first two requests, reject the third with a half-second wait, then admit one after that interval. The middleware test should return <code>204</code> followed by <code>429</code> and <code>Retry-After: 1</code>; the concurrent test must accept exactly ten requests. <code>go test -race</code> should report no data races.</p>
+<h2>🛠️ Step 5: Choose an Identity and Deployment Boundary</h2>
+<p><code>RemoteAddr</code> identifies the direct TCP peer. Behind a reverse proxy, that peer may be the proxy itself, so every visitor can share one bucket. Do not blindly trust <code>X-Forwarded-For</code>: clients can forge it unless a trusted proxy strips and rewrites the header. Configure proxy trust at the edge, or key authenticated requests by a validated account or API-key identity. Also decide whether login, health, and internal routes need separate policies.</p>
+<p>This in-memory map has two intentional limits. First, it retains every key indefinitely; a public endpoint with many source addresses can grow memory without bound. Add idle-entry expiration and a maximum size, or use a bounded cache. Second, each process owns its own buckets, so multiple replicas multiply the effective allowance and do not share state. A shared store or gateway-level limiter is needed for a global quota. The single mutex also serializes bucket updates; profile before replacing this simple design with sharding or a vetted limiter.</p>
+<h2>🏁 Conclusion</h2>
+<p>The middleware now enforces a clear policy: a per-key burst capacity, a continuous refill rate, concurrency-safe token consumption, and a standards-based <code>429</code> response with a retry hint. Before production, the next step is to bound and expire client state, then decide whether identity and quota enforcement belong in a trusted gateway or a shared distributed store.</p>]]></content:encoded>
+      <category><![CDATA[Go]]></category>
+      <category><![CDATA[REST API]]></category>
+      <media:thumbnail url="https://suaybsimsek.com/images/go-http-rate-limiting-token-bucket-thumbnail.webp" />
     </item>
     <item>
       <title><![CDATA[Configuration with ConfigMaps, Secrets, and Namespaces]]></title>
@@ -3197,6 +4266,266 @@ spec:
       <media:thumbnail url="https://suaybsimsek.com/images/kubernetes-pod-security-context-pod-security-admission-thumbnail.webp" />
     </item>
     <item>
+      <title><![CDATA[Helm Chart Testing: helm lint, helm template, and helm test in CI]]></title>
+      <link>https://suaybsimsek.com/posts/helm-chart-testing-lint-template-helm-test</link>
+      <description><![CDATA[Validate chart metadata and values, inspect rendered Kubernetes resources, and run a Helm test hook as a repeatable CI gate.]]></description>
+      <pubDate>Tue, 24 Nov 2026 00:00:00 GMT</pubDate>
+      <atom:updated>2026-11-30T00:00:00.000Z</atom:updated>
+      <guid isPermaLink="true">https://suaybsimsek.com/posts/helm-chart-testing-lint-template-helm-test</guid>
+      <content:encoded><![CDATA[<p>A chart can pass YAML parsing and still produce the wrong Kubernetes objects or an application that cannot serve traffic. A useful test strategy checks configuration and rendering on every change, then exercises the installed release in a cluster. This tutorial builds those checks around a small web chart and a Helm test hook.</p>
+<h2>🌟 Separate Static Validation from Release Tests</h2>
+<p><code>helm lint</code> checks a chart for common packaging and template problems, while <code>helm template</code> renders its resources locally so CI can inspect what would be applied. Neither command proves that a running application responds correctly. A chart test, invoked with <code>helm test</code>, runs a test Pod or Job against an installed release; it needs a reachable Kubernetes cluster and should be treated as an integration test. Helm documents these as distinct tools in the <a href="https://helm.sh/docs/helm/helm_lint/"><code>helm lint</code></a>, <a href="https://helm.sh/docs/helm/helm_template/"><code>helm template</code></a>, and <a href="https://helm.sh/docs/helm/helm_test/"><code>helm test</code></a> references.</p>
+<h2>📋 Prerequisites</h2>
+<ul>
+<li>Helm CLI installed on the workstation and CI runner. Use the version pinned by your project and check it with <code>helm version</code>.</li>
+<li>A terminal, editor, and permission to create the chart files below.</li>
+<li>For the final integration steps, <code>kubectl</code> access to a disposable Kubernetes namespace and permission to create Deployments, Services, and Jobs.</li>
+<li>Basic familiarity with YAML, Kubernetes Services, and container images.</li>
+</ul>
+<h2>🛠️ Step 1: Create a Small Chart</h2>
+<p>Create the chart directories:</p>
+<pre><code class="language-bash">mkdir -p web-check/templates web-check/templates/tests
+</code></pre>
+<p>Add the metadata and defaults. Keep the chart version separate from the application image tag:</p>
+<pre><code class="language-yaml">apiVersion: v2
+name: web-check
+description: A small HTTP service for chart-testing examples
+type: application
+version: 0.1.0
+appVersion: '1.0'
+</code></pre>
+<pre><code class="language-yaml">replicaCount: 1
+image:
+  repository: nginx
+  tag: stable
+service:
+  port: 80
+</code></pre>
+<p>Add <code>templates/deployment.yaml</code> and <code>templates/service.yaml</code>. The matching labels let the Service route traffic to the chart's Pods:</p>
+<pre><code class="language-gotemplate">apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ .Release.Name }}
+spec:
+  replicas: {{ .Values.replicaCount }}
+  selector:
+    matchLabels:
+      app.kubernetes.io/instance: {{ .Release.Name }}
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/instance: {{ .Release.Name }}
+    spec:
+      containers:
+        - name: web
+          image: '{{ .Values.image.repository }}:{{ .Values.image.tag }}'
+          ports:
+            - name: http
+              containerPort: 80
+</code></pre>
+<pre><code class="language-gotemplate">apiVersion: v1
+kind: Service
+metadata:
+  name: {{ .Release.Name }}
+spec:
+  selector:
+    app.kubernetes.io/instance: {{ .Release.Name }}
+  ports:
+    - name: http
+      port: {{ .Values.service.port }}
+      targetPort: http
+</code></pre>
+<p>For a real chart, also set resource requests and limits, probes, security settings, and an immutable image reference appropriate to the workload. The short defaults here keep the test focused on the validation flow.</p>
+<h2>🧪 Step 2: Validate Values with a Schema</h2>
+<p>Add <code>values.schema.json</code> to reject invalid values before they reach a cluster. Helm validates the merged values against the chart schema during commands such as linting, rendering, installation, and upgrade; see the <a href="https://helm.sh/docs/topics/charts/#schema-files">chart schema documentation</a>.</p>
+<pre><code class="language-json">{
+  "$schema": "https://json-schema.org/draft-07/schema#",
+  "type": "object",
+  "properties": {
+    "replicaCount": { "type": "integer", "minimum": 1 },
+    "image": {
+      "type": "object",
+      "properties": {
+        "repository": { "type": "string", "minLength": 1 },
+        "tag": { "type": "string", "minLength": 1 }
+      },
+      "required": ["repository", "tag"]
+    },
+    "service": {
+      "type": "object",
+      "properties": { "port": { "type": "integer", "minimum": 1, "maximum": 65535 } },
+      "required": ["port"]
+    }
+  },
+  "required": ["replicaCount", "image", "service"]
+}
+</code></pre>
+<p>Now lint both the default chart and a deliberately invalid override:</p>
+<pre><code class="language-bash">helm lint --strict ./web-check
+helm lint --strict ./web-check --set replicaCount=0
+</code></pre>
+<p>The first command should finish successfully with no lint warnings. The second should exit non-zero because zero is below the schema minimum; the exact diagnostic text can vary by Helm version. This negative check is useful in a test script because it proves that the schema is actually being applied, not merely present in the repository.</p>
+<h2>🧪 Step 3: Render and Inspect the Manifests</h2>
+<p>Render the chart with a representative release name and save its output:</p>
+<pre><code class="language-bash">helm template web-check ./web-check \
+  --namespace chart-test \
+  --set replicaCount=2 \
+  --debug > rendered.yaml
+</code></pre>
+<p>The output should contain one Deployment with two replicas and a Service named <code>web-check</code> whose port targets the named <code>http</code> container port. <code>helm template</code> does not contact the cluster or create resources. Review image references, selectors, namespaces, security-sensitive values, and any generated Secret before deployment. The <a href="https://helm.sh/docs/helm/helm_template/"><code>helm template</code> reference</a> describes local rendering and its validation options.</p>
+<h2>🛠️ Step 4: Add a Helm Test Job</h2>
+<p>Create <code>templates/tests/smoke.yaml</code>. The <code>test</code> hook annotation tells Helm to execute this Job when <code>helm test</code> is called for the release. It requests the Service from inside the cluster, so DNS, routing, and an HTTP response are exercised together.</p>
+<pre><code class="language-gotemplate">apiVersion: batch/v1
+kind: Job
+metadata:
+  name: '{{ .Release.Name }}-connectivity'
+  annotations:
+    'helm.sh/hook': test
+    'helm.sh/hook-delete-policy': before-hook-creation,hook-succeeded
+spec:
+  backoffLimit: 0
+  template:
+    spec:
+      containers:
+        - name: request
+          image: busybox:latest
+          command: ['sh', '-c']
+          args:
+            - wget -q -O /dev/null "http://{{ .Release.Name }}:{{ .Values.service.port }}/"
+      restartPolicy: Never
+</code></pre>
+<p>The test Job uses a throwaway utility image; pin it by digest in a production pipeline. <code>backoffLimit: 0</code> avoids silently retrying a failed smoke check. The hook delete policy removes a successful Job and removes an older test Job before a subsequent run. Helm's <a href="https://helm.sh/docs/topics/chart_tests/">chart test guide</a> explains hook annotations, supported test resources, and execution behavior.</p>
+<h2>▶️ Step 5: Install and Run the Integration Test</h2>
+<p>On a disposable cluster, install the chart and wait for its Deployment to become ready before running the test:</p>
+<pre><code class="language-bash">helm upgrade --install web-check ./web-check \
+  --namespace chart-test \
+  --create-namespace \
+  --wait \
+  --timeout 3m
+
+helm test web-check --namespace chart-test --timeout 2m
+</code></pre>
+<p>The install command should complete with the release deployed and ready. A passing test reports its suite as passed and exits with status zero. A failed request, unschedulable Job, or timeout makes the test command fail; inspect <code>kubectl get pods,jobs -n chart-test</code> and <code>kubectl describe job web-check-connectivity -n chart-test</code> before changing the chart. Remove the lab release when finished with <code>helm uninstall web-check --namespace chart-test</code>; delete the namespace separately only if it was created for this exercise.</p>
+<h2>🛠️ Step 6: Put the Checks in CI</h2>
+<p>Run linting and rendering on every pull request, using the same pinned Helm CLI as the deployment pipeline. This static stage does not need cluster credentials:</p>
+<pre><code class="language-yaml">steps:
+  - name: Lint and render chart
+    run: |
+      helm version
+      helm lint --strict ./web-check
+      helm template web-check ./web-check --namespace chart-test > rendered.yaml
+      grep -q '^kind: Deployment$' rendered.yaml
+      grep -q '^kind: Service$' rendered.yaml
+      grep -q 'helm.sh/hook' rendered.yaml
+</code></pre>
+<p>The step should fail immediately if linting, rendering, or a manifest assertion fails. Put the install and <code>helm test</code> commands in a separate integration job that targets an ephemeral cluster, then uninstall the release in an always-run cleanup step. Do not put long-lived cluster credentials in an untrusted pull-request job. A rendered-manifest diff can add review context, but it is not a substitute for the test Job because local rendering cannot verify cluster DNS or application behavior.</p>
+<h2>🏁 Conclusion</h2>
+<p>This pipeline uses schema validation and strict linting to catch chart mistakes early, rendered manifests to make proposed resources reviewable, and a test hook to verify the installed Service from within the cluster. The next production-hardening step is to run the integration job against an ephemeral cluster with digest-pinned images, least-privilege permissions, and cleanup that still runs after failures.</p>]]></content:encoded>
+      <category><![CDATA[Kubernetes]]></category>
+      <category><![CDATA[Helm]]></category>
+      <category><![CDATA[Testing]]></category>
+      <media:thumbnail url="https://suaybsimsek.com/images/helm-chart-testing-lint-template-helm-test-thumbnail.webp" />
+    </item>
+    <item>
+      <title><![CDATA[Terraform count vs for_each: Resource Addresses and Safe Refactoring]]></title>
+      <link>https://suaybsimsek.com/posts/terraform-count-for-each-resource-addresses</link>
+      <description><![CDATA[Compare Terraform instance identity with count and for_each, then migrate a local example from numeric indexes to stable keys without recreating state-managed objects.]]></description>
+      <pubDate>Tue, 24 Nov 2026 00:00:00 GMT</pubDate>
+      <atom:updated>2026-11-30T00:00:00.000Z</atom:updated>
+      <guid isPermaLink="true">https://suaybsimsek.com/posts/terraform-count-for-each-resource-addresses</guid>
+      <content:encoded><![CDATA[<p>Choosing between <code>count</code> and <code>for_each</code> is not just a syntax preference: it determines how Terraform names each instance in state. If a list changes, numeric addresses can make an otherwise small edit look like updates or replacements to several objects. This tutorial builds a local-only example and safely moves its instances to stable, named keys.</p>
+<h2>🌟 What You Will Learn</h2>
+<p>You will inspect the addresses produced by <code>count</code>, see why list position is a fragile identity for named objects, and migrate the same state to <code>for_each</code> without destroying and recreating the instances. The example uses Terraform's built-in <code>terraform_data</code> resource, so the lab does not create cloud infrastructure. HashiCorp documents the instance rules for <a href="https://developer.hashicorp.com/terraform/language/meta-arguments/count"><code>count</code></a> and <a href="https://developer.hashicorp.com/terraform/language/meta-arguments/for_each"><code>for_each</code></a>; the key distinction is numeric index versus map key or set member.</p>
+<h2>📋 Prerequisites</h2>
+<ul>
+<li>Terraform CLI 1.4 or later, which includes the built-in <code>terraform_data</code> resource.</li>
+<li>A terminal with a Bash-compatible shell and a new, disposable working directory.</li>
+<li>No provider credentials are required. Terraform still needs to initialize the working directory before planning.</li>
+</ul>
+<p>Use a disposable directory because this lab creates a local Terraform state file. Do not copy the state file into source control or use this demonstration as a reason to edit a production state without a backup and a reviewed plan.</p>
+<h2>🛠️ Step 1: Create a Disposable Baseline</h2>
+<p>Create a directory, enter it, and save the following as <code>main.tf</code>:</p>
+<pre><code class="language-hcl">terraform {
+  required_version = ">= 1.4.0"
+}
+
+variable "members" {
+  type    = list(string)
+  default = ["api", "worker"]
+}
+
+resource "terraform_data" "member" {
+  count = length(var.members)
+
+  input = var.members[count.index]
+}
+</code></pre>
+<p>Terraform addresses these instances by list position, not their <code>input</code> values: <code>terraform_data.member[0]</code> and <code>terraform_data.member[1]</code>. <code>terraform_data</code> stores input in state without calling an external service.</p>
+<p>Initialize and validate the configuration:</p>
+<pre><code class="language-bash">terraform init
+terraform fmt -check
+terraform validate
+terraform plan
+</code></pre>
+<p>Initialization should complete without installing an external provider. Formatting and validation should pass. The plan should propose two creates, one for each numeric instance address. At this point the plan has no real infrastructure side effects; the next step records only local Terraform state.</p>
+<h2>🧪 Step 2: Apply and Inspect Count Addresses</h2>
+<p>Apply the reviewed local plan, then list the state addresses:</p>
+<pre><code class="language-bash">terraform apply
+terraform state list
+</code></pre>
+<p>Approve the plan when prompted. The state list should contain:</p>
+<pre><code class="language-text">terraform_data.member[0]
+terraform_data.member[1]
+</code></pre>
+<p>Insert a name at the beginning of <code>members</code>: <code>api</code> moves from index <code>0</code> to <code>1</code>, and <code>worker</code> from <code>1</code> to <code>2</code>. Terraform tracks indexes, not conceptual names. Depending on provider update rules, the plan may update or replace objects shifted by the edit. Removing a middle item similarly shifts every later index.</p>
+<p>That is acceptable for interchangeable instances where quantity is the identity, such as equivalent replicas. It is fragile for separately named environments, accounts, buckets, or services.</p>
+<h2>🛠️ Step 3: Migrate to Stable for_each Keys</h2>
+<p>Replace the resource block with a set-based <code>for_each</code> and add one literal move for each existing instance:</p>
+<pre><code class="language-hcl">resource "terraform_data" "member" {
+  for_each = toset(var.members)
+
+  input = each.key
+}
+
+moved {
+  from = terraform_data.member[0]
+  to   = terraform_data.member["api"]
+}
+
+moved {
+  from = terraform_data.member[1]
+  to   = terraform_data.member["worker"]
+}
+</code></pre>
+<p>The values in <code>members</code> are now keys, producing <code>terraform_data.member["api"]</code> and <code>terraform_data.member["worker"]</code>. Set values must be unique; use a map when each key needs a separate value. Terraform must know keys during planning. Do not derive them from newly created remote-resource values or use secrets, since addresses appear in plans and state.</p>
+<p>Moved blocks tell Terraform that an address changed; they do not request replacement. <code>from</code> and <code>to</code> are literal addresses, not expressions, so add one move per old instance. HashiCorp's <a href="https://developer.hashicorp.com/terraform/language/modules/develop/refactoring">module refactoring guide</a> explains how these blocks preserve objects. Keep them when other workspaces or module users may still need the migration.</p>
+<h2>🔍 Step 4: Review and Apply the Refactor</h2>
+<p>Format and inspect the migration before applying it:</p>
+<pre><code class="language-bash">terraform fmt -check
+terraform validate
+terraform plan
+</code></pre>
+<p>The plan should report moves from the two indexed addresses to string-keyed addresses, with no create or destroy actions. If it shows replacements, stop and compare each old input with its destination key and new configuration; apply only after confirming the mapping.</p>
+<p>After reviewing the move messages and confirming there are no unintended actions, run <code>terraform apply</code>. Then verify the addresses and steady state:</p>
+<pre><code class="language-bash">terraform state list
+terraform plan
+</code></pre>
+<p>The state list should show both quoted keys, and the second plan should report no changes. <code>terraform destroy</code> cleans up the local lab. Avoid <code>-auto-approve</code> for unfamiliar or production migrations; follow your change-control process for saving and reviewing plans.</p>
+<h2>🧰 Step 5: Use state mv as a Deliberate Alternative</h2>
+<p>If a one-off migration cannot ship a <code>moved</code> block, use Terraform's <code>state mv</code> CLI command. It changes state addresses, not remote objects. Back up state using your backend procedure, prevent concurrent workspace changes, configure the destination <code>for_each</code> instances, then move each address:</p>
+<pre><code class="language-bash">terraform state mv 'terraform_data.member[0]' 'terraform_data.member["api"]'
+terraform state mv 'terraform_data.member[1]' 'terraform_data.member["worker"]'
+terraform state list
+terraform plan
+</code></pre>
+<p>Quoting protects the brackets and inner quotes from the shell. The final list should contain keyed addresses, and the plan should not recreate objects. Use either committed <code>moved</code> blocks or manual state moves for a transition, never both. The <a href="https://developer.hashicorp.com/terraform/cli/commands/state/mv"><code>terraform state mv</code> reference</a> notes that source and destination configuration must stay coordinated, especially in shared workspaces.</p>
+<h2>🏁 Conclusion</h2>
+<p>Use <code>count</code> when instances are interchangeable and a numeric quantity is their real identity; use <code>for_each</code> when instances have stable names that should survive insertions or reordering. A safe refactor maps every old index to the intended key and proves the result with a plan that contains moves but no unintended create or destroy actions. For production hardening, back up remote state, test the mapping in a non-production workspace, and require an independent review of the saved migration plan before applying it.</p>]]></content:encoded>
+      <category><![CDATA[Terraform]]></category>
+      <category><![CDATA[Infrastructure as Code]]></category>
+      <media:thumbnail url="https://suaybsimsek.com/images/terraform-count-for-each-resource-addresses-thumbnail.webp" />
+    </item>
+    <item>
       <title><![CDATA[Prepare an App for Production: Health Probes and Resource Limits]]></title>
       <link>https://suaybsimsek.com/posts/kubernetes-probes-resource-limits</link>
       <description><![CDATA[Configure Kubernetes startup, liveness, and readiness probes, then set CPU and memory requests and limits using measured application behavior.]]></description>
@@ -4200,6 +5529,262 @@ kubectl auth can-i update pods/ephemeralcontainers -n "$NS"
       <category><![CDATA[Monitoring]]></category>
       <category><![CDATA[Containerization]]></category>
       <media:thumbnail url="https://suaybsimsek.com/images/kubernetes-pod-debugging-events-logs-ephemeral-containers-thumbnail.webp" />
+    </item>
+    <item>
+      <title><![CDATA[Kubernetes VPA: Pod Resource Recommendations and Update Modes]]></title>
+      <link>https://suaybsimsek.com/posts/kubernetes-vpa-pod-resource-recommendations-update-modes</link>
+      <description><![CDATA[Install a VPA policy for a sample Deployment, inspect bounded CPU and memory recommendations, and compare Off, Initial, deprecated Auto, and Recreate safely.]]></description>
+      <pubDate>Mon, 23 Nov 2026 00:00:00 GMT</pubDate>
+      <atom:updated>2026-11-30T00:00:00.000Z</atom:updated>
+      <guid isPermaLink="true">https://suaybsimsek.com/posts/kubernetes-vpa-pod-resource-recommendations-update-modes</guid>
+      <content:encoded><![CDATA[<p>CPU and memory requests determine where Kubernetes can schedule a pod, but hand-picked values often drift from real workload needs. The Vertical Pod Autoscaler (VPA) learns from observed usage and recommends better requests; its update mode decides whether those recommendations remain advisory or affect pods. This tutorial builds a small, disposable workload so you can inspect recommendations before enabling any replacement behavior.</p>
+<h2>🌟 What You Will Learn</h2>
+<p>VPA is made up of cooperating components, not one controller that edits a Deployment. The recommender calculates resource recommendations from usage history, the updater selects running pods that should be changed, and the admission controller applies VPA values when a pod is created. VPA does not change the Deployment's pod template, and it does not scale the replica count. Those distinctions matter when debugging or combining VPA with a HorizontalPodAutoscaler (HPA).</p>
+<p>The recommendation includes <code>target</code>, <code>lowerBound</code>, <code>upperBound</code>, and <code>uncappedTarget</code> values for each container. <code>target</code> is the suggested request; the bounds communicate a range, while <code>uncappedTarget</code> shows the target before a configured resource policy limits it. These are inputs to a capacity decision, not a promise that a node has room. See the upstream <a href="https://github.com/kubernetes/autoscaler/blob/master/vertical-pod-autoscaler/docs/quickstart.md">VPA quick start</a> and <a href="https://github.com/kubernetes/autoscaler/blob/master/vertical-pod-autoscaler/pkg/apis/autoscaling.k8s.io/v1/types.go">VPA API types</a> for the current fields and mode descriptions.</p>
+<h2>📋 Prerequisites</h2>
+<ul>
+<li>A disposable Kubernetes cluster and a <code>kubectl</code> context allowed to create a namespace, Deployments, pods, a PodDisruptionBudget, and VPA objects.</li>
+<li>VPA installed in the cluster, including its recommender, updater, admission controller, and the <code>verticalpodautoscalers.autoscaling.k8s.io</code> CRD. Installation is cluster-specific; follow the <a href="https://github.com/kubernetes/autoscaler/blob/master/vertical-pod-autoscaler/docs/installation.md">upstream installation guide</a>.</li>
+<li>A working Resource Metrics API, commonly provided by Metrics Server. The sample uses an <code>ubuntu-slim</code> image from the Kubernetes registry and a shell command available in that image.</li>
+<li>Enough spare CPU and memory for two sample pods. Verify the target context before proceeding:</li>
+</ul>
+<pre><code class="language-bash">kubectl config current-context
+kubectl get nodes
+kubectl get crd verticalpodautoscalers.autoscaling.k8s.io
+</code></pre>
+<p>Use a test cluster rather than a production namespace: <code>Recreate</code> can evict pods. The commands below isolate all sample resources in <code>vpa-lab</code>.</p>
+<h2>🛠️ Step 1: Create an Isolated Workload</h2>
+<p>Create a two-replica Deployment with intentionally modest requests and a CPU workload. The sample does not expose a network service; the loop produces enough activity for the recommender to collect observations. The PodDisruptionBudget leaves one replica available during a voluntary eviction, but it does not make the application highly available by itself.</p>
+<pre><code class="language-bash">kubectl create namespace vpa-lab --dry-run=client -o yaml | kubectl apply -f -
+
+kubectl apply -n vpa-lab -f - &#x3C;&#x3C;'EOF'
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: vpa-demo
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: vpa-demo
+  template:
+    metadata:
+      labels:
+        app: vpa-demo
+    spec:
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65534
+      containers:
+        - name: worker
+          image: registry.k8s.io/ubuntu-slim:0.14
+          command: ["/bin/sh", "-c"]
+          args: ["while true; do timeout 0.5s yes >/dev/null; sleep 0.5; done"]
+          resources:
+            requests:
+              cpu: 100m
+              memory: 50Mi
+            limits:
+              cpu: "1"
+              memory: 256Mi
+---
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: vpa-demo
+spec:
+  minAvailable: 1
+  selector:
+    matchLabels:
+      app: vpa-demo
+EOF
+
+kubectl rollout status deployment/vpa-demo -n vpa-lab --timeout=120s
+kubectl top pods -n vpa-lab -l app=vpa-demo
+</code></pre>
+<p>Expected result: both pods become <code>Ready</code>, and <code>kubectl top</code> returns CPU and memory values. If metrics are unavailable, fix the Resource Metrics API before interpreting VPA output; an empty recommendation is not evidence that the declared requests are correct.</p>
+<h2>🧪 Step 2: Ask VPA for Recommendations Without Changing Pods</h2>
+<p>Start in <code>Off</code> mode. This lets the recommender observe the Deployment while the updater and admission controller leave its pods untouched. The resource policy bounds the recommendation to a range suitable for this small lab; production limits should come from capacity and load testing, not copied from this example.</p>
+<pre><code class="language-bash">kubectl apply -n vpa-lab -f - &#x3C;&#x3C;'EOF'
+apiVersion: autoscaling.k8s.io/v1
+kind: VerticalPodAutoscaler
+metadata:
+  name: vpa-demo
+spec:
+  targetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: vpa-demo
+  updatePolicy:
+    updateMode: Off
+  resourcePolicy:
+    containerPolicies:
+      - containerName: "*"
+        controlledResources: ["cpu", "memory"]
+        minAllowed:
+          cpu: 50m
+          memory: 32Mi
+        maxAllowed:
+          cpu: "1"
+          memory: 512Mi
+EOF
+
+kubectl get vpa vpa-demo -n vpa-lab -o yaml
+kubectl describe vpa vpa-demo -n vpa-lab
+</code></pre>
+<p>Give the recommender time to collect usage; the upstream example notes that an initial recommendation can take several minutes. Inspect <code>status.recommendation.containerRecommendations</code> and the VPA conditions. A <code>RecommendationProvided</code> condition and per-container target values indicate that a recommendation is available. Compare <code>target</code> with the bounds, then compare it with <code>kubectl top</code>; a short-lived sample is not a substitute for representative peak and seasonal load. <code>Off</code> is useful for review and for gradually establishing a baseline without changing running pods.</p>
+<h2>▶️ Step 3: Apply Recommendations Only to New Pods</h2>
+<p>Change the policy to <code>Initial</code>. The admission controller can now set recommended requests when new pods are admitted, but the updater does not rewrite existing pods in this mode. Delete the sample pods to let their Deployment recreate them through admission:</p>
+<pre><code class="language-bash">kubectl patch vpa vpa-demo -n vpa-lab --type=merge \
+  -p '{"spec":{"updatePolicy":{"updateMode":"Initial"}}}'
+kubectl delete pods -n vpa-lab -l app=vpa-demo --wait=true
+kubectl rollout status deployment/vpa-demo -n vpa-lab --timeout=120s
+kubectl get pods -n vpa-lab -l app=vpa-demo \
+  -o custom-columns=NAME:.metadata.name,CPU:.spec.containers[0].resources.requests.cpu,MEMORY:.spec.containers[0].resources.requests.memory
+</code></pre>
+<p>Expected result: the Deployment brings back two pods; inspect their resource requests to see whether admission applied the recommendation. A pod that already existed before the mode change is not retroactively resized. If requests are unchanged, check that the admission-controller webhook is healthy and that the recommendation is available. <code>Initial</code> suits workloads where new replicas should use current sizing while running instances remain stable until another planned restart.</p>
+<h2>🛠️ Step 4: Choose a Running-Pod Update Mode Deliberately</h2>
+<p><code>Recreate</code> applies requests at pod creation and lets the updater evict an existing pod when its resources need a meaningful update. The controller that owns the pod then creates a replacement, and admission can set its new requests. The updater respects PodDisruptionBudgets, but node capacity, readiness, and application shutdown behavior still determine whether a replacement can become healthy. Observe the lab after explicitly enabling the mode:</p>
+<pre><code class="language-bash">kubectl patch vpa vpa-demo -n vpa-lab --type=merge \
+  -p '{"spec":{"updatePolicy":{"updateMode":"Recreate"}}}'
+kubectl get pods -n vpa-lab -l app=vpa-demo --watch
+</code></pre>
+<p>An eviction is not guaranteed immediately: the recommendation must differ enough, and the updater's safety checks must allow the change. Stop the watch with Ctrl-C. Avoid setting <code>Auto</code>; current upstream VPA documentation marks it deprecated and defines it as equivalent to <code>Recreate</code>. Prefer an explicit mode so the disruption behavior is visible in configuration.</p>
+<p>Current VPA releases also document <code>InPlaceOrRecreate</code>, which attempts an in-place resize and can fall back to recreation, and <code>InPlace</code>, which does not evict when an in-place resize is infeasible. Their availability depends on VPA release, feature gates, and Kubernetes support; consult the upstream <a href="https://github.com/kubernetes/autoscaler/blob/master/vertical-pod-autoscaler/docs/features.md#in-place-updates-inplaceorrecreate">in-place update notes</a> before selecting one. If an HPA scales on CPU utilization, avoid having VPA simultaneously change the CPU requests that form that utilization denominator; the <a href="https://github.com/kubernetes/autoscaler/blob/master/vertical-pod-autoscaler/docs/faq.md#how-can-i-configure-vpa-to-manage-only-specific-resources">VPA FAQ</a> describes resource-specific policies for this case.</p>
+<h2>🏁 Conclusion</h2>
+<p>VPA separates measuring, recommending, and applying resource changes: start with <code>Off</code> to review bounded recommendations, use <code>Initial</code> for admission-time sizing, and choose <code>Recreate</code> only when controlled pod replacement is acceptable. After this lab, harden a production rollout by comparing recommendations with historical peak traffic, validating disruption budgets and spare capacity, and testing rollback and application shutdown behavior in a staging cluster. Remove the disposable namespace when finished with <code>kubectl delete namespace vpa-lab</code>.</p>]]></content:encoded>
+      <category><![CDATA[Kubernetes]]></category>
+      <category><![CDATA[Kubernetes Autoscaling]]></category>
+      <media:thumbnail url="https://suaybsimsek.com/images/kubernetes-vpa-pod-resource-recommendations-update-modes-thumbnail.webp" />
+    </item>
+    <item>
+      <title><![CDATA[Kubernetes Secret Management with External Secrets Operator and Vault]]></title>
+      <link>https://suaybsimsek.com/posts/kubernetes-external-secrets-operator-vault</link>
+      <description><![CDATA[Connect External Secrets Operator to Vault with Kubernetes authentication, a least-privilege KV v2 policy, and a refreshable Kubernetes Secret.]]></description>
+      <pubDate>Mon, 23 Nov 2026 00:00:00 GMT</pubDate>
+      <atom:updated>2026-11-30T00:00:00.000Z</atom:updated>
+      <guid isPermaLink="true">https://suaybsimsek.com/posts/kubernetes-external-secrets-operator-vault</guid>
+      <content:encoded><![CDATA[<p>Kubernetes Secrets provide a standard way to deliver credentials to workloads, but they are not an external source of truth and are not encrypted at rest by default. External Secrets Operator (ESO) can reconcile selected values from HashiCorp Vault into a namespaced Kubernetes Secret. This tutorial connects those pieces without placing a Vault token or application password in a manifest.</p>
+<h2>🌟 What You Will Build</h2>
+<p>Vault will hold one KV v2 record, and a Vault Kubernetes-auth role will allow one ServiceAccount in one namespace to read only that record. ESO will use that identity through a <code>SecretStore</code>, then an <code>ExternalSecret</code> will map two Vault properties into a Kubernetes Secret. The Secret is refreshed on a schedule; ESO does not push an instantaneous change into the application.</p>
+<p>The design follows the <a href="https://external-secrets.io/latest/provider/hashicorp-vault/">ESO Vault provider</a> and <a href="https://external-secrets.io/latest/api/externalsecret/">ExternalSecret API</a>. A Kubernetes Secret is still stored in the cluster, so enable <a href="https://kubernetes.io/docs/tasks/administer-cluster/encrypt-data/">encryption at rest</a> and apply <a href="https://kubernetes.io/docs/concepts/security/secrets-good-practices/">Secret security practices</a> separately.</p>
+<h2>📋 Prerequisites</h2>
+<ul>
+<li>A Kubernetes cluster, <code>kubectl</code>, and permission to create a namespace and namespaced resources.</li>
+<li>External Secrets Operator installed with its CRDs, following the <a href="https://external-secrets.io/latest/introduction/getting-started/">official installation guide</a>.</li>
+<li>A reachable Vault endpoint with the KV v2 engine enabled at the <code>secret/</code> mount.</li>
+<li>Vault's Kubernetes auth method enabled and configured for this cluster: Vault must reach the Kubernetes API, trust its CA, and have a TokenReview identity authorized to review service-account tokens. Keep the reviewer credential in Vault's deployment configuration, not in this repository.</li>
+<li>A Vault CLI session authorized to create a narrowly scoped policy and auth role. Use non-production test data for this walkthrough.</li>
+</ul>
+<h2>🛠️ Step 1: Create the Workload Identity</h2>
+<p>Use a namespaced <code>SecretStore</code> and a dedicated ServiceAccount for this integration. Vault will bind its role to both the account name and namespace, so another namespace cannot reuse the same identity accidentally.</p>
+<pre><code class="language-sh">kubectl create namespace payments
+kubectl -n payments create serviceaccount eso-vault-reader
+</code></pre>
+<p>Vault's Kubernetes auth configuration must validate tokens through the cluster's TokenReview API. The identity Vault uses for TokenReview needs the <code>system:auth-delegator</code> permission; in common installations this is the Vault server's reviewer identity, not an application credential. Follow the <a href="https://developer.hashicorp.com/vault/docs/auth/kubernetes">Vault Kubernetes auth configuration guide</a> for the cluster-specific API address, CA, and reviewer setup.</p>
+<h2>🛠️ Step 2: Limit Vault Access to One Record</h2>
+<p>Create a policy that grants read access to the KV v2 data endpoint for this application only. KV v2 uses <code>/data/</code> in its policy API path even though clients address the secret as <code>payments/api</code>.</p>
+<p>Save this as <code>payments-read.hcl</code> outside the repository if your workflow stores operational files there:</p>
+<pre><code class="language-hcl">path "secret/data/payments/api" {
+  capabilities = ["read"]
+}
+</code></pre>
+<p>Write the policy and create a role bound to the ServiceAccount from Step 1:</p>
+<pre><code class="language-sh">vault policy write payments-read payments-read.hcl
+vault write auth/kubernetes/role/payments-reader \
+  bound_service_account_names=eso-vault-reader \
+  bound_service_account_namespaces=payments \
+  audience=vault \
+  policies=payments-read \
+  ttl=1h
+</code></pre>
+<p>This example uses the <code>vault</code> token audience. Keep the audience in the Vault role aligned with the audience requested in the ESO manifest, and check the compatibility notes for your Vault version in the <a href="https://developer.hashicorp.com/vault/docs/auth/kubernetes">auth method documentation</a>. Add no wildcard paths or broad policies. Put only dummy values in this walkthrough's sample record:</p>
+<pre><code class="language-sh">vault kv put secret/payments/api \
+  username=demo-user \
+  password=replace-with-a-test-value
+</code></pre>
+<p>For KV v2, the mount name is <code>secret</code>, and the secret path passed to <code>vault kv put</code> is <code>payments/api</code>. If the engine is mounted somewhere else, update the mount and policy path consistently.</p>
+<h2>🧪 Step 3: Configure the ESO SecretStore</h2>
+<p>The <code>SecretStore</code> is namespace-scoped, so only <code>ExternalSecret</code> resources in <code>payments</code> can refer to it. Its <code>serviceAccountRef</code> asks ESO to obtain a token for the account whose name and namespace are bound in Vault.</p>
+<p>Save as <code>vault-store.yaml</code>, replacing the example host with your Vault HTTPS address:</p>
+<pre><code class="language-yaml">apiVersion: external-secrets.io/v1
+kind: SecretStore
+metadata:
+  name: vault-backend
+  namespace: payments
+spec:
+  provider:
+    vault:
+      server: 'https://vault.example.com:8200'
+      path: secret
+      version: v2
+      auth:
+        kubernetes:
+          mountPath: kubernetes
+          role: payments-reader
+          serviceAccountRef:
+            name: eso-vault-reader
+            audiences:
+              - vault
+</code></pre>
+<p>Apply it and inspect its status:</p>
+<pre><code class="language-sh">kubectl apply -f vault-store.yaml
+kubectl describe secretstore vault-backend -n payments
+</code></pre>
+<p>The store should report <code>Ready=True</code>. If Vault uses a private certificate authority, configure the provider's CA trust as documented by ESO instead of disabling TLS verification. Do not switch to a long-lived root token as a shortcut.</p>
+<p>A <code>ClusterSecretStore</code> can be referenced across namespaces, unlike this <code>SecretStore</code>. If you choose one, the ServiceAccount reference must identify its namespace, and you must deliberately constrain which namespaces can use the store. A cluster-scoped reference does not make Vault policy isolation unnecessary; keep the Vault role and policy limited to the intended trust boundary.</p>
+<h2>🛠️ Step 4: Map Vault Fields into a Kubernetes Secret</h2>
+<p>An <code>ExternalSecret</code> selects the store, target Secret, and source properties. <code>creationPolicy: Owner</code> makes the generated Secret lifecycle follow this <code>ExternalSecret</code>; <code>deletionPolicy: Retain</code> keeps the target data if the remote record is removed. Set these policies intentionally for your application's recovery requirements.</p>
+<p>Save as <code>payments-external-secret.yaml</code>:</p>
+<pre><code class="language-yaml">apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata:
+  name: payments-api
+  namespace: payments
+spec:
+  refreshPolicy: Periodic
+  refreshInterval: 1m
+  secretStoreRef:
+    name: vault-backend
+    kind: SecretStore
+  target:
+    name: api-credentials
+    creationPolicy: Owner
+    deletionPolicy: Retain
+  data:
+    - secretKey: username
+      remoteRef:
+        key: payments/api
+        property: username
+    - secretKey: password
+      remoteRef:
+        key: payments/api
+        property: password
+</code></pre>
+<p>Apply and check reconciliation:</p>
+<pre><code class="language-sh">kubectl apply -f payments-external-secret.yaml
+kubectl get externalsecret payments-api -n payments
+kubectl describe externalsecret payments-api -n payments
+kubectl describe secret api-credentials -n payments
+</code></pre>
+<p>The <code>ExternalSecret</code> should become ready and the target Secret should list <code>username</code> and <code>password</code> data keys. <code>describe secret</code> shows key names and sizes, not values. Avoid printing or logging credential values while testing.</p>
+<h2>🔄 Step 5: Verify Rotation and Application Reload</h2>
+<p>Change the test value in Vault, then wait for the configured refresh interval and the next ESO reconciliation:</p>
+<pre><code class="language-sh">vault kv put secret/payments/api \
+  username=demo-user \
+  password=rotated-test-value
+kubectl get externalsecret payments-api -n payments
+kubectl describe externalsecret payments-api -n payments
+</code></pre>
+<p>After a successful refresh, ESO updates the Kubernetes Secret. That does not guarantee the process has adopted the new value. A container reading a Secret as an environment variable needs a restart; a Secret volume is updated eventually, but the application must reread the file. A <code>subPath</code> mount does not receive Secret volume updates. Use a controlled rollout or an established reload mechanism, and coordinate the interval with your credential rotation window.</p>
+<h2>🧭 Step 6: Diagnose Reconciliation Failures</h2>
+<p>Start with <code>kubectl describe secretstore</code> and <code>kubectl describe externalsecret</code>; inspect condition messages and namespace events before changing permissions. A Vault connection error usually points to DNS, network policy, endpoint URL, or TLS CA trust. An authentication error calls for checking the auth mount path, role name, bound ServiceAccount and namespace, token audience, and Vault's TokenReview configuration.</p>
+<p>If authentication succeeds but the read is denied, compare the Vault policy path with the KV mount and confirm that KV v2 uses <code>secret/data/payments/api</code> in the policy. If ESO reports a missing property, check the spelling of <code>remoteRef.property</code> and the source record's field names. A target that appears stale may simply be waiting for <code>refreshInterval</code>; also check that the target Secret is not immutable. Do not solve any of these failures by granting <code>list</code> or wildcard access unless the application genuinely requires it.</p>
+<h2>🏁 Conclusion</h2>
+<p>This integration keeps Vault as the credential source, uses Kubernetes auth to restrict ESO to a single ServiceAccount, and reconciles only selected KV v2 fields into a namespaced Secret. Before production, enable Kubernetes Secret encryption at rest, audit Secret-reading RBAC, and test a complete credential rotation—including how the application reloads the value—under your actual Vault and cluster policies.</p>]]></content:encoded>
+      <category><![CDATA[Kubernetes]]></category>
+      <category><![CDATA[Security]]></category>
+      <media:thumbnail url="https://suaybsimsek.com/images/kubernetes-external-secrets-operator-vault-thumbnail.webp" />
     </item>
     <item>
       <title><![CDATA[Kubernetes First Steps: Deploy Your First App to a Local Cluster]]></title>

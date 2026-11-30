@@ -1,5 +1,73 @@
 [
   {
+    "id": "spring-boot-kafka-transactional-outbox",
+    "title": "Spring Boot ve Kafka ile Transactional Outbox: Güvenilir Olay Yayını",
+    "summary": "İş verisiyle olayları birlikte kaydeden, Kafka’ya yeniden deneyerek yayın yapan ve yinelenen teslimatı güvenle işleyen bir Spring Boot outbox rölesi kurun.",
+    "thumbnail": "/images/spring-boot-kafka-transactional-outbox-thumbnail.webp",
+    "topics": [
+      {
+        "id": "spring-boot",
+        "name": "Spring Boot",
+        "color": "green"
+      },
+      {
+        "id": "kafka",
+        "name": "Kafka",
+        "color": "orange"
+      },
+      {
+        "id": "messaging",
+        "name": "Mesajlaşma",
+        "color": "brown"
+      }
+    ],
+    "updatedDate": "2026-11-30",
+    "publishedDate": "2026-11-27",
+    "source": "blog",
+    "category": {
+      "id": "programming",
+      "name": "Programlama",
+      "color": "blue",
+      "icon": "code"
+    },
+    "readingTimeMin": 4,
+    "searchText": "spring boot ve kafka ile transactional outbox guvenilir olay yayini is verisiyle olaylari birlikte kaydeden kafka ya yeniden deneyerek yayin yapan ve yinelenen teslimati guvenle isleyen bir spring boot outbox rolesi kurun spring boot kafka mesajlasma"
+  },
+  {
+    "id": "spring-boot-oauth2-resource-server-jwt-authorization",
+    "title": "Spring Boot OAuth2 Resource Server: JWT Doğrulama ve Yetkilendirme",
+    "summary": "JWT issuer ve audience alanlarını doğrulayan, scope değerlerini yetkilere dönüştüren ve izinsiz istekleri güvenli biçimde reddeden stateless bir Spring API kurun.",
+    "thumbnail": "/images/spring-boot-oauth2-resource-server-jwt-authorization-thumbnail.webp",
+    "topics": [
+      {
+        "id": "spring-boot",
+        "name": "Spring Boot",
+        "color": "green"
+      },
+      {
+        "id": "security",
+        "name": "Güvenlik",
+        "color": "yellow"
+      },
+      {
+        "id": "jwt",
+        "name": "JWT",
+        "color": "pink"
+      }
+    ],
+    "updatedDate": "2026-11-30",
+    "publishedDate": "2026-11-27",
+    "source": "blog",
+    "category": {
+      "id": "programming",
+      "name": "Programlama",
+      "color": "blue",
+      "icon": "code"
+    },
+    "readingTimeMin": 3,
+    "searchText": "spring boot oauth2 resource server jwt dogrulama ve yetkilendirme jwt issuer ve audience alanlarini dogrulayan scope degerlerini yetkilere donusturen ve izinsiz istekleri guvenli bicimde reddeden stateless bir spring api kurun spring boot guvenlik jwt"
+  },
+  {
     "id": "kubernetes-statefulset-persistent-storage",
     "title": "Kubernetes'te Kalıcı Veri: StatefulSet, PVC ve StorageClass",
     "summary": "StatefulSet ile Pod başına PVC oluşturun, varsayılan StorageClass ön koşulunu anlayın ve Pod yenilendiğinde verinin korunduğunu doğrulayın.",
@@ -226,6 +294,69 @@
     "searchText": "metrics server prometheus ve alarmlarla kubernetes gozlemlenebilirligi kubernetes kaynak metriklerini prometheus zaman serilerinden ayirin hpa yapilandirin ise yarar bir alarm tanimlayin ve iki veri akisini dogrulayin kubernetes izleme"
   },
   {
+    "id": "go-opentelemetry-http-service-tracing-metrics",
+    "title": "Go Servislerinde OpenTelemetry: Dağıtık Trace ve Metrikler",
+    "summary": "Bir Go HTTP servisini OpenTelemetry trace ve metrikleriyle enstrümante edin; W3C trace context bilgisini taşıyın, OTLP ile aktarın ve tamponlanan verileri kaybetmeden sağlayıcıları kapatın.",
+    "thumbnail": "/images/go-opentelemetry-http-service-tracing-metrics-thumbnail.webp",
+    "topics": [
+      {
+        "id": "go",
+        "name": "Go",
+        "color": "brown"
+      },
+      {
+        "id": "monitoring",
+        "name": "İzleme",
+        "color": "cyan"
+      }
+    ],
+    "updatedDate": "2026-11-30",
+    "publishedDate": "2026-11-26",
+    "source": "blog",
+    "category": {
+      "id": "programming",
+      "name": "Programlama",
+      "color": "blue",
+      "icon": "code"
+    },
+    "readingTimeMin": 4,
+    "searchText": "go servislerinde opentelemetry dagitik trace ve metrikler bir go http servisini opentelemetry trace ve metrikleriyle enstrumante edin w3c trace context bilgisini tasiyin otlp ile aktarin ve tamponlanan verileri kaybetmeden saglayicilari kapatin go izleme"
+  },
+  {
+    "id": "spring-boot-testcontainers-database-kafka",
+    "title": "Spring Boot’ta Testcontainers ile PostgreSQL ve Kafka Entegrasyon Testleri",
+    "summary": "Spring Boot testlerinde geçici PostgreSQL ve Kafka konteynerleri çalıştırın, adreslerini uygulamaya bağlayın ve gerçek veri yazma ile mesaj teslimini doğrulayın.",
+    "thumbnail": "/images/spring-boot-testcontainers-database-kafka-thumbnail.webp",
+    "topics": [
+      {
+        "id": "spring-boot",
+        "name": "Spring Boot",
+        "color": "green"
+      },
+      {
+        "id": "kafka",
+        "name": "Kafka",
+        "color": "orange"
+      },
+      {
+        "id": "database",
+        "name": "Veritabanı",
+        "color": "cyan"
+      }
+    ],
+    "updatedDate": "2026-11-30",
+    "publishedDate": "2026-11-26",
+    "source": "blog",
+    "category": {
+      "id": "programming",
+      "name": "Programlama",
+      "color": "blue",
+      "icon": "code"
+    },
+    "readingTimeMin": 4,
+    "searchText": "spring boot ta testcontainers ile postgresql ve kafka entegrasyon testleri spring boot testlerinde gecici postgresql ve kafka konteynerleri calistirin adreslerini uygulamaya baglayin ve gercek veri yazma ile mesaj teslimini dogrulayin spring boot kafka veritabani"
+  },
+  {
     "id": "helm-multi-environment-chart",
     "title": "Helm ile Tek Chart, Çok Ortam",
     "summary": "Tek bir Helm chart oluşturun; geliştirme ve üretim values dosyalarıyla ayarlayın, release’leri ayırın, revision geçmişini inceleyip güvenle geri alın.",
@@ -445,6 +576,69 @@
     },
     "readingTimeMin": 4,
     "searchText": "kubernetes crd ve operator lari custom resource tan controller a crd ile semasi dogrulanan bir kubernetes api si tanimlayin custom resource olusturun ve controller in neyi reconcile etmesi gerektigini gorun kubernetes"
+  },
+  {
+    "id": "terraform-github-actions-oidc-cloud-auth",
+    "title": "Terraform ve GitHub Actions: OIDC ile Secretsız Bulut Erişimi",
+    "summary": "GitHub Actions OIDC, dar kapsamlı IAM güveni, kısa ömürlü kimlik bilgileri ve onay kapılı Terraform apply ile kalıcı AWS anahtarlarını kaldırın.",
+    "thumbnail": "/images/terraform-github-actions-oidc-cloud-auth-thumbnail.webp",
+    "topics": [
+      {
+        "id": "terraform",
+        "name": "Terraform",
+        "color": "green"
+      },
+      {
+        "id": "infrastructure-as-code",
+        "name": "Kod Olarak Altyapı",
+        "color": "brown"
+      },
+      {
+        "id": "security",
+        "name": "Güvenlik",
+        "color": "yellow"
+      }
+    ],
+    "updatedDate": "2026-11-30",
+    "publishedDate": "2026-11-25",
+    "source": "blog",
+    "category": {
+      "id": "programming",
+      "name": "Programlama",
+      "color": "blue",
+      "icon": "code"
+    },
+    "readingTimeMin": 3,
+    "searchText": "terraform ve github actions oidc ile secretsiz bulut erisimi github actions oidc dar kapsamli iam guveni kisa omurlu kimlik bilgileri ve onay kapili terraform apply ile kalici aws anahtarlarini kaldirin terraform kod olarak altyapi guvenlik"
+  },
+  {
+    "id": "go-http-rate-limiting-token-bucket",
+    "title": "Go’da Rate Limiting: net/http Middleware ve Token Bucket",
+    "summary": "net/http middleware ile eşzamanlı isteklere dayanıklı, istemci başına token bucket oluşturun; burst ve yenilenme davranışını, HTTP 429 yanıtını ve proxy ile çoklu sunucu sınırlarını test edin.",
+    "thumbnail": "/images/go-http-rate-limiting-token-bucket-thumbnail.webp",
+    "topics": [
+      {
+        "id": "go",
+        "name": "Go",
+        "color": "brown"
+      },
+      {
+        "id": "rest-api",
+        "name": "REST API",
+        "color": "blue"
+      }
+    ],
+    "updatedDate": "2026-11-30",
+    "publishedDate": "2026-11-25",
+    "source": "blog",
+    "category": {
+      "id": "programming",
+      "name": "Programlama",
+      "color": "blue",
+      "icon": "code"
+    },
+    "readingTimeMin": 3,
+    "searchText": "go da rate limiting net http middleware ve token bucket net http middleware ile eszamanli isteklere dayanikli istemci basina token bucket olusturun burst ve yenilenme davranisini http 429 yanitini ve proxy ile coklu sunucu sinirlarini test edin go rest api"
   },
   {
     "id": "kubernetes-configmap-secret-namespace",
@@ -671,6 +865,69 @@
     },
     "readingTimeMin": 3,
     "searchText": "kubernetes pod guvenligi securitycontext ve pod security admission kubernetes is yukunu root olmayan kullanici salt okunur dosya sistemi runtimedefault seccomp ve en az yetkili capabilities ile sikilastirip ad alaninda pod security admission uygulayin kubernetes guvenlik"
+  },
+  {
+    "id": "helm-chart-testing-lint-template-helm-test",
+    "title": "Helm Chart Testleri: CI’da helm lint, helm template ve helm test",
+    "summary": "Chart metadata ve values ayarlarını doğrulayın, render edilmiş Kubernetes kaynaklarını inceleyin ve Helm test hook’unu tekrarlanabilir bir CI kontrolü olarak çalıştırın.",
+    "thumbnail": "/images/helm-chart-testing-lint-template-helm-test-thumbnail.webp",
+    "topics": [
+      {
+        "id": "kubernetes",
+        "name": "Kubernetes",
+        "color": "blue"
+      },
+      {
+        "id": "helm",
+        "name": "Helm",
+        "color": "purple"
+      },
+      {
+        "id": "testing",
+        "name": "Test",
+        "color": "orange"
+      }
+    ],
+    "updatedDate": "2026-11-30",
+    "publishedDate": "2026-11-24",
+    "source": "blog",
+    "category": {
+      "id": "programming",
+      "name": "Programlama",
+      "color": "blue",
+      "icon": "code"
+    },
+    "readingTimeMin": 3,
+    "searchText": "helm chart testleri ci da helm lint helm template ve helm test chart metadata ve values ayarlarini dogrulayin render edilmis kubernetes kaynaklarini inceleyin ve helm test hook unu tekrarlanabilir bir ci kontrolu olarak calistirin kubernetes helm test"
+  },
+  {
+    "id": "terraform-count-for-each-resource-addresses",
+    "title": "Terraform count ve for_each: Kaynak Adresleri ve Güvenli Refactor",
+    "summary": "Terraform’da count ve for_each ile örnek kimliğini karşılaştırın; sayısal indekslerden kararlı anahtarlara, state tarafından yönetilen nesneleri yeniden oluşturmadan geçin.",
+    "thumbnail": "/images/terraform-count-for-each-resource-addresses-thumbnail.webp",
+    "topics": [
+      {
+        "id": "terraform",
+        "name": "Terraform",
+        "color": "green"
+      },
+      {
+        "id": "infrastructure-as-code",
+        "name": "Kod Olarak Altyapı",
+        "color": "brown"
+      }
+    ],
+    "updatedDate": "2026-11-30",
+    "publishedDate": "2026-11-24",
+    "source": "blog",
+    "category": {
+      "id": "programming",
+      "name": "Programlama",
+      "color": "blue",
+      "icon": "code"
+    },
+    "readingTimeMin": 3,
+    "searchText": "terraform count ve for each kaynak adresleri ve guvenli refactor terraform da count ve for each ile ornek kimligini karsilastirin sayisal indekslerden kararli anahtarlara state tarafindan yonetilen nesneleri yeniden olusturmadan gecin terraform kod olarak altyapi"
   },
   {
     "id": "kubernetes-probes-resource-limits",
@@ -902,6 +1159,64 @@
     },
     "readingTimeMin": 4,
     "searchText": "kubernetes te pod sorunlarini giderme events logs ve ephemeral containers pod durumunu events kayitlarini ve guncel ya da onceki container loglarini inceleyin distroless imajlarda yetkileri gozeterek ephemeral container kullanin kubernetes izleme konteynerizasyon"
+  },
+  {
+    "id": "kubernetes-vpa-pod-resource-recommendations-update-modes",
+    "title": "Kubernetes VPA ile Pod Kaynaklarını Ayarlama: Öneriler ve Güncelleme Modları",
+    "summary": "Örnek bir Deployment için VPA politikası kurun, sınırlandırılmış CPU ve bellek önerilerini inceleyin; Off, Initial, kullanımdan kaldırılan Auto ve Recreate modlarını güvenle karşılaştırın.",
+    "thumbnail": "/images/kubernetes-vpa-pod-resource-recommendations-update-modes-thumbnail.webp",
+    "topics": [
+      {
+        "id": "kubernetes",
+        "name": "Kubernetes",
+        "color": "blue"
+      },
+      {
+        "id": "kubernetes-autoscaling",
+        "name": "Kubernetes Otomatik Ölçekleme",
+        "color": "green"
+      }
+    ],
+    "updatedDate": "2026-11-30",
+    "publishedDate": "2026-11-23",
+    "source": "blog",
+    "category": {
+      "id": "programming",
+      "name": "Programlama",
+      "color": "blue",
+      "icon": "code"
+    },
+    "readingTimeMin": 4,
+    "searchText": "kubernetes vpa ile pod kaynaklarini ayarlama oneriler ve guncelleme modlari ornek bir deployment icin vpa politikasi kurun sinirlandirilmis cpu ve bellek onerilerini inceleyin off initial kullanimdan kaldirilan auto ve recreate modlarini guvenle karsilastirin kubernetes kubernetes otomatik olcekleme"
+  },
+  {
+    "id": "kubernetes-external-secrets-operator-vault",
+    "title": "External Secrets Operator ve Vault ile Kubernetes Secret Yönetimi",
+    "summary": "External Secrets Operator’ı Kubernetes kimlik doğrulaması, en az yetkili KV v2 politikası ve yenilenen bir Kubernetes Secret ile Vault’a bağlayın.",
+    "thumbnail": "/images/kubernetes-external-secrets-operator-vault-thumbnail.webp",
+    "topics": [
+      {
+        "id": "kubernetes",
+        "name": "Kubernetes",
+        "color": "blue"
+      },
+      {
+        "id": "security",
+        "name": "Güvenlik",
+        "color": "yellow"
+      }
+    ],
+    "updatedDate": "2026-11-30",
+    "publishedDate": "2026-11-23",
+    "source": "blog",
+    "category": {
+      "id": "programming",
+      "name": "Programlama",
+      "color": "blue",
+      "icon": "code"
+    },
+    "readingTimeMin": 4,
+    "searchText": "external secrets operator ve vault ile kubernetes secret yonetimi external secrets operator i kubernetes kimlik dogrulamasi en az yetkili kv v2 politikasi ve yenilenen bir kubernetes secret ile vault a baglayin kubernetes guvenlik"
   },
   {
     "id": "kubernetes-kind-first-app",

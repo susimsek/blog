@@ -1,5 +1,73 @@
 [
   {
+    "id": "spring-boot-kafka-transactional-outbox",
+    "title": "Spring Boot and Kafka Transactional Outbox: Reliable Event Publishing",
+    "summary": "Build a Spring Boot outbox relay that commits business data and events together, publishes to Kafka with retries, and handles duplicate delivery safely.",
+    "thumbnail": "/images/spring-boot-kafka-transactional-outbox-thumbnail.webp",
+    "topics": [
+      {
+        "id": "spring-boot",
+        "name": "Spring Boot",
+        "color": "green"
+      },
+      {
+        "id": "kafka",
+        "name": "Kafka",
+        "color": "orange"
+      },
+      {
+        "id": "messaging",
+        "name": "Messaging",
+        "color": "brown"
+      }
+    ],
+    "updatedDate": "2026-11-30",
+    "publishedDate": "2026-11-27",
+    "source": "blog",
+    "category": {
+      "id": "programming",
+      "name": "Programming",
+      "color": "blue",
+      "icon": "code"
+    },
+    "readingTimeMin": 4,
+    "searchText": "spring boot and kafka transactional outbox reliable event publishing build a spring boot outbox relay that commits business data and events together publishes to kafka with retries and handles duplicate delivery safely spring boot kafka messaging"
+  },
+  {
+    "id": "spring-boot-oauth2-resource-server-jwt-authorization",
+    "title": "Spring Boot OAuth2 Resource Server: JWT Validation and Authorization",
+    "summary": "Build a stateless Spring API that validates JWT issuer and audience claims, maps scopes to authorities, and rejects unauthorized requests safely.",
+    "thumbnail": "/images/spring-boot-oauth2-resource-server-jwt-authorization-thumbnail.webp",
+    "topics": [
+      {
+        "id": "spring-boot",
+        "name": "Spring Boot",
+        "color": "green"
+      },
+      {
+        "id": "security",
+        "name": "Security",
+        "color": "yellow"
+      },
+      {
+        "id": "jwt",
+        "name": "JWT",
+        "color": "pink"
+      }
+    ],
+    "updatedDate": "2026-11-30",
+    "publishedDate": "2026-11-27",
+    "source": "blog",
+    "category": {
+      "id": "programming",
+      "name": "Programming",
+      "color": "blue",
+      "icon": "code"
+    },
+    "readingTimeMin": 4,
+    "searchText": "spring boot oauth2 resource server jwt validation and authorization build a stateless spring api that validates jwt issuer and audience claims maps scopes to authorities and rejects unauthorized requests safely spring boot security jwt"
+  },
+  {
     "id": "kubernetes-statefulset-persistent-storage",
     "title": "Persistent Data in Kubernetes: StatefulSets, PVCs, and StorageClasses",
     "summary": "Build a small StatefulSet, provision a per-Pod volume with a PVC, and verify that its data survives Pod replacement while learning what storage does not protect.",
@@ -226,6 +294,69 @@
     "searchText": "kubernetes observability with metrics server prometheus and alerts separate kubernetes resource metrics from prometheus time series configure an hpa add an actionable alert and verify both data paths kubernetes monitoring"
   },
   {
+    "id": "go-opentelemetry-http-service-tracing-metrics",
+    "title": "OpenTelemetry in Go Services: Distributed Traces and Metrics",
+    "summary": "Instrument a Go HTTP service with OpenTelemetry traces and metrics, propagate W3C trace context, export through OTLP, and shut down providers without losing buffered data.",
+    "thumbnail": "/images/go-opentelemetry-http-service-tracing-metrics-thumbnail.webp",
+    "topics": [
+      {
+        "id": "go",
+        "name": "Go",
+        "color": "brown"
+      },
+      {
+        "id": "monitoring",
+        "name": "Monitoring",
+        "color": "cyan"
+      }
+    ],
+    "updatedDate": "2026-11-30",
+    "publishedDate": "2026-11-26",
+    "source": "blog",
+    "category": {
+      "id": "programming",
+      "name": "Programming",
+      "color": "blue",
+      "icon": "code"
+    },
+    "readingTimeMin": 4,
+    "searchText": "opentelemetry in go services distributed traces and metrics instrument a go http service with opentelemetry traces and metrics propagate w3c trace context export through otlp and shut down providers without losing buffered data go monitoring"
+  },
+  {
+    "id": "spring-boot-testcontainers-database-kafka",
+    "title": "Spring Boot Integration Tests with Testcontainers for PostgreSQL and Kafka",
+    "summary": "Run Spring Boot integration tests against disposable PostgreSQL and Kafka containers, wire their endpoints into the application, and assert real persistence and message delivery.",
+    "thumbnail": "/images/spring-boot-testcontainers-database-kafka-thumbnail.webp",
+    "topics": [
+      {
+        "id": "spring-boot",
+        "name": "Spring Boot",
+        "color": "green"
+      },
+      {
+        "id": "kafka",
+        "name": "Kafka",
+        "color": "orange"
+      },
+      {
+        "id": "database",
+        "name": "Database",
+        "color": "cyan"
+      }
+    ],
+    "updatedDate": "2026-11-30",
+    "publishedDate": "2026-11-26",
+    "source": "blog",
+    "category": {
+      "id": "programming",
+      "name": "Programming",
+      "color": "blue",
+      "icon": "code"
+    },
+    "readingTimeMin": 5,
+    "searchText": "spring boot integration tests with testcontainers for postgresql and kafka run spring boot integration tests against disposable postgresql and kafka containers wire their endpoints into the application and assert real persistence and message delivery spring boot kafka database"
+  },
+  {
     "id": "helm-multi-environment-chart",
     "title": "One Helm Chart, Multiple Environments",
     "summary": "Build one Helm chart, tune it with development and production values, deploy isolated releases, inspect revisions, and roll back safely.",
@@ -445,6 +576,69 @@
     },
     "readingTimeMin": 5,
     "searchText": "kubernetes crds and operators from custom resource to controller define a validated kubernetes api with a crd create a custom resource and see what a controller must reconcile kubernetes"
+  },
+  {
+    "id": "terraform-github-actions-oidc-cloud-auth",
+    "title": "Terraform and GitHub Actions: Secretless Cloud Access with OIDC",
+    "summary": "Replace stored AWS access keys with GitHub Actions OIDC, narrowly scoped IAM trust, short-lived credentials, and an approval-gated Terraform apply.",
+    "thumbnail": "/images/terraform-github-actions-oidc-cloud-auth-thumbnail.webp",
+    "topics": [
+      {
+        "id": "terraform",
+        "name": "Terraform",
+        "color": "green"
+      },
+      {
+        "id": "infrastructure-as-code",
+        "name": "Infrastructure as Code",
+        "color": "brown"
+      },
+      {
+        "id": "security",
+        "name": "Security",
+        "color": "yellow"
+      }
+    ],
+    "updatedDate": "2026-11-30",
+    "publishedDate": "2026-11-25",
+    "source": "blog",
+    "category": {
+      "id": "programming",
+      "name": "Programming",
+      "color": "blue",
+      "icon": "code"
+    },
+    "readingTimeMin": 3,
+    "searchText": "terraform and github actions secretless cloud access with oidc replace stored aws access keys with github actions oidc narrowly scoped iam trust short lived credentials and an approval gated terraform apply terraform infrastructure as code security"
+  },
+  {
+    "id": "go-http-rate-limiting-token-bucket",
+    "title": "Rate Limiting in Go: net/http Middleware and a Token Bucket",
+    "summary": "Build and test a concurrency-safe per-client token bucket as net/http middleware, with burst and refill semantics, HTTP 429 responses, and a practical review of proxy and multi-instance limits.",
+    "thumbnail": "/images/go-http-rate-limiting-token-bucket-thumbnail.webp",
+    "topics": [
+      {
+        "id": "go",
+        "name": "Go",
+        "color": "brown"
+      },
+      {
+        "id": "rest-api",
+        "name": "REST API",
+        "color": "blue"
+      }
+    ],
+    "updatedDate": "2026-11-30",
+    "publishedDate": "2026-11-25",
+    "source": "blog",
+    "category": {
+      "id": "programming",
+      "name": "Programming",
+      "color": "blue",
+      "icon": "code"
+    },
+    "readingTimeMin": 4,
+    "searchText": "rate limiting in go net http middleware and a token bucket build and test a concurrency safe per client token bucket as net http middleware with burst and refill semantics http 429 responses and a practical review of proxy and multi instance limits go rest api"
   },
   {
     "id": "kubernetes-configmap-secret-namespace",
@@ -671,6 +865,69 @@
     },
     "readingTimeMin": 4,
     "searchText": "kubernetes pod security securitycontext and pod security admission harden a non root kubernetes workload with a read only root filesystem runtimedefault seccomp minimal capabilities and namespace level pod security admission kubernetes security"
+  },
+  {
+    "id": "helm-chart-testing-lint-template-helm-test",
+    "title": "Helm Chart Testing: helm lint, helm template, and helm test in CI",
+    "summary": "Validate chart metadata and values, inspect rendered Kubernetes resources, and run a Helm test hook as a repeatable CI gate.",
+    "thumbnail": "/images/helm-chart-testing-lint-template-helm-test-thumbnail.webp",
+    "topics": [
+      {
+        "id": "kubernetes",
+        "name": "Kubernetes",
+        "color": "blue"
+      },
+      {
+        "id": "helm",
+        "name": "Helm",
+        "color": "purple"
+      },
+      {
+        "id": "testing",
+        "name": "Testing",
+        "color": "orange"
+      }
+    ],
+    "updatedDate": "2026-11-30",
+    "publishedDate": "2026-11-24",
+    "source": "blog",
+    "category": {
+      "id": "programming",
+      "name": "Programming",
+      "color": "blue",
+      "icon": "code"
+    },
+    "readingTimeMin": 4,
+    "searchText": "helm chart testing helm lint helm template and helm test in ci validate chart metadata and values inspect rendered kubernetes resources and run a helm test hook as a repeatable ci gate kubernetes helm testing"
+  },
+  {
+    "id": "terraform-count-for-each-resource-addresses",
+    "title": "Terraform count vs for_each: Resource Addresses and Safe Refactoring",
+    "summary": "Compare Terraform instance identity with count and for_each, then migrate a local example from numeric indexes to stable keys without recreating state-managed objects.",
+    "thumbnail": "/images/terraform-count-for-each-resource-addresses-thumbnail.webp",
+    "topics": [
+      {
+        "id": "terraform",
+        "name": "Terraform",
+        "color": "green"
+      },
+      {
+        "id": "infrastructure-as-code",
+        "name": "Infrastructure as Code",
+        "color": "brown"
+      }
+    ],
+    "updatedDate": "2026-11-30",
+    "publishedDate": "2026-11-24",
+    "source": "blog",
+    "category": {
+      "id": "programming",
+      "name": "Programming",
+      "color": "blue",
+      "icon": "code"
+    },
+    "readingTimeMin": 4,
+    "searchText": "terraform count vs for each resource addresses and safe refactoring compare terraform instance identity with count and for each then migrate a local example from numeric indexes to stable keys without recreating state managed objects terraform infrastructure as code"
   },
   {
     "id": "kubernetes-probes-resource-limits",
@@ -902,6 +1159,64 @@
     },
     "readingTimeMin": 5,
     "searchText": "debugging kubernetes pods with events logs and ephemeral containers triage kubernetes pods with status events current and previous logs then use a permission aware ephemeral container when a distroless image has no shell kubernetes monitoring containerization"
+  },
+  {
+    "id": "kubernetes-vpa-pod-resource-recommendations-update-modes",
+    "title": "Kubernetes VPA: Pod Resource Recommendations and Update Modes",
+    "summary": "Install a VPA policy for a sample Deployment, inspect bounded CPU and memory recommendations, and compare Off, Initial, deprecated Auto, and Recreate safely.",
+    "thumbnail": "/images/kubernetes-vpa-pod-resource-recommendations-update-modes-thumbnail.webp",
+    "topics": [
+      {
+        "id": "kubernetes",
+        "name": "Kubernetes",
+        "color": "blue"
+      },
+      {
+        "id": "kubernetes-autoscaling",
+        "name": "Kubernetes Autoscaling",
+        "color": "green"
+      }
+    ],
+    "updatedDate": "2026-11-30",
+    "publishedDate": "2026-11-23",
+    "source": "blog",
+    "category": {
+      "id": "programming",
+      "name": "Programming",
+      "color": "blue",
+      "icon": "code"
+    },
+    "readingTimeMin": 4,
+    "searchText": "kubernetes vpa pod resource recommendations and update modes install a vpa policy for a sample deployment inspect bounded cpu and memory recommendations and compare off initial deprecated auto and recreate safely kubernetes kubernetes autoscaling"
+  },
+  {
+    "id": "kubernetes-external-secrets-operator-vault",
+    "title": "Kubernetes Secret Management with External Secrets Operator and Vault",
+    "summary": "Connect External Secrets Operator to Vault with Kubernetes authentication, a least-privilege KV v2 policy, and a refreshable Kubernetes Secret.",
+    "thumbnail": "/images/kubernetes-external-secrets-operator-vault-thumbnail.webp",
+    "topics": [
+      {
+        "id": "kubernetes",
+        "name": "Kubernetes",
+        "color": "blue"
+      },
+      {
+        "id": "security",
+        "name": "Security",
+        "color": "yellow"
+      }
+    ],
+    "updatedDate": "2026-11-30",
+    "publishedDate": "2026-11-23",
+    "source": "blog",
+    "category": {
+      "id": "programming",
+      "name": "Programming",
+      "color": "blue",
+      "icon": "code"
+    },
+    "readingTimeMin": 5,
+    "searchText": "kubernetes secret management with external secrets operator and vault connect external secrets operator to vault with kubernetes authentication a least privilege kv v2 policy and a refreshable kubernetes secret kubernetes security"
   },
   {
     "id": "kubernetes-kind-first-app",

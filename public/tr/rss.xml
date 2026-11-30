@@ -20,6 +20,287 @@
     </image>
     <atom:link rel="self" type="application/rss+xml" href="https://suaybsimsek.com/tr/rss.xml" />
     <item>
+      <title><![CDATA[Spring Boot ve Kafka ile Transactional Outbox: Güvenilir Olay Yayını]]></title>
+      <link>https://suaybsimsek.com/tr/posts/spring-boot-kafka-transactional-outbox</link>
+      <description><![CDATA[İş verisiyle olayları birlikte kaydeden, Kafka’ya yeniden deneyerek yayın yapan ve yinelenen teslimatı güvenle işleyen bir Spring Boot outbox rölesi kurun.]]></description>
+      <pubDate>Fri, 27 Nov 2026 00:00:00 GMT</pubDate>
+      <atom:updated>2026-11-30T00:00:00.000Z</atom:updated>
+      <guid isPermaLink="true">https://suaybsimsek.com/tr/posts/spring-boot-kafka-transactional-outbox</guid>
+      <content:encoded><![CDATA[<p>Bir siparişi veritabanına yazmak ve olayını Kafka’ya yayımlamak iki ayrı işlemdir. Veritabanı commit ederken Kafka erişilemiyorsa diğer servisler siparişi öğrenemez; önce Kafka’ya yazmak ise sonradan geri alınan bir işlem için olay yayımlayabilir. Transactional outbox, olayı iş değişikliğiyle aynı veritabanı transaction’ında saklar ve ardından bir röleyle asenkron yayımlar.</p>
+<h2>🌟 Ne Oluşturacaksınız?</h2>
+<p>Örnekte Spring Boot, PostgreSQL ve Kafka kullanacağız. Bir transaction hem siparişi hem de outbox satırını ekleyecek. Röle bekleyen satırları alacak, her olayı aggregate kimliğini Kafka anahtarı olarak kullanarak yayımlayacak ve yalnızca broker onayından sonra satırı yayımlandı olarak işaretleyecek. Tüketici, kendi veritabanı etkisiyle birlikte olay kimliklerini inbox tablosuna kaydederek yeniden teslimatı zararsız hâle getirecek. Bu, en az bir kez teslimat tasarımıdır: commit edilmiş olayların kaybolmasını önler ancak uçtan uca tam olarak bir kez işleme garantisi vermez.</p>
+<h2>📋 Gereksinimler</h2>
+<ul>
+<li>Java 17 veya üzeri; Spring Boot bağımlılıklarını parent veya BOM ile yöneten, Spring JDBC, Spring Kafka ve PostgreSQL sürücüsü eklenmiş bir uygulama.</li>
+<li>Yerel ortamda erişilebilir PostgreSQL ve Kafka ile <code>orders.events</code> adlı bir topic.</li>
+<li>Uygulama ve outbox tablolarını oluşturup güncelleyebilen bir veritabanı kullanıcısı.</li>
+<li><code>@Transactional</code> ve Kafka consumer group kavramlarına aşinalık.</li>
+</ul>
+<p>Spring’in transaction belgeleri, proxy tabanlı <code>@Transactional</code> sınırını açıklar. Metodu Spring tarafından yönetilen bir servis bean’inde tutup bu bean üzerinden çağırın; aynı sınıftan self-invocation kullanmayın. Ayrıntı için <a href="https://docs.spring.io/spring-framework/reference/data-access/transaction/declarative.html">Spring transaction yönetimi</a> belgesine bakın.</p>
+<h2>🛠️ Adım 1: Veritabanını ve Producer’ı Yapılandırın</h2>
+<p>Uyumlu bağımlılık sürümlerini Spring Boot’un yönetmesine izin verin. Bağlantıyı ve dayanıklı producer onayını yapılandırın. Producer idempotence, producer yeniden denemelerinin oluşturduğu bazı kopyaları azaltabilir; ancak outbox veya tüketici tarafındaki tekilleştirmenin yerini tutmaz.</p>
+<pre><code class="language-properties">spring.datasource.url=jdbc:postgresql://localhost:5432/orders
+spring.datasource.username=app
+spring.datasource.password=change-me
+spring.kafka.bootstrap-servers=localhost:9092
+spring.kafka.producer.acks=all
+spring.kafka.producer.properties.enable.idempotence=true
+spring.kafka.producer.key-serializer=org.apache.kafka.common.serialization.StringSerializer
+spring.kafka.producer.value-serializer=org.apache.kafka.common.serialization.StringSerializer
+spring.kafka.consumer.group-id=billing
+spring.kafka.consumer.enable-auto-commit=false
+spring.kafka.consumer.key-deserializer=org.apache.kafka.common.serialization.StringDeserializer
+spring.kafka.consumer.value-deserializer=org.apache.kafka.common.serialization.StringDeserializer
+spring.kafka.listener.ack-mode=record
+</code></pre>
+<p><code>KafkaTemplate.send</code> asenkrondur ve bir future döndürür; aşağıdaki röle, outbox’ı güncellemeden önce bu sonucu bekler. Bkz. <a href="https://docs.spring.io/spring-kafka/reference/kafka/sending-messages.html">Spring Kafka mesaj gönderme belgeleri</a>.</p>
+<h2>🛠️ Adım 2: İş Değişikliğiyle Olayı Birlikte Kaydedin</h2>
+<p>Outbox satırını siparişle aynı veritabanı transaction’ında oluşturun. Tüketicilerin tekilleştirme ve sıra boşluklarını tespit edebilmesi için kararlı bir olay kimliği ve aggregate sıra numarası saklayın.</p>
+<pre><code class="language-sql">CREATE TABLE orders (
+  id UUID PRIMARY KEY,
+  customer_id UUID NOT NULL,
+  sku TEXT NOT NULL
+);
+
+CREATE TABLE outbox_event (
+  event_id UUID PRIMARY KEY,
+  aggregate_id UUID NOT NULL,
+  aggregate_sequence BIGINT NOT NULL,
+  event_type TEXT NOT NULL,
+  payload JSONB NOT NULL,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  published_at TIMESTAMPTZ,
+  attempts INTEGER NOT NULL DEFAULT 0,
+  next_attempt_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  locked_until TIMESTAMPTZ,
+  UNIQUE (aggregate_id, aggregate_sequence)
+);
+</code></pre>
+<p>Serviste <code>eventId</code>, <code>aggregateId</code>, <code>sequence</code>, <code>type</code> ve <code>data</code> alanlarını içeren olayı serileştirin; ardından <code>JdbcTemplate</code> ile iki kaydı da ekleyin:</p>
+<pre><code class="language-java">@Transactional
+public UUID placeOrder(UUID customerId, String sku) {
+    UUID orderId = UUID.randomUUID();
+    jdbc.update("INSERT INTO orders(id, customer_id, sku) VALUES (?, ?, ?)",
+            orderId, customerId, sku);
+
+    UUID eventId = UUID.randomUUID();
+    String payload = toJson(new EventEnvelope(
+            eventId, orderId, 1, "OrderPlaced", Map.of("sku", sku)));
+    jdbc.update("""
+        INSERT INTO outbox_event(event_id, aggregate_id, aggregate_sequence,
+                                 event_type, payload)
+        VALUES (?, ?, 1, 'OrderPlaced', CAST(? AS jsonb))
+        """, eventId, orderId, payload);
+    return orderId;
+}
+</code></pre>
+<p>Sonraki olaylarda <code>1</code> değerini sabitlemek yerine domain modelinizde saklanan sürümü kullanın. Ekleme işlemlerinden biri başarısız olursa transaction ikisini de geri alır. Bu transaction içinde Kafka çağrısı yapılmaz.</p>
+<h2>🛠️ Adım 3: Olayları Lease ve Yeniden Denemelerle Röle Edin</h2>
+<p>Zamanlanmış bir worker ile kayıtları tarayın. Kısa bir veritabanı transaction’ında uygun bir satırı alın, <code>locked_until</code> değerini ayarlayın ve Kafka’ya bağlanmadan önce claim transaction’ını commit edin. Aşağıdaki PostgreSQL sorgusu, aynı aggregate’in sonraki yayımlanmamış olaylarının öne geçmesini engellerken uygun ilk satırı atomik olarak claim eder:</p>
+<pre><code class="language-sql">WITH candidate AS (
+  SELECT o.event_id
+  FROM outbox_event o
+  WHERE o.published_at IS NULL
+    AND o.next_attempt_at &#x3C;= now()
+    AND (o.locked_until IS NULL OR o.locked_until &#x3C; now())
+    AND NOT EXISTS (
+      SELECT 1 FROM outbox_event earlier
+      WHERE earlier.aggregate_id = o.aggregate_id
+        AND earlier.published_at IS NULL
+        AND earlier.aggregate_sequence &#x3C; o.aggregate_sequence
+    )
+  ORDER BY o.created_at
+  LIMIT 1
+  FOR UPDATE SKIP LOCKED
+)
+UPDATE outbox_event o
+SET locked_until = now() + interval '30 seconds'
+FROM candidate c
+WHERE o.event_id = c.event_id
+RETURNING o.*;
+</code></pre>
+<p>Bu sorguyu kısa bir transaction içinde çalıştırın ve Kafka’ya bağlanmadan önce lease’i commit edin. Lease, sınırlandırılmış gönderim zaman aşımından uzun olmalı; uzun işlerde yenilenmelidir. PostgreSQL’in <a href="https://www.postgresql.org/docs/current/sql-select.html"><code>SELECT</code> belgeleri</a> satır kilitleme seçeneklerini açıklar.</p>
+<p>Alınan payload’ı aggregate kimliğini key yaparak gönderin, ardından yeni bir veritabanı transaction’ında satırı yayımlandı olarak işaretleyin:</p>
+<pre><code class="language-java">kafkaTemplate.send("orders.events", event.aggregateId().toString(), event.payload())
+        .get(10, TimeUnit.SECONDS);
+outboxRepository.markPublished(event.eventId());
+</code></pre>
+<p>Zaman aşımında veya gönderim hatasında satırı yayımlanmadı durumda bırakın; <code>attempts</code> değerini artırın, lease’i temizleyin veya süresinin dolmasını bekleyin ve üst sınırı olan üstel geri çekilmeyle <code>next_attempt_at</code> değerini ayarlayın. Başarısız gönderimi yayımlanmış olarak işaretlemeyin. Kafka kaydı kabul ettiği hâlde röle veritabanı güncellemesinden önce çökerse aynı olayı yeniden gönderir; bu beklenen bir tekrardır. İşlenemeyen bir olay kendi aggregate’inin sonraki olaylarını bloke eder. Sessizce atlamak yerine alarm verin, olayı düzeltin veya açıkça yeniden oynatın. Spring Kafka’nın <a href="https://docs.spring.io/spring-kafka/reference/kafka/annotation-error-handling.html">hata işleme belgelerinde</a> listener hata işleyicileri ve geri çekilme seçenekleri açıklanır.</p>
+<h2>🧪 Adım 4: Tüketiciyi İdempotent Yapın ve Sırayı Koruyun</h2>
+<p>Olay kimliğini benzersiz kılan bir inbox tablosu oluşturun. Tüketici tarafındaki tek bir veritabanı transaction’ında önce kimliği ekleyin; yalnızca ekleme başarılıysa yerel iş etkisini uygulayın. Çakışan tekrar no-op olur.</p>
+<pre><code class="language-sql">CREATE TABLE processed_event (
+  event_id UUID PRIMARY KEY,
+  processed_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+</code></pre>
+<pre><code class="language-java">@KafkaListener(topics = "orders.events", groupId = "billing")
+public void onEvent(String json) throws JsonProcessingException {
+    EventEnvelope event = objectMapper.readValue(json, EventEnvelope.class);
+    transactionTemplate.executeWithoutResult(status -> {
+        int inserted = jdbc.update("""
+            INSERT INTO processed_event(event_id) VALUES (?)
+            ON CONFLICT DO NOTHING
+            """, event.eventId());
+        if (inserted == 1) billingService.apply(event);
+    });
+}
+</code></pre>
+<p>Inbox eklemesi ve iş etkisi aynı veritabanı transaction’ında olmalıdır. Record acknowledgement yapılandırmasıyla listener yalnızca transaction commit edildikten sonra dönmeli; handler veya commit hatasında offset onaylanmamalıdır. Yinelenen olay kimliği iş etkisini atlar. Aggregate kimliğini Kafka record key’i yapın: aynı key’e sahip kayıtlar aynı partition’a gider ve Kafka bu partition’daki eklenme sırasını korur. Aggregate başına aynı anda tek röle olayı işleyin ve sıra numarasını doğrulayın; boşluk varsa sonraki olayı erteleyin. Lease, lease süresini aşan eski bir gönderimi tek başına engelleyemez. Bu nedenle röle devretmelerinde sıkı sıralama için sahiplik fencing’i veya sabit, tek-yayıncılı shard’lar da gerekir. Topic partition sayısını değiştirmek key’leri farklı partition’lara yönlendirebilir. Kafka’nın <a href="https://kafka.apache.org/documentation/#semantics">teslimat semantiği belgeleri</a>, broker garantileriyle uygulama seviyesinde işlemeyi birbirinden ayırır.</p>
+<h2>🧪 Adım 5: Hata Durumlarını Doğrulayın ve Outbox’ı İşletin</h2>
+<p>Uygulamayı <code>./mvnw spring-boot:run</code> (veya <code>./gradlew bootRun</code>), testleri <code>./mvnw test</code> (veya <code>./gradlew test</code>) ile çalıştırın. Beklenen kontroller: başarısız sipariş transaction’ı iki kaydı da bırakmaz; Kafka kapalıyken commit edilmiş siparişler yayımlanmamış outbox satırları olarak kalır; Kafka açılınca röle bunları yayımlar; broker onayından sonra rölenin kapatılması tekrar oluşturabilir, ancak inbox iş etkisini bir kez uygular. Her sonucu doğrulamak için test çıktısını ve veritabanı kayıtlarını inceleyin.</p>
+<p>En eski yayımlanmamış satırın yaşını, yeniden deneme sayılarını, lease süre aşımlarını ve consumer lag değerini izleyin. Yayımlanmış satırları yalnızca replay ve denetim saklama süreniz sona erdikten sonra silin; uzun kilitlerden kaçınmak için küçük gruplar kullanın. Örneğin saklama sınırından eski en fazla 1.000 satırı CTE ile seçip bu kimlikleri silin ve hiç satır kalmayana kadar tekrarlayın. Olay payload’larını sürümleyin ve şema değişikliklerinin çalışan tüketiciler tarafından okunabildiğinden emin olun.</p>
+<h2>🏁 Sonuç</h2>
+<p>Outbox, iş durumunu ve olay kaydını birlikte commit ederek veritabanı-Kafka çift yazma boşluğunu kapatır; lease kullanan bir röle, kararlı aggregate key’i ve transaction’lı inbox tekrarları yönetilebilir kılar, ancak uçtan uca tam olarak bir kez teslimat vaat etmez. Üretime almadan önce metrik ve alarmlar ekleyin, röle devretme ve işlenemeyen olay kurtarmasını test edin, olay saklama ve yeniden oynatma politikasını belgeleyin.</p>]]></content:encoded>
+      <category><![CDATA[Spring Boot]]></category>
+      <category><![CDATA[Kafka]]></category>
+      <category><![CDATA[Mesajlaşma]]></category>
+      <media:thumbnail url="https://suaybsimsek.com/images/spring-boot-kafka-transactional-outbox-thumbnail.webp" />
+    </item>
+    <item>
+      <title><![CDATA[Spring Boot OAuth2 Resource Server: JWT Doğrulama ve Yetkilendirme]]></title>
+      <link>https://suaybsimsek.com/tr/posts/spring-boot-oauth2-resource-server-jwt-authorization</link>
+      <description><![CDATA[JWT issuer ve audience alanlarını doğrulayan, scope değerlerini yetkilere dönüştüren ve izinsiz istekleri güvenli biçimde reddeden stateless bir Spring API kurun.]]></description>
+      <pubDate>Fri, 27 Nov 2026 00:00:00 GMT</pubDate>
+      <atom:updated>2026-11-30T00:00:00.000Z</atom:updated>
+      <guid isPermaLink="true">https://suaybsimsek.com/tr/posts/spring-boot-oauth2-resource-server-jwt-authorization</guid>
+      <content:encoded><![CDATA[<p>İmzalı bir JWT, API beklenen yetkilendirme sunucusundan geldiğini ve bu API için üretildiğini denetlemediği sürece tek başına güvenli değildir. Bu rehberde Spring Boot resource server yapılandırıp bearer token imzasını, issuer ve audience alanlarını doğrulayacak; OAuth scope değerlerini yetkilere dönüştürecek ve kimlik doğrulama hatalarıyla yetki reddini birbirinden ayıracağız.</p>
+<h2>🌟 Bu Rehberde Ne Kuracağız?</h2>
+<p>API, harici bir OpenID Connect/OAuth 2.0 issuer’a güvenecek, yayımlanan JWK Set üzerinden bearer token imzasını doğrulayacak, beklenen <code>iss</code> ve <code>aud</code> değerlerini arayacak ve rotaları scope’a göre koruyacak. Token üretmek ve özel imzalama anahtarlarını saklamak yetkilendirme sunucusunun sorumluluğunda kalır; resource server yalnızca issuer ve API audience yapılandırmasını tutar. Spring Security’nin <a href="https://docs.spring.io/spring-security/reference/servlet/oauth2/resource-server/jwt.html">JWT resource server dokümantasyonu</a> bu akışı ve varsayılan yetki eşlemesini açıklar.</p>
+<h2>📋 Gereksinimler</h2>
+<ul>
+<li>Java 17 veya üzeri ve Maven kullanan bir Spring Boot uygulaması.</li>
+<li>HTTPS üzerinden metadata ve JWK Set uç noktası sunan bir OAuth 2.0/OIDC issuer.</li>
+<li><code>api://orders</code> gibi kayıtlı bir API audience değeri ve <code>scope</code> alanında <code>orders.read</code> gibi değerler taşıyan erişim token’ları.</li>
+<li>Issuer’ın açık imzalama anahtarlarını yayımlaması gerekir; issuer’ın özel anahtarı API’ye verilmemelidir.</li>
+</ul>
+<h2>🛠️ Adım 1: Resource Server Bağımlılıklarını Ekleyin</h2>
+<p>Spring Security bağımlılıklarının birbiriyle uyumlu kalması için Spring Boot’un dependency management özelliğini kullanın. Mevcut Boot parent veya BOM tanımınızı koruyarak aşağıdaki bağımlılıkları <code>pom.xml</code> dosyasına ekleyin; Spring Security sürümünü bağımsız biçimde sabitlemeyin.</p>
+<pre><code class="language-xml">&#x3C;dependencies>
+  &#x3C;dependency>
+    &#x3C;groupId>org.springframework.boot&#x3C;/groupId>
+    &#x3C;artifactId>spring-boot-starter-web&#x3C;/artifactId>
+  &#x3C;/dependency>
+  &#x3C;dependency>
+    &#x3C;groupId>org.springframework.boot&#x3C;/groupId>
+    &#x3C;artifactId>spring-boot-starter-oauth2-resource-server&#x3C;/artifactId>
+  &#x3C;/dependency>
+  &#x3C;dependency>
+    &#x3C;groupId>org.springframework.boot&#x3C;/groupId>
+    &#x3C;artifactId>spring-boot-starter-test&#x3C;/artifactId>
+    &#x3C;scope>test&#x3C;/scope>
+  &#x3C;/dependency>
+  &#x3C;dependency>
+    &#x3C;groupId>org.springframework.security&#x3C;/groupId>
+    &#x3C;artifactId>spring-security-test&#x3C;/artifactId>
+    &#x3C;scope>test&#x3C;/scope>
+  &#x3C;/dependency>
+&#x3C;/dependencies>
+</code></pre>
+<p>Resource-server starter’ı bearer token desteğini ve JWT decoder’ı sağlar. Test bağımlılıkları MockMvc ile Spring Security’nin JWT istek yardımcısını sunar.</p>
+<h2>🛠️ Adım 2: Güvenilen Issuer ve API Audience Değerini Tanımlayın</h2>
+<p>Issuer URI’sini ve audience değerini uygulama yapılandırmasında belirtin. Örnek adresi ve audience değerini kimlik sağlayıcınızda kayıtlı olanlarla değiştirin; ikisi de gizli bilgi değildir.</p>
+<pre><code class="language-yaml">spring:
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          issuer-uri: https://id.example.com/realms/platform
+
+app:
+  security:
+    audience: api://orders
+</code></pre>
+<p>Issuer URI’si Spring’in sağlayıcı metadata’sını ve imzalama anahtarlarını keşfetmesine imkân verir. Spring Security token imzasını ve standart zaman alanlarını doğrular; issuer validator’ı <code>iss</code> değerini denetler. Geçerli imza, token’ın bu API’yi hedeflediğini tek başına kanıtlamaz; bu nedenle sonraki adımda audience denetimi ekleyeceğiz. JWT standardı <code>iss</code> ve <code>aud</code> alanlarını ayrı claim’ler olarak tanımlar; ayrıntı için <a href="https://www.rfc-editor.org/rfc/rfc7519">RFC 7519</a> belgesine bakın.</p>
+<h2>🛠️ Adım 3: Audience Doğrulayıp Güvenlik Zincirini Yapılandırın</h2>
+<p>Framework’ün issuer bilgili decoder’ını kullanın, ardından varsayılan issuer/zaman kontrollerini bir audience validator ile birleştirin. Varsayılan scope dönüştürücüsü <code>orders.read</code> değerini <code>SCOPE_orders.read</code> yetkisine eşler.</p>
+<pre><code class="language-java">import org.springframework.beans.factory.annotation.Value;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+import org.springframework.security.config.Customizer;
+import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
+import org.springframework.security.config.annotation.web.builders.HttpSecurity;
+import org.springframework.security.config.http.SessionCreationPolicy;
+import org.springframework.security.oauth2.core.DelegatingOAuth2TokenValidator;
+import org.springframework.security.oauth2.core.OAuth2Error;
+import org.springframework.security.oauth2.core.OAuth2TokenValidator;
+import org.springframework.security.oauth2.core.OAuth2TokenValidatorResult;
+import org.springframework.security.oauth2.jwt.Jwt;
+import org.springframework.security.oauth2.jwt.JwtDecoder;
+import org.springframework.security.oauth2.jwt.JwtDecoders;
+import org.springframework.security.oauth2.jwt.JwtValidators;
+import org.springframework.security.oauth2.jwt.NimbusJwtDecoder;
+import org.springframework.security.web.SecurityFilterChain;
+
+@Configuration
+@EnableMethodSecurity
+class SecurityConfig {
+  @Bean
+  SecurityFilterChain api(HttpSecurity http) throws Exception {
+    return http
+        .csrf(csrf -> csrf.disable())
+        .sessionManagement(session -> session
+            .sessionCreationPolicy(SessionCreationPolicy.STATELESS))
+        .authorizeHttpRequests(auth -> auth
+            .requestMatchers("/actuator/health").permitAll()
+            .requestMatchers("/api/admin/**").hasAuthority("SCOPE_admin")
+            .requestMatchers("/api/orders/**").hasAuthority("SCOPE_orders.read")
+            .anyRequest().authenticated())
+        .oauth2ResourceServer(resourceServer -> resourceServer.jwt(
+            Customizer.withDefaults()))
+        .build();
+  }
+
+  @Bean
+  JwtDecoder jwtDecoder(
+      @Value("${spring.security.oauth2.resourceserver.jwt.issuer-uri}") String issuer,
+      @Value("${app.security.audience}") String audience) {
+    NimbusJwtDecoder decoder = JwtDecoders.fromIssuerLocation(issuer);
+    OAuth2TokenValidator&#x3C;Jwt> issuerAndTime =
+        JwtValidators.createDefaultWithIssuer(issuer);
+    OAuth2TokenValidator&#x3C;Jwt> audienceValidator = jwt ->
+        jwt.getAudience().contains(audience)
+            ? OAuth2TokenValidatorResult.success()
+            : OAuth2TokenValidatorResult.failure(new OAuth2Error(
+                "invalid_token", "Required audience is missing", null));
+    decoder.setJwtValidator(new DelegatingOAuth2TokenValidator&#x3C;>(
+        issuerAndTime, audienceValidator));
+    return decoder;
+  }
+}
+</code></pre>
+<p>Bu yapılandırmada CSRF yalnızca API bearer token’ı <code>Authorization</code> başlığından kabul ettiği ve tarayıcı çereziyle kimlik doğrulamadığı için kapatılmıştır. Çerez tabanlı kimlik doğrulama da varsa CSRF korumasını sürdürün. Uygulama başlangıcında issuer metadata uç noktasına erişilemiyorsa keşif başarısız olabilir; doğrulanmamış token’ları sessizce kabul etmek yerine bu bağımlılığı giderin.</p>
+<h2>🛠️ Adım 4: Scope Değerlerini Rota veya Metot Üzerinde Uygulayın</h2>
+<p>Erişim token’ı issuer tarafından verilmiş bir scope, örneğin <code>"scope": "orders.read"</code>, taşımalı ve <code>aud</code> alanında <code>api://orders</code> bulunmalıdır. Filtre zinciri yalnızca eşleşen yetkilere erişim verir. Bir iş operasyonunun ikinci bir denetime ihtiyacı varsa metot güvenliği aynı gereksinimi ifade edebilir:</p>
+<pre><code class="language-java">@PreAuthorize("hasAuthority('SCOPE_orders.read')")
+public Order getOrder(String id) {
+  return orderService.findById(id);
+}
+</code></pre>
+<p><code>@EnableMethodSecurity</code>, <code>@PreAuthorize</code> denetimini etkinleştirir; anotasyonu eklemenin tek başına yeterli olduğunu varsaymayın. Rota ve metot kurallarını bilinçli kullanın: ilki HTTP giriş noktalarını, ikincisi birden fazla yoldan çağrılabilen servis operasyonunu koruyabilir. Spring’in <a href="https://docs.spring.io/spring-security/reference/servlet/authorization/method-security.html">metot güvenliği başvurusu</a> bu araya girme modelini açıklar.</p>
+<h2>🧪 Adım 5: İzin Verilen ve Reddedilen İstekleri Test Edin</h2>
+<p>MockMvc ile yetkilendirme sözleşmesini <code>spring-security-test</code> üzerinden doğrulayın:</p>
+<pre><code class="language-java">mockMvc.perform(get("/api/orders")
+        .with(jwt().authorities(
+            new SimpleGrantedAuthority("SCOPE_orders.read"))))
+    .andExpect(status().isOk());
+
+mockMvc.perform(get("/api/orders")
+        .with(jwt().authorities(
+            new SimpleGrantedAuthority("SCOPE_profile"))))
+    .andExpect(status().isForbidden());
+</code></pre>
+<p>İlk istek handler’a ulaşır; ikincisi kimliği doğrulanmış olsa da gerekli scope’a sahip olmadığı için <code>403</code> alır. Bearer token içermeyen istek <code>401</code> almalıdır. <code>jwt()</code> test yardımcısı doğrulanmış bir test token’ı oluşturur; imza çözümlemesini, issuer keşfini ve audience validator’ınızı devre dışı bırakır. Yanlış issuer, yanlış audience, süresi dolmuş token, geçersiz imza ve anahtar rotasyonunun beklenen sonucu verdiğini kanıtlamak için imzalı test token’ları ve yerel/sahte bir JWK Set uç noktasıyla decoder entegrasyon testleri ekleyin.</p>
+<h2>🛠️ Adım 6: Anahtarları Döndürün ve Hataları Güvenli Tutun</h2>
+<p>Resource server açık anahtarları issuer’ın JWK Set’inden alır. Sağlayıcı geçiş sırasında eski anahtarı tutarken yeni anahtarı yayımlayabilir; Spring Security JWT desteği JWK Set değiştikçe anahtarları yenileyebilir. Eski anahtarı kaldırmadan önce onunla imzalanmış token’ların süresinin dolmasını sağlayın ve davranışı entegrasyon testiyle doğrulayın. TLS doğrulamasını açık tutun, dış ağ erişimini yapılandırılmış issuer ile sınırlayın ve token’ın seçtiği bir anahtar URL’sine güvenmeyin. <a href="https://www.rfc-editor.org/rfc/rfc7517">JWK standardı</a> açık anahtar kümesinin biçimini tanımlar.</p>
+<p>Özel JSON API sözleşmeniz için açık bir gereksinim olmadıkça Spring Security’nin genel bearer hata yanıtlarını koruyun. Eksik veya geçersiz kimlik bilgileri <code>401</code>, geçerli kimliği olup izni olmayan kullanıcı <code>403</code> almalıdır; bu ayrım <a href="https://www.rfc-editor.org/rfc/rfc6750">RFC 6750</a> içinde tanımlanır. Decoder hatalarını, issuer metadata’sını, ham token’ları veya hassas claim’leri istemciye ya da loglara dökmeyin. Bunun yerine istek korelasyon kimliğini ve hassas olmayan hata kategorisini kaydedin.</p>
+<h2>🏁 Sonuç</h2>
+<p>Bu resource server, OAuth scope değerlerini rota ve metot yetkilerine dönüştürmeden önce issuer, imza, zaman alanları ve API audience bilgisini doğrular. Üretim için sonraki sağlamlaştırma adımı olarak gerçek kimlik sağlayıcı yapılandırmanızla entegrasyon testleri çalıştırın ve imzalama anahtarını dağıtıma almadan önce örtüşmeli anahtar rotasyonunu prova edin.</p>]]></content:encoded>
+      <category><![CDATA[Spring Boot]]></category>
+      <category><![CDATA[Güvenlik]]></category>
+      <category><![CDATA[JWT]]></category>
+      <media:thumbnail url="https://suaybsimsek.com/images/spring-boot-oauth2-resource-server-jwt-authorization-thumbnail.webp" />
+    </item>
+    <item>
       <title><![CDATA[Kubernetes'te Kalıcı Veri: StatefulSet, PVC ve StorageClass]]></title>
       <link>https://suaybsimsek.com/tr/posts/kubernetes-statefulset-persistent-storage</link>
       <description><![CDATA[StatefulSet ile Pod başına PVC oluşturun, varsayılan StorageClass ön koşulunu anlayın ve Pod yenilendiğinde verinin korunduğunu doğrulayın.]]></description>
@@ -1045,6 +1326,438 @@ kubectl -n monitoring get prometheusrule pod-restart-burst
       <media:thumbnail url="https://suaybsimsek.com/images/kubernetes-observability-metrics-prometheus-alerts-thumbnail.webp" />
     </item>
     <item>
+      <title><![CDATA[Go Servislerinde OpenTelemetry: Dağıtık Trace ve Metrikler]]></title>
+      <link>https://suaybsimsek.com/tr/posts/go-opentelemetry-http-service-tracing-metrics</link>
+      <description><![CDATA[Bir Go HTTP servisini OpenTelemetry trace ve metrikleriyle enstrümante edin; W3C trace context bilgisini taşıyın, OTLP ile aktarın ve tamponlanan verileri kaybetmeden sağlayıcıları kapatın.]]></description>
+      <pubDate>Thu, 26 Nov 2026 00:00:00 GMT</pubDate>
+      <atom:updated>2026-11-30T00:00:00.000Z</atom:updated>
+      <guid isPermaLink="true">https://suaybsimsek.com/tr/posts/go-opentelemetry-http-service-tracing-metrics</guid>
+      <content:encoded><![CDATA[<p>Bir istek birkaç handler veya servisten geçtiğinde tek bir log satırı, sürenin nerede harcandığını ya da hangi işlemin başarısız olduğunu çoğu zaman göstermez. OpenTelemetry, Go servislerinin trace ve ölçümler üretmesi için ortak bir yöntem sunar; uygulama kodunu tek bir gözlemlenebilirlik sağlayıcısına bağlamadan veriyi Collector'a aktarabilirsiniz. Bu eğitimde küçük bir HTTP API'yi enstrümante edip iki sinyali de yerel ortamda doğrulayacağız.</p>
+<h2>🌟 Neler Kuracağız?</h2>
+<p>Servis; <code>otelhttp</code> ile bir HTTP sunucu span'i oluşturacak, uygulama işlemi için bunun altında bir span açacak, istek sayacı ve süre histogramı kaydedecek, ardından OTLP'yi gRPC üzerinden kullanarak veriyi aktaracak. Gelen istekteki W3C <code>traceparent</code> başlığı context aktarımını gösterecek; kısa bir istemci örneği aynı context'in başka bir servise nasıl taşınacağını anlatacak. OpenTelemetry'nin <a href="https://opentelemetry.io/docs/languages/go/instrumentation/">Go enstrümantasyon kılavuzu</a> sağlayıcıları ve elle enstrümantasyonu, <a href="https://opentelemetry.io/docs/languages/go/exporters/">OTLP dışa aktarıcı kılavuzu</a> ise verinin OpenTelemetry Collector'a gönderilmesini açıklar.</p>
+<p>Trace, tek bir işlemin sistem içinde hangi yollardan geçtiğini gösterir. Metrikler istekler boyunca ölçümleri toplar; bu nedenle her istek için ayrı zaman serisi oluşturmadan hız ve gecikme dağılımlarını izlemeye uygundur. SDK iki sinyali de üretir, ancak farklı veri modelleri oldukları için her biri uygun gözlemlenebilirlik arka ucunda sorgulanmalıdır.</p>
+<h2>📋 Gereksinimler</h2>
+<ul>
+<li>Çözümlenen OpenTelemetry modüllerinin belirttiği asgari sürümü karşılayan bir Go kurulumu, terminal ve <code>curl</code>. Örnek ayrıca Go 1.20'den beri standart kütüphanede bulunan <code>errors.Join</code> fonksiyonunu kullanır.</li>
+<li>Yerel Collector için Docker Compose veya <code>localhost:4317</code> adresinde erişilebilir bir OTLP/gRPC uç noktası.</li>
+<li>Go HTTP handler'ları ve ortama göre yapılandırma hakkında temel bilgi. Örnek yalnızca yerel OTLP bağlantısında şifreleme kullanmaz; uzak Collector için TLS ve kimlik doğrulama yapılandırın.</li>
+</ul>
+<h2>🛠️ Adım 1: Modülü ve Yerel Collector'ı Oluşturun</h2>
+<p>Bir modül oluşturup OpenTelemetry API, SDK, OTLP dışa aktarıcıları ve HTTP enstrümantasyon paketinin bağımlılıklarını ekleyin. <code>go get</code>, seçilen modül sürümlerini <code>go.mod</code> ve <code>go.sum</code> dosyalarına kaydeder; gerçek uygulamada aynı bağımlılık grafiğini kullanmak için bu dosyaları commit edin.</p>
+<pre><code class="language-bash">mkdir otel-http-demo
+cd otel-http-demo
+go mod init example.com/otel-http-demo
+go get go.opentelemetry.io/otel go.opentelemetry.io/otel/sdk \
+  go.opentelemetry.io/otel/exporters/otlp/otlptrace/otlptracegrpc \
+  go.opentelemetry.io/otel/exporters/otlp/otlpmetric/otlpmetricgrpc \
+  go.opentelemetry.io/contrib/instrumentation/net/http/otelhttp
+</code></pre>
+<p><code>otel-collector.yaml</code> dosyasına aşağıdaki içeriği ekleyin. Yapılandırma standart yerel portta OTLP/gRPC dinler ve gelen trace ile metrik kayıtlarını Collector'ın kendi loguna yazar. Collector imajını sürekli değişen <code>latest</code> etiketi yerine ortamınızda onaylanan bir sürüme sabitleyin.</p>
+<pre><code class="language-yaml">receivers:
+  otlp:
+    protocols:
+      grpc:
+        endpoint: 0.0.0.0:4317
+exporters:
+  debug:
+    verbosity: detailed
+service:
+  pipelines:
+    traces:
+      receivers: [otlp]
+      exporters: [debug]
+    metrics:
+      receivers: [otlp]
+      exporters: [debug]
+</code></pre>
+<p><code>compose.yaml</code> dosyasını oluşturup ekibinizin test ettiği Collector sürümünü kullanın:</p>
+<pre><code class="language-yaml">services:
+  otel-collector:
+    image: otel/opentelemetry-collector-contrib:0.120.0
+    command: ['--config=/etc/otelcol-contrib/config.yaml']
+    volumes:
+      - ./otel-collector.yaml:/etc/otelcol-contrib/config.yaml:ro
+    ports:
+      - '4317:4317'
+</code></pre>
+<p>Uygulamadan önce Collector'ı başlatın:</p>
+<pre><code class="language-bash">docker compose up -d
+</code></pre>
+<p>Collector çalışır durumda kalmalı ve <code>4317</code> portunu dinlemelidir. Port kullanımda ise host tarafındaki eşlemeyi değiştirin ve Go dışa aktarıcılarında aynı adresi kullanın.</p>
+<h2>🛠️ Adım 2: Trace ve Metrik Enstrümantasyonu Ekleyin</h2>
+<p><code>main.go</code> dosyasını oluşturun. Kurulum işlevi sabit servis kimliği atar, her iki sağlayıcıyı global olarak kaydeder ve W3C Trace Context ile Baggage aktarımını seçer. İstek middleware'i gelen trace context bilgisini okur; alt span ve ölçümler handler'a verilen context'i kullanır.</p>
+<pre><code class="language-go">package main
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"log"
+	"net/http"
+	"os"
+	"os/signal"
+	"syscall"
+	"time"
+
+	"go.opentelemetry.io/otel"
+	"go.opentelemetry.io/otel/attribute"
+	"go.opentelemetry.io/otel/codes"
+	"go.opentelemetry.io/otel/exporters/otlp/otlpmetric/otlpmetricgrpc"
+	"go.opentelemetry.io/otel/exporters/otlp/otlptrace/otlptracegrpc"
+	"go.opentelemetry.io/otel/metric"
+	"go.opentelemetry.io/otel/propagation"
+	sdkmetric "go.opentelemetry.io/otel/sdk/metric"
+	"go.opentelemetry.io/otel/sdk/resource"
+	sdktrace "go.opentelemetry.io/otel/sdk/trace"
+	"go.opentelemetry.io/contrib/instrumentation/net/http/otelhttp"
+)
+
+func setupTelemetry(ctx context.Context) (func(context.Context) error, error) {
+	res, err := resource.New(ctx, resource.WithAttributes(
+		attribute.String("service.name", "catalog-api"),
+		attribute.String("service.version", "1.0.0"),
+	))
+	if err != nil {
+		return nil, fmt.Errorf("create telemetry resource: %w", err)
+	}
+
+	traceExporter, err := otlptracegrpc.New(ctx,
+		otlptracegrpc.WithEndpoint("localhost:4317"),
+		otlptracegrpc.WithInsecure(),
+	)
+	if err != nil {
+		return nil, fmt.Errorf("create OTLP trace exporter: %w", err)
+	}
+	metricExporter, err := otlpmetricgrpc.New(ctx,
+		otlpmetricgrpc.WithEndpoint("localhost:4317"),
+		otlpmetricgrpc.WithInsecure(),
+	)
+	if err != nil {
+		_ = traceExporter.Shutdown(ctx)
+		return nil, fmt.Errorf("create OTLP metric exporter: %w", err)
+	}
+
+	tracerProvider := sdktrace.NewTracerProvider(
+		sdktrace.WithResource(res),
+		sdktrace.WithBatcher(traceExporter),
+		sdktrace.WithSampler(sdktrace.ParentBased(sdktrace.TraceIDRatioBased(0.1))),
+	)
+	meterProvider := sdkmetric.NewMeterProvider(
+		sdkmetric.WithResource(res),
+		sdkmetric.WithReader(sdkmetric.NewPeriodicReader(
+			metricExporter,
+			sdkmetric.WithInterval(10*time.Second),
+		)),
+	)
+	otel.SetTracerProvider(tracerProvider)
+	otel.SetMeterProvider(meterProvider)
+	otel.SetTextMapPropagator(propagation.NewCompositeTextMapPropagator(
+		propagation.TraceContext{},
+		propagation.Baggage{},
+	))
+
+	return func(ctx context.Context) error {
+		return errors.Join(meterProvider.Shutdown(ctx), tracerProvider.Shutdown(ctx))
+	}, nil
+}
+
+func main() {
+	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+	defer stop()
+
+	shutdownTelemetry, err := setupTelemetry(ctx)
+	if err != nil {
+		log.Fatal(err)
+	}
+
+	meter := otel.Meter("catalog-api")
+	requestCount, err := meter.Int64Counter("app.http.server.requests",
+		metric.WithDescription("Number of requests handled by the hello route"))
+	if err != nil {
+		log.Fatal(err)
+	}
+	requestDuration, err := meter.Float64Histogram("app.http.server.duration",
+		metric.WithUnit("s"), metric.WithDescription("Time spent handling hello requests"))
+	if err != nil {
+		log.Fatal(err)
+	}
+	tracer := otel.Tracer("catalog-api")
+
+	mux := http.NewServeMux()
+	mux.Handle("/hello", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		started := time.Now()
+		status := http.StatusOK
+		ctx, span := tracer.Start(r.Context(), "catalog.lookup")
+		defer func() {
+			attrs := metric.WithAttributes(
+				attribute.String("http.route", "/hello"),
+				attribute.String("http.request.method", r.Method),
+				attribute.Int("http.response.status_code", status),
+			)
+			requestCount.Add(ctx, 1, attrs)
+			requestDuration.Record(ctx, time.Since(started).Seconds(), attrs)
+			span.End()
+		}()
+		span.SetAttributes(attribute.String("catalog.operation", "lookup"))
+		if r.URL.Query().Get("fail") == "1" {
+			status = http.StatusInternalServerError
+			err := errors.New("simulated lookup failure")
+			span.RecordError(err)
+			span.SetStatus(codes.Error, "lookup failed")
+			http.Error(w, "lookup failed", status)
+			return
+		}
+		_, _ = fmt.Fprintln(w, "hello from catalog-api")
+	}))
+	mux.HandleFunc("/dependency", func(w http.ResponseWriter, _ *http.Request) {
+		_, _ = fmt.Fprintln(w, "dependency ok")
+	})
+
+	server := &#x26;http.Server{
+		Addr: ":8080", Handler: otelhttp.NewHandler(mux, "catalog-api"),
+		ReadHeaderTimeout: 5 * time.Second,
+	}
+	serverErr := make(chan error, 1)
+	go func() { serverErr &#x3C;- server.ListenAndServe() }()
+	log.Println("listening on :8080")
+
+	select {
+	case &#x3C;-ctx.Done():
+	case err := &#x3C;-serverErr:
+		if !errors.Is(err, http.ErrServerClosed) {
+			log.Printf("HTTP server stopped: %v", err)
+		}
+	}
+
+	shutdownCtx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	if err := server.Shutdown(shutdownCtx); err != nil {
+		log.Printf("HTTP shutdown: %v", err)
+	}
+	cancel()
+	flushCtx, cancelFlush := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancelFlush()
+	if err := shutdownTelemetry(flushCtx); err != nil {
+		log.Printf("telemetry shutdown: %v", err)
+	}
+}
+</code></pre>
+<p>Kodu biçimlendirip servisi çalıştırın:</p>
+<pre><code class="language-bash">gofmt -w main.go
+go mod tidy
+go run .
+</code></pre>
+<p>Sunucu <code>listening on :8080</code> mesajını yazar. <code>otelhttp.NewHandler</code> sunucu tarafındaki span'i oluşturup seçilen propagator'ları kullanır. Handler alt span olarak <code>catalog.lookup</code> ekler, hataları error durumuyla kaydeder ve sayaç ile süre histogramı üretir. <code>http.route</code> etiketi ham URL yolu değil, sabit bir route şablonudur.</p>
+<h2>🧪 Adım 3: Giden HTTP İsteğinde Context Aktarın</h2>
+<p>Otomatik sunucu enstrümantasyonu gelen istekleri ele alır. Giden çağrılarda istemci taşıyıcısını sarmalayın ve isteği mevcut context ile oluşturun. Böylece istemci span'i etkin işlemin altına eklenir ve propagator trace başlıklarını enjekte eder:</p>
+<pre><code class="language-go">client := &#x26;http.Client{Transport: otelhttp.NewTransport(http.DefaultTransport)}
+req, err := http.NewRequestWithContext(ctx, http.MethodGet, dependencyURL, nil)
+if err != nil {
+	return err
+}
+resp, err := client.Do(req)
+if err != nil {
+	return err
+}
+defer resp.Body.Close()
+</code></pre>
+<p>Bağlantının havuza dönebilmesi için yanıt gövdesini okuyun veya tüketin. İstek alan servis de OpenTelemetry HTTP enstrümantasyonu kullanıyorsa sunucu span'i aynı trace'i sürdürmelidir. <a href="https://pkg.go.dev/go.opentelemetry.io/contrib/instrumentation/net/http/otelhttp">otelhttp paket belgeleri</a> handler ve transport sarmalayıcılarını açıklar. Baggage içine kimlik bilgisi veya kişisel veri koymayın; bu bilgi servis sınırlarını aşarak aktarılır.</p>
+<h2>🧪 Adım 4: İki Sinyali de Üretip İnceleyin</h2>
+<p>Sunucu çalışırken normal bir istek ve örneklenmiş W3C parent taşıyan bir istek gönderin:</p>
+<pre><code class="language-bash">curl -i http://localhost:8080/hello
+curl -i -H 'traceparent: 00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-01' \
+  http://localhost:8080/hello
+curl -i 'http://localhost:8080/hello?fail=1'
+docker compose logs -f otel-collector
+</code></pre>
+<p>İlk iki çağrı <code>hello from catalog-api</code> döndürür; üçüncü istek <code>lookup failed</code> gövdesiyle HTTP 500 yanıtı verir. Collector çıktısında <code>service.name: catalog-api</code> gibi kaynak niteliklerini, sunucu ve <code>catalog.lookup</code> span'lerini, ayrıca periyodik aktarım aralığından sonra sayaç ve histogramı görmelisiniz. Verilen <code>traceparent</code> içindeki örnekleme biti açıktır; parent tabanlı sampler bu trace'i tutar. Örneklenmiş bir parent yoksa yapılandırılmış kök oranı yaklaşık her on trace'ten birini saklar. Metriklerin örneklenmesi trace sampling'den bağımsızdır.</p>
+<p>Bir metrik aktarımı göründükten sonra Go sürecini Ctrl+C ile durdurun. Sinyal işleyicisi önce HTTP isteklerini tamamlar, sonra iki sağlayıcıyı da zaman sınırıyla kapatır. Batch span processor ve periyodik metrik okuyucu kapanış sırasında bekleyen veriyi aktarır; sağlayıcıları kapatmadan çıkan süreç tamponlanmış telemetriyi kaybedebilir. Collector'ın <code>debug</code> dışa aktarıcısı bu yerel doğrulama içindir; kalıcı saklama veya üretim alarm sistemi değildir.</p>
+<h2>🛠️ Adım 5: Örnekleme ve Metrik Kardinalitesini Bilinçli Yönetin</h2>
+<p><code>TraceIDRatioBased(0.1)</code> içindeki oran örnektir; her sistem için doğru hedef değildir. Parent tabanlı örnekleyici yukarı akışta verilen trace kararına uyar ve örneklenmiş dağıtık trace'lerin servisler arasında bağlı kalmasını sağlar. Kök örnekleme politikasını trafik hacmi, depolama sınırları ve teşhis için gereken izlere göre seçin; oranı düşürmeden önce arka ucunuzun örneklenmemiş trace'leri nasıl ele aldığını kontrol edin. Trace örnekleme metrik miktarını azaltmaz.</p>
+<p>Metrik nitelikleri zaman serisi boyutlarını belirler. Örnekte sınırlı sayıda değer alabilen route, method ve durum kodu kullanılır. Ham URL yolunu; kimlik, kullanıcı veya oturum bilgisi, sorgu parametresi ya da serbest biçimli hata metni içeren metrik etiketine dönüştürmeyin: her farklı değer yeni bir seri oluşturabilir. İsteğe özgü ayrıntıları trace'lerde tutun, hassas değerleri ayıklayın ve SDK'nın kardinalite sınırı davranışıyla arka ucunuzun seri bütçesini inceleyin. OpenTelemetry <a href="https://opentelemetry.io/docs/specs/otel/trace/sdk/#sampling">trace örneklemesini</a> ve <a href="https://opentelemetry.io/docs/specs/otel/metrics/sdk/#cardinality-limits">metrik kardinalite sınırlarını</a> farklı maliyetleri yönettikleri için ayrı ayrı belgeler.</p>
+<h2>🏁 Sonuç</h2>
+<p>Bu servis; gelen context'i, sunucu ve uygulama span'lerini, sınırlı istek metriklerini, OTLP aktarımını ve zaman sınırı olan kapanışı küçük bir Go sürecinde bir araya getiriyor. Üretime geçmeden önce Collector bağlantısını güvenli hale getirin, seçtiğiniz trace ve metrik arka uçlarına aktarımı yapılandırın, ardından kuyruk kapasitesini, örneklemeyi ve kapanış davranışını gerçekçi yük altında test edin.</p>]]></content:encoded>
+      <category><![CDATA[Go]]></category>
+      <category><![CDATA[İzleme]]></category>
+      <media:thumbnail url="https://suaybsimsek.com/images/go-opentelemetry-http-service-tracing-metrics-thumbnail.webp" />
+    </item>
+    <item>
+      <title><![CDATA[Spring Boot’ta Testcontainers ile PostgreSQL ve Kafka Entegrasyon Testleri]]></title>
+      <link>https://suaybsimsek.com/tr/posts/spring-boot-testcontainers-database-kafka</link>
+      <description><![CDATA[Spring Boot testlerinde geçici PostgreSQL ve Kafka konteynerleri çalıştırın, adreslerini uygulamaya bağlayın ve gerçek veri yazma ile mesaj teslimini doğrulayın.]]></description>
+      <pubDate>Thu, 26 Nov 2026 00:00:00 GMT</pubDate>
+      <atom:updated>2026-11-30T00:00:00.000Z</atom:updated>
+      <guid isPermaLink="true">https://suaybsimsek.com/tr/posts/spring-boot-testcontainers-database-kafka</guid>
+      <content:encoded><![CDATA[<p>Mock'lar bir servisin kararlarını doğrulayabilir; ancak uygulamanın test dışında kullanacağı PostgreSQL sürücüsü ve Kafka broker'ıyla gerçekten başlayıp başlamadığını göstermez. Testcontainers bu bağımlılıkları geçici Docker konteynerlerinde çalıştırır; böylece entegrasyon testi geliştiricilerin ortak veritabanına ihtiyaç duymadan gerçek bağlantıları sınar. Bu rehber iki servisi Spring Boot'a bağlayıp veritabanına yazma ve Kafka dinleyicisine mesaj teslimini doğrular.</p>
+<h2>🌟 Bu Test Neyi Kanıtlar?</h2>
+<p>Test, PostgreSQL ve Kafka'yı test sınıfı boyunca bir kez çalıştırır, çalışma anındaki adreslerini Spring'e kaydeder ve uygulama bağlamını yükler. Ardından <code>JdbcTemplate</code> ile bir satır yazıp okur, Kafka'ya kayıt gönderir ve Spring dinleyicisinin bunu almasını bekler. Bu kontroller bağlantı ve protokol entegrasyonunu kapsar; odaklı birim testlerinin veya üretim şeması ve iş kurallarını sınayan testlerin yerini tutmaz.</p>
+<p>Spring Boot'un <a href="https://docs.spring.io/spring-boot/reference/testing/testcontainers.html">Testcontainers desteği</a>, desteklenen konteyner türleri için servis bağlantıları sunar. Bu rehber, her iki servis için de <code>@DynamicPropertySource</code> kullanır; böylece tüm bağlantı ayarları görünür kalır ve anlaşılır bir başlangıç noktası sağlanır. Aşağıda PostgreSQL için servis bağlantısı alternatifi de gösteriliyor.</p>
+<h2>📋 Gereksinimler</h2>
+<ul>
+<li>Normal bağımlılık yönetimi ve bir test kaynak dizini bulunan Spring Boot uygulaması.</li>
+<li>Java, Maven Wrapper (<code>./mvnw</code>) ve test sürecinin erişebildiği, çalışır durumda Docker uyumlu bir ortam.</li>
+<li>Testcontainers Kafka modülünün desteklediği bir PostgreSQL imaj başvurusu ve bir Kafka imaj başvurusu. Bunları <code>TEST_POSTGRES_IMAGE</code> ve <code>TEST_KAFKA_IMAGE</code> değişkenlerine atayın; hareketli <code>latest</code> etiketi yerine ekibinizin onayladığı etiketleri veya digest'leri kullanın.</li>
+<li>
+<ol start="3">
+<li>adımda gösterilen Kafka konusunu oluşturup dinleyiciyi başlatabilen bir test uygulama bağlamı.</li>
+</ol>
+</li>
+</ul>
+<h2>🛠️ Adım 1: Test Bağımlılıklarını Ekleyin</h2>
+<p>JDBC ve Kafka'yı sağlayan uygulama bağımlılıklarını koruyun, ardından test kapsamlı modülleri ekleyin. Spring Boot bağımlılık yönetimi BOM'unuz bu bileşenleri yönetiyorsa açık sürüm yazmayın. Aksi durumda mevcut Spring Boot ve Java sürümleriyle uyumlu bir Testcontainers BOM'u içe aktarın; modüllerin bağımsız sürümlerini karıştırmayın.</p>
+<pre><code class="language-xml">&#x3C;dependency>
+  &#x3C;groupId>org.springframework.boot&#x3C;/groupId>
+  &#x3C;artifactId>spring-boot-starter-jdbc&#x3C;/artifactId>
+&#x3C;/dependency>
+&#x3C;dependency>
+  &#x3C;groupId>org.postgresql&#x3C;/groupId>
+  &#x3C;artifactId>postgresql&#x3C;/artifactId>
+  &#x3C;scope>runtime&#x3C;/scope>
+&#x3C;/dependency>
+&#x3C;dependency>
+  &#x3C;groupId>org.springframework.kafka&#x3C;/groupId>
+  &#x3C;artifactId>spring-kafka&#x3C;/artifactId>
+&#x3C;/dependency>
+&#x3C;dependency>
+  &#x3C;groupId>org.springframework.boot&#x3C;/groupId>
+  &#x3C;artifactId>spring-boot-starter-test&#x3C;/artifactId>
+  &#x3C;scope>test&#x3C;/scope>
+&#x3C;/dependency>
+&#x3C;dependency>
+  &#x3C;groupId>org.testcontainers&#x3C;/groupId>
+  &#x3C;artifactId>junit-jupiter&#x3C;/artifactId>
+  &#x3C;scope>test&#x3C;/scope>
+&#x3C;/dependency>
+&#x3C;dependency>
+  &#x3C;groupId>org.testcontainers&#x3C;/groupId>
+  &#x3C;artifactId>postgresql&#x3C;/artifactId>
+  &#x3C;scope>test&#x3C;/scope>
+&#x3C;/dependency>
+&#x3C;dependency>
+  &#x3C;groupId>org.testcontainers&#x3C;/groupId>
+  &#x3C;artifactId>kafka&#x3C;/artifactId>
+  &#x3C;scope>test&#x3C;/scope>
+&#x3C;/dependency>
+</code></pre>
+<p>Testcontainers'ın <a href="https://java.testcontainers.org/test_framework_integration/junit_5/">JUnit Jupiter</a>, <a href="https://java.testcontainers.org/modules/databases/postgres/">PostgreSQL</a> ve <a href="https://java.testcontainers.org/modules/kafka/">Kafka</a> kılavuzları modülleri ve konteyner API'lerini açıklar. Spring Boot'un <code>@ServiceConnection</code> özelliğini PostgreSQL için kullanmak isterseniz test kapsamına <code>spring-boot-testcontainers</code> modülünü de ekleyin.</p>
+<h2>🛠️ Adım 2: Konteynerleri Başlatıp Adreslerini Kaydedin</h2>
+<p>Spring Boot uygulamanızın bulunduğu test paketinde <code>InfrastructureIntegrationTest</code> sınıfını oluşturun. İmaj başvuruları ortam değişkenlerinden gelir; böylece CI bunları merkezi olarak sabitleyebilir. <code>@Container</code> alanları statiktir: Testcontainers'ın JUnit eklentisi konteynerleri bu sınıfın testlerinden önce başlatır ve sınıf tamamlanınca durdurur.</p>
+<pre><code class="language-java">@SpringBootTest
+@Testcontainers
+@Import(InfrastructureIntegrationTest.KafkaTestConfiguration.class)
+class InfrastructureIntegrationTest {
+  private static DockerImageName image(String variable) {
+    return DockerImageName.parse(Objects.requireNonNull(
+        System.getenv(variable), variable + " must name a pinned image"));
+  }
+
+  @Container
+  static final PostgreSQLContainer&#x3C;?> postgres =
+      new PostgreSQLContainer&#x3C;>(image("TEST_POSTGRES_IMAGE"));
+
+  @Container
+  static final KafkaContainer kafka = new KafkaContainer(image("TEST_KAFKA_IMAGE"));
+
+  @DynamicPropertySource
+  static void infrastructureProperties(DynamicPropertyRegistry properties) {
+    properties.add("spring.datasource.url", postgres::getJdbcUrl);
+    properties.add("spring.datasource.username", postgres::getUsername);
+    properties.add("spring.datasource.password", postgres::getPassword);
+    properties.add("spring.kafka.bootstrap-servers", kafka::getBootstrapServers);
+    properties.add("spring.kafka.producer.key-serializer",
+        () -> StringSerializer.class.getName());
+    properties.add("spring.kafka.producer.value-serializer",
+        () -> StringSerializer.class.getName());
+    properties.add("spring.kafka.consumer.key-deserializer",
+        () -> StringDeserializer.class.getName());
+    properties.add("spring.kafka.consumer.value-deserializer",
+        () -> StringDeserializer.class.getName());
+    properties.add("spring.kafka.consumer.group-id", () -> "integration-tests");
+    properties.add("spring.kafka.consumer.auto-offset-reset", () -> "earliest");
+  }
+</code></pre>
+<p>İki konteyner sınıfı, <code>DockerImageName</code>, <code>@Container</code>, <code>@Testcontainers</code>, <code>@DynamicPropertySource</code>, <code>DynamicPropertyRegistry</code> ve Kafka'nın metin serileştirici sınıfları için import ekleyin. Konteyner portları çalışma anında eşlendiğinden <code>localhost:5432</code> veya Kafka portunu sabitlemeyin. Özellik sağlayıcıları Spring bağlamı oluşturulurken, konteynerler başladıktan sonra değerlendirilir.</p>
+<p>Spring Boot'un PostgreSQL bağlantı ayrıntılarını sağlaması için <code>spring-boot-testcontainers</code> ekleyin, <code>@ServiceConnection</code> import edip PostgreSQL alanını bu anotasyonla işaretleyin:</p>
+<pre><code class="language-java">  @Container
+  @ServiceConnection
+  static final PostgreSQLContainer&#x3C;?> postgres =
+      new PostgreSQLContainer&#x3C;>(image("TEST_POSTGRES_IMAGE"));
+</code></pre>
+<p>Bu seçenekte üç <code>spring.datasource.*</code> kaydını kaldırın; Kafka'yı <code>@DynamicPropertySource</code> ile bağlayın. Seçtiğiniz PostgreSQL konteynerini servis bağlantısı olarak tanıyan bir Spring Boot sürümü kullanın.</p>
+<h2>🧪 Adım 3: Test İçin Kafka Konusu ve Dinleyicisi Tanımlayın</h2>
+<p>Bu üyeleri test sınıfının içine ekleyin. Spring Boot'un Kafka otomatik yapılandırması kayıtlı broker adresini kullanır; <code>NewTopic</code> bean'i ise Kafka yönetim bileşeninden konuyu oluşturmasını ister. Dinleyici gelen değerleri bloklayan bir kuyruğa ekler; test böylece keyfi süre beklemek yerine asenkron teslimatı zaman aşımıyla sınayabilir.</p>
+<pre><code class="language-java">  @TestConfiguration
+  static class KafkaTestConfiguration {
+    @Bean
+    NewTopic integrationProbeTopic() {
+      return TopicBuilder.name("integration-probe")
+          .partitions(1).replicas(1).build();
+    }
+
+    @Bean
+    ProbeListener probeListener() {
+      return new ProbeListener();
+    }
+  }
+
+  static class ProbeListener {
+    private final BlockingQueue&#x3C;String> messages = new LinkedBlockingQueue&#x3C;>();
+
+    @KafkaListener(topics = "integration-probe")
+    void receive(String value) {
+      messages.add(value);
+    }
+  }
+</code></pre>
+<p><code>NewTopic</code>, <code>TopicBuilder</code>, <code>@KafkaListener</code> ve kuyruk türlerini import edin. Test bağlamında Spring Kafka'nın dinleyici altyapısının bulunduğundan emin olun. Ayrı bir konu ve tüketici grubu örneği izole eder; broker'ı paralel testlerin paylaştığı üretim benzeri testlerde çakışmayacak adlar seçin.</p>
+<h2>🧪 Adım 4: Gerçek PostgreSQL Yazma ve Okuma İşlemini Doğrulayın</h2>
+<p>Test sınıfına <code>JdbcTemplate</code> enjekte edip bu testi ekleyin. Geçici tablo örneği kendi başına çalıştırmayı kolaylaştırır; gerçek uygulamada uygulamanın kullandığı migration ve şemayla çalışan bir repository çağırmak daha anlamlıdır.</p>
+<pre><code class="language-java">  @Autowired
+  JdbcTemplate jdbc;
+
+  @Test
+  void writesAndReadsFromPostgres() {
+    jdbc.execute("create table integration_probe (id bigserial primary key, payload text not null)");
+    jdbc.update("insert into integration_probe(payload) values (?)", "stored-by-postgres");
+
+    String stored = jdbc.queryForObject(
+        "select payload from integration_probe", String.class);
+
+    assertEquals("stored-by-postgres", stored);
+  }
+</code></pre>
+<p>Bu assertion Spring'in konteynerden JDBC adresini ve kimlik bilgilerini aldığını, gerçek bağlantı açıp SQL çalıştırdığını ve saklanan değeri okuyabildiğini kanıtlar. Başlangıç başarısız olursa testi bellek içi veritabanına çevirmeden önce konteyner günlüklerini ve JDBC sürücüsü bağımlılığını inceleyin.</p>
+<h2>🧪 Adım 5: Kafka'ya Mesaj Gönderip Teslimatı Doğrulayın</h2>
+<p><code>KafkaTemplate&#x3C;String, String></code> ve <code>ProbeListener</code> alanlarını enjekte edin. Gönderim sonucunu bekleyin, ardından dinleyici kuyruğunu sınırlı süreyle yoklayın:</p>
+<pre><code class="language-java">  @Autowired
+  KafkaTemplate&#x3C;String, String> kafkaTemplate;
+
+  @Autowired
+  ProbeListener probeListener;
+
+  @Test
+  void deliversRecordToSpringKafkaListener() throws Exception {
+    String value = UUID.randomUUID().toString();
+    kafkaTemplate.send("integration-probe", value).get(10, TimeUnit.SECONDS);
+
+    assertEquals(value, probeListener.messages.poll(10, TimeUnit.SECONDS));
+  }
+}
+</code></pre>
+<p>Gönderim future'ı producer işleminin tamamlandığını; kuyruk assertion'ı ise broker'ın kaydı Spring dinleyicisine ilettiğini ayrı ayrı kanıtlar. Zaman aşımı derlemenin sonsuza kadar beklemesi yerine testi başarısız kılar. Üretimdeki akışınız için test dinleyicisinin yalnızca bir metin aldığını değil, gerçek olayı yayımlayıp tüketici tarafındaki veritabanı güncellemesi gibi sonucu doğrulayın. Spring Kafka'nın <a href="https://docs.spring.io/spring-kafka/reference/testing.html">test araçları</a> tüketici ve gömülü broker testleri için ek seçenekler sunar.</p>
+<h2>🛠️ Adım 6: Yerelde ve CI'da Çalıştırın</h2>
+<p><code>TEST_POSTGRES_IMAGE</code> ve <code>TEST_KAFKA_IMAGE</code> değişkenlerini CI ortamında kullanılan sabitlenmiş imaj başvurularına ayarlayıp şu komutu çalıştırın:</p>
+<pre><code class="language-bash">./mvnw -Dtest=InfrastructureIntegrationTest test
+</code></pre>
+<p>Beklenen sonuç, veritabanı assertion'ının geçmesi ve Kafka dinleyicisinin gönderilen değeri almasıdır. Test sürecinin Docker erişimine ve seçilen imajları indirme iznine ihtiyacı vardır; imajlar önbellekteyse tekrar indirme gerekmez. CI'da Maven başlamadan önce Docker uyumlu ortamı hazırlayın ve erişilemiyorsa işi başarısız sayın; bu entegrasyon testlerini sessizce atlamayın.</p>
+<p>Statik <code>@Container</code> alanları yalnızca bu test sınıfının yaşam döngüsüne bağlıdır. Birden çok test sınıfı aynı önbelleğe alınmış Spring bağlamını paylaşıyorsa, sınıf kapsamlı konteyner bağlam bağlantı bilgilerini kullanırken kapanabilir. Uçtan uca kontrolleri tek sınıfta tutun veya konteyner ömrünü önbelleğe alınmış bağlamla eşleştirmek için Spring tarafından yönetilen bean'ler ve servis bağlantıları kullanın. Spring Boot'un <a href="https://docs.spring.io/spring-boot/reference/testing/testcontainers.html#testing.testcontainers.service-connections"><code>@ServiceConnection</code> kılavuzu</a>, desteklenen konteyner türleri için yönetilen alternatifi açıklar. PostgreSQL konteynerine <code>@ServiceConnection</code> eklemek veritabanı bağlantı ayrıntılarını sağlar; Testcontainers modülünüzle daha iyi eşleşiyorsa Kafka'yı <code>@DynamicPropertySource</code> üzerinden bağlamaya devam edebilirsiniz.</p>
+<h2>🏁 Sonuç</h2>
+<p>Test artık mock'ların kanıtlayamadığı bağlantıları doğrular: Spring gerçek PostgreSQL'e bağlanır, veriyi saklar ve gerçek Kafka broker'ı üzerinden Spring dinleyicisine kayıt gönderir. Üretime hazırlık için sıradaki adım, örnek tablo ve mesajı gerçek repository migration'ı ve alan olayıyla değiştirmek; ardından testi sabitlenmiş konteyner imajları ve Docker hazır olma kontrolleriyle CI'da çalıştırmaktır.</p>]]></content:encoded>
+      <category><![CDATA[Spring Boot]]></category>
+      <category><![CDATA[Kafka]]></category>
+      <category><![CDATA[Veritabanı]]></category>
+      <media:thumbnail url="https://suaybsimsek.com/images/spring-boot-testcontainers-database-kafka-thumbnail.webp" />
+    </item>
+    <item>
       <title><![CDATA[Helm ile Tek Chart, Çok Ortam]]></title>
       <link>https://suaybsimsek.com/tr/posts/helm-multi-environment-chart</link>
       <description><![CDATA[Tek bir Helm chart oluşturun; geliştirme ve üretim values dosyalarıyla ayarlayın, release’leri ayırın, revision geçmişini inceleyip güvenle geri alın.]]></description>
@@ -2032,6 +2745,368 @@ kubectl delete -f cachecluster-crd.yaml
 <p>CRD doğrulanan bir API türünü kaydeder, custom resource bu türde bir isteği saklar, controller ise isteği gerçek küme durumuna dönüştürür. Production’a giden sonraki adım; iş yükleri için bu API’ye güvenmeden önce en az yetkili RBAC, açık status koşulları, idempotent güncellemeler ve yeniden denenebilir finalizer temizliği olan bir controller geliştirip test etmektir.</p>]]></content:encoded>
       <category><![CDATA[Kubernetes]]></category>
       <media:thumbnail url="https://suaybsimsek.com/images/kubernetes-custom-resources-operators-thumbnail.webp" />
+    </item>
+    <item>
+      <title><![CDATA[Terraform ve GitHub Actions: OIDC ile Secretsız Bulut Erişimi]]></title>
+      <link>https://suaybsimsek.com/tr/posts/terraform-github-actions-oidc-cloud-auth</link>
+      <description><![CDATA[GitHub Actions OIDC, dar kapsamlı IAM güveni, kısa ömürlü kimlik bilgileri ve onay kapılı Terraform apply ile kalıcı AWS anahtarlarını kaldırın.]]></description>
+      <pubDate>Wed, 25 Nov 2026 00:00:00 GMT</pubDate>
+      <atom:updated>2026-11-30T00:00:00.000Z</atom:updated>
+      <guid isPermaLink="true">https://suaybsimsek.com/tr/posts/terraform-github-actions-oidc-cloud-auth</guid>
+      <content:encoded><![CDATA[<p>Terraform otomasyonu genellikle GitHub secret’ında saklanan bir AWS erişim anahtarına dayanır. OpenID Connect (OIDC), iş akışının AWS’ye kimliğini kanıtlayıp bunun yerine geçici kimlik bilgileri almasını sağlar. Bu rehberde güveni, ana dal planını ve onaylı production apply akışını kurarken pull request’lere bulut erişimi vermeyeceğiz.</p>
+<h2>🌟 İş Akışı Kimliğini Geçici Kimlik Bilgileriyle Değiştirin</h2>
+<p>GitHub Actions job için imzalı OIDC token’ı ister; AWS Security Token Service bunu kısa ömürlü rol kimlik bilgileriyle değiştirir. Güven politikası, hangi iş akışı kimliğinin rolü üstlenebileceğini sınırlar; GitHub’da AWS anahtarı saklamak gerekmez. Ayrıntılar için GitHub’ın <a href="https://docs.github.com/en/actions/security-for-github-actions/security-hardening-your-deployments/configuring-openid-connect-in-amazon-web-services">AWS OIDC rehberine</a> ve <a href="https://docs.github.com/en/actions/security-for-github-actions/security-hardening-your-deployments/about-security-hardening-with-openid-connect">OIDC güvenlik özetine</a> bakın.</p>
+<p>İki IAM rolü kullanın: yalnızca <code>main</code> dalına güvenen bir plan rolü ve korumalı GitHub <code>production</code> ortamına güvenen bir apply rolü. Her birine state backend’i ve altyapı için gereken en az izni verin. State veya bulut koşulları değişirse incelenmiş plan apply öncesinde güncelliğini yitirebilir.</p>
+<h2>📋 Gereksinimler</h2>
+<ul>
+<li>OIDC sağlayıcısı, roller ve kapsamlı izin politikaları oluşturma yetkisi olan AWS hesabı.</li>
+<li><code>infra/</code> altında Terraform, kaydedilmiş <code>.terraform.lock.hcl</code> ve uzak state içeren GitHub deposu.</li>
+<li>İnceleyici onayı isteyen ve yalnızca <code>main</code> dağıtımına izin veren <code>production</code> ortamı; bkz. <a href="https://docs.github.com/en/actions/deployment/targeting-different-environments/using-environments-for-deployment">ortam koruma belgeleri</a>.</li>
+<li>Kimlik bilgisi olmayan <code>TERRAFORM_VERSION</code>, <code>TF_PLAN_ROLE_ARN</code>, <code>TF_APPLY_ROLE_ARN</code> ve <code>AWS_REGION</code> depo değişkenleri.</li>
+</ul>
+<h2>🛠️ Adım 1: GitHub’ı AWS OIDC Sağlayıcısı Olarak Kaydedin</h2>
+<p>IAM’de <code>https://token.actions.githubusercontent.com</code> URL’si ve <code>sts.amazonaws.com</code> audience değeriyle bir OpenID Connect sağlayıcısı ekleyin. ARN şu biçimdedir:</p>
+<pre><code class="language-text">arn:aws:iam::123456789012:oidc-provider/token.actions.githubusercontent.com
+</code></pre>
+<p>Hesap numarasını sizinkiyle değiştirin. AWS, rol güvenini değerlendirmeden önce issuer ve audience değerlerini doğrular. Sağlayıcının audience değeri, kimlik bilgileri eyleminin varsayılan AWS audience değeriyle aynı olmalıdır.</p>
+<h2>🛠️ Adım 2: Her Rolün Güven Politikasını Sınırlandırın</h2>
+<p>Aşağıdaki güven politikasıyla plan rolünü oluşturun. Kuruluş ve depo adlarını büyük/küçük harfe duyarlı biçimde değiştirin.</p>
+<pre><code class="language-json">{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Effect": "Allow",
+      "Principal": {
+        "Federated": "arn:aws:iam::123456789012:oidc-provider/token.actions.githubusercontent.com"
+      },
+      "Action": "sts:AssumeRoleWithWebIdentity",
+      "Condition": {
+        "StringEquals": {
+          "token.actions.githubusercontent.com:aud": "sts.amazonaws.com",
+          "token.actions.githubusercontent.com:sub": "repo:OWNER/REPOSITORY:ref:refs/heads/main"
+        }
+      }
+    }
+  ]
+}
+</code></pre>
+<p>Apply rolünde aynı sağlayıcıyı, eylemi ve audience koşulunu kullanın; <code>sub</code> değerini <code>repo:OWNER/REPOSITORY:environment:production</code> yapın. Subject ortamı adlandırdığı için ortamı <code>main</code> ile sınırlandırıp onay isteyin. Subject değerlerini joker karakterle genişletmeyin; ortam adını değiştirirseniz subject’i de güncelleyin.</p>
+<p>Rollere ayrı politikalar ekleyin; yapılandırmanın gerektirdiği AWS eylemlerini ve kaynak ARN’lerini kullanın, yönetici izni vermeyin. Plan rolü kaynakları ve state’i okuyabilmeli, S3 kilit dosyası kullanılıyorsa kilit nesnesini yazıp silebilmelidir. Apply rolü ayrıca yalnızca yönettiği kaynakları değiştirebilmeli. State hassas değerler barındırabileceğinden bucket ve anahtara erişimi sınırlayın.</p>
+<h2>🛠️ Adım 3: Pull Request’leri Bulut Kimlik Bilgisi Olmadan Doğrulayın</h2>
+<p>Pull request kontrollerini ayrı bir iş akışında, AWS kimlik bilgisi ve <code>id-token: write</code> izni olmadan çalıştırın. Önerilen Terraform veya provider kodu bulut erişimiyle çalışmamalıdır. <code>contents: read</code> izniyle aşağıdaki adımlar yeterlidir; backend olmadan başlatma AWS istemez:</p>
+<pre><code class="language-yaml">permissions:
+  contents: read
+steps:
+  - run: terraform -chdir=infra fmt -check -recursive
+  - run: terraform -chdir=infra init -backend=false -input=false -lockfile=readonly
+  - run: terraform -chdir=infra validate
+</code></pre>
+<p>Kontroller OIDC token’ı istemeden başarılı olmalıdır.</p>
+<h2>🛠️ Adım 4: Main Dalında Planlayın ve Apply İşlemini Onaya Bağlayın</h2>
+<p>Bunu <code>.github/workflows/terraform.yml</code> olarak kaydedin ve yukarıdaki depo değişkenlerini tanımlayın. Production’da eylemleri gözden geçirilmiş tam commit SHA değerlerine sabitleyin.</p>
+<pre><code class="language-yaml">name: Terraform
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  plan:
+    if: github.event_name != 'pull_request' &#x26;&#x26; github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: ${{ vars.TERRAFORM_VERSION }}
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.TF_PLAN_ROLE_ARN }}
+          aws-region: ${{ vars.AWS_REGION }}
+      - run: terraform -chdir=infra init -input=false -lockfile=readonly
+      - run: terraform -chdir=infra plan -input=false -out=tfplan
+      - uses: actions/upload-artifact@v4
+        with:
+          name: terraform-plan
+          path: infra/tfplan
+          retention-days: 1
+
+  apply:
+    needs: plan
+    if: github.event_name != 'pull_request' &#x26;&#x26; github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    environment: production
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: ${{ vars.TERRAFORM_VERSION }}
+      - uses: actions/download-artifact@v4
+        with:
+          name: terraform-plan
+          path: infra
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.TF_APPLY_ROLE_ARN }}
+          aws-region: ${{ vars.AWS_REGION }}
+      - run: terraform -chdir=infra init -input=false -lockfile=readonly
+      - run: terraform -chdir=infra apply -input=false tfplan
+</code></pre>
+<p><code>id-token: write</code> token isteme iznidir; AWS yetkisi değildir. Kimlik bilgileri eylemi geçici STS bilgileri sağlar ve AWS provider bunları ortamdan okur. Plan ve apply ayrı roller kullanır; apply onay bekleyip kaydedilmiş planı çalıştırır. Ayrıntılar için Terraform’un <a href="https://developer.hashicorp.com/terraform/cli/commands/plan"><code>plan</code></a> ve <a href="https://developer.hashicorp.com/terraform/cli/commands/apply"><code>apply</code></a> belgelerine bakın.</p>
+<p><code>tfplan</code> hassas işaretli değerleri içerebilir. Artifact erişimini sınırlayın, kısa süre saklayın ve güvenilmeyen pull request’ten yüklemeyin. İki job aynı olaydaki commit’i checkout edip aynı backend’i başlatır.</p>
+<h2>🛠️ Adım 5: Federasyonu ve Planı Doğrulayın</h2>
+<p>Zararsız bir değişiklikle pull request açın. Ayrı kontroller biçimlendirme ve doğrulamayı OIDC olmadan tamamlamalıdır. İnceleyip <code>main</code> ile birleştirdikten sonra plan job’ı plan rolünü üstlenip bir günlük artifact üretir. CloudTrail’da kullanıcı anahtarı yerine bu rol görünmelidir. <code>AccessDenied</code> durumunda subject uyuşmazlığını eksik kaynak izninden ayırın.</p>
+<p>STS rolü üstlenme adımında hata veriyorsa Terraform kaynak izinlerine geçilmemiştir; önce sağlayıcı ARN’sini, <code>aud</code> değerini ve token’daki <code>sub</code> değerinin IAM koşuluyla tam eşleşmesini denetleyin. Kimlik bilgisi alındıktan sonra <code>init</code> sırasında hata varsa S3 bucket, state anahtarı veya kilit nesnesi izinlerine; <code>plan</code> sırasında hata varsa okunan AWS kaynaklarına bakın. CloudTrail’daki <code>AssumeRoleWithWebIdentity</code> olayını GitHub job günlüğündeki rolle ve çalıştırılan dal ya da ortamla karşılaştırın.</p>
+<p>Planı inceleyip <code>production</code> dağıtımını onaylayın. Apply ayrı rolü üstlenerek kaydedilmiş planı çalıştırmalıdır. Plan güncel değilse iş akışını yeniden çalıştırıp yeni planı inceleyin. Başka bir dal plan subject’iyle eşleşmemeli; apply ayrıca ortam dal kuralıyla sınırlandırılır.</p>
+<p>Komuttaki <code>tfplan</code> dosya adı önemlidir: Terraform yeni bir plan hesaplamak yerine incelenmiş dosyadaki işlemleri uygular ve bu kullanımda ayrıca etkileşimli onay istemez. Dosya bulunamazsa veya backend ile uyuşmazsa job başarısız olmalı; bu durumda artifact yolunu ya da state yapılandırmasını düzeltip planı yeniden üretin, onaysız yeni bir apply’a geçmeyin.</p>
+<h2>🏁 Sonuç</h2>
+<p>OIDC, kalıcı AWS anahtarını kısa ömürlü kimlik bilgileriyle değiştirir; tam subject değerleri, ayrı roller ve ortam onayı altyapı değişikliklerini sınırlar. Production öncesinde iki güven yolunu sınayın, eylemleri SHA ile sabitleyin ve kaynak izinleriyle state erişimini denetleyin. GitHub’ın subject biçimi değişirse IAM güven koşullarını ve workflow doğrulamalarını aynı değişiklikte güncelleyin. Ayrıca plan artifact’ını yalnızca üretildiği commit ve güvenilir job’larla ilişkilendirerek onay aşamasındaki belirsizliği azaltın.</p>]]></content:encoded>
+      <category><![CDATA[Terraform]]></category>
+      <category><![CDATA[Kod Olarak Altyapı]]></category>
+      <category><![CDATA[Güvenlik]]></category>
+      <media:thumbnail url="https://suaybsimsek.com/images/terraform-github-actions-oidc-cloud-auth-thumbnail.webp" />
+    </item>
+    <item>
+      <title><![CDATA[Go’da Rate Limiting: net/http Middleware ve Token Bucket]]></title>
+      <link>https://suaybsimsek.com/tr/posts/go-http-rate-limiting-token-bucket</link>
+      <description><![CDATA[net/http middleware ile eşzamanlı isteklere dayanıklı, istemci başına token bucket oluşturun; burst ve yenilenme davranışını, HTTP 429 yanıtını ve proxy ile çoklu sunucu sınırlarını test edin.]]></description>
+      <pubDate>Wed, 25 Nov 2026 00:00:00 GMT</pubDate>
+      <atom:updated>2026-11-30T00:00:00.000Z</atom:updated>
+      <guid isPermaLink="true">https://suaybsimsek.com/tr/posts/go-http-rate-limiting-token-bucket</guid>
+      <content:encoded><![CDATA[<p>Normal trafikte çalışan bir endpoint, tek bir istemci servisin işleyebileceğinden hızlı istek göndermeye başladığında güvenilirliğini kaybedebilir. Token bucket, sürdürülebilir istek hızını sınırlarken tanımlı büyüklükte kısa bir trafik patlamasına izin verir; middleware de bu politikayı handler’lardan ayrı tutar. Bu eğitimde standart kütüphaneyle istemci başına bir sınırlayıcı yazıp hem zamanlama hem HTTP davranışını doğrulayacağız.</p>
+<h2>🌟 Token Bucket Neden Kullanılır?</h2>
+<p>Kova belirli sayıda token ile başlar. Kabul edilen her istek bir token tüketir; token’lar, kova kapasitesine ulaşana kadar belirlenen hızda geri gelir. Örneğin saniyede beş token ve on token’lık burst kapasitesi, başlangıçta on isteğin hemen geçmesine izin verir; ardından saniyede beş token yeniler. Bu, her takvim saniyesinde sabit sayıda istek garantisi değildir: burst ve yenilenme, politikanın ayrı parçalarıdır.</p>
+<p>Go <a href="https://pkg.go.dev/net/http#Handler"><code>net/http</code> Handler sözleşmesi</a>, middleware’i doğal bir seçim yapar: sarmalayıcı, sonraki handler’ı çağırabilir veya yanıt yazabilir. Go ekosistemindeki <a href="https://pkg.go.dev/golang.org/x/time/rate"><code>golang.org/x/time/rate</code></a> paketi, algoritmayı kendiniz öğretmeniz gerekmiyorsa bakımı yapılan bir seçenektir. Burada küçük bir uygulama kullanarak kova durumunu ve eşzamanlılık kontrolünü görünür kılacağız.</p>
+<h2>📋 Gereksinimler</h2>
+<ul>
+<li>Go kurulu olmalı ve proje dizini oluşturma izni bulunan bir terminal kullanmalısınız.</li>
+<li>Go struct, interface ve HTTP durum kodları hakkında temel bilgi gerekir.</li>
+<li>Korumak istediğiniz bir HTTP handler bulunmalı. Örnek yalnızca Go standart kütüphanesini kullanır; harici modül gerekmez.</li>
+</ul>
+<h2>🛠️ Adım 1: Modülü Oluşturun</h2>
+<p>Örnek için ayrı bir modül oluşturun. Mevcut bir servise ekliyorsanız, servisin modülünü ve paket düzenini koruyun.</p>
+<pre><code class="language-bash">mkdir rate-limited-api
+cd rate-limited-api
+go mod init example.com/rate-limited-api
+</code></pre>
+<p>Komut <code>go.mod</code> dosyasını oluşturur. Aşağıdaki sınırlayıcı aynı paketteki <code>limiter.go</code> içinde veya sunucunun içe aktardığı bir pakette yer alabilir.</p>
+<h2>🛠️ Adım 2: Kovayı ve Middleware’i Uygulayın</h2>
+<p><code>limiter.go</code> dosyasını oluşturun. Mutex hem map erişimini hem de kova güncellemelerini korur; böylece eşzamanlı iki istek aynı token’ı harcayamaz. Bir anahtar için gelen ilk istek dolu kovayla başlar. <code>allowAt</code>, testlerin bekleme yapmadan token yenilenmesini denetleyebilmesi için zamanı parametre alır; üretim middleware’i <code>time.Now</code> kullanır.</p>
+<pre><code class="language-go">package main
+
+import (
+	"fmt"
+	"math"
+	"net"
+	"net/http"
+	"strconv"
+	"sync"
+	"time"
+)
+
+type bucket struct {
+	tokens float64
+	last   time.Time
+}
+
+type clientLimiter struct {
+	mu      sync.Mutex
+	buckets map[string]*bucket
+	rate    float64 // saniyedeki token sayısı
+	burst   float64
+	now     func() time.Time
+}
+
+func newClientLimiter(tokensPerSecond float64, burst int) *clientLimiter {
+	if tokensPerSecond &#x3C;= 0 || math.IsNaN(tokensPerSecond) || math.IsInf(tokensPerSecond, 0) || burst &#x3C; 1 {
+		panic("rate sonlu ve pozitif, burst en az bir olmalı")
+	}
+	return &#x26;clientLimiter{
+		buckets: make(map[string]*bucket),
+		rate:    tokensPerSecond,
+		burst:   float64(burst),
+		now:     time.Now,
+	}
+}
+
+func (l *clientLimiter) allow(key string) (bool, time.Duration) {
+	return l.allowAt(key, l.now())
+}
+
+func (l *clientLimiter) allowAt(key string, now time.Time) (bool, time.Duration) {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+
+	b, ok := l.buckets[key]
+	if !ok {
+		b = &#x26;bucket{tokens: l.burst, last: now}
+		l.buckets[key] = b
+	}
+	if elapsed := now.Sub(b.last).Seconds(); elapsed > 0 {
+		b.tokens = math.Min(l.burst, b.tokens+elapsed*l.rate)
+		b.last = now
+	}
+	if b.tokens >= 1 {
+		b.tokens--
+		return true, 0
+	}
+
+	seconds := (1 - b.tokens) / l.rate
+	maxDuration := time.Duration(1&#x3C;&#x3C;63 - 1)
+	if seconds >= float64(maxDuration)/float64(time.Second) {
+		return false, maxDuration
+	}
+	return false, time.Duration(math.Ceil(seconds * float64(time.Second)))
+}
+
+func clientKey(r *http.Request) string {
+	host, _, err := net.SplitHostPort(r.RemoteAddr)
+	if err == nil &#x26;&#x26; host != "" {
+		return host
+	}
+	return r.RemoteAddr
+}
+
+func (l *clientLimiter) Middleware(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		allowed, wait := l.allow(clientKey(r))
+		if !allowed {
+			seconds := int64(math.Ceil(wait.Seconds()))
+			if seconds &#x3C; 1 {
+				seconds = 1
+			}
+			w.Header().Set("Content-Type", "application/json; charset=utf-8")
+			w.Header().Set("Cache-Control", "no-store")
+			w.Header().Set("Retry-After", strconv.FormatInt(seconds, 10))
+			w.WriteHeader(http.StatusTooManyRequests)
+			_, _ = fmt.Fprintln(w, `{"error":"rate limit exceeded"}`)
+			return
+		}
+		next.ServeHTTP(w, r)
+	})
+}
+</code></pre>
+<p>Yeniden deneme süresi, <code>Retry-After</code> delta biçimi tam saniye kullandığı için yukarı yuvarlanır. Bu, bir token’ın ne zaman hazır olacağına dair ihtiyatlı bir işarettir; eşzamanlı başka bir istek o token’ı daha önce tüketebilir. Yanıt, rate limit aşımı için <a href="https://www.rfc-editor.org/rfc/rfc6585#section-4">RFC 6585 Bölüm 4’te</a> tanımlanan <code>429 Too Many Requests</code> durumunu kullanır. İsteğe bağlı <code>Retry-After</code> alanı da <a href="https://www.rfc-editor.org/rfc/rfc9110#section-10.2.3">RFC 9110 Bölüm 10.2.3</a> ile uyumludur.</p>
+<h2>🛠️ Adım 3: Rotaları Middleware ile Sarın</h2>
+<p>Önce normal mux’ınızı oluşturun, ardından sunucu sınırında bir kez sarın. Middleware’in hangi rotayı koruduğunu bilmesi gerekmez.</p>
+<pre><code class="language-go">package main
+
+import (
+	"log"
+	"net/http"
+	"time"
+)
+
+func main() {
+mux := http.NewServeMux()
+	mux.HandleFunc("/v1/reports", func(w http.ResponseWriter, _ *http.Request) {
+		w.WriteHeader(http.StatusNoContent)
+	})
+
+limiter := newClientLimiter(5, 10)
+server := &#x26;http.Server{
+	Addr:              ":8080",
+	Handler:           limiter.Middleware(mux),
+	ReadHeaderTimeout: 5 * time.Second,
+}
+log.Fatal(server.ListenAndServe())
+}
+</code></pre>
+<p>Sunucuyu <code>go run .</code> ile başlatın. Bu politikada bir istemci başlangıçtaki on token’lık burst kapasitesini kullanabilir. Sonraki istekler token’lar yenilendikçe kabul edilir. <code>curl</code> ile kısa sürede bir dizi istek gönderin: mevcut bütçe içindekiler <code>204</code> alır; fazlası <code>429</code>, JSON içerik türü ve <code>Retry-After</code> alır. Yenilenme için bekledikten sonra istekler yeniden kabul edilir. Rate limiter kimlik doğrulama, girdi doğrulama veya yetkilendirmenin yerine geçmez; bunları mevcut handler’larda uygulamaya devam edin.</p>
+<h2>🧪 Adım 4: Yenilenmeyi, Reddedilmeyi ve Eşzamanlılığı Test Edin</h2>
+<p><code>limiter_test.go</code> dosyasını ekleyin. Sabit saat yenilenme kontrolünü kesin hale getirir; middleware testi de log çıktısına güvenmek yerine durum kodu ve yanıt başlığını doğrular.</p>
+<pre><code class="language-go">package main
+
+import (
+	"net/http"
+	"net/http/httptest"
+	"sync"
+	"sync/atomic"
+	"testing"
+	"time"
+)
+
+func TestBurstAndRefill(t *testing.T) {
+	limiter := newClientLimiter(2, 2)
+	now := time.Unix(0, 0)
+	limiter.now = func() time.Time { return now }
+
+	for i := 0; i &#x3C; 2; i++ {
+		if allowed, _ := limiter.allow("client"); !allowed {
+			t.Fatal("başlangıç burst isteği reddedildi")
+		}
+	}
+	if allowed, wait := limiter.allow("client"); allowed || wait != 500*time.Millisecond {
+		t.Fatalf("üçüncü istek: allowed=%v wait=%v", allowed, wait)
+	}
+	now = now.Add(500 * time.Millisecond)
+	if allowed, _ := limiter.allow("client"); !allowed {
+		t.Fatal("bir token yenilendikten sonra istek reddedildi")
+	}
+}
+
+func TestMiddlewareReturns429(t *testing.T) {
+	limiter := newClientLimiter(1, 1)
+	limiter.now = func() time.Time { return time.Unix(0, 0) }
+	handler := limiter.Middleware(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		w.WriteHeader(http.StatusNoContent)
+	}))
+
+	for i, want := range []int{http.StatusNoContent, http.StatusTooManyRequests} {
+		response := httptest.NewRecorder()
+		handler.ServeHTTP(response, httptest.NewRequest(http.MethodGet, "/", nil))
+		if response.Code != want {
+			t.Fatalf("istek %d: got %d, want %d", i+1, response.Code, want)
+		}
+		if i == 1 &#x26;&#x26; response.Header().Get("Retry-After") != "1" {
+			t.Fatalf("Retry-After = %q, want 1", response.Header().Get("Retry-After"))
+		}
+	}
+}
+
+func TestConcurrentRequestsRespectBurst(t *testing.T) {
+	limiter := newClientLimiter(1, 10)
+	now := time.Unix(0, 0)
+	var accepted atomic.Int64
+	var wg sync.WaitGroup
+	for i := 0; i &#x3C; 100; i++ {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			if ok, _ := limiter.allowAt("same-client", now); ok {
+				accepted.Add(1)
+			}
+		}()
+	}
+	wg.Wait()
+	if got := accepted.Load(); got != 10 {
+		t.Fatalf("%d istek kabul edildi; 10 bekleniyordu", got)
+	}
+}
+</code></pre>
+<p>Testleri race detector ile çalıştırın:</p>
+<pre><code class="language-bash">go test -race ./...
+</code></pre>
+<p>Yenilenme testi ilk iki isteği kabul etmeli, üçüncüyü yarım saniye bekleme ile reddetmeli ve bu süre sonunda bir isteği geçirmelidir. Middleware testi sırasıyla <code>204</code>, ardından <code>429</code> ve <code>Retry-After: 1</code> görmelidir; eşzamanlılık testi tam on isteği kabul etmelidir. <code>go test -race</code> veri yarışı bulmamalıdır.</p>
+<h2>🛠️ Adım 5: İstemci Kimliğini ve Dağıtım Sınırını Seçin</h2>
+<p><code>RemoteAddr</code>, doğrudan TCP eşini tanımlar. Bir reverse proxy arkasında bu eş proxy olabilir; bu durumda tüm ziyaretçiler aynı kovayı paylaşır. İstemciler <code>X-Forwarded-For</code> değerini taklit edebileceğinden, güvenilir bir proxy başlığı temizleyip yeniden yazmadığı sürece bu değere doğrudan güvenmeyin. Güven proxy’sini edge katmanında yapılandırın veya kimliği doğrulanmış isteklerde doğrulanmış hesap ya da API anahtarı kimliğini kullanın. Giriş, sağlık kontrolü ve dahili rotalar için ayrı politikalar gerekip gerekmediğine de karar verin.</p>
+<p>Bellek içi map’in iki bilinçli sınırı vardır. İlk olarak her anahtar süresiz saklanır; çok sayıda kaynak adresi gören herkese açık bir endpoint belleği sınırsız büyütebilir. Boşta kalan kayıtlar için süre sonu ve azami boyut ekleyin ya da sınırlı kapasiteli bir cache kullanın. İkinci olarak her süreç kendi kovalarını tutar; birden fazla replica etkin kotayı çarpar ve durumu paylaşmaz. Küresel kota için ortak bir depolama veya gateway seviyesinde limiter gerekir. Tek mutex tüm kova güncellemelerini de sıraya alır; bu basit tasarımı parçalamadan önce ölçüm yapın veya bakımı yapılan bir limiter kullanın.</p>
+<h2>🏁 Sonuç</h2>
+<p>Middleware artık açık bir politikayı uygular: anahtar başına burst kapasitesi, sürekli token yenilenmesi, eşzamanlı isteklere karşı güvenli tüketim ve retry ipucuyla standart <code>429</code> yanıtı. Üretime geçmeden önce sıradaki adım istemci durumunu sınırlayıp süresi dolan kayıtları temizlemek, ardından kimlik ve kota denetiminin güvenilir bir gateway’de mi yoksa ortak dağıtık bir depoda mı tutulacağını belirlemektir.</p>]]></content:encoded>
+      <category><![CDATA[Go]]></category>
+      <category><![CDATA[REST API]]></category>
+      <media:thumbnail url="https://suaybsimsek.com/images/go-http-rate-limiting-token-bucket-thumbnail.webp" />
     </item>
     <item>
       <title><![CDATA[ConfigMap, Secret ve Namespace ile Yapılandırma Yönetimi]]></title>
@@ -3201,6 +4276,266 @@ spec:
       <media:thumbnail url="https://suaybsimsek.com/images/kubernetes-pod-security-context-pod-security-admission-thumbnail.webp" />
     </item>
     <item>
+      <title><![CDATA[Helm Chart Testleri: CI’da helm lint, helm template ve helm test]]></title>
+      <link>https://suaybsimsek.com/tr/posts/helm-chart-testing-lint-template-helm-test</link>
+      <description><![CDATA[Chart metadata ve values ayarlarını doğrulayın, render edilmiş Kubernetes kaynaklarını inceleyin ve Helm test hook’unu tekrarlanabilir bir CI kontrolü olarak çalıştırın.]]></description>
+      <pubDate>Tue, 24 Nov 2026 00:00:00 GMT</pubDate>
+      <atom:updated>2026-11-30T00:00:00.000Z</atom:updated>
+      <guid isPermaLink="true">https://suaybsimsek.com/tr/posts/helm-chart-testing-lint-template-helm-test</guid>
+      <content:encoded><![CDATA[<p>Bir chart YAML ayrıştırmasını geçse bile yanlış Kubernetes nesneleri üretebilir veya trafiğe yanıt veremeyen bir uygulamayı dağıtabilir. İşe yarar bir test stratejisi her değişiklikte yapılandırmayı ve render çıktısını denetler, ardından kurulu release’i bir kümede sınar. Bu rehberde küçük bir web chart’ı ve Helm test hook’u ile bu kontrolleri kuracağız.</p>
+<h2>🌟 Statik Doğrulamayı Release Testlerinden Ayırın</h2>
+<p><code>helm lint</code>, chart’taki yaygın paketleme ve şablon sorunlarını denetler; <code>helm template</code> ise oluşturulacak kaynakları yerel olarak render ederek CI’ın çıktıyı incelemesini sağlar. Bu iki komut, çalışan bir uygulamanın doğru yanıt verdiğini kanıtlamaz. <code>helm test</code> ile çalıştırılan chart testi, kurulu release’e karşı bir test Pod’u veya Job çalıştırır; erişilebilir bir Kubernetes kümesine ihtiyaç duyar ve entegrasyon testi olarak ele alınmalıdır. Helm bu araçları ayrı ayrı <a href="https://helm.sh/docs/helm/helm_lint/"><code>helm lint</code></a>, <a href="https://helm.sh/docs/helm/helm_template/"><code>helm template</code></a> ve <a href="https://helm.sh/docs/helm/helm_test/"><code>helm test</code></a> başvuru sayfalarında açıklar.</p>
+<h2>📋 Gereksinimler</h2>
+<ul>
+<li>Geliştirme makinesinde ve CI runner’ında kurulu Helm CLI. Projenin sabitlediği sürümü kullanın ve <code>helm version</code> ile kontrol edin.</li>
+<li>Aşağıdaki chart dosyalarını oluşturmak için terminal, düzenleyici ve yazma izni.</li>
+<li>Son entegrasyon adımları için geçici bir Kubernetes namespace’ine <code>kubectl</code> erişimi ve Deployment, Service, Job oluşturma yetkisi.</li>
+<li>YAML, Kubernetes Service ve container image’ları hakkında temel bilgi.</li>
+</ul>
+<h2>🛠️ Adım 1: Küçük Bir Chart Oluşturun</h2>
+<p>Chart dizinlerini oluşturun:</p>
+<pre><code class="language-bash">mkdir -p web-check/templates web-check/templates/tests
+</code></pre>
+<p>Metadata ve varsayılanları ekleyin. Chart sürümünü uygulama image etiketinden ayrı tutun:</p>
+<pre><code class="language-yaml">apiVersion: v2
+name: web-check
+description: A small HTTP service for chart-testing examples
+type: application
+version: 0.1.0
+appVersion: '1.0'
+</code></pre>
+<pre><code class="language-yaml">replicaCount: 1
+image:
+  repository: nginx
+  tag: stable
+service:
+  port: 80
+</code></pre>
+<p><code>templates/deployment.yaml</code> ve <code>templates/service.yaml</code> dosyalarını ekleyin. Eşleşen label’lar, Service’in trafiği chart’ın Pod’larına yönlendirmesini sağlar:</p>
+<pre><code class="language-gotemplate">apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ .Release.Name }}
+spec:
+  replicas: {{ .Values.replicaCount }}
+  selector:
+    matchLabels:
+      app.kubernetes.io/instance: {{ .Release.Name }}
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/instance: {{ .Release.Name }}
+    spec:
+      containers:
+        - name: web
+          image: '{{ .Values.image.repository }}:{{ .Values.image.tag }}'
+          ports:
+            - name: http
+              containerPort: 80
+</code></pre>
+<pre><code class="language-gotemplate">apiVersion: v1
+kind: Service
+metadata:
+  name: {{ .Release.Name }}
+spec:
+  selector:
+    app.kubernetes.io/instance: {{ .Release.Name }}
+  ports:
+    - name: http
+      port: {{ .Values.service.port }}
+      targetPort: http
+</code></pre>
+<p>Gerçek bir chart’ta iş yüküne uygun kaynak istekleri ve limitleri, probe’lar, güvenlik ayarları ve değişmez bir image referansı da belirleyin. Buradaki kısa varsayılanlar doğrulama akışını anlaşılır tutar.</p>
+<h2>🧪 Adım 2: Values Değerlerini Şemayla Doğrulayın</h2>
+<p>Geçersiz değerleri kümeye ulaşmadan reddetmek için <code>values.schema.json</code> ekleyin. Helm, lint, render, kurulum ve yükseltme gibi işlemlerde birleştirilmiş values değerlerini chart şemasına göre doğrular; ayrıntılar için <a href="https://helm.sh/docs/topics/charts/#schema-files">chart şeması dokümantasyonuna</a> bakın.</p>
+<pre><code class="language-json">{
+  "$schema": "https://json-schema.org/draft-07/schema#",
+  "type": "object",
+  "properties": {
+    "replicaCount": { "type": "integer", "minimum": 1 },
+    "image": {
+      "type": "object",
+      "properties": {
+        "repository": { "type": "string", "minLength": 1 },
+        "tag": { "type": "string", "minLength": 1 }
+      },
+      "required": ["repository", "tag"]
+    },
+    "service": {
+      "type": "object",
+      "properties": { "port": { "type": "integer", "minimum": 1, "maximum": 65535 } },
+      "required": ["port"]
+    }
+  },
+  "required": ["replicaCount", "image", "service"]
+}
+</code></pre>
+<p>Şimdi hem varsayılan chart’ı hem de bilerek geçersiz verilen bir override’ı lint edin:</p>
+<pre><code class="language-bash">helm lint --strict ./web-check
+helm lint --strict ./web-check --set replicaCount=0
+</code></pre>
+<p>İlk komut uyarısız biçimde başarılı olmalıdır. İkinci komut sıfır, şemadaki alt sınırın altında olduğundan sıfırdan farklı çıkış koduyla bitmelidir; tanı metni Helm sürümüne göre değişebilir. Bu negatif kontrol, şemanın yalnızca depoda bulunmadığını, gerçekten uygulandığını doğrular.</p>
+<h2>🧪 Adım 3: Manifestleri Render Edip İnceleyin</h2>
+<p>Örnek bir release adıyla chart’ı render edip çıktıyı kaydedin:</p>
+<pre><code class="language-bash">helm template web-check ./web-check \
+  --namespace chart-test \
+  --set replicaCount=2 \
+  --debug > rendered.yaml
+</code></pre>
+<p>Çıktıda iki replica içeren bir Deployment ve adlandırılmış <code>http</code> container portuna yönlenen <code>web-check</code> adlı bir Service bulunmalıdır. <code>helm template</code> kümeye bağlanmaz ve kaynak oluşturmaz. Dağıtımdan önce image referanslarını, selector’ları, namespace’leri, güvenlik açısından önemli değerleri ve render edilen Secret’ları inceleyin. Yerel render ve seçenekleri için <a href="https://helm.sh/docs/helm/helm_template/"><code>helm template</code> başvurusuna</a> bakın.</p>
+<h2>🛠️ Adım 4: Helm Test Job’u Ekleyin</h2>
+<p><code>templates/tests/smoke.yaml</code> dosyasını oluşturun. <code>test</code> hook annotation’ı, <code>helm test</code> release için çalıştırıldığında Helm’in bu Job’u başlatmasını sağlar. Job, kümenin içinden Service’e istek atar; böylece DNS, yönlendirme ve HTTP yanıtı birlikte sınanır.</p>
+<pre><code class="language-gotemplate">apiVersion: batch/v1
+kind: Job
+metadata:
+  name: '{{ .Release.Name }}-connectivity'
+  annotations:
+    'helm.sh/hook': test
+    'helm.sh/hook-delete-policy': before-hook-creation,hook-succeeded
+spec:
+  backoffLimit: 0
+  template:
+    spec:
+      containers:
+        - name: request
+          image: busybox:latest
+          command: ['sh', '-c']
+          args:
+            - wget -q -O /dev/null "http://{{ .Release.Name }}:{{ .Values.service.port }}/"
+      restartPolicy: Never
+</code></pre>
+<p>Test Job’u geçici bir yardımcı image kullanıyor; üretim hattında digest ile sabitleyin. <code>backoffLimit: 0</code>, başarısız smoke test’in sessizce yeniden denenmesini önler. Hook silme ilkesi başarılı Job’u temizler ve bir sonraki testten önce önceki Job’u kaldırır. Helm’in <a href="https://helm.sh/docs/topics/chart_tests/">chart test kılavuzu</a> hook annotation’larını, desteklenen test kaynaklarını ve çalıştırma davranışını açıklar.</p>
+<h2>▶️ Adım 5: Entegrasyon Testini Kurup Çalıştırın</h2>
+<p>Geçici bir kümede chart’ı kurun; testi çalıştırmadan önce Deployment’ın hazır olmasını bekleyin:</p>
+<pre><code class="language-bash">helm upgrade --install web-check ./web-check \
+  --namespace chart-test \
+  --create-namespace \
+  --wait \
+  --timeout 3m
+
+helm test web-check --namespace chart-test --timeout 2m
+</code></pre>
+<p>Kurulum komutu release dağıtılıp hazır olduğunda tamamlanmalıdır. Test başarılıysa suite’in geçtiğini bildirir ve sıfır çıkış kodu verir. İstek başarısızsa, Job planlanamıyorsa veya zaman aşımı oluşursa test komutu hata verir; chart’ı değiştirmeden önce <code>kubectl get pods,jobs -n chart-test</code> ve <code>kubectl describe job web-check-connectivity -n chart-test</code> çıktısını inceleyin. İşiniz bittiğinde laboratuvar release’ini <code>helm uninstall web-check --namespace chart-test</code> ile kaldırın; yalnızca bu alıştırma için oluşturduysanız namespace’i ayrıca silin.</p>
+<h2>🛠️ Adım 6: Kontrolleri CI’a Ekleyin</h2>
+<p>Her pull request’te, dağıtım hattındakiyle aynı sabitlenmiş Helm CLI’ı kullanarak lint ve render çalıştırın. Bu statik aşama küme kimlik bilgisi gerektirmez:</p>
+<pre><code class="language-yaml">steps:
+  - name: Lint and render chart
+    run: |
+      helm version
+      helm lint --strict ./web-check
+      helm template web-check ./web-check --namespace chart-test > rendered.yaml
+      grep -q '^kind: Deployment$' rendered.yaml
+      grep -q '^kind: Service$' rendered.yaml
+      grep -q 'helm.sh/hook' rendered.yaml
+</code></pre>
+<p>Lint, render veya manifest kontrollerinden biri başarısız olursa adım da başarısız olmalıdır. Kurulum ve <code>helm test</code> komutlarını geçici bir kümeyi kullanan ayrı entegrasyon işine koyun; ardından her durumda çalışacak bir temizlik adımında release’i kaldırın. Uzun ömürlü küme kimlik bilgilerini güvenilmeyen pull request işlerinde kullanmayın. Render edilmiş manifest diff’i incelemeye yardımcı olabilir, ancak yerel render küme DNS’ini veya uygulama davranışını doğrulayamadığı için test Job’unun yerini tutmaz.</p>
+<h2>🏁 Sonuç</h2>
+<p>Bu hat, chart hatalarını erkenden yakalamak için şema doğrulaması ve katı lint’i, oluşturulacak kaynakları incelemeye açmak için render edilmiş manifestleri, kurulu Service’i küme içinden doğrulamak için de bir test hook’unu kullanır. Üretim için sonraki sağlamlaştırma adımı entegrasyon işini geçici bir kümede digest ile sabitlenmiş image’lar, en az yetkili izinler ve hata sonrasında da çalışan temizlikle yürütmektir. Bu ayrım, statik kontrolleri geçen bir chart ile küme içinde gerçekten çalışan uygulama için gereken kanıtı birbirine karıştırmaz. Üretim hattında cluster-scoped izinleri de kısıtlayın ve test edilen servis portunu chart değerleriyle tutarlı tutun.</p>]]></content:encoded>
+      <category><![CDATA[Kubernetes]]></category>
+      <category><![CDATA[Helm]]></category>
+      <category><![CDATA[Test]]></category>
+      <media:thumbnail url="https://suaybsimsek.com/images/helm-chart-testing-lint-template-helm-test-thumbnail.webp" />
+    </item>
+    <item>
+      <title><![CDATA[Terraform count ve for_each: Kaynak Adresleri ve Güvenli Refactor]]></title>
+      <link>https://suaybsimsek.com/tr/posts/terraform-count-for-each-resource-addresses</link>
+      <description><![CDATA[Terraform’da count ve for_each ile örnek kimliğini karşılaştırın; sayısal indekslerden kararlı anahtarlara, state tarafından yönetilen nesneleri yeniden oluşturmadan geçin.]]></description>
+      <pubDate>Tue, 24 Nov 2026 00:00:00 GMT</pubDate>
+      <atom:updated>2026-11-30T00:00:00.000Z</atom:updated>
+      <guid isPermaLink="true">https://suaybsimsek.com/tr/posts/terraform-count-for-each-resource-addresses</guid>
+      <content:encoded><![CDATA[<p><code>count</code> ile <code>for_each</code> arasında seçim yapmak yalnızca sözdizimi tercihi değildir; Terraform’un state içindeki her örneği nasıl adlandıracağını belirler. Bir liste değiştiğinde sayısal adresler, küçük bir düzenlemeyi birden çok nesnede güncelleme veya değiştirme işlemi gibi gösterebilir. Bu eğitimde yalnızca yerel state kullanan bir örnek kurup örnekleri kararlı, adlandırılmış anahtarlara güvenle taşıyacağız.</p>
+<h2>🌟 Neler Öğreneceksiniz</h2>
+<p><code>count</code> tarafından üretilen adresleri inceleyecek, liste konumunun adlandırılmış nesneler için neden kırılgan bir kimlik olduğunu görecek ve aynı state’i nesneleri yok etmeden yeniden oluşturmadan <code>for_each</code> kullanımına taşıyacaksınız. Örnek, Terraform’un yerleşik <code>terraform_data</code> kaynağını kullanır; dolayısıyla bulut altyapısı oluşturmaz. HashiCorp, <a href="https://developer.hashicorp.com/terraform/language/meta-arguments/count"><code>count</code></a> ve <a href="https://developer.hashicorp.com/terraform/language/meta-arguments/for_each"><code>for_each</code></a> için örnek kurallarını belgeler; temel fark sayısal indeks ile map anahtarı ya da küme üyesidir.</p>
+<h2>📋 Gereksinimler</h2>
+<ul>
+<li>Yerleşik <code>terraform_data</code> kaynağını içeren Terraform CLI 1.4 veya üzeri.</li>
+<li>Bash uyumlu bir terminal ve yeni, deneme amaçlı bir çalışma dizini.</li>
+<li>Sağlayıcı kimlik bilgisi gerekmez. Yine de planlamadan önce çalışma dizinini başlatmanız gerekir.</li>
+</ul>
+<p>Bu laboratuvar yerel bir Terraform state dosyası oluşturduğu için deneme amaçlı bir dizin kullanın. State dosyasını kaynak kontrolüne kopyalamayın ve bu örneği yedek ile incelenmiş bir plan olmadan üretim state’ini düzenlemek için gerekçe saymayın.</p>
+<h2>🛠️ Adım 1: Deneme Amaçlı Bir Başlangıç Oluşturun</h2>
+<p>Bir dizin oluşturup içine geçin ve aşağıdaki içeriği <code>main.tf</code> olarak kaydedin:</p>
+<pre><code class="language-hcl">terraform {
+  required_version = ">= 1.4.0"
+}
+
+variable "members" {
+  type    = list(string)
+  default = ["api", "worker"]
+}
+
+resource "terraform_data" "member" {
+  count = length(var.members)
+
+  input = var.members[count.index]
+}
+</code></pre>
+<p>Terraform bu örnekleri <code>input</code> değerlerine göre değil liste konumlarına göre adresler: <code>terraform_data.member[0]</code> ve <code>terraform_data.member[1]</code>. <code>terraform_data</code>, harici bir servisi çağırmadan girdiyi state’te saklar.</p>
+<p>Yapılandırmayı başlatıp doğrulayın:</p>
+<pre><code class="language-bash">terraform init
+terraform fmt -check
+terraform validate
+terraform plan
+</code></pre>
+<p>Başlatma, harici bir sağlayıcı yüklemeden tamamlanmalıdır. Biçimlendirme ve doğrulama başarılı olmalıdır. Plan, her bir sayısal örnek adresi için birer tane olmak üzere iki oluşturma önermelidir. Bu aşamada planın gerçek altyapı üzerinde yan etkisi yoktur; sonraki adım yalnızca yerel Terraform state’ini kaydeder.</p>
+<h2>🧪 Adım 2: Uygulayın ve count Adreslerini İnceleyin</h2>
+<p>İncelediğiniz yerel planı uygulayın ve ardından state adreslerini listeleyin:</p>
+<pre><code class="language-bash">terraform apply
+terraform state list
+</code></pre>
+<p>İstendiğinde planı onaylayın. State listesinde şu adresler bulunmalıdır:</p>
+<pre><code class="language-text">terraform_data.member[0]
+terraform_data.member[1]
+</code></pre>
+<p><code>members</code> listesinin başına bir ad ekleyin: <code>api</code> 0’dan 1’e, <code>worker</code> ise 1’den 2’ye taşınır. Terraform kavramsal adları değil indeksleri izler. Sağlayıcı güncelleme kurallarına bağlı olarak plan, yalnızca yer değiştiren nesneleri güncelleyebilir veya yeniden oluşturabilir. Ortadaki bir öğeyi silmek de sonraki indeksleri kaydırır.</p>
+<p>Bu davranış, kimliği sayısı olan ve birbirinin yerine geçebilen örneklerde uygundur; örneğin eşdeğer replikalarda. Ayrı adlandırılmış ortamlar, hesaplar, bucket’lar veya servisler için kırılgandır.</p>
+<h2>🛠️ Adım 3: Kararlı for_each Anahtarlarına Geçin</h2>
+<p>Kaynak bloğunu küme tabanlı <code>for_each</code> kullanacak şekilde değiştirin ve mevcut her örnek için birer sabit taşıma tanımı ekleyin:</p>
+<pre><code class="language-hcl">resource "terraform_data" "member" {
+  for_each = toset(var.members)
+
+  input = each.key
+}
+
+moved {
+  from = terraform_data.member[0]
+  to   = terraform_data.member["api"]
+}
+
+moved {
+  from = terraform_data.member[1]
+  to   = terraform_data.member["worker"]
+}
+</code></pre>
+<p><code>members</code> değerleri artık anahtardır; adresler <code>terraform_data.member["api"]</code> ve <code>terraform_data.member["worker"]</code> olur. Küme değerleri benzersiz olmalıdır; anahtardan ayrı örnek değerleri gerekiyorsa map kullanın. Terraform anahtarları plan sırasında bilmelidir. Yeni oluşturulan uzak kaynaklardan dönen değerleri anahtar yapmayın ve planlarda ya da state’te göründükleri için sır kullanmayın.</p>
+<p>Moved blokları, Terraform’a nesnenin değil adresin değiştiğini bildirir; değiştirme talep etmez. <code>from</code> ve <code>to</code> ifadeler değil sabit adreslerdir, bu nedenle her eski örnek için bir taşıma tanımı ekleyin. HashiCorp’un <a href="https://developer.hashicorp.com/terraform/language/modules/develop/refactoring">modül refactor rehberi</a> bu blokların nesneleri nasıl koruduğunu açıklar. Başka çalışma alanları veya modül kullanıcıları da geçiş yapacaksa blokları yapılandırmada tutun.</p>
+<h2>🔍 Adım 4: Refactor’u İnceleyin ve Uygulayın</h2>
+<p>Uygulamadan önce biçimlendirin ve geçişi inceleyin:</p>
+<pre><code class="language-bash">terraform fmt -check
+terraform validate
+terraform plan
+</code></pre>
+<p>Plan, iki indeksli adresin string anahtarlı adreslere taşındığını bildirmeli; oluşturma veya silme göstermemelidir. Yeniden oluşturma varsa durun ve eski girdileri hedef anahtarlarla ve yeni yapılandırmayla karşılaştırın. Eşleme doğru olmadan uygulamayın.</p>
+<p>Taşıma bildirimlerini inceledikten ve istenmeyen işlem olmadığını doğruladıktan sonra <code>terraform apply</code> çalıştırın. Ardından adresleri ve kararlı durumu doğrulayın:</p>
+<pre><code class="language-bash">terraform state list
+terraform plan
+</code></pre>
+<p>State listesi iki tırnaklı anahtarı göstermeli, ikinci plan ise değişiklik olmadığını bildirmelidir. <code>terraform destroy</code> yerel laboratuvarı temizler. Bilinmeyen veya üretim geçişlerinde <code>-auto-approve</code> kullanmayın; planları değişiklik kontrol sürecinize göre kaydedip inceleyin.</p>
+<h2>🧰 Adım 5: Bilinçli Bir Alternatif Olarak state mv Kullanın</h2>
+<p>Tek seferlik bir geçişte <code>moved</code> bloğu gönderilemiyorsa Terraform’un <code>state mv</code> CLI komutunu kullanın. Uzak nesneleri değiştirmez, yalnızca state adreslerini günceller. Backend prosedürünüze göre yedek alın, eşzamanlı çalışma alanı değişikliklerini önleyin, hedef <code>for_each</code> örneklerini yapılandırın ve adresleri tek tek taşıyın:</p>
+<pre><code class="language-bash">terraform state mv 'terraform_data.member[0]' 'terraform_data.member["api"]'
+terraform state mv 'terraform_data.member[1]' 'terraform_data.member["worker"]'
+terraform state list
+terraform plan
+</code></pre>
+<p>Tırnaklar köşeli parantezleri ve iç çift tırnakları kabuktan korur. Son listede anahtarlı adresler görünmeli, plan ise nesneleri yeniden oluşturmamalıdır. Bir geçiş için commit edilmiş <code>moved</code> bloklarını veya elle state taşımasını seçin, ikisini birden değil. <a href="https://developer.hashicorp.com/terraform/cli/commands/state/mv"><code>terraform state mv</code> başvurusu</a>, özellikle ortak çalışma alanlarında kaynak ve hedef yapılandırmalarının eşgüdümünü vurgular.</p>
+<h2>🏁 Sonuç</h2>
+<p>Örnekler birbirinin yerine kullanılabiliyor ve gerçek kimlikleri sayılarıysa <code>count</code>; ekleme veya sıralama değişikliklerinde adlarını koruması gereken örnekler için <code>for_each</code> kullanın. Güvenli bir refactor, her eski indeksi doğru anahtara eşler ve istenmeyen oluşturma ya da silme olmadan taşımayı gösteren bir planla doğrulanır. Üretimi güçlendirmek için uzak state’i yedekleyin, eşlemeyi üretim dışı bir çalışma alanında deneyin ve uygulamadan önce kaydedilmiş geçiş planını bağımsız incelemeye tabi tutun. Takım üyeleri için seçilen anahtarları da belgeleyin; bu, sonraki planlarda adreslerin neden kararlı kaldığını açıklamayı kolaylaştırır. Bu kayıt, ekipteki başka birinin daha sonra aynı adres eşlemesini güvenle inceleyebilmesini sağlar.</p>]]></content:encoded>
+      <category><![CDATA[Terraform]]></category>
+      <category><![CDATA[Kod Olarak Altyapı]]></category>
+      <media:thumbnail url="https://suaybsimsek.com/images/terraform-count-for-each-resource-addresses-thumbnail.webp" />
+    </item>
+    <item>
       <title><![CDATA[Uygulamayı Üretime Hazırlamak: Health Check ve Kaynak Limitleri]]></title>
       <link>https://suaybsimsek.com/tr/posts/kubernetes-probes-resource-limits</link>
       <description><![CDATA[Kubernetes startup, liveness ve readiness probe’larını yapılandırın; CPU ve bellek isteklerini ve limitlerini uygulamanın ölçülen davranışına göre belirleyin.]]></description>
@@ -4204,6 +5539,262 @@ kubectl auth can-i update pods/ephemeralcontainers -n "$NS"
       <category><![CDATA[İzleme]]></category>
       <category><![CDATA[Konteynerizasyon]]></category>
       <media:thumbnail url="https://suaybsimsek.com/images/kubernetes-pod-debugging-events-logs-ephemeral-containers-thumbnail.webp" />
+    </item>
+    <item>
+      <title><![CDATA[Kubernetes VPA ile Pod Kaynaklarını Ayarlama: Öneriler ve Güncelleme Modları]]></title>
+      <link>https://suaybsimsek.com/tr/posts/kubernetes-vpa-pod-resource-recommendations-update-modes</link>
+      <description><![CDATA[Örnek bir Deployment için VPA politikası kurun, sınırlandırılmış CPU ve bellek önerilerini inceleyin; Off, Initial, kullanımdan kaldırılan Auto ve Recreate modlarını güvenle karşılaştırın.]]></description>
+      <pubDate>Mon, 23 Nov 2026 00:00:00 GMT</pubDate>
+      <atom:updated>2026-11-30T00:00:00.000Z</atom:updated>
+      <guid isPermaLink="true">https://suaybsimsek.com/tr/posts/kubernetes-vpa-pod-resource-recommendations-update-modes</guid>
+      <content:encoded><![CDATA[<p>CPU ve bellek istekleri, Kubernetes'in bir pod'u nereye zamanlayabileceğini belirler; ancak elle seçilen değerler çoğu zaman gerçek iş yükünün gereksinimlerinden uzaklaşır. Vertical Pod Autoscaler (VPA), gözlenen kullanımdan öğrenerek daha uygun istekler önerir; bu önerilerin yalnızca tavsiye olarak kalacağını veya pod'ları etkileyeceğini güncelleme modu belirler. Bu öğreticide küçük ve silinebilir bir iş yükü kurup pod yenileme davranışını etkinleştirmeden önce önerileri inceleyeceksiniz.</p>
+<h2>🌟 Neler Öğreneceksiniz</h2>
+<p>VPA, Deployment'ı düzenleyen tek bir denetleyiciden değil, birlikte çalışan bileşenlerden oluşur. Recommender kullanım geçmişinden kaynak önerileri hesaplar, updater güncellenmesi gereken çalışan pod'ları seçer, admission controller ise pod oluşturulurken VPA değerlerini uygular. VPA, Deployment'ın pod şablonunu değiştirmez ve replika sayısını ölçeklemez. Hata ayıklarken veya VPA'yı HorizontalPodAutoscaler (HPA) ile birlikte kullanırken bu ayrımlar önemlidir.</p>
+<p>Öneride her container için <code>target</code>, <code>lowerBound</code>, <code>upperBound</code> ve <code>uncappedTarget</code> alanları bulunur. <code>target</code> önerilen istektir; alt ve üst sınırlar bir aralık gösterir, <code>uncappedTarget</code> ise yapılandırılmış kaynak politikasıyla sınırlandırılmadan önceki hedefi belirtir. Bunlar kapasite kararı için girdilerdir; bir node'da yer bulunduğunun garantisi değildir. Güncel alanlar ve mod açıklamaları için upstream <a href="https://github.com/kubernetes/autoscaler/blob/master/vertical-pod-autoscaler/docs/quickstart.md">VPA hızlı başlangıç</a> ve <a href="https://github.com/kubernetes/autoscaler/blob/master/vertical-pod-autoscaler/pkg/apis/autoscaling.k8s.io/v1/types.go">VPA API türlerine</a> bakın.</p>
+<h2>📋 Gereksinimler</h2>
+<ul>
+<li>Namespace, Deployment, pod, PodDisruptionBudget ve VPA nesneleri oluşturma yetkisi bulunan, <code>kubectl</code> bağlamı ayarlanmış geçici bir Kubernetes kümesi.</li>
+<li>Recommender, updater ve admission controller bileşenleriyle birlikte kurulu VPA ve <code>verticalpodautoscalers.autoscaling.k8s.io</code> CRD'si. Kurulum küme sağlayıcısına göre değişir; <a href="https://github.com/kubernetes/autoscaler/blob/master/vertical-pod-autoscaler/docs/installation.md">upstream kurulum kılavuzunu</a> izleyin.</li>
+<li>Genellikle Metrics Server'ın sağladığı çalışan bir Kaynak Metrikleri API'si. Örnekte Kubernetes imaj kayıtçısından <code>ubuntu-slim</code> imajı ve bu imajda bulunan bir kabuk komutu kullanılır.</li>
+<li>İki örnek pod için yeterli boş CPU ve bellek. Devam etmeden hedef bağlamı kontrol edin:</li>
+</ul>
+<pre><code class="language-bash">kubectl config current-context
+kubectl get nodes
+kubectl get crd verticalpodautoscalers.autoscaling.k8s.io
+</code></pre>
+<p>Üretim namespace'i yerine test kümesi kullanın: <code>Recreate</code> pod tahliye edebilir. Aşağıdaki komutlar örnekteki tüm kaynakları <code>vpa-lab</code> namespace'inde tutar.</p>
+<h2>🛠️ Adım 1: Yalıtılmış Bir İş Yükü Oluşturun</h2>
+<p>Başlangıç istekleri bilerek düşük tutulmuş iki replikalı bir Deployment ve CPU iş yükü oluşturun. Örnekte ağ servisi açılmaz; döngü, recommender'ın gözlem toplamasına yetecek etkinlik üretir. PodDisruptionBudget gönüllü bir tahliye sırasında bir replikayı kullanılabilir bırakır; ancak tek başına uygulamayı yüksek erişilebilir yapmaz.</p>
+<pre><code class="language-bash">kubectl create namespace vpa-lab --dry-run=client -o yaml | kubectl apply -f -
+
+kubectl apply -n vpa-lab -f - &#x3C;&#x3C;'EOF'
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: vpa-demo
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: vpa-demo
+  template:
+    metadata:
+      labels:
+        app: vpa-demo
+    spec:
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65534
+      containers:
+        - name: worker
+          image: registry.k8s.io/ubuntu-slim:0.14
+          command: ["/bin/sh", "-c"]
+          args: ["while true; do timeout 0.5s yes >/dev/null; sleep 0.5; done"]
+          resources:
+            requests:
+              cpu: 100m
+              memory: 50Mi
+            limits:
+              cpu: "1"
+              memory: 256Mi
+---
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: vpa-demo
+spec:
+  minAvailable: 1
+  selector:
+    matchLabels:
+      app: vpa-demo
+EOF
+
+kubectl rollout status deployment/vpa-demo -n vpa-lab --timeout=120s
+kubectl top pods -n vpa-lab -l app=vpa-demo
+</code></pre>
+<p>Beklenen sonuç: iki pod da <code>Ready</code> olur ve <code>kubectl top</code> CPU ile bellek değerlerini döndürür. Metrikler kullanılamıyorsa VPA çıktısını yorumlamadan önce Kaynak Metrikleri API'sini düzeltin; boş bir öneri, tanımlı isteklerin doğru olduğunu göstermez.</p>
+<h2>🧪 Adım 2: Pod'ları Değiştirmeden Öneri İsteyin</h2>
+<p><code>Off</code> moduyla başlayın. Böylece recommender Deployment'ı gözlemlerken updater ve admission controller pod'lara dokunmaz. Kaynak politikası öneriyi bu küçük laboratuvara uygun bir aralıkla sınırlar; üretim değerlerini bu örnekten kopyalamayın, kapasite analizinden ve yük testlerinden çıkarın.</p>
+<pre><code class="language-bash">kubectl apply -n vpa-lab -f - &#x3C;&#x3C;'EOF'
+apiVersion: autoscaling.k8s.io/v1
+kind: VerticalPodAutoscaler
+metadata:
+  name: vpa-demo
+spec:
+  targetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: vpa-demo
+  updatePolicy:
+    updateMode: Off
+  resourcePolicy:
+    containerPolicies:
+      - containerName: "*"
+        controlledResources: ["cpu", "memory"]
+        minAllowed:
+          cpu: 50m
+          memory: 32Mi
+        maxAllowed:
+          cpu: "1"
+          memory: 512Mi
+EOF
+
+kubectl get vpa vpa-demo -n vpa-lab -o yaml
+kubectl describe vpa vpa-demo -n vpa-lab
+</code></pre>
+<p>Recommender'ın kullanım toplaması için zaman tanıyın; upstream örneğinde ilk önerinin birkaç dakika sürebileceği belirtilir. <code>status.recommendation.containerRecommendations</code> alanını ve VPA koşullarını inceleyin. <code>RecommendationProvided</code> koşulu ve container hedef değerleri önerinin hazır olduğunu gösterir. <code>target</code> değerini sınırlarla ve <code>kubectl top</code> çıktısıyla karşılaştırın; kısa süreli bir örnek, temsili yoğun trafik veya mevsimsel yükün yerini tutmaz. <code>Off</code>, çalışan pod'ları değiştirmeden inceleme yapmak ve aşamalı bir başlangıç verisi toplamak için uygundur.</p>
+<h2>▶️ Adım 3: Önerileri Yalnızca Yeni Pod'lara Uygulayın</h2>
+<p>Politikayı <code>Initial</code> olarak değiştirin. Admission controller yeni pod kabul edilirken önerilen istekleri ayarlayabilir; ancak bu modda updater mevcut pod'ları yeniden yazmaz. Deployment'ın pod'ları admission sürecinden yeniden oluşturması için örnek pod'ları silin:</p>
+<pre><code class="language-bash">kubectl patch vpa vpa-demo -n vpa-lab --type=merge \
+  -p '{"spec":{"updatePolicy":{"updateMode":"Initial"}}}'
+kubectl delete pods -n vpa-lab -l app=vpa-demo --wait=true
+kubectl rollout status deployment/vpa-demo -n vpa-lab --timeout=120s
+kubectl get pods -n vpa-lab -l app=vpa-demo \
+  -o custom-columns=NAME:.metadata.name,CPU:.spec.containers[0].resources.requests.cpu,MEMORY:.spec.containers[0].resources.requests.memory
+</code></pre>
+<p>Beklenen sonuç: Deployment iki pod'u geri getirir; admission öneriyi uygulamış mı diye kaynak isteklerini inceleyin. Mod değişmeden önce var olan bir pod geriye dönük olarak yeniden boyutlandırılmaz. İstekler değişmediyse admission-controller webhook'unun sağlıklı olduğunu ve önerinin hazır bulunduğunu doğrulayın. <code>Initial</code>, yeni replikaların güncel boyutlandırmayı kullanmasını, çalışan örneklerin ise planlı başka bir yeniden başlatmaya kadar sabit kalmasını istediğiniz iş yüklerine uygundur.</p>
+<h2>🛠️ Adım 4: Çalışan Pod'ları Güncelleme Modunu Bilinçli Seçin</h2>
+<p><code>Recreate</code>, pod oluşturulurken istekleri uygular ve kaynaklarda anlamlı bir güncelleme gerektiğinde updater'ın mevcut pod'u tahliye etmesine izin verir. Pod'u yöneten controller yenisini oluşturur; admission yeni istekleri ayarlayabilir. Updater PodDisruptionBudget'a uyar; yine de değişikliğin sağlıklı sonuçlanması node kapasitesine, readiness'e ve uygulamanın kapanış davranışına bağlıdır. Modu açıkça etkinleştirdikten sonra test namespace'ini izleyin:</p>
+<pre><code class="language-bash">kubectl patch vpa vpa-demo -n vpa-lab --type=merge \
+  -p '{"spec":{"updatePolicy":{"updateMode":"Recreate"}}}'
+kubectl get pods -n vpa-lab -l app=vpa-demo --watch
+</code></pre>
+<p>Tahliye hemen gerçekleşmeyebilir: öneri yeterince farklı olmalı ve updater'ın güvenlik kontrolleri değişikliğe izin vermelidir. İzlemeyi Ctrl-C ile durdurun. <code>Auto</code> kullanmayın; güncel upstream VPA belgelerinde kullanımdan kaldırılmıştır ve <code>Recreate</code> ile eşdeğer tanımlanır. Kesinti davranışını yapılandırmada açıkça göstermek için doğrudan bir mod seçin.</p>
+<p>Güncel VPA sürümleri ayrıca önce yerinde yeniden boyutlandırmayı deneyip gerekirse yeniden oluşturmaya dönen <code>InPlaceOrRecreate</code> ve yerinde boyutlandırma mümkün olmadığında tahliye yapmayan <code>InPlace</code> modlarını belgeliyor. Kullanılabilirlikleri VPA sürümüne, feature gate'lere ve Kubernetes desteğine bağlıdır; birini seçmeden önce upstream <a href="https://github.com/kubernetes/autoscaler/blob/master/vertical-pod-autoscaler/docs/features.md#in-place-updates-inplaceorrecreate">yerinde güncelleme notlarını</a> inceleyin. HPA CPU kullanım oranına göre ölçekleniyorsa, bu oranı belirleyen CPU isteklerini VPA'nın aynı anda değiştirmesinden kaçının; bu durum için <a href="https://github.com/kubernetes/autoscaler/blob/master/vertical-pod-autoscaler/docs/faq.md#how-can-i-configure-vpa-to-manage-only-specific-resources">VPA SSS'sinde</a> kaynağa özel politikalar anlatılır.</p>
+<h2>🏁 Sonuç</h2>
+<p>VPA ölçüm, öneri ve uygulama aşamalarını birbirinden ayırır: sınırlandırılmış önerileri incelemek için <code>Off</code> ile başlayın, admission anında boyutlandırma için <code>Initial</code> kullanın, pod yenilemenin kontrollü biçimde yapılabileceği durumlarda <code>Recreate</code> seçin. Bu laboratuvardan sonra üretime geçişi geçmiş yoğun trafikle önerileri karşılaştırarak, kesinti bütçesini ve boş kapasiteyi doğrulayarak, ayrıca geri alma ve uygulama kapanışını staging kümesinde deneyerek sağlamlaştırın. İşiniz bittiğinde geçici namespace'i <code>kubectl delete namespace vpa-lab</code> komutuyla kaldırın.</p>]]></content:encoded>
+      <category><![CDATA[Kubernetes]]></category>
+      <category><![CDATA[Kubernetes Otomatik Ölçekleme]]></category>
+      <media:thumbnail url="https://suaybsimsek.com/images/kubernetes-vpa-pod-resource-recommendations-update-modes-thumbnail.webp" />
+    </item>
+    <item>
+      <title><![CDATA[External Secrets Operator ve Vault ile Kubernetes Secret Yönetimi]]></title>
+      <link>https://suaybsimsek.com/tr/posts/kubernetes-external-secrets-operator-vault</link>
+      <description><![CDATA[External Secrets Operator’ı Kubernetes kimlik doğrulaması, en az yetkili KV v2 politikası ve yenilenen bir Kubernetes Secret ile Vault’a bağlayın.]]></description>
+      <pubDate>Mon, 23 Nov 2026 00:00:00 GMT</pubDate>
+      <atom:updated>2026-11-30T00:00:00.000Z</atom:updated>
+      <guid isPermaLink="true">https://suaybsimsek.com/tr/posts/kubernetes-external-secrets-operator-vault</guid>
+      <content:encoded><![CDATA[<p>Kubernetes Secret’ları kimlik bilgilerini iş yüklerine aktarmak için standart bir yol sunar; ancak harici bir gerçek kaynağı değildir ve varsayılan olarak diskte şifrelenmez. External Secrets Operator (ESO), HashiCorp Vault’tan seçilen değerleri ad alanı kapsamındaki bir Kubernetes Secret’a eşitleyebilir. Bu öğreticide Vault token’ı veya uygulama parolasını manifest içine koymadan parçaları birbirine bağlayacağız.</p>
+<h2>🌟 Neler Oluşturacağız?</h2>
+<p>Vault’ta KV v2 biçiminde tek bir kayıt tutacağız. Kubernetes kimlik doğrulaması kullanan bir Vault rolü, yalnızca bir ad alanındaki tek bir ServiceAccount’a yalnızca bu kaydı okuma izni verecek. ESO, <code>SecretStore</code> üzerinden bu kimliği kullanacak; bir <code>ExternalSecret</code> de Vault özelliklerini Kubernetes Secret’a aktaracak. Secret belirli aralıklarla yenilenir; ESO uygulamaya anında değişiklik göndermez.</p>
+<p>Tasarım, <a href="https://external-secrets.io/latest/provider/hashicorp-vault/">ESO Vault sağlayıcısı</a> ve <a href="https://external-secrets.io/latest/api/externalsecret/">ExternalSecret API</a> belgelerini izler. Kubernetes Secret yine kümede saklanır; bu nedenle ayrıca <a href="https://kubernetes.io/docs/tasks/administer-cluster/encrypt-data/">diskte şifrelemeyi etkinleştirin</a> ve <a href="https://kubernetes.io/docs/concepts/security/secrets-good-practices/">Secret güvenlik önerilerini</a> uygulayın.</p>
+<h2>📋 Gereksinimler</h2>
+<ul>
+<li>Bir Kubernetes kümesi, <code>kubectl</code> ve ad alanı ile ad alanı kapsamındaki kaynakları oluşturma izni.</li>
+<li>CRD’leriyle birlikte kurulmuş External Secrets Operator; kurulum için <a href="https://external-secrets.io/latest/introduction/getting-started/">resmî kılavuzu</a> izleyin.</li>
+<li><code>secret/</code> bağlama noktasında KV v2 motoru etkin ve erişilebilir bir Vault adresi.</li>
+<li>Bu küme için etkinleştirilmiş ve yapılandırılmış Vault Kubernetes auth yöntemi. Vault’un Kubernetes API’ye erişmesi, CA sertifikasına güvenmesi ve ServiceAccount token’larını inceleme yetkisi olan bir TokenReview kimliği bulunması gerekir. İnceleme kimlik bilgisini bu depoya değil, Vault dağıtım yapılandırmasına koyun.</li>
+<li>Dar kapsamlı bir politika ve auth rolü oluşturma yetkisi olan bir Vault CLI oturumu. Bu öğreticide üretim dışı deneme değerleri kullanın.</li>
+</ul>
+<h2>🛠️ Adım 1: İş Yükü Kimliğini Oluşturun</h2>
+<p>Bu entegrasyon için ad alanı kapsamındaki bir <code>SecretStore</code> ve özel bir ServiceAccount kullanın. Vault rolü hem hesap adına hem de ad alanına bağlanacak; böylece başka bir ad alanı aynı kimliği yanlışlıkla kullanamayacak.</p>
+<pre><code class="language-sh">kubectl create namespace payments
+kubectl -n payments create serviceaccount eso-vault-reader
+</code></pre>
+<p>Vault’un Kubernetes auth yapılandırması, token’ları kümenin TokenReview API’si üzerinden doğrulamalıdır. Vault’un TokenReview için kullandığı kimliğe <code>system:auth-delegator</code> izni gerekir; yaygın kurulumlarda bu, uygulama kimlik bilgisi değil Vault sunucusunun inceleme kimliğidir. Kümenize özel API adresi, CA ve inceleyici kurulumu için <a href="https://developer.hashicorp.com/vault/docs/auth/kubernetes">Vault Kubernetes auth yapılandırma kılavuzunu</a> izleyin.</p>
+<h2>🛠️ Adım 2: Vault Erişimini Tek Bir Kayıtla Sınırlayın</h2>
+<p>Yalnızca bu uygulamanın KV v2 veri uç noktasını okumaya izin veren bir politika oluşturun. KV v2, istemciler Secret’a <code>payments/api</code> yoluyla erişse de politika API yolunda <code>/data/</code> kullanır.</p>
+<p>Bu içeriği <code>payments-read.hcl</code> olarak kaydedin. İş akışınız operasyon dosyalarını depoda tutuyorsa bu dosyayı depo dışına koyun:</p>
+<pre><code class="language-hcl">path "secret/data/payments/api" {
+  capabilities = ["read"]
+}
+</code></pre>
+<p>Politikayı yazın ve ilk adımdaki ServiceAccount’a bağlı rolü oluşturun:</p>
+<pre><code class="language-sh">vault policy write payments-read payments-read.hcl
+vault write auth/kubernetes/role/payments-reader \
+  bound_service_account_names=eso-vault-reader \
+  bound_service_account_namespaces=payments \
+  audience=vault \
+  policies=payments-read \
+  ttl=1h
+</code></pre>
+<p>Bu örnekte token audience değeri <code>vault</code> olarak kullanılır. Vault rolündeki audience değerini ESO manifestinde istenecek audience ile aynı tutun ve <a href="https://developer.hashicorp.com/vault/docs/auth/kubernetes">auth yöntemi belgelerindeki</a> Vault sürümü uyumluluk notlarını kontrol edin. Joker yol veya geniş kapsamlı politika eklemeyin. Örnek kayda yalnızca sahte değerler yazın:</p>
+<pre><code class="language-sh">vault kv put secret/payments/api \
+  username=demo-user \
+  password=replace-with-a-test-value
+</code></pre>
+<p>KV v2 için motorun bağlama noktası <code>secret</code>, <code>vault kv put</code> komutuna verilen Secret yolu ise <code>payments/api</code> olur. Motor başka bir noktaya bağlandıysa bağlama noktasını ve politika yolunu tutarlı biçimde değiştirin.</p>
+<h2>🧪 Adım 3: ESO SecretStore’u Yapılandırın</h2>
+<p><code>SecretStore</code> ad alanı kapsamındadır; bu nedenle yalnızca <code>payments</code> içindeki <code>ExternalSecret</code> kaynakları ona başvurabilir. <code>serviceAccountRef</code>, ESO’nun Vault’a bağlanan ad ve ad alanı için token almasını sağlar.</p>
+<p><code>vault-store.yaml</code> adıyla kaydedin ve örnek ana bilgisayar adını Vault HTTPS adresinizle değiştirin:</p>
+<pre><code class="language-yaml">apiVersion: external-secrets.io/v1
+kind: SecretStore
+metadata:
+  name: vault-backend
+  namespace: payments
+spec:
+  provider:
+    vault:
+      server: 'https://vault.example.com:8200'
+      path: secret
+      version: v2
+      auth:
+        kubernetes:
+          mountPath: kubernetes
+          role: payments-reader
+          serviceAccountRef:
+            name: eso-vault-reader
+            audiences:
+              - vault
+</code></pre>
+<p>Uygulayıp durumunu inceleyin:</p>
+<pre><code class="language-sh">kubectl apply -f vault-store.yaml
+kubectl describe secretstore vault-backend -n payments
+</code></pre>
+<p>Store durumu <code>Ready=True</code> olmalıdır. Vault özel bir sertifika otoritesi kullanıyorsa TLS doğrulamasını kapatmak yerine ESO belgelerinde anlatılan CA güvenini yapılandırın. Kolaylık olsun diye uzun ömürlü bir root token’a geçmeyin.</p>
+<p><code>ClusterSecretStore</code>, bu <code>SecretStore</code>’un aksine farklı ad alanlarından başvurulabilir. Bunu seçerseniz ServiceAccount başvurusunda ad alanı da belirtilmeli ve hangi ad alanlarının store’u kullanabileceği bilinçli biçimde sınırlandırılmalıdır. Küme kapsamlı başvuru, Vault politika yalıtımını gereksiz kılmaz; Vault rolünü ve politikasını amaçlanan güven sınırına göre dar tutun.</p>
+<h2>🛠️ Adım 4: Vault Alanlarını Kubernetes Secret’a Eşleyin</h2>
+<p>Bir <code>ExternalSecret</code>; store’u, hedef Secret’ı ve kaynak özelliklerini seçer. <code>creationPolicy: Owner</code>, üretilen Secret’ın yaşam döngüsünü bu <code>ExternalSecret</code> kaynağına bağlar; <code>deletionPolicy: Retain</code> ise uzaktaki kayıt silindiğinde hedef veriyi tutar. Kurtarma gereksiniminiz için bu ilkeleri bilinçli biçimde seçin.</p>
+<p><code>payments-external-secret.yaml</code> adıyla kaydedin:</p>
+<pre><code class="language-yaml">apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata:
+  name: payments-api
+  namespace: payments
+spec:
+  refreshPolicy: Periodic
+  refreshInterval: 1m
+  secretStoreRef:
+    name: vault-backend
+    kind: SecretStore
+  target:
+    name: api-credentials
+    creationPolicy: Owner
+    deletionPolicy: Retain
+  data:
+    - secretKey: username
+      remoteRef:
+        key: payments/api
+        property: username
+    - secretKey: password
+      remoteRef:
+        key: payments/api
+        property: password
+</code></pre>
+<p>Uygulayın ve eşitlemeyi kontrol edin:</p>
+<pre><code class="language-sh">kubectl apply -f payments-external-secret.yaml
+kubectl get externalsecret payments-api -n payments
+kubectl describe externalsecret payments-api -n payments
+kubectl describe secret api-credentials -n payments
+</code></pre>
+<p><code>ExternalSecret</code> hazır duruma geçmeli; hedef Secret’ın veri anahtarlarında <code>username</code> ve <code>password</code> görünmelidir. <code>describe secret</code> anahtar adlarını ve boyutları gösterir, değerleri göstermez. Test sırasında kimlik bilgilerini yazdırmaktan veya günlüklere düşürmekten kaçının.</p>
+<h2>🔄 Adım 5: Döndürmeyi ve Uygulamanın Yeniden Yüklemesini Doğrulayın</h2>
+<p>Vault’taki deneme değerini değiştirin; ardından yapılandırılmış yenileme aralığının ve ESO eşitlemesinin tamamlanmasını bekleyin:</p>
+<pre><code class="language-sh">vault kv put secret/payments/api \
+  username=demo-user \
+  password=rotated-test-value
+kubectl get externalsecret payments-api -n payments
+kubectl describe externalsecret payments-api -n payments
+</code></pre>
+<p>Başarılı yenilemeden sonra ESO, Kubernetes Secret’ı günceller. Bu, sürecin yeni değeri kullandığını garanti etmez. Secret’ı ortam değişkeni olarak okuyan konteynerin yeniden başlatılması gerekir; Secret volume’u zaman içinde güncellenir ancak uygulama dosyayı yeniden okumalıdır. <code>subPath</code> bağlaması Secret volume güncellemelerini almaz. Denetimli bir rollout veya yerleşik bir yeniden yükleme mekanizması kullanın ve aralığı kimlik bilgisi döndürme süreciyle uyumlu seçin.</p>
+<h2>🧭 Adım 6: Eşitleme Hatalarını Tanılayın</h2>
+<p>İzinleri değiştirmeden önce <code>kubectl describe secretstore</code> ve <code>kubectl describe externalsecret</code> çıktılarındaki koşul mesajlarını ve ad alanı olaylarını inceleyin. Vault bağlantı hatası genellikle DNS, ağ politikası, uç nokta adresi veya TLS CA güveniyle ilgilidir. Kimlik doğrulama hatasında auth bağlama yolu, rol adı, bağlı ServiceAccount ve ad alanı, token audience ve Vault’un TokenReview yapılandırmasını kontrol edin.</p>
+<p>Kimlik doğrulama başarılı ancak okuma reddediliyorsa Vault politika yolunu KV motoruyla karşılaştırın; KV v2 için politikada <code>secret/data/payments/api</code> kullanıldığını doğrulayın. ESO eksik bir özellik bildiriyorsa <code>remoteRef.property</code> yazımını ve kaynak kaydın alan adlarını kontrol edin. Hedef eski görünüyorsa <code>refreshInterval</code> süresi henüz dolmamış olabilir; Secret’ın değişmez (<code>immutable</code>) olmadığını da doğrulayın. Bu sorunları çözmek için gerçekten gerekmiyorsa <code>list</code> veya joker erişim vermeyin.</p>
+<h2>🏁 Sonuç</h2>
+<p>Bu entegrasyonda kimlik bilgisi kaynağı Vault olarak kalır; Kubernetes auth ESO’yu tek bir ServiceAccount ile sınırlar ve KV v2 alanlarını ad alanı kapsamındaki Secret’a eşitler. Üretime almadan önce Kubernetes Secret’ları için diskte şifrelemeyi etkinleştirin, Secret okuma RBAC izinlerini denetleyin ve gerçek Vault-küme politikalarınızla uygulamanın değeri nasıl yeniden yüklediğini de kapsayan uçtan uca bir döndürme testi yapın.</p>]]></content:encoded>
+      <category><![CDATA[Kubernetes]]></category>
+      <category><![CDATA[Güvenlik]]></category>
+      <media:thumbnail url="https://suaybsimsek.com/images/kubernetes-external-secrets-operator-vault-thumbnail.webp" />
     </item>
     <item>
       <title><![CDATA[Kubernetes'e İlk Adım: Yerel Kümede İlk Uygulamanı Yayına Al]]></title>
