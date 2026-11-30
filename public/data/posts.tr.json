@@ -197,6 +197,35 @@
     }
   },
   {
+    "id": "kubernetes-observability-metrics-prometheus-alerts",
+    "title": "Metrics Server, Prometheus ve Alarmlarla Kubernetes Gözlemlenebilirliği",
+    "summary": "Kubernetes kaynak metriklerini Prometheus zaman serilerinden ayırın, HPA yapılandırın, işe yarar bir alarm tanımlayın ve iki veri akışını doğrulayın.",
+    "thumbnail": "/images/kubernetes-observability-metrics-prometheus-alerts-thumbnail.webp",
+    "topics": [
+      {
+        "id": "kubernetes",
+        "name": "Kubernetes",
+        "color": "blue"
+      },
+      {
+        "id": "monitoring",
+        "name": "İzleme",
+        "color": "cyan"
+      }
+    ],
+    "updatedDate": "2026-11-27",
+    "publishedDate": "2026-11-27",
+    "source": "blog",
+    "category": {
+      "id": "programming",
+      "name": "Programlama",
+      "color": "blue",
+      "icon": "code"
+    },
+    "readingTimeMin": 3,
+    "searchText": "metrics server prometheus ve alarmlarla kubernetes gozlemlenebilirligi kubernetes kaynak metriklerini prometheus zaman serilerinden ayirin hpa yapilandirin ise yarar bir alarm tanimlayin ve iki veri akisini dogrulayin kubernetes izleme"
+  },
+  {
     "id": "helm-multi-environment-chart",
     "title": "Helm ile Tek Chart, Çok Ortam",
     "summary": "Tek bir Helm chart oluşturun; geliştirme ve üretim values dosyalarıyla ayarlayın, release’leri ayırın, revision geçmişini inceleyip güvenle geri alın.",
@@ -392,6 +421,30 @@
       "color": "blue",
       "icon": "code"
     }
+  },
+  {
+    "id": "kubernetes-custom-resources-operators",
+    "title": "Kubernetes CRD ve Operator’ları: Custom Resource’tan Controller’a",
+    "summary": "CRD ile şeması doğrulanan bir Kubernetes API’si tanımlayın, custom resource oluşturun ve controller’ın neyi reconcile etmesi gerektiğini görün.",
+    "thumbnail": "/images/kubernetes-custom-resources-operators-thumbnail.webp",
+    "topics": [
+      {
+        "id": "kubernetes",
+        "name": "Kubernetes",
+        "color": "blue"
+      }
+    ],
+    "updatedDate": "2026-11-26",
+    "publishedDate": "2026-11-26",
+    "source": "blog",
+    "category": {
+      "id": "programming",
+      "name": "Programlama",
+      "color": "blue",
+      "icon": "code"
+    },
+    "readingTimeMin": 4,
+    "searchText": "kubernetes crd ve operator lari custom resource tan controller a crd ile semasi dogrulanan bir kubernetes api si tanimlayin custom resource olusturun ve controller in neyi reconcile etmesi gerektigini gorun kubernetes"
   },
   {
     "id": "kubernetes-configmap-secret-namespace",
@@ -591,6 +644,35 @@
     }
   },
   {
+    "id": "kubernetes-pod-security-context-pod-security-admission",
+    "title": "Kubernetes Pod Güvenliği: SecurityContext ve Pod Security Admission",
+    "summary": "Kubernetes iş yükünü root olmayan kullanıcı, salt okunur dosya sistemi, RuntimeDefault seccomp ve en az yetkili capabilities ile sıkılaştırıp ad alanında Pod Security Admission uygulayın.",
+    "thumbnail": "/images/kubernetes-pod-security-context-pod-security-admission-thumbnail.webp",
+    "topics": [
+      {
+        "id": "kubernetes",
+        "name": "Kubernetes",
+        "color": "blue"
+      },
+      {
+        "id": "security",
+        "name": "Güvenlik",
+        "color": "yellow"
+      }
+    ],
+    "updatedDate": "2026-11-25",
+    "publishedDate": "2026-11-25",
+    "source": "blog",
+    "category": {
+      "id": "programming",
+      "name": "Programlama",
+      "color": "blue",
+      "icon": "code"
+    },
+    "readingTimeMin": 3,
+    "searchText": "kubernetes pod guvenligi securitycontext ve pod security admission kubernetes is yukunu root olmayan kullanici salt okunur dosya sistemi runtimedefault seccomp ve en az yetkili capabilities ile sikilastirip ad alaninda pod security admission uygulayin kubernetes guvenlik"
+  },
+  {
     "id": "kubernetes-probes-resource-limits",
     "title": "Uygulamayı Üretime Hazırlamak: Health Check ve Kaynak Limitleri",
     "summary": "Kubernetes startup, liveness ve readiness probe’larını yapılandırın; CPU ve bellek isteklerini ve limitlerini uygulamanın ölçülen davranışına göre belirleyin.",
@@ -788,6 +870,40 @@
     }
   },
   {
+    "id": "kubernetes-pod-debugging-events-logs-ephemeral-containers",
+    "title": "Kubernetes’te Pod Sorunlarını Giderme: Events, Logs ve Ephemeral Containers",
+    "summary": "Pod durumunu, Events kayıtlarını ve güncel ya da önceki container loglarını inceleyin; distroless imajlarda yetkileri gözeterek ephemeral container kullanın.",
+    "thumbnail": "/images/kubernetes-pod-debugging-events-logs-ephemeral-containers-thumbnail.webp",
+    "topics": [
+      {
+        "id": "kubernetes",
+        "name": "Kubernetes",
+        "color": "blue"
+      },
+      {
+        "id": "monitoring",
+        "name": "İzleme",
+        "color": "cyan"
+      },
+      {
+        "id": "containerization",
+        "name": "Konteynerizasyon",
+        "color": "orange"
+      }
+    ],
+    "updatedDate": "2026-11-24",
+    "publishedDate": "2026-11-24",
+    "source": "blog",
+    "category": {
+      "id": "programming",
+      "name": "Programlama",
+      "color": "blue",
+      "icon": "code"
+    },
+    "readingTimeMin": 4,
+    "searchText": "kubernetes te pod sorunlarini giderme events logs ve ephemeral containers pod durumunu events kayitlarini ve guncel ya da onceki container loglarini inceleyin distroless imajlarda yetkileri gozeterek ephemeral container kullanin kubernetes izleme konteynerizasyon"
+  },
+  {
     "id": "kubernetes-kind-first-app",
     "title": "Kubernetes'e İlk Adım: Yerel Kümede İlk Uygulamanı Yayına Al",
     "summary": "kind ile yerel küme oluşturun; Deployment ve ClusterIP Service kullanarak NGINX dağıtın, port-forward ile test edin ve kaynakları temizleyin.",
@@ -978,6 +1094,35 @@
       "color": "blue",
       "icon": "code"
     }
+  },
+  {
+    "id": "kubernetes-deployment-rolling-updates-rollback",
+    "title": "Kubernetes Deployment Güncellemeleri: Rolling Update, maxSurge ve Rollback",
+    "summary": "Güvenli bir Kubernetes Deployment dağıtımı yapılandırın; maxSurge ve maxUnavailable değerlerini anlayın, sürümleri inceleyin ve sorunlu bir yayını geri alın.",
+    "thumbnail": "/images/kubernetes-deployment-rolling-updates-rollback-thumbnail.webp",
+    "topics": [
+      {
+        "id": "kubernetes",
+        "name": "Kubernetes",
+        "color": "blue"
+      },
+      {
+        "id": "containerization",
+        "name": "Konteynerizasyon",
+        "color": "orange"
+      }
+    ],
+    "updatedDate": "2026-11-23",
+    "publishedDate": "2026-11-23",
+    "source": "blog",
+    "category": {
+      "id": "programming",
+      "name": "Programlama",
+      "color": "blue",
+      "icon": "code"
+    },
+    "readingTimeMin": 3,
+    "searchText": "kubernetes deployment guncellemeleri rolling update maxsurge ve rollback guvenli bir kubernetes deployment dagitimi yapilandirin maxsurge ve maxunavailable degerlerini anlayin surumleri inceleyin ve sorunlu bir yayini geri alin kubernetes konteynerizasyon"
   },
   {
     "id": "spring-boot-grpc",
