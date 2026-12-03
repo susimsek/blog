@@ -15,7 +15,10 @@ describe('CodeBlock helpers', () => {
     expect(resolveLanguage(undefined)).toBeNull();
     expect(resolveLanguage('plaintext')).toBeNull();
     expect(resolveLanguage('sh')).toBe('bash');
+    expect(resolveLanguage('gotemplate')).toBeNull();
     expect(resolveLanguage('HTML')).toBe('xml');
+    expect(resolveLanguage('proto')).toBe('protobuf');
+    expect(resolveLanguage('sol')).toBe('solidity');
     expect(resolveLanguage('tsx')).toBe('tsx');
   });
 

@@ -37,7 +37,7 @@ Solidity state değişkenleri sözleşme storage’ında kalıcıdır. Mapping b
 
 Remix’te `Voting.sol` dosyası oluşturup aşağıdaki sözleşmenin tamamını yapıştırın. Sözleşme deploy edilirken aday adlarını alır, boş listeyi veya boş adları reddeder ve dağıtılmış bu örneğin yaşam süresi boyunca her adrese bir oy hakkı verir.
 
-```solidity
+```solidity filename="Voting.sol"
 // SPDX-License-Identifier: MIT
 pragma solidity ^0.8.20;
 

@@ -191,7 +191,7 @@ Run the application using the following command:
 
 Access the Actuator endpoints at:
 
-```filename="snippet.txt"
+```text
 http://localhost:8080/actuator/health
 ```
 

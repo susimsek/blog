@@ -63,7 +63,7 @@ Spring Boot projenizi daha net bir hale getirmek için aşağıdaki gibi organiz
 
 Bu klasör yapısı, katmanlar arası sorumlulukları ayırarak bakım ve geliştirme hızını artırır.
 
-```filename="snippet.txt"
+```text
 src/main/java/com/example/cleanproject
 ├── controller
 ├── service

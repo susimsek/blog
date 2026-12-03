@@ -55,7 +55,7 @@ forge install OpenZeppelin/openzeppelin-contracts
 
 Open `foundry.toml` and set the compiler version to one supported by OpenZeppelin Contracts 5.x. This example uses Solidity 0.8.24. Add the OpenZeppelin import remapping while preserving the `forge-std` remapping created by `forge init`:
 
-```toml
+```toml filename="foundry.toml"
 [profile.default]
 src = "src"
 test = "test"
@@ -73,7 +73,7 @@ If your generated configuration already has other settings, keep them and add th
 
 Replace `src/Counter.sol` with `src/WorkshopToken.sol` and add this contract:
 
-```solidity
+```solidity filename="WorkshopToken.sol"
 // SPDX-License-Identifier: MIT
 pragma solidity 0.8.24;
 
@@ -94,7 +94,7 @@ This is a fixed-supply design because there is no callable mint function after d
 
 Replace `test/Counter.t.sol` with `test/WorkshopToken.t.sol`. The tests below deploy a fresh token for each case, transfer to two test accounts, and verify the resulting integer balances:
 
-```solidity
+```solidity filename="WorkshopToken.t.sol"
 // SPDX-License-Identifier: MIT
 pragma solidity 0.8.24;
 

@@ -49,7 +49,7 @@ Foundry eklemediyse `@openzeppelin/contracts/` eşlemesini `lib/openzeppelin-con
 
 Kasa, her yatıranın alacağını kaydeder. Para çekme işlemi önce tutarı doğrular, ardından kullanıcının kredisini ve toplam yükümlülüğü azaltır; Ether'i en son gönderir. Guard ikinci bir savunma katmanıdır, durum güncelleme sıralamasının yerini almaz.
 
-```solidity
+```solidity filename="CreditVault.sol"
 // SPDX-License-Identifier: MIT
 pragma solidity ^0.8.24;
 
@@ -134,7 +134,7 @@ Yönetici yolunun yanı sıra sınırı da test edin: ilgisiz bir hesabı taklit
 
 Aşağıdaki alıcı ve testi `test/CreditVault.t.sol` dosyasına ekleyin. Ödeme sırasında ikinci kez çekmeyi dener; reddedilen iç içe çağrıyı yakalaması geçerli çekimin tamamlanmasını sağlar.
 
-```solidity
+```solidity filename="CreditVault.t.sol"
 // SPDX-License-Identifier: MIT
 pragma solidity ^0.8.24;
 

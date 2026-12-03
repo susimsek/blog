@@ -104,10 +104,7 @@ Bu bölümde Adım 3: Uygulamayı Çalıştırma konusunu netleştirip uygulamad
 go run main.go
 ```
 
-3. Endpoint'e şu adresten erişin:
-   ```filename="snippet.txt"
-   http://localhost:8080/hello
-   ```
+3. `http://localhost:8080/hello` adresinden endpoint'e erişin.
 
 Yanıt:
 

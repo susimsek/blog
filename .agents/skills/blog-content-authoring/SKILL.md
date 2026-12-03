@@ -332,6 +332,15 @@ Apply these rules for all EN/TR post markdown files:
 
 Goal: visual rhythm and hierarchy stay consistent across all posts without noisy emphasis.
 
+### Code fence standard (required)
+
+- Give every fenced code block an explicit language tag supported by the renderer; use its registered Prism name or alias.
+- For file-backed source or configuration snippets, add `filename="basename.ext"` to the fence. Use only the basename, never a directory or repository path.
+- Do not invent filenames for commands or output; label those blocks with their actual renderer-supported language (or plain text for output).
+- Keep filenames identical in the corresponding EN and TR articles.
+- When introducing a language not already supported, check and register its Prism grammar or alias in `src/components/common/CodeBlock.tsx` and add a regression test for rendering it.
+- Check highlighted tokens in every site theme (Light, Dark, Oceanic, and Forest) for readable foreground/background contrast; cover theme contrast in the regression test.
+
 ## Conclusion Standard (Required)
 
 All posts should end with a short, consistent conclusion section:
@@ -531,8 +540,7 @@ Notes:
 Constraint:
 
 - The `@tab` title is parsed via a regex; avoid emojis/special characters. Use **letters/numbers/spaces**.
-- For fenced code blocks with `filename="..."`, use the short file name only such as `pom.xml`, `AppProperties.java`, or `application.yml`.
-- Do not use package-qualified or repository-relative paths such as `src/main/java/.../App.java` in the `filename` attribute.
+- Follow the [Code fence standard](#code-fence-standard-required) for language tags and filenames.
 
 Link rule:
 

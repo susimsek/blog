@@ -30,6 +30,24 @@ type SyntaxAssets = {
   };
 };
 
+const LIGHT_CODE_COLORS: Record<string, string> = {
+  '#90a4ae': '#374151',
+  '#f76d47': '#b33c17',
+  '#39adb5': '#006b73',
+  '#f6a434': '#7c4a00',
+  '#6182b8': '#31588f',
+  '#aabfc9': '#4b5f6b',
+  '#e53935': '#b3261e',
+};
+
+const withReadableCodeColors = (theme: SyntaxTheme, colorOverrides: Record<string, string>): SyntaxTheme =>
+  Object.fromEntries(
+    Object.entries(theme).map(([selector, style]) => {
+      const color = typeof style.color === 'string' ? colorOverrides[style.color.toLowerCase()] : undefined;
+      return [selector, color ? { ...style, color } : style];
+    }),
+  ) as SyntaxTheme;
+
 let syntaxAssetsPromise: Promise<SyntaxAssets> | null = null;
 const registeredLanguages = new Set<string>();
 
@@ -37,36 +55,46 @@ const loadSyntaxAssets = async (): Promise<SyntaxAssets> => {
   syntaxAssetsPromise ??= Promise.all([
     import('react-syntax-highlighter/dist/cjs/prism-light'),
     import('react-syntax-highlighter/dist/cjs/styles/prism/material-dark'),
-    import('react-syntax-highlighter/dist/cjs/styles/prism/material-light'),
     import('react-syntax-highlighter/dist/cjs/styles/prism/material-oceanic'),
     import('react-syntax-highlighter/dist/cjs/styles/prism/gruvbox-dark'),
+    import('react-syntax-highlighter/dist/cjs/styles/prism/material-light'),
     import('react-syntax-highlighter/dist/cjs/languages/prism/bash'),
     import('react-syntax-highlighter/dist/cjs/languages/prism/csv'),
     import('react-syntax-highlighter/dist/cjs/languages/prism/go'),
     import('react-syntax-highlighter/dist/cjs/languages/prism/graphql'),
     import('react-syntax-highlighter/dist/cjs/languages/prism/groovy'),
+    import('react-syntax-highlighter/dist/cjs/languages/prism/hcl'),
     import('react-syntax-highlighter/dist/cjs/languages/prism/java'),
     import('react-syntax-highlighter/dist/cjs/languages/prism/json'),
     import('react-syntax-highlighter/dist/cjs/languages/prism/kotlin'),
     import('react-syntax-highlighter/dist/cjs/languages/prism/properties'),
+    import('react-syntax-highlighter/dist/cjs/languages/prism/protobuf'),
+    import('react-syntax-highlighter/dist/cjs/languages/prism/solidity'),
+    import('react-syntax-highlighter/dist/cjs/languages/prism/sql'),
+    import('react-syntax-highlighter/dist/cjs/languages/prism/toml'),
     import('react-syntax-highlighter/dist/cjs/languages/prism/xml-doc'),
     import('react-syntax-highlighter/dist/cjs/languages/prism/yaml'),
   ]).then(
     ([
       prismLightLib,
       darkStyle,
-      lightStyle,
       oceanicStyle,
       forestStyle,
+      lightStyle,
       bashLang,
       csvLang,
       goLang,
       graphqlLang,
       groovyLang,
+      hclLang,
       javaLang,
       jsonLang,
       kotlinLang,
       propertiesLang,
+      protobufLang,
+      solidityLang,
+      sqlLang,
+      tomlLang,
       xmlLang,
       yamlLang,
     ]) => {
@@ -85,19 +113,24 @@ const loadSyntaxAssets = async (): Promise<SyntaxAssets> => {
       registerLanguage('go', goLang);
       registerLanguage('graphql', graphqlLang);
       registerLanguage('groovy', groovyLang);
+      registerLanguage('hcl', hclLang);
       registerLanguage('java', javaLang);
       registerLanguage('json', jsonLang);
       registerLanguage('kotlin', kotlinLang);
       registerLanguage('properties', propertiesLang);
+      registerLanguage('protobuf', protobufLang);
+      registerLanguage('solidity', solidityLang);
+      registerLanguage('sql', sqlLang);
+      registerLanguage('toml', tomlLang);
       registerLanguage('xml', xmlLang);
       registerLanguage('yaml', yamlLang);
 
       return {
         SyntaxHighlighter,
         themes: {
-          dark: darkStyle.default,
-          light: lightStyle.default,
-          oceanic: oceanicStyle.default,
+          dark: withReadableCodeColors(darkStyle.default, { '#616161': '#adb9bf' }),
+          light: withReadableCodeColors(lightStyle.default, LIGHT_CODE_COLORS),
+          oceanic: withReadableCodeColors(oceanicStyle.default, { '#546e7a': '#a9c1cb' }),
           forest: forestStyle.default,
         },
       };
@@ -108,9 +141,12 @@ const loadSyntaxAssets = async (): Promise<SyntaxAssets> => {
 };
 
 const LANGUAGE_ALIASES: Record<string, string> = {
+  gotemplate: 'text',
   html: 'xml',
   ldif: 'properties',
   plaintext: 'text',
+  proto: 'protobuf',
+  sol: 'solidity',
   shell: 'bash',
   sh: 'bash',
   text: 'text',

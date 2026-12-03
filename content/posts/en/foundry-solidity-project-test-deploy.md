@@ -56,7 +56,7 @@ The expected result is `Compiler run successful!`. The first build may download 
 
 Replace `src/Counter.sol` with a state variable, a setter, and an increment function. The public state variable gives the compiler a read-only getter named `number`; changing it still requires a transaction through a function.
 
-```solidity filename="src/Counter.sol"
+```solidity filename="Counter.sol"
 // SPDX-License-Identifier: MIT
 pragma solidity ^0.8.20;
 
@@ -79,7 +79,7 @@ This contract is intentionally small so the test behavior is easy to see. It is 
 
 Replace `test/Counter.t.sol`. Foundry discovers test functions by their `test` prefix. `setUp` runs before each test, so both tests start with a fresh contract. The first test checks a specific expected transition; the second lets Forge supply many `uint256` values to check the setter and getter together.
 
-```solidity filename="test/Counter.t.sol"
+```solidity filename="Counter.t.sol"
 // SPDX-License-Identifier: MIT
 pragma solidity ^0.8.20;
 
@@ -127,7 +127,7 @@ The node should report that it is listening on `127.0.0.1:8545` and list develop
 
 Add `script/Deploy.s.sol`. `vm.startBroadcast()` marks contract creation and subsequent eligible calls for broadcast; `vm.stopBroadcast()` ends that scope. The script does not embed a key or select a production signer.
 
-```solidity filename="script/Deploy.s.sol"
+```solidity filename="Deploy.s.sol"
 // SPDX-License-Identifier: MIT
 pragma solidity ^0.8.20;
 

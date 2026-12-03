@@ -104,10 +104,7 @@ In this section, we clarify Step 3: Run the Application and summarize the key po
 go run main.go
 ```
 
-3. Access the endpoint at:
-   ```filename="snippet.txt"
-   http://localhost:8080/hello
-   ```
+3. Access the endpoint at `http://localhost:8080/hello`.
 
 Response:
 

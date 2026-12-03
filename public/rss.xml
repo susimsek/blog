@@ -24032,7 +24032,7 @@ data class User(
 </ul>
 <h3>Example Folder Structure:</h3>
 <p>This structure keeps layers separated and makes future refactoring safer as the project grows.</p>
-<pre><code class="language-filename=&#x22;snippet.txt&#x22;">src/main/java/com/example/cleanproject
+<pre><code class="language-text">src/main/java/com/example/cleanproject
 ├── controller
 ├── service
 ├── repository
@@ -24454,7 +24454,7 @@ class SecurityConfig {
 <pre><code class="language-bash">./mvnw spring-boot:run
 </code></pre>
 <p>Access the Actuator endpoints at:</p>
-<pre><code class="language-filename=&#x22;snippet.txt&#x22;">http://localhost:8080/actuator/health
+<pre><code class="language-text">http://localhost:8080/actuator/health
 </code></pre>
 <hr>
 <h2>🧪 Test the API</h2>
@@ -25685,10 +25685,7 @@ func main() {
 <pre><code class="language-bash">go run main.go
 </code></pre>
 <ol start="3">
-<li>Access the endpoint at:
-<pre><code class="language-filename=&#x22;snippet.txt&#x22;">http://localhost:8080/hello
-</code></pre>
-</li>
+<li>Access the endpoint at <code>http://localhost:8080/hello</code>.</li>
 </ol>
 <p>Response:</p>
 <pre><code class="language-json">{
@@ -26012,12 +26009,12 @@ fun sayHello(): String {
 </code></pre>
 <ol start="3">
 <li>Access the endpoint at:
-<pre><code class="language-filename=&#x22;snippet.txt&#x22;">http://localhost:8080/hello
+<pre><code class="language-text">http://localhost:8080/hello
 </code></pre>
 </li>
 </ol>
 <p>Response:</p>
-<pre><code class="language-filename=&#x22;snippet.txt&#x22;">Hello, Spring Boot!
+<pre><code class="language-text">Hello, Spring Boot!
 </code></pre>
 <hr>
 <h2>🏁 Conclusion</h2>

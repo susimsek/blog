@@ -49,7 +49,7 @@ Configure the `@openzeppelin/contracts/` remapping to `lib/openzeppelin-contract
 
 The vault records each depositor's claim. A withdrawal first validates the amount, then reduces both the user's credit and the total liability, and only then sends Ether. The guard adds defense in depth; it does not replace the state-update ordering.
 
-```solidity
+```solidity filename="CreditVault.sol"
 // SPDX-License-Identifier: MIT
 pragma solidity ^0.8.24;
 
@@ -134,7 +134,7 @@ Test the boundary as well as the owner path: impersonate an unrelated account, c
 
 Add this receiver and test to `test/CreditVault.t.sol`. During payout it attempts a second withdrawal; catching the rejected nested call lets the legitimate withdrawal finish.
 
-```solidity
+```solidity filename="CreditVault.t.sol"
 // SPDX-License-Identifier: MIT
 pragma solidity ^0.8.24;
 

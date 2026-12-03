@@ -140,13 +140,13 @@ In this section, we clarify Step 3: Run the Application and summarize the key po
 ```
 
 3. Access the endpoint at:
-   ```filename="snippet.txt"
+   ```text
    http://localhost:8080/hello
    ```
 
 Response:
 
-```filename="snippet.txt"
+```text
 Hello, Spring Boot!
 ```
 

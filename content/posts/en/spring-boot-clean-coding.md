@@ -63,7 +63,7 @@ Organize your Spring Boot project for better clarity:
 
 This structure keeps layers separated and makes future refactoring safer as the project grows.
 
-```filename="snippet.txt"
+```text
 src/main/java/com/example/cleanproject
 ├── controller
 ├── service

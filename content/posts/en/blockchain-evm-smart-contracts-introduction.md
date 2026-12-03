@@ -63,7 +63,7 @@ The Application Binary Interface (ABI) is the schema for encoding and decoding c
 
 In Remix, create `Counter.sol`. It stores a number, exposes a generated getter, and emits an event after writes.
 
-```solidity
+```solidity filename="Counter.sol"
 // SPDX-License-Identifier: MIT
 pragma solidity ^0.8.20;
 
