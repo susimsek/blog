@@ -187,7 +187,7 @@ Uygulamayı aşağıdaki komutla çalıştırın:
 
 Actuator endpointlerine erişim sağlamak için:
 
-```filename="snippet.txt"
+```text
 http://localhost:8080/actuator/health
 ```
 

@@ -37,7 +37,7 @@ Sözleşme kontroller-etkiler-etkileşimler modelini izler: çağıranı ve duru
 
 `src/SimpleEscrow.sol` dosyasını oluşturun. Kurucu, alıcıyı `msg.sender` olarak sabitler; sıfır veya alıcıyla aynı satıcı adresini reddeder ve tutarı değişmez kılar. Durum enum’u, birbiriyle ilgisiz boolean’lar yerine izin verilen geçişleri açıkça gösterir.
 
-```solidity
+```solidity filename="SimpleEscrow.sol"
 // SPDX-License-Identifier: MIT
 pragma solidity ^0.8.24;
 
@@ -138,7 +138,7 @@ Her iki ödeme fonksiyonu da `_send` öncesinde terminal durumu yazar. `call`, k
 
 `test/SimpleEscrow.t.sol` dosyasını oluşturun. `forge-std/Test.sol`, `vm.prank`, `vm.expectRevert` ve assertion yardımcılarını sağlar. Ödemeyi reddeden alıcı, başarısızlığın durum geçişini geri aldığını ve ETH’yi sözleşmede tuttuğunu doğrular.
 
-```solidity
+```solidity filename="SimpleEscrow.t.sol"
 // SPDX-License-Identifier: MIT
 pragma solidity ^0.8.24;
 

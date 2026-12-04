@@ -19,6 +19,28 @@ const mockTranslation = (key: string) => {
   return key;
 };
 
+const parseColor = (color: string): [number, number, number] => {
+  const rgb = /^rgba?\((\d+),\s*(\d+),\s*(\d+)/i.exec(color);
+  if (rgb) {
+    return [Number(rgb[1]), Number(rgb[2]), Number(rgb[3])].map(channel => channel / 255) as [number, number, number];
+  }
+
+  const hex = /^#([\da-f]{3}|[\da-f]{6})$/i.exec(color)?.[1];
+  if (!hex) throw new Error(`Unsupported test color: ${color}`);
+  const fullHex = hex.length === 3 ? [...hex].map(channel => `${channel}${channel}`).join('') : hex;
+  return [0, 2, 4].map(index => parseInt(fullHex.slice(index, index + 2), 16) / 255) as [number, number, number];
+};
+
+const relativeLuminance = (color: string) =>
+  parseColor(color)
+    .map(channel => (channel <= 0.04045 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4))
+    .reduce((sum, channel, index) => sum + channel * [0.2126, 0.7152, 0.0722][index], 0);
+
+const contrastRatio = (foreground: string, background: string) => {
+  const values = [relativeLuminance(foreground), relativeLuminance(background)].sort((a, b) => b - a);
+  return (values[0] + 0.05) / (values[1] + 0.05);
+};
+
 jest.mock('react-bootstrap/Tooltip', () => {
   return ({ children }: { children: React.ReactNode }) => <div>{children}</div>;
 });
@@ -277,6 +299,79 @@ describe('CodeBlock Component', () => {
       );
 
       expect(screen.getByText('SH')).toBeInTheDocument();
+
+      const languageSamples = [
+        {
+          language: 'solidity',
+          code: 'pragma solidity ^0.8.24;\ncontract Escrow {}',
+          token: 'contract',
+          filename: 'CreditVault.sol',
+        },
+        { language: 'hcl', code: 'resource "aws_instance" "web" {}', token: 'resource' },
+        { language: 'proto', code: 'syntax = "proto3";\nmessage User {}', token: 'message' },
+        { language: 'sol', code: 'pragma solidity ^0.8.24;\ncontract Escrow {}', token: 'contract' },
+        { language: 'sql', code: 'SELECT id FROM users;', token: 'SELECT' },
+        { language: 'toml', code: 'enabled = true', token: 'true' },
+      ];
+
+      for (const sample of languageSamples) {
+        const rendererLanguage =
+          sample.language === 'proto' ? 'protobuf' : sample.language === 'sol' ? 'solidity' : sample.language;
+        rerender(
+          <CodeBlock
+            theme="light"
+            t={mockTranslation}
+            className={`language-${sample.language}`}
+            node={sample.filename ? { data: { meta: `filename="${sample.filename}"` } } : undefined}
+          >
+            {sample.code}
+          </CodeBlock>,
+        );
+
+        await waitFor(() => {
+          const highlightedTokens = Array.from(document.querySelectorAll(`.language-${rendererLanguage} span.token`));
+          expect(highlightedTokens.map(token => token.textContent?.trim())).toContain(sample.token);
+          expect(new Set(highlightedTokens.map(token => (token as HTMLElement).style.color)).size).toBeGreaterThan(1);
+        });
+
+        if (sample.filename) {
+          expect(screen.getByText('SOLIDITY')).toBeInTheDocument();
+          expect(screen.getByText(sample.filename)).toBeInTheDocument();
+        }
+      }
+
+      for (const theme of ['light', 'dark', 'oceanic', 'forest'] as const) {
+        rerender(
+          <CodeBlock theme={theme} t={mockTranslation} className="language-solidity">
+            {'// SPDX-License-Identifier: MIT\npragma solidity ^0.8.24;\ncontract Escrow { uint256 value; }'}
+          </CodeBlock>,
+        );
+
+        await waitFor(() => {
+          const code = document.querySelector('code.language-solidity') as HTMLElement;
+          const highlighter = code.parentElement as HTMLElement;
+          const background = highlighter.style.backgroundColor || highlighter.style.background;
+          const colors = Array.from(code.querySelectorAll('span.token'))
+            .map(token => (token as HTMLElement).style.color)
+            .filter(Boolean);
+
+          expect(code.textContent).toContain('contract Escrow');
+          expect(new Set(colors).size).toBeGreaterThan(1);
+          expect(contrastRatio(code.style.color, background)).toBeGreaterThanOrEqual(4.5);
+          colors.forEach(color => expect(contrastRatio(color, background)).toBeGreaterThanOrEqual(4.5));
+        });
+      }
+
+      rerender(
+        <CodeBlock theme="light" t={mockTranslation} className="language-gotemplate">
+          {'{{- range .Values.items }}{{ . }}{{- end }}'}
+        </CodeBlock>,
+      );
+      const templateCode = document.querySelector('code.language-gotemplate') as HTMLElement;
+      expect(screen.getByText('GOTEMPLATE')).toBeInTheDocument();
+      expect(templateCode).toHaveTextContent('{{- range .Values.items }}{{ . }}{{- end }}');
+      expect(templateCode.querySelectorAll('span.token')).toHaveLength(0);
+      expect(templateCode.style.color).toBe('rgb(55, 65, 81)');
     } finally {
       if (previousDescriptor) {
         Object.defineProperty(process.env, 'NODE_ENV', previousDescriptor);

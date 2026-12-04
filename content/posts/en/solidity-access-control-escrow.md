@@ -37,7 +37,7 @@ The contract follows checks-effects-interactions: it verifies the caller and sta
 
 Create `src/SimpleEscrow.sol`. The constructor binds the buyer to `msg.sender`, rejects a zero or identical seller, and fixes the amount. The state enum makes valid transitions explicit instead of relying on loosely related booleans.
 
-```solidity
+```solidity filename="SimpleEscrow.sol"
 // SPDX-License-Identifier: MIT
 pragma solidity ^0.8.24;
 
@@ -138,7 +138,7 @@ Both payout functions set a terminal state before `_send`. `call` forwards contr
 
 Create `test/SimpleEscrow.t.sol`. `forge-std/Test.sol` supplies `vm.prank`, `vm.expectRevert`, and assertions. The rejecting receiver verifies that failure rolls back the payout transition as well as preserving the ETH.
 
-```solidity
+```solidity filename="SimpleEscrow.t.sol"
 // SPDX-License-Identifier: MIT
 pragma solidity ^0.8.24;
 

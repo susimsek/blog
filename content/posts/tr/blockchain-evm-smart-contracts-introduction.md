@@ -63,7 +63,7 @@ Application Binary Interface (ABI), çağrı ve sonuçları kodlama/çözme şem
 
 Remix’te `Counter.sol` oluşturun. Sözleşme bir sayı saklar, otomatik getter sunar ve yazma işleminden sonra event yayımlar.
 
-```solidity
+```solidity filename="Counter.sol"
 // SPDX-License-Identifier: MIT
 pragma solidity ^0.8.20;
 

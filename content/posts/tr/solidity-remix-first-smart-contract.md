@@ -44,7 +44,7 @@ Remix’te File Explorer’ı kullanarak `Counter.sol` adında bir dosya oluştu
 
 Aşağıdaki sözleşmenin tamamını `Counter.sol` dosyasına yapıştırın:
 
-```solidity
+```solidity filename="Counter.sol"
 // SPDX-License-Identifier: MIT
 pragma solidity ^0.8.24;
 

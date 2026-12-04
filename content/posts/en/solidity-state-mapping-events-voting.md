@@ -37,7 +37,7 @@ Solidity state variables persist in contract storage. A mapping associates a key
 
 In Remix, create `Voting.sol` and paste in this complete contract. It accepts candidate names at deployment, rejects an empty list or empty names, and gives each address one vote for the lifetime of this deployed instance.
 
-```solidity
+```solidity filename="Voting.sol"
 // SPDX-License-Identifier: MIT
 pragma solidity ^0.8.20;
 

@@ -44,7 +44,7 @@ In Remix, use the File Explorer to create a file named `Counter.sol`. Remix's pa
 
 Paste this complete contract into `Counter.sol`:
 
-```solidity
+```solidity filename="Counter.sol"
 // SPDX-License-Identifier: MIT
 pragma solidity ^0.8.24;
 

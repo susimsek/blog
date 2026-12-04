@@ -140,13 +140,13 @@ Bu bölümde Adım 3: Uygulamayı Çalıştırma konusunu netleştirip uygulamad
 ```
 
 3. Endpoint’e şu adresten erişebilirsiniz:
-   ```filename="snippet.txt"
+   ```text
    http://localhost:8080/hello
    ```
 
 Yanıt:
 
-```filename="snippet.txt"
+```text
 Merhaba, Spring Boot!
 ```
 

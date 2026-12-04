@@ -56,7 +56,7 @@ Beklenen sonuç `Compiler run successful!` mesajıdır. İlk derleme, proje yap�
 
 `src/Counter.sol` dosyasını aşağıdakiyle değiştirin. Sözleşmede bir durum değişkeni, değer atama fonksiyonu ve artırma fonksiyonu bulunuyor. `public` durum değişkeni, derleyicinin `number` adlı bir getter üretmesini sağlar; değişkeni değiştirmek için yine bir fonksiyon üzerinden işlem göndermek gerekir.
 
-```solidity filename="src/Counter.sol"
+```solidity filename="Counter.sol"
 // SPDX-License-Identifier: MIT
 pragma solidity ^0.8.20;
 
@@ -79,7 +79,7 @@ Test davranışını belirgin tutmak için sözleşme bilerek küçük tutuldu. 
 
 `test/Counter.t.sol` dosyasını değiştirin. Foundry, adında `test` öneki bulunan fonksiyonları test olarak keşfeder. Her testten önce `setUp` çalışır; bu nedenle iki test de yeni bir sözleşmeyle başlar. İlk test belirli bir beklenen geçişi kontrol eder. İkinci testte Forge farklı `uint256` değerleri üretip atama ve getter işlemlerini birlikte sınar.
 
-```solidity filename="test/Counter.t.sol"
+```solidity filename="Counter.t.sol"
 // SPDX-License-Identifier: MIT
 pragma solidity ^0.8.20;
 
@@ -127,7 +127,7 @@ Düğümün `127.0.0.1:8545` üzerinde dinlediğini ve geliştirme hesaplarını
 
 `script/Deploy.s.sol` dosyasını ekleyin. `vm.startBroadcast()`, sözleşme oluşturma işlemini ve sonraki uygun çağrıları yayınlanmak üzere işaretler; `vm.stopBroadcast()` bu kapsamı bitirir. Betik bir anahtar içermez ve üretim imzalayıcısı seçmez.
 
-```solidity filename="script/Deploy.s.sol"
+```solidity filename="Deploy.s.sol"
 // SPDX-License-Identifier: MIT
 pragma solidity ^0.8.20;
 

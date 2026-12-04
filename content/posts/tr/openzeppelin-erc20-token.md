@@ -55,7 +55,7 @@ forge install OpenZeppelin/openzeppelin-contracts
 
 `foundry.toml` dosyasını açıp OpenZeppelin Contracts 5.x ile uyumlu bir derleyici sürümü belirleyin. Bu örnek Solidity 0.8.24 kullanır. `forge init` tarafından eklenen `forge-std` remapping’ini koruyarak OpenZeppelin içe aktarma remapping’ini ekleyin:
 
-```toml
+```toml filename="foundry.toml"
 [profile.default]
 src = "src"
 test = "test"
@@ -73,7 +73,7 @@ Oluşturulan yapılandırmada başka ayarlar varsa, ilgisiz ayarları değiştir
 
 `src/Counter.sol` dosyasını `src/WorkshopToken.sol` olarak değiştirip şu sözleşmeyi ekleyin:
 
-```solidity
+```solidity filename="WorkshopToken.sol"
 // SPDX-License-Identifier: MIT
 pragma solidity 0.8.24;
 
@@ -94,7 +94,7 @@ Dağıtımdan sonra çağrılabilir bir mint fonksiyonu olmadığı için bu tas
 
 `test/Counter.t.sol` dosyasını `test/WorkshopToken.t.sol` olarak değiştirin. Aşağıdaki testler her senaryoda yeni bir token dağıtır; iki test hesabına transfer yapıp tamsayı bakiyelerini doğrular:
 
-```solidity
+```solidity filename="WorkshopToken.t.sol"
 // SPDX-License-Identifier: MIT
 pragma solidity 0.8.24;
 

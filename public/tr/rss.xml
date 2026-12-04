@@ -70,7 +70,7 @@ contract Counter {
 }
 </code></pre>
 <p><code>uint256</code>, işaretsiz 256 bitlik tam sayıdır. <code>public</code> değişken için otomatik <code>number</code> getter’ı üretilir; iki <code>external</code> fonksiyon da dışarıdan çağrılabilir. <code>msg.sender</code> çağıranın adresidir. Erişim kontrolü olmadığı için herkes sayacı değiştirebilir; bu kod yalnızca demo içindir.</p>
-<h2>🛠️ Adım 5: Remix’te Derleyin, Dağıtın ve Doğrulayın</h2>
+<h2>🧪 Adım 5: Remix’te Derleyin, Dağıtın ve Doğrulayın</h2>
 <p>Solidity Compiler panelinde <code>^0.8.20</code> ile uyumlu derleyici seçip <code>Counter.sol</code> dosyasını derleyin. Başarılı olunca Deploy &#x26; Run panelinde Remix VM’i ve <code>Counter</code>’ı seçip Deploy’a basın. Bu işlem mainnet’e gitmez ve gerçek ETH kullanmaz. Ayrıntılar için <a href="https://remix-ide.readthedocs.io/en/latest/run.html">Deploy &#x26; Run belgesine</a> bakın.</p>
 <p><code>number</code> getter’ı önce <code>0</code> döndürmelidir. <code>increment</code> başarılı olunca değer <code>1</code>; <code>setNumber</code> fonksiyonuna <code>42</code> verince değer <code>42</code> olur. İşlem kaydında <code>NumberChanged</code> event’leri görünür. Derleme başarısızsa derleyici sürümünü ve dosya içeriğini kontrol edin.</p>
 <h2>🛠️ Adım 6: Örneği Gas ve Okuma Çağrılarıyla İlişkilendirin</h2>
@@ -213,7 +213,7 @@ contract SolidityBasics {
 <li>Constructor’ın string argümanına <code>Hello, Solidity!</code> yazıp Deploy’a tıklayın. Dağıtılan sözleşme panelde görünmelidir.</li>
 </ol>
 <p>Remix VM tarayıcıda çalışan, silinebilir bir blokzincir simülasyonudur. Bu ders boyunca ortamı Remix VM’de bırakın; cüzdan bağlamayın veya herkese açık bir zincire işlem göndermeyin. Remix’in <a href="https://remix-ide.readthedocs.io/en/latest/run.html">Deploy &#x26; Run belgeleri</a> ortamı ve sözleşmeyle etkileşim kontrollerini açıklar.</p>
-<h2>🛠️ Adım 5: Çağrıları, Dönüşleri ve Yetkilendirmeyi Doğrulayın</h2>
+<h2>🧪 Adım 5: Çağrıları, Dönüşleri ve Yetkilendirmeyi Doğrulayın</h2>
 <p>Dağıtılan sözleşme örneğini genişletin ve sonuçları şu sırayla kontrol edin:</p>
 <ol>
 <li><code>owner</code> dağıtım hesabını, otomatik <code>count</code> getter’ı <code>0</code> değerini, <code>isActive</code> <code>true</code> değerini, <code>readMessage</code> ise <code>Hello, Solidity!</code> metnini döndürmelidir.</li>
@@ -308,10 +308,10 @@ contract Voting {
 <pre><code class="language-text">["Alice", "Bob"]
 </code></pre>
 <p>Sözleşme başarıyla dağıtılmalıdır. Dağıtılmış örneği genişletip <code>candidateCount</code> çağrısını yapın; sonuç <code>2</code> olmalıdır. <code>candidate(0)</code> ve <code>candidate(1)</code> çağrıları sırasıyla <code>Alice, 0</code> ve <code>Bob, 0</code> döndürmelidir. Remix’in simüle edilmiş ortamı ve sözleşmeyle etkileşim için <a href="https://remix-ide.readthedocs.io/en/latest/run.html">Deploy &#x26; Run belgelerine</a> bakabilirsiniz.</p>
-<h2>🛠️ Adım 3: Oy Kullanın ve Sonucu Doğrulayın</h2>
+<h2>🧪 Adım 3: Oy Kullanın ve Sonucu Doğrulayın</h2>
 <p>İlk Remix VM hesabı seçiliyken <code>vote</code> alanına <code>0</code> girip işlemi gönderin. Çağrı kalıcı durumu değiştirdiği için Remix bunu salt okunur bir çağrı olarak değil, işlem olarak gönderir. İşlem başarılı olduktan sonra yeniden <code>candidate(0)</code> sorgulayın: oy sayısı <code>1</code> olmalıdır. Seçili hesap adresini <code>hasVoted</code> fonksiyonuna verin; sonuç <code>true</code> olmalıdır.</p>
 <p>İşlem ayrıntılarında emit edilen <code>VoteCast</code> log’unu inceleyin. Indexlenmiş alanları seçmen ve aday kimliğine göre filtrelemeyi sağlar. Event daha sonra sözleşmenin sorgulayabildiği bir değer değildir: sözleşmeler storage’ı okur, zincir dışı uygulamalar ise log’ları inceleyebilir. Solidity’nin <a href="https://docs.soliditylang.org/en/latest/contracts.html#events">event belgeleri</a> bu ayrımı açıklar.</p>
-<h2>🛠️ Adım 4: Yinelenen ve Geçersiz Oyları Sınayın</h2>
+<h2>🧪 Adım 4: Yinelenen ve Geçersiz Oyları Sınayın</h2>
 <p>Aynı hesaptan tekrar <code>vote(0)</code> gönderin. Remix <code>AlreadyVoted</code> hatasıyla işlemi geri çevirmeli ve oy sayısı <code>1</code> olarak kalmalıdır. Kontrol, çağrıyı yapan adres olan <code>msg.sender</code> değerini mapping anahtarı olarak kullanır. Böylece bu sözleşme örneğinde aynı adresin ikinci kez oy vermesi engellenir.</p>
 <p>İlk geçerli oydan önce, yeni bir dağıtımda veya henüz oy kullanmamış Remix hesabıyla <code>vote(2)</code> deneyin. Yalnızca iki aday olduğundan geçerli kimlikler <code>0</code> ve <code>1</code>’dir; işlem <code>InvalidCandidate(2)</code> hatasıyla geri dönmelidir. Geri çevrilen çağrının denenen state yazımları kalıcı olmaz; <code>hasVoted</code> false kalır ve oy sayısı artmaz. Gerçek ağda, durumu geri alınan başarısız bir işlem yine de gas tüketebilir.</p>
 <p>Başka bir Remix VM hesabı seçip aday <code>1</code> için oy kullanın. Bu adresin işlemi başarılı olmalı ve <code>candidate(1)</code> sonucu <code>1</code> oy göstermelidir. Bu test adres bazında takibi doğrular; kişi başına tek oy garantisini değil. Aynı kişi birden fazla adres kullanabilir.</p>
@@ -625,7 +625,7 @@ contract SimpleEscrowTest is Test {
 </code></pre>
 <p>Testler başarılı ödemeyi, yetkisiz çağıranı, iki taraflı iade akışını ve ETH’yi reddeden alıcıyı kapsar. Yanlış yatırma tutarı, tekrar çağrı ve iade isteğini iptal etme durumlarını da ekleyin; her testte revert’i ve durumun değişmediğini doğrulayın.</p>
 <p>Foundry her testten önce <code>setUp</code> fonksiyonunu çalıştırır. <code>vm.deal</code> test hesabına bakiye verir; <code>vm.prank</code> ise tek bir sözleşme çağrısı için <code>msg.sender</code> değerini değiştirir. Assertion’lar hem alıcı bakiyesini hem enum durumunu denetler: yalnızca transfer, ödemenin bir kez yapıldığını; yalnızca durum değişikliği de tutarın alıcıya ulaştığını kanıtlamaz.</p>
-<h2>▶️ Adım 4: Derleyin ve Testleri Çalıştırın</h2>
+<h2>🧪 Adım 4: Derleyin ve Testleri Çalıştırın</h2>
 <p><code>forge init solidity-escrow</code> ile proje oluşturup sözleşme ve testi yukarıdaki konumlara yerleştirin. Şablon <code>forge-std</code> içermiyorsa <code>forge install foundry-rs/forge-std</code> komutuyla kurun. Ardından:</p>
 <pre><code class="language-bash">forge build
 forge test --match-contract SimpleEscrowTest -vv
@@ -24102,7 +24102,7 @@ data class User(
 </ul>
 <h3>Örnek Klasör Yapısı:</h3>
 <p>Bu klasör yapısı, katmanlar arası sorumlulukları ayırarak bakım ve geliştirme hızını artırır.</p>
-<pre><code class="language-filename=&#x22;snippet.txt&#x22;">src/main/java/com/example/cleanproject
+<pre><code class="language-text">src/main/java/com/example/cleanproject
 ├── controller
 ├── service
 ├── repository
@@ -24522,7 +24522,7 @@ class SecurityConfig {
 <pre><code class="language-bash">./mvnw spring-boot:run
 </code></pre>
 <p>Actuator endpointlerine erişim sağlamak için:</p>
-<pre><code class="language-filename=&#x22;snippet.txt&#x22;">http://localhost:8080/actuator/health
+<pre><code class="language-text">http://localhost:8080/actuator/health
 </code></pre>
 <hr>
 <h2>🧪 API'ı Test Edin</h2>
@@ -25757,10 +25757,7 @@ func main() {
 <pre><code class="language-bash">go run main.go
 </code></pre>
 <ol start="3">
-<li>Endpoint'e şu adresten erişin:
-<pre><code class="language-filename=&#x22;snippet.txt&#x22;">http://localhost:8080/hello
-</code></pre>
-</li>
+<li><code>http://localhost:8080/hello</code> adresinden endpoint'e erişin.</li>
 </ol>
 <p>Yanıt:</p>
 <pre><code class="language-json">{
@@ -26084,12 +26081,12 @@ fun sayHello(): String {
 </code></pre>
 <ol start="3">
 <li>Endpoint’e şu adresten erişebilirsiniz:
-<pre><code class="language-filename=&#x22;snippet.txt&#x22;">http://localhost:8080/hello
+<pre><code class="language-text">http://localhost:8080/hello
 </code></pre>
 </li>
 </ol>
 <p>Yanıt:</p>
-<pre><code class="language-filename=&#x22;snippet.txt&#x22;">Merhaba, Spring Boot!
+<pre><code class="language-text">Merhaba, Spring Boot!
 </code></pre>
 <hr>
 <h2>🏁 Sonuç</h2>
