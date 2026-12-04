@@ -68,7 +68,7 @@ Resource-server starter’ı bearer token desteğini ve JWT decoder’ı sağlar
 
 Issuer URI’sini ve audience değerini uygulama yapılandırmasında belirtin. Örnek adresi ve audience değerini kimlik sağlayıcınızda kayıtlı olanlarla değiştirin; ikisi de gizli bilgi değildir.
 
-```yaml filename="src/main/resources/application.yml"
+```yaml filename="application.yml"
 spring:
   security:
     oauth2:

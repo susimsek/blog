@@ -312,6 +312,13 @@ describe('CodeBlock Component', () => {
         { language: 'sol', code: 'pragma solidity ^0.8.24;\ncontract Escrow {}', token: 'contract' },
         { language: 'sql', code: 'SELECT id FROM users;', token: 'SELECT' },
         { language: 'toml', code: 'enabled = true', token: 'true' },
+        { language: 'typescript', code: 'const count: number = 3;', token: 'number', filename: 'posts.ts' },
+        {
+          language: 'tsx',
+          code: 'function Page() { return <h1>Hello</h1>; }',
+          token: 'function',
+          filename: 'page.tsx',
+        },
       ];
 
       for (const sample of languageSamples) {
@@ -335,7 +342,7 @@ describe('CodeBlock Component', () => {
         });
 
         if (sample.filename) {
-          expect(screen.getByText('SOLIDITY')).toBeInTheDocument();
+          expect(screen.getByText(sample.language.toUpperCase())).toBeInTheDocument();
           expect(screen.getByText(sample.filename)).toBeInTheDocument();
         }
       }

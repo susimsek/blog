@@ -8,9 +8,9 @@
     <docs>https://www.rssboard.org/rss-specification</docs>
     <generator><![CDATA[Şuayb's Blog RSS Generator]]></generator>
     <ttl>60</ttl>
-    <pubDate>Mon, 30 Nov 2026 00:00:00 GMT</pubDate>
-    <lastBuildDate>Mon, 30 Nov 2026 00:00:00 GMT</lastBuildDate>
-    <atom:updated>2026-11-30T00:00:00.000Z</atom:updated>
+    <pubDate>Thu, 03 Dec 2026 00:00:00 GMT</pubDate>
+    <lastBuildDate>Fri, 04 Dec 2026 00:00:00 GMT</lastBuildDate>
+    <atom:updated>2026-12-04T00:00:00.000Z</atom:updated>
     <language>en-US</language>
     <copyright><![CDATA[© 2026 Şuayb Şimşek. All rights reserved.]]></copyright>
     <image>
@@ -19,6 +19,2911 @@
       <link>https://suaybsimsek.com</link>
     </image>
     <atom:link rel="self" type="application/rss+xml" href="https://suaybsimsek.com/rss.xml" />
+    <item>
+      <title><![CDATA[Authentication in Next.js 16: Proxy Matching and Server-Side Authorization]]></title>
+      <link>https://suaybsimsek.com/posts/nextjs-proxy-authentication-route-protection</link>
+      <description><![CDATA[Protect Next.js 16 routes with Auth.js and proxy.ts, then repeat identity and ownership checks in Server Components, a data-access layer, Route Handlers, and Server Actions.]]></description>
+      <pubDate>Thu, 03 Dec 2026 00:00:00 GMT</pubDate>
+      <atom:updated>2026-12-04T00:00:00.000Z</atom:updated>
+      <guid isPermaLink="true">https://suaybsimsek.com/posts/nextjs-proxy-authentication-route-protection</guid>
+      <content:encoded><![CDATA[<p>Authentication can keep a visitor away from a page, but the page is only one way to reach its data. This tutorial uses Auth.js with the Next.js 16 <code>proxy.ts</code> convention for fast redirects, then verifies identity and access again in server-side code. The example uses GitHub OAuth and an environment-managed admin allowlist; it does not implement its own cryptography.</p>
+<h2>🌟 What You’ll Build</h2>
+<p>The request flow has two distinct checks. Proxy reads the Auth.js session and redirects unauthenticated requests before protected routes render. Server Components, the data-access layer, Route Handlers, and Server Actions independently verify the session before returning or changing anything. Proxy is an early gate, not the authorization boundary for private data.</p>
+<p>The example also restricts <code>/admin</code> to configured GitHub account IDs and saves a harmless dashboard display preference. The preference cookie is not used to grant access.</p>
+<h2>📋 Prerequisites</h2>
+<ul>
+<li>Node.js and a Next.js 16 App Router project with TypeScript.</li>
+<li>A GitHub OAuth App. Set its callback URL to <code>http://localhost:3000/api/auth/callback/github</code> for local development.</li>
+<li>A server-side GitHub account ID for each administrator. The dashboard example displays the signed-in account ID so it can be added to the allowlist.</li>
+<li>A terminal and permission to add a package to the project.</li>
+</ul>
+<h2>🛠️ Step 1: Install Auth.js and Register GitHub OAuth</h2>
+<p>Install the current Auth.js package used by its Next.js setup guide. The CLI generates <code>AUTH_SECRET</code>; keep it in <code>.env.local</code> for local development and in your deployment’s secret manager in production.</p>
+<pre><code class="language-bash">pnpm add next-auth@beta
+npx auth secret
+</code></pre>
+<p>Create a GitHub OAuth App and set the local callback URL exactly to <code>http://localhost:3000/api/auth/callback/github</code>. Put its credentials and the administrator IDs in <code>.env.local</code>. Separate multiple numeric GitHub account IDs with commas; do not put these values in <code>NEXT_PUBLIC_*</code> variables or commit the file.</p>
+<pre><code class="language-text">AUTH_SECRET="generated-by-the-auth-cli"
+AUTH_GITHUB_ID="your-github-oauth-client-id"
+AUTH_GITHUB_SECRET="your-github-oauth-client-secret"
+ADMIN_GITHUB_IDS="12345678,87654321"
+</code></pre>
+<p>Auth.js documents the setup command, provider variables, and callback route in its <a href="https://authjs.dev/getting-started/installation?framework=Next.js">Next.js installation guide</a> and <a href="https://authjs.dev/guides/configuring-github">GitHub provider guide</a>.</p>
+<h2>🛠️ Step 2: Configure Auth.js and the Session Identity</h2>
+<p>Place <code>auth.ts</code> at the project root, or alongside <code>app</code> inside <code>src</code> if the project uses a <code>src</code> directory. With no adapter configured, the example explicitly uses Auth.js’s encrypted JWT session strategy. The callback copies the provider’s stable account ID into the session so server code can use it as the identity key.</p>
+<pre><code class="language-typescript">import NextAuth from 'next-auth';
+import GitHub from 'next-auth/providers/github';
+
+export const { auth, handlers, signIn, signOut } = NextAuth({
+  providers: [GitHub],
+  pages: { signIn: '/login' },
+  session: { strategy: 'jwt' },
+  callbacks: {
+    jwt({ token, user }) {
+      if (user?.id) token.id = user.id;
+      return token;
+    },
+    session({ session, token }) {
+      if (session.user &#x26;&#x26; typeof token.id === 'string') {
+        session.user.id = token.id;
+      }
+      return session;
+    },
+  },
+});
+</code></pre>
+<p>Auth.js does not expose an ID on the session by default, so add TypeScript module augmentation. This changes compile-time types only; the callbacks above are what populate the value at runtime.</p>
+<pre><code class="language-typescript">import type { DefaultSession } from 'next-auth';
+
+declare module 'next-auth' {
+  interface Session {
+    user: { id: string } &#x26; DefaultSession['user'];
+  }
+}
+
+declare module 'next-auth/jwt' {
+  interface JWT {
+    id?: string;
+  }
+}
+</code></pre>
+<p>Expose the Auth.js endpoints through an App Router Route Handler. This is the callback URL configured for GitHub OAuth.</p>
+<pre><code class="language-typescript">import { handlers } from '@/auth';
+
+export const { GET, POST } = handlers;
+</code></pre>
+<p>Save this as <code>app/api/auth/[...nextauth]/route.ts</code>.</p>
+<p>Auth.js’s <a href="https://authjs.dev/concepts/session-strategies">session strategy reference</a> describes the encrypted, <code>HttpOnly</code> JWT cookie used by this setup. Its <a href="https://authjs.dev/guides/extending-the-session">session extension guide</a> shows the ID callback pattern. Keep provider access tokens and other secrets out of the session fields you expose to application code.</p>
+<h2>🛠️ Step 3: Add a GitHub Sign-In Page</h2>
+<p>Create <code>app/login/page.tsx</code>. Auth.js’s <code>signIn</code> helper starts the OAuth flow from a Server Action and returns the browser to the protected dashboard after a successful sign-in.</p>
+<pre><code class="language-tsx">import { signIn } from '@/auth';
+
+export default function LoginPage() {
+  return (
+    &#x3C;main>
+      &#x3C;h1>Sign in&#x3C;/h1>
+      &#x3C;form
+        action={async () => {
+          'use server';
+          await signIn('github', { redirectTo: '/dashboard' });
+        }}
+      >
+        &#x3C;button type="submit">Continue with GitHub&#x3C;/button>
+      &#x3C;/form>
+    &#x3C;/main>
+  );
+}
+</code></pre>
+<p>The server action here delegates the OAuth exchange to Auth.js. It does not read a password, create a token, or decide which private records the account may access.</p>
+<h2>🛠️ Step 4: Add the Proxy Matcher and Early Redirects</h2>
+<p>Keep the administrator allowlist in a server-only module. GitHub IDs are identifiers, not secrets; authorization comes from comparing a verified session ID with this server-side configuration.</p>
+<pre><code class="language-typescript">const adminGitHubIds = new Set(
+  (process.env.ADMIN_GITHUB_IDS ?? '')
+    .split(',')
+    .map(id => id.trim())
+    .filter(Boolean),
+);
+
+export function isAdminId(userId: string | undefined): boolean {
+  return Boolean(userId &#x26;&#x26; adminGitHubIds.has(userId));
+}
+</code></pre>
+<p>Next.js 16 uses <code>proxy.ts</code>; <code>middleware.ts</code> is the older convention. Export a named <code>proxy</code> function wrapped by Auth.js so the validated session is available on the request. The matcher is static by design and limits this check to protected page routes.</p>
+<pre><code class="language-typescript">import { auth } from '@/auth';
+import { isAdminId } from '@/lib/access';
+import { NextResponse } from 'next/server';
+
+export const proxy = auth(request => {
+  const { pathname, search } = request.nextUrl;
+  const userId = request.auth?.user?.id;
+
+  if (!userId) {
+    const loginUrl = new URL('/login', request.url);
+    loginUrl.searchParams.set('callbackUrl', `${pathname}${search}`);
+    return NextResponse.redirect(loginUrl);
+  }
+
+  if (pathname.startsWith('/admin') &#x26;&#x26; !isAdminId(userId)) {
+    return NextResponse.redirect(new URL('/forbidden', request.url));
+  }
+
+  return NextResponse.next();
+});
+
+export const config = {
+  matcher: ['/dashboard/:path*', '/admin/:path*'],
+};
+</code></pre>
+<p>The login page above deliberately sends successful sign-ins to <code>/dashboard</code>; if you want to honor the saved <code>callbackUrl</code>, validate that it is a same-site path before passing it to <code>signIn</code>. Never accept an arbitrary external redirect target. Next.js documents the <a href="https://nextjs.org/docs/app/api-reference/file-conventions/proxy">Proxy convention and matcher rules</a>; Auth.js documents the <a href="https://authjs.dev/getting-started/session-management/protecting">Proxy wrapper pattern</a>. Avoid database lookups here: Proxy can run for prefetched requests, so keep this check quick.</p>
+<p>Add a small destination for authenticated users who are not in the administrator allowlist. This route is intentionally outside the matcher, so redirecting to it will not loop.</p>
+<pre><code class="language-tsx">export default function ForbiddenPage() {
+  return (
+    &#x3C;main>
+      &#x3C;h1>Access denied&#x3C;/h1>
+      &#x3C;p>Your account is signed in but is not allowed to open this page.&#x3C;/p>
+    &#x3C;/main>
+  );
+}
+</code></pre>
+<p>Save that component as <code>app/forbidden/page.tsx</code>.</p>
+<h2>🛠️ Step 5: Authorize in the Data Layer and Server Components</h2>
+<p>The data-access layer (DAL) is the durable boundary for reads. It calls <code>auth()</code> itself, returns a small application DTO, and checks the administrator policy again. Server Components should load private data through this layer instead of treating a successful Proxy pass as proof of authorization.</p>
+<pre><code class="language-typescript">import 'server-only';
+import { auth } from '@/auth';
+import { isAdminId } from '@/lib/access';
+import { redirect } from 'next/navigation';
+
+export type AppUser = {
+  id: string;
+  name: string;
+  email: string | null;
+};
+
+export async function getCurrentUser(): Promise&#x3C;AppUser | null> {
+  const session = await auth();
+  const id = session?.user?.id;
+
+  if (!id) return null;
+
+  return {
+    id,
+    name: session.user.name ?? 'GitHub user',
+    email: session.user.email ?? null,
+  };
+}
+
+export async function requireUser(): Promise&#x3C;AppUser> {
+  const user = await getCurrentUser();
+  if (!user) redirect('/login');
+  return user;
+}
+
+export async function requireAdmin(): Promise&#x3C;AppUser> {
+  const user = await requireUser();
+  if (!isAdminId(user.id)) redirect('/forbidden');
+  return user;
+}
+
+export async function getDashboardSummary() {
+  const user = await requireUser();
+  return { id: user.id, name: user.name, email: user.email };
+}
+</code></pre>
+<p>The dashboard Server Component calls the DAL even though Proxy already matched the URL. It reads the display preference only after the server has identified the user.</p>
+<pre><code class="language-tsx">import { cookies } from 'next/headers';
+import { getDashboardSummary } from '@/lib/dal';
+import { setDashboardDensity } from './actions';
+
+export default async function DashboardPage() {
+  const profile = await getDashboardSummary();
+  const cookieStore = await cookies();
+  const savedDensity = cookieStore.get(`dashboard-density-${profile.id}`)?.value;
+  const density = savedDensity === 'compact' ? 'compact' : 'comfortable';
+
+  return (
+    &#x3C;main>
+      &#x3C;h1>Dashboard&#x3C;/h1>
+      &#x3C;p>Signed in as {profile.name}&#x3C;/p>
+      &#x3C;p>GitHub account ID: {profile.id}&#x3C;/p>
+      &#x3C;p>Email: {profile.email ?? 'Not shared by GitHub'}&#x3C;/p>
+      &#x3C;form action={setDashboardDensity}>
+        &#x3C;label htmlFor="density">Display density&#x3C;/label>
+        &#x3C;select id="density" name="density" defaultValue={density}>
+          &#x3C;option value="comfortable">Comfortable&#x3C;/option>
+          &#x3C;option value="compact">Compact&#x3C;/option>
+        &#x3C;/select>
+        &#x3C;button type="submit">Save preference&#x3C;/button>
+      &#x3C;/form>
+    &#x3C;/main>
+  );
+}
+</code></pre>
+<p>The admin page also checks its policy at render time. This second check is intentional: the component remains protected if it is later reached through a different route or rendering path.</p>
+<pre><code class="language-tsx">import { requireAdmin } from '@/lib/dal';
+
+export default async function AdminPage() {
+  const admin = await requireAdmin();
+
+  return (
+    &#x3C;main>
+      &#x3C;h1>Admin area&#x3C;/h1>
+      &#x3C;p>Authorized account: {admin.id}&#x3C;/p>
+    &#x3C;/main>
+  );
+}
+</code></pre>
+<p>Save the first page as <code>app/dashboard/page.tsx</code> and the second as <code>app/admin/page.tsx</code>. When you add database records, derive the owner from <code>requireUser()</code> and constrain each read or write to that ID. For example, a project lookup must include both the requested project ID and <code>owner_id = user.id</code>; never trust an <code>ownerId</code> submitted by the browser. Next.js’s <a href="https://nextjs.org/docs/app/guides/data-security">data security guide</a> recommends a server-only DAL and minimal DTOs for this reason.</p>
+<h2>🛠️ Step 6: Check Route Handlers and Server Actions Independently</h2>
+<p>API endpoints are separate entry points. This handler returns a JSON <code>401</code> for missing sessions and <code>403</code> for a signed-in account outside the admin allowlist rather than relying on page redirects.</p>
+<pre><code class="language-typescript">import { getCurrentUser } from '@/lib/dal';
+import { isAdminId } from '@/lib/access';
+
+export async function GET() {
+  const user = await getCurrentUser();
+
+  if (!user) {
+    return Response.json({ error: 'Unauthorized' }, { status: 401 });
+  }
+
+  if (!isAdminId(user.id)) {
+    return Response.json({ error: 'Forbidden' }, { status: 403 });
+  }
+
+  return Response.json({ adminId: user.id, status: 'authorized' });
+}
+</code></pre>
+<p>Save it as <code>app/api/admin/route.ts</code>. For a user-owned endpoint, call <code>getCurrentUser()</code> and scope the underlying data query to that returned ID. Do not assume that matching a page URL protects its API sibling.</p>
+<p>Server Actions are also callable through direct POST requests, including when their form is not visible. This example validates the submitted preference and derives its cookie key from the verified session instead of accepting a user ID from <code>FormData</code>.</p>
+<pre><code class="language-typescript">'use server';
+
+import { cookies } from 'next/headers';
+import { requireUser } from '@/lib/dal';
+
+export async function setDashboardDensity(formData: FormData) {
+  const user = await requireUser();
+  const density = formData.get('density');
+
+  if (density !== 'compact' &#x26;&#x26; density !== 'comfortable') {
+    throw new Error('Invalid display density');
+  }
+
+  const cookieStore = await cookies();
+  cookieStore.set(`dashboard-density-${user.id}`, density, {
+    httpOnly: true,
+    secure: process.env.NODE_ENV === 'production',
+    sameSite: 'lax',
+    path: '/dashboard',
+    maxAge: 60 * 60 * 24 * 30,
+  });
+}
+</code></pre>
+<p>Save it as <code>app/dashboard/actions.ts</code>. The cookie is only a low-risk, browser-local UI preference; it is not a role or permission claim. For a real mutation, validate every submitted field, call <code>requireUser()</code> or <code>requireAdmin()</code> inside the action, and make the DAL enforce ownership in the database write. Next.js’s <a href="https://nextjs.org/docs/app/guides/data-security#mutating-data">Server Action security guidance</a> explains why page-level checks do not protect an action endpoint.</p>
+<h2>🧪 Step 7: Verify the Access Paths</h2>
+<p>Start the app after filling in the GitHub credentials. The local checks below should work without an active session; use a browser for the OAuth round trip.</p>
+<pre><code class="language-bash">pnpm dev
+</code></pre>
+<p>In another terminal, an unauthenticated dashboard request should redirect to the sign-in page. The API should return a status code instead of a page redirect.</p>
+<pre><code class="language-bash">curl -i http://localhost:3000/dashboard
+curl -i http://localhost:3000/api/admin
+</code></pre>
+<p>Expected results:</p>
+<ul>
+<li><code>/dashboard</code> responds with a redirect to <code>/login</code>.</li>
+<li><code>/api/admin</code> responds with <code>401</code> and <code>{"error":"Unauthorized"}</code>.</li>
+<li>After GitHub sign-in, <code>/dashboard</code> displays the account ID and the preference form.</li>
+<li>Saving <code>compact</code> preserves the selection after the Server Action completes. The preference does not grant access to <code>/admin</code>.</li>
+<li>If the signed-in account ID is absent from <code>ADMIN_GITHUB_IDS</code>, <code>/admin</code> redirects to <code>/forbidden</code> and <code>/api/admin</code> returns <code>403</code>.</li>
+<li>Adding the account ID to <code>ADMIN_GITHUB_IDS</code> and restarting the dev server permits <code>/admin</code> and changes <code>/api/admin</code> to <code>200</code>.</li>
+</ul>
+<h2>🛠️ Security Boundaries and Common Pitfalls</h2>
+<p>Auth.js validates and decrypts its session cookie on the server; application code should consume <code>auth()</code> rather than parse or cryptographically verify the cookie itself. The session callback controls which fields application code receives, so keep it small. An account ID identifies the GitHub user but is not a secret; the server-side allowlist is the access policy.</p>
+<p>The example checks the admin allowlist on each server request, but environment changes take effect only after the deployment receives the new configuration. For roles that must be revoked immediately or vary by organization, read the role from a trusted database in the DAL. Avoid database calls in Proxy, and never make a Proxy result the only authorization check.</p>
+<p>Keep the following distinctions in place:</p>
+<ul>
+<li>Authentication answers who is signed in; authorization answers whether that identity may read or change a particular resource.</li>
+<li>A hidden button, protected layout, matcher, or redirect does not secure a Route Handler or Server Action.</li>
+<li>A signed-in user must still be checked against the owner of each requested database row.</li>
+<li>The dashboard preference cookie is user-editable state and must never be reused for authorization.</li>
+<li>If a deployment sits behind a reverse proxy, configure trusted host handling according to the platform and Auth.js deployment guidance; do not trust arbitrary forwarded host headers.</li>
+</ul>
+<hr>
+<h2>🏁 Conclusion</h2>
+<p><code>proxy.ts</code> and its matcher provide an early, inexpensive redirect, while Auth.js, the server-only DAL, Server Components, Route Handlers, and Server Actions each enforce the access rule at the point where data is used. Before production, replace the environment allowlist with database-backed roles where revocation must be immediate, and add ownership-scoped queries and tests for every protected resource.</p>]]></content:encoded>
+      <category><![CDATA[Next.js]]></category>
+      <category><![CDATA[Security]]></category>
+      <media:thumbnail url="https://suaybsimsek.com/images/nextjs-proxy-authentication-route-protection-thumbnail.webp" />
+    </item>
+    <item>
+      <title><![CDATA[Deploying a Next.js Static Export: Dynamic Routes, basePath, and Assets]]></title>
+      <link>https://suaybsimsek.com/posts/nextjs-static-export-production-deployment</link>
+      <description><![CDATA[Build and deploy a Next.js 16.4.5 static export with generated dynamic routes, correct subpath asset URLs, predictable trailing-slash output, and production checks.]]></description>
+      <pubDate>Thu, 03 Dec 2026 00:00:00 GMT</pubDate>
+      <atom:updated>2026-12-04T00:00:00.000Z</atom:updated>
+      <guid isPermaLink="true">https://suaybsimsek.com/posts/nextjs-static-export-production-deployment</guid>
+      <content:encoded><![CDATA[<p>A static export is more than a build option: it changes what can happen after deployment. This tutorial builds a small App Router site, generates every dynamic route ahead of time, and verifies the files and URLs that a static host will serve.</p>
+<h2>🌟 What reaches production</h2>
+<p>With <code>output: 'export'</code>, <code>next build</code> renders routes into HTML and emits the JavaScript, CSS, and other assets needed by the browser. The result can run on a static file host, but there is no Next.js server after deployment to resolve an unknown route, read a request cookie, or execute a server action. The <a href="https://nextjs.org/docs/app/guides/static-exports">static export guide</a> describes the supported build-time model and its limits.</p>
+<p>Treat the build as the point when server-side work happens. Any route, page data, and metadata that must exist at request time need to be known and rendered before the export is uploaded.</p>
+<h2>📋 Prerequisites</h2>
+<ul>
+<li>A Next.js 16.4.5 App Router project and its package manager.</li>
+<li>A static host or object-storage website endpoint that serves HTML, JavaScript, CSS, and image files.</li>
+<li>A complete build-time data source for every route that must be directly reachable.</li>
+<li>A deployment path decision: domain root such as <code>https://example.com/</code>, or a subpath such as <code>https://example.com/docs/</code>.</li>
+</ul>
+<p>The code examples use a local post list so the build is deterministic and does not depend on a live API.</p>
+<h2>🛠️ Step 1: Keep request-time features out of the export</h2>
+<p>Static export works well when a page can be rendered during <code>next build</code> and then served unchanged. It does not provide request-time Next.js features such as <code>cookies()</code>, <code>headers()</code>, Proxy, Server Actions, ISR, or request-dependent Route Handlers. A <code>GET</code> Route Handler can be emitted as a static file when it is explicitly static; it cannot inspect a live request after deployment. The <a href="https://nextjs.org/docs/app/guides/static-exports#unsupported-features">static export feature list</a> is the final check when deciding whether a feature fits.</p>
+<p>If a page needs user-specific data, render a public shell and fetch that data from a browser-accessible API, or deploy the app with a Next.js server instead. Never put API credentials or other secrets in client code or <code>NEXT_PUBLIC_*</code> variables; those values are included in the browser bundle.</p>
+<h2>🛠️ Step 2: Generate every dynamic route at build time</h2>
+<p>For a route at <code>src/app/posts/[slug]/page.tsx</code>, return one object for every slug that should exist in the export. Here is a minimal local data source; a production project can replace it with validated content loaded during the build.</p>
+<pre><code class="language-typescript">export const posts = [
+  {
+    slug: 'static-export-basics',
+    title: 'Static export basics',
+    summary: 'Render a known page at build time.',
+  },
+  {
+    slug: 'dynamic-routes',
+    title: 'Dynamic routes',
+    summary: 'Generate a route for every known slug.',
+  },
+] as const;
+</code></pre>
+<p>The route below uses Next.js 16's promise-based <code>params</code> type and returns only known paths. <code>dynamicParams = false</code> makes the contract explicit: a slug omitted from the generated list is not a route that the exported site can create later. See <a href="https://nextjs.org/docs/app/api-reference/functions/generate-static-params">generateStaticParams</a> and the <a href="https://nextjs.org/docs/app/api-reference/file-conventions/route-segment-config#dynamicparams"><code>dynamicParams</code> route-segment option</a>.</p>
+<pre><code class="language-tsx">import { notFound } from 'next/navigation';
+import { posts } from '../../../lib/posts';
+
+export const dynamicParams = false;
+
+export function generateStaticParams() {
+  return posts.map(post => ({ slug: post.slug }));
+}
+
+export default async function Page({ params }: { params: Promise&#x3C;{ slug: string }> }) {
+  const { slug } = await params;
+  const post = posts.find(item => item.slug === slug);
+
+  if (!post) notFound();
+
+  return (
+    &#x3C;main>
+      &#x3C;h1>{post.title}&#x3C;/h1>
+      &#x3C;p>{post.summary}&#x3C;/p>
+    &#x3C;/main>
+  );
+}
+</code></pre>
+<p>During <code>next build</code>, Next.js calls <code>generateStaticParams()</code> and renders one HTML page for each returned slug. If the route data comes from a remote service, make that service available to the build job and fail the build on missing or invalid records; a browser-side request cannot fill in a page that was never exported.</p>
+<h2>🛠️ Step 3: Configure the URL prefix and output shape</h2>
+<p>Choose the final public URL before building. <code>basePath</code> is embedded in the generated client bundles, so changing the mount path later requires another build. It must be a path prefix without a trailing slash, for example <code>/docs</code>; the official <a href="https://nextjs.org/docs/app/api-reference/config/next-config-js/basePath"><code>basePath</code> reference</a> covers subpath deployments.</p>
+<pre><code class="language-typescript">import type { NextConfig } from 'next';
+
+const basePath = process.env.NEXT_PUBLIC_BASE_PATH ?? '';
+
+if (basePath &#x26;&#x26; (!basePath.startsWith('/') || basePath.endsWith('/'))) {
+  throw new Error('NEXT_PUBLIC_BASE_PATH must start with / and must not end with /');
+}
+
+const nextConfig: NextConfig = {
+  output: 'export',
+  distDir: 'build',
+  basePath,
+  trailingSlash: true,
+  images: {
+    unoptimized: true,
+  },
+};
+
+export default nextConfig;
+</code></pre>
+<p>This example sets <code>distDir: 'build'</code>, matching this repository's configuration, so its export is written to <code>build/</code>. Without that setting, the default export directory is <code>out/</code>. With <code>trailingSlash: true</code>, <code>/posts/dynamic-routes/</code> is represented by <code>build/posts/dynamic-routes/index.html</code>, which works naturally with hosts that serve a directory's <code>index.html</code>. With the default <code>false</code>, the export uses <code>.html</code> files such as <code>build/posts/dynamic-routes.html</code>; configure the host to map clean URLs to those files. The <a href="https://nextjs.org/docs/app/api-reference/config/next-config-js/trailingSlash"><code>trailingSlash</code> reference</a> documents both layouts.</p>
+<p>For a <code>/docs</code> deployment, the host must publish the contents of <code>build/</code> under the URL prefix <code>/docs/</code>. The files remain in the export directory; <code>basePath</code> changes their generated URLs, not the need for the host to mount that directory at the matching path.</p>
+<h2>🛠️ Step 4: Make links and assets use the same prefix</h2>
+<p>Next.js applies <code>basePath</code> automatically to routes passed to <code>next/link</code>. Public files are different: a file at <code>public/images/brand-mark.svg</code> is served from the site's public URL, so include the prefix in its URL. The same requirement applies to the <code>src</code> passed to <code>next/image</code>; this example uses <code>images.unoptimized</code> because the default image optimizer needs a server.</p>
+<pre><code class="language-tsx">import Image from 'next/image';
+
+const basePath = process.env.NEXT_PUBLIC_BASE_PATH ?? '';
+
+export function BrandMark() {
+  return &#x3C;Image src={basePath + '/images/brand-mark.svg'} alt="Brand" width={160} height={40} />;
+}
+</code></pre>
+<p>Use <code>assetPrefix</code> only when you intentionally serve Next.js build assets such as <code>/_next/static/*</code> from a CDN. It is not a replacement for <code>basePath</code>: it does not prefix application routes or files in <code>public/</code>. See the official <a href="https://nextjs.org/docs/app/api-reference/config/next-config-js/assetPrefix"><code>assetPrefix</code> reference</a> and <a href="https://nextjs.org/docs/app/api-reference/file-conventions/public-folder">public folder reference</a>.</p>
+<p>This repository conditionally registers <code>/graphql</code> and <code>/api/*</code> rewrites for development. A dev server can proxy those requests while it is running, but rewrites are not emitted as routing logic in a static export. In production, point browser requests at the real API origin or configure a reverse proxy/CDN rule at the host; also configure the API's CORS policy for the deployed site origin. The <a href="https://nextjs.org/docs/app/api-reference/config/next-config-js/rewrites">rewrites reference</a> notes that rewrites are unsupported by static export.</p>
+<h2>🧪 Step 5: Build and inspect the exported files</h2>
+<p>The following commands use this repository's configured <code>build/</code> directory and a POSIX shell. They verify both the root document and the generated dynamic route rather than relying only on the development server.</p>
+<pre><code class="language-bash">pnpm build
+test -f build/index.html
+test -f build/posts/dynamic-routes/index.html
+printf 'Static route files exist\n'
+</code></pre>
+<p>Expected result: the build completes, both <code>test</code> commands exit with status <code>0</code>, and the final line prints. If a route file is missing, check that the segment has <code>generateStaticParams()</code> and that its slug appears in the data returned by that function.</p>
+<p>Now build for a subpath and inspect the HTML references:</p>
+<pre><code class="language-bash">NEXT_PUBLIC_BASE_PATH=/docs pnpm build
+test -f build/posts/dynamic-routes/index.html
+rg -o '/docs/_next/static/[^"]+' build/index.html | head -1
+</code></pre>
+<p>The route file should still exist under <code>build/posts/</code>; the matching browser URL is <code>/docs/posts/dynamic-routes/</code>. The asset match should start with <code>/docs/_next/static/</code>. If you render <code>BrandMark</code> on the page, its generated image URL should start with <code>/docs/images/</code>. A root-level static preview does not model the <code>/docs</code> mount by itself, so use a preview host or local server mapping that publishes this export directory at that prefix.</p>
+<h2>▶️ Step 6: Preview and verify the deployment</h2>
+<p>For a root deployment, serve the export directory with a static server. The development server is not a substitute for this check because it can resolve routes and proxy requests that the uploaded files cannot.</p>
+<pre><code class="language-bash">pnpm dlx serve build
+</code></pre>
+<p>Open <code>http://localhost:3000/</code>, then open <code>http://localhost:3000/posts/dynamic-routes/</code> directly and refresh it. Expect the generated page and its assets to load without a Next.js process. Before promoting a subpath build, repeat those checks at the actual <code>/docs/</code> preview URL and confirm that HTML, CSS, JavaScript, images, and API requests use the intended host and prefix.</p>
+<p>Check these deployment details as well:</p>
+<ul>
+<li>Open a nested route directly, not only through client-side navigation. The host must serve the matching <code>index.html</code> (or map a clean URL to its <code>.html</code> file).</li>
+<li>Confirm that a generated route and its <code>/_next/static/</code> assets return <code>200</code>; a missing prefix often appears as <code>404</code> JavaScript or CSS requests.</li>
+<li>Confirm that an unknown slug returns the host's <code>404</code> page. With a static export, adding a new slug means rebuilding and publishing again.</li>
+<li>Ensure public build data contains no credentials or private user records. Static HTML and JavaScript can be downloaded by anyone who can reach the site.</li>
+<li>If the app calls a separate API, test it from the deployed origin. A development rewrite can hide a missing production API URL or CORS configuration.</li>
+</ul>
+<hr>
+<h2>🏁 Conclusion</h2>
+<p>This deployment model makes every route explicit: <code>generateStaticParams()</code> creates the pages, <code>basePath</code> fixes their public location at build time, and <code>trailingSlash</code> determines the file layout the host must serve. Before production, add a preview check that opens a nested route directly under the final mount path and verifies its assets and API calls.</p>]]></content:encoded>
+      <category><![CDATA[Next.js]]></category>
+      <category><![CDATA[Configuration]]></category>
+      <category><![CDATA[Performance]]></category>
+      <media:thumbnail url="https://suaybsimsek.com/images/nextjs-static-export-production-deployment-thumbnail.webp" />
+    </item>
+    <item>
+      <title><![CDATA[Next.js App Router Fundamentals: Layouts, Nested Routes, and Dynamic Segments]]></title>
+      <link>https://suaybsimsek.com/posts/nextjs-app-router-layouts-dynamic-routes</link>
+      <description><![CDATA[Build a small blog with Next.js 16.4.5 App Router and learn how layouts, route groups, dynamic params, loading UI, and error boundaries fit together.]]></description>
+      <pubDate>Wed, 02 Dec 2026 00:00:00 GMT</pubDate>
+      <atom:updated>2026-12-04T00:00:00.000Z</atom:updated>
+      <guid isPermaLink="true">https://suaybsimsek.com/posts/nextjs-app-router-layouts-dynamic-routes</guid>
+      <content:encoded><![CDATA[<p>The App Router turns folders and a small set of special files into a route tree. This tutorial builds a tiny blog index and article page so you can see how shared layouts, route groups, dynamic parameters, and route-level fallbacks work together in Next.js 16.4.5.</p>
+<h2>🌟 What You Will Build</h2>
+<p>The finished app has a shared site shell, a <code>/blog</code> index, and one detail page per article. The <code>(site)</code> folder organizes public pages without adding a segment to their URLs; <code>[slug]</code> captures the article identifier.</p>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<table><thead><tr><th>File</th><th>URL or responsibility</th></tr></thead><tbody><tr><td><code>src/app/layout.tsx</code></td><td>Required root document with <code>&#x3C;html></code> and <code>&#x3C;body></code></td></tr><tr><td><code>src/app/(site)/layout.tsx</code></td><td>Shared navigation for the site section</td></tr><tr><td><code>src/app/(site)/page.tsx</code></td><td><code>/</code> home page</td></tr><tr><td><code>src/app/(site)/blog/page.tsx</code></td><td><code>/blog</code> article index</td></tr><tr><td><code>src/app/(site)/blog/[slug]/page.tsx</code></td><td><code>/blog/:slug</code> article detail</td></tr><tr><td><code>loading.tsx</code> and <code>error.tsx</code></td><td>Loading and unexpected-error UI for the article segment</td></tr></tbody></table>
+<p>The central rule is simple: folders describe URL segments, while files such as <code>page.tsx</code> and <code>layout.tsx</code> decide what UI exists at those segments. A folder alone does not make a public page.</p>
+<h2>📋 Prerequisites</h2>
+<ul>
+<li>Node.js compatible with the installed Next.js version and pnpm.</li>
+<li>Basic TypeScript and React familiarity.</li>
+<li>A terminal and a text editor.</li>
+</ul>
+<p>The sample uses local in-memory data so the route behavior is easy to verify without a database or API credentials.</p>
+<h2>🛠️ Step 1: Create the Project and Map Its Routes</h2>
+<p>Start from the official App Router scaffold, then pin Next.js to the version used for these examples. When prompted, choose TypeScript, ESLint, App Router, and a <code>src/</code> directory; styling choices do not affect the route tree.</p>
+<pre><code class="language-bash">pnpm create next-app app-router-guide
+cd app-router-guide
+pnpm add next@16.4.5
+</code></pre>
+<p>Create or arrange the following files. The route group name is intentionally in parentheses, and the dynamic folder uses square brackets.</p>
+<pre><code class="language-text">src/
+├── app/
+│   ├── layout.tsx
+│   ├── not-found.tsx
+│   └── (site)/
+│       ├── layout.tsx
+│       ├── page.tsx
+│       └── blog/
+│           ├── page.tsx
+│           └── [slug]/
+│               ├── page.tsx
+│               ├── loading.tsx
+│               └── error.tsx
+└── lib/
+    └── posts.ts
+</code></pre>
+<p><code>(site)</code> is a route group: it helps organize files and attach a layout, but it does not appear in the URL. Therefore <code>(site)/blog/page.tsx</code> resolves to <code>/blog</code>, not <code>/(site)/blog</code>. Avoid putting the same URL path in two different groups; both would compete for one route.</p>
+<h2>🛠️ Step 2: Add the Root and Section Layouts</h2>
+<p>Every App Router tree needs a root layout. It owns the document tags; nested layouts wrap only the pages beneath their folder and should render their <code>children</code> where the page content belongs.</p>
+<pre><code class="language-tsx">import type { ReactNode } from 'react';
+
+export default function RootLayout({ children }: Readonly&#x3C;{ children: ReactNode }>) {
+  return (
+    &#x3C;html lang="en">
+      &#x3C;body>{children}&#x3C;/body>
+    &#x3C;/html>
+  );
+}
+</code></pre>
+<p>Put this root file at <code>src/app/layout.tsx</code>. The site layout below adds navigation to the home page, index, and all article routes without repeating the same markup.</p>
+<pre><code class="language-tsx">import Link from 'next/link';
+import type { ReactNode } from 'react';
+
+export default function SiteLayout({ children }: Readonly&#x3C;{ children: ReactNode }>) {
+  return (
+    &#x3C;>
+      &#x3C;header>
+        &#x3C;nav aria-label="Main navigation">
+          &#x3C;Link href="/">Home&#x3C;/Link>
+          {' | '}
+          &#x3C;Link href="/blog">Blog&#x3C;/Link>
+        &#x3C;/nav>
+      &#x3C;/header>
+      &#x3C;main>{children}&#x3C;/main>
+    &#x3C;/>
+  );
+}
+</code></pre>
+<p>Save the second file at <code>src/app/(site)/layout.tsx</code>. The composition is <code>RootLayout → SiteLayout → page</code>; the root layout is not duplicated in the nested layout. A route group can also support separate root layouts, but navigating between different root layouts causes a full page load, so one root layout is simpler for this example.</p>
+<h2>🛠️ Step 3: Add a Small, Trusted Post Catalog</h2>
+<p>Keep route data in a module rather than deriving a file path from a URL parameter. The exact slug lookup below accepts only records in the catalog and gives the page a clear not-found path for everything else.</p>
+<pre><code class="language-typescript">export type Post = {
+  slug: string;
+  title: string;
+  excerpt: string;
+  paragraphs: string[];
+};
+
+const posts: Post[] = [
+  {
+    slug: 'app-router-basics',
+    title: 'How the App Router fits together',
+    excerpt: 'A short tour of layouts, pages, and route segments.',
+    paragraphs: [
+      'Folders describe the route tree, while special files provide the UI for each part of it.',
+      'A shared layout keeps navigation in one place as readers move between pages.',
+    ],
+  },
+  {
+    slug: 'dynamic-routes',
+    title: 'A route for every article',
+    excerpt: 'Use a dynamic segment when content has a stable slug.',
+    paragraphs: [
+      'The slug is a route parameter, not a trusted filesystem path.',
+      'Resolve it against known content and return a not-found page for unknown values.',
+    ],
+  },
+];
+
+export function getPosts(): Post[] {
+  return posts;
+}
+
+export function getPostBySlug(slug: string): Post | undefined {
+  return posts.find(post => post.slug === slug);
+}
+</code></pre>
+<p>The home page can link into the same catalog. <code>Link</code> provides client-side navigation for internal routes and still renders a normal link target for the browser.</p>
+<pre><code class="language-tsx">import Link from 'next/link';
+import { getPosts } from '@/lib/posts';
+
+export default function HomePage() {
+  const posts = getPosts();
+
+  return (
+    &#x3C;section>
+      &#x3C;h1>Route Notes&#x3C;/h1>
+      &#x3C;p>Learn the App Router by following a small blog.&#x3C;/p>
+      &#x3C;ul>
+        {posts.map(post => (
+          &#x3C;li key={post.slug}>
+            &#x3C;Link href={`/blog/${post.slug}`}>{post.title}&#x3C;/Link>
+          &#x3C;/li>
+        ))}
+      &#x3C;/ul>
+    &#x3C;/section>
+  );
+}
+</code></pre>
+<p>Save it as <code>src/app/(site)/page.tsx</code>. The explicit <code>key</code> gives React a stable identity for each list item.</p>
+<h2>🛠️ Step 4: Render the Index and a Dynamic Article</h2>
+<p>The nested <code>blog/page.tsx</code> creates <code>/blog</code>; <code>[slug]/page.tsx</code> handles each article URL. In Next.js 16.4.5, <code>params</code> is asynchronous, so await it before reading <code>slug</code>.</p>
+<pre><code class="language-tsx">import Link from 'next/link';
+import { getPosts } from '@/lib/posts';
+
+export default function BlogIndexPage() {
+  const posts = getPosts();
+
+  return (
+    &#x3C;section>
+      &#x3C;h1>Articles&#x3C;/h1>
+      &#x3C;ul>
+        {posts.map(post => (
+          &#x3C;li key={post.slug}>
+            &#x3C;h2>
+              &#x3C;Link href={`/blog/${post.slug}`}>{post.title}&#x3C;/Link>
+            &#x3C;/h2>
+            &#x3C;p>{post.excerpt}&#x3C;/p>
+          &#x3C;/li>
+        ))}
+      &#x3C;/ul>
+    &#x3C;/section>
+  );
+}
+</code></pre>
+<p>Add the dynamic page next. <code>generateStaticParams</code> tells the build which article slugs to prerender; <code>dynamicParams = false</code> makes unknown slugs return not-found instead of attempting on-demand generation.</p>
+<pre><code class="language-tsx">import { notFound } from 'next/navigation';
+import { getPostBySlug, getPosts } from '@/lib/posts';
+
+export function generateStaticParams() {
+  return getPosts().map(post => ({ slug: post.slug }));
+}
+
+export const dynamicParams = false;
+
+export default async function BlogPostPage({ params }: { params: Promise&#x3C;{ slug: string }> }) {
+  const { slug } = await params;
+  const post = getPostBySlug(slug);
+
+  if (!post) {
+    notFound();
+  }
+
+  return (
+    &#x3C;article>
+      &#x3C;h1>{post.title}&#x3C;/h1>
+      &#x3C;p>{post.excerpt}&#x3C;/p>
+      {post.paragraphs.map(paragraph => (
+        &#x3C;p key={paragraph}>{paragraph}&#x3C;/p>
+      ))}
+    &#x3C;/article>
+  );
+}
+</code></pre>
+<p>For this small catalog, generation and lookup read the same in-memory source, so their slug lists cannot drift. If content later comes from a CMS, use the same trusted source for both and validate the returned shape before rendering it.</p>
+<h2>🛠️ Step 5: Add Loading, Not-Found, and Error UI</h2>
+<p>These conventions are scoped by folder. <code>loading.tsx</code> supplies a Suspense fallback for the segment's page and descendants; it does not wrap a layout in that same folder. It is most visible when the page suspends on asynchronous work, so the in-memory example may finish before the fallback can be noticed.</p>
+<pre><code class="language-tsx">export default function Loading() {
+  return &#x3C;p role="status">Loading article…&#x3C;/p>;
+}
+</code></pre>
+<p>Call <code>notFound()</code> when a lookup misses. A root <code>not-found.tsx</code> provides the app-wide fallback; a route-specific <code>not-found.tsx</code> can be placed lower in the tree when a section needs different copy.</p>
+<pre><code class="language-tsx">export default function NotFound() {
+  return (
+    &#x3C;section>
+      &#x3C;h1>Article not found&#x3C;/h1>
+      &#x3C;p>Check the address or return to the article index.&#x3C;/p>
+    &#x3C;/section>
+  );
+}
+</code></pre>
+<p>Unexpected rendering failures use <code>error.tsx</code>. Error boundaries must be Client Components and receive the thrown value plus a <code>retry()</code> function. Do not show raw server error details to readers.</p>
+<pre><code class="language-tsx">'use client';
+
+export default function BlogError({ retry }: { error: unknown; retry: () => void }) {
+  return (
+    &#x3C;section role="alert">
+      &#x3C;h1>This article could not be loaded.&#x3C;/h1>
+      &#x3C;button onClick={() => retry()}>Try again&#x3C;/button>
+    &#x3C;/section>
+  );
+}
+</code></pre>
+<p>Place it beside <code>[slug]/page.tsx</code>. It catches errors in that segment's page and descendants, but not errors from a layout in the same segment or a parent layout. Use <code>global-error.tsx</code> for root-layout failures; send sanitized diagnostics to private monitoring without exposing raw server details in the page.</p>
+<h2>🧪 Step 6: Run and Verify the Routes</h2>
+<p>Start the development server and open the article list. The first two requests should succeed; the unknown slug should use the not-found behavior.</p>
+<pre><code class="language-bash">pnpm dev
+</code></pre>
+<p>Expected: the terminal prints a local URL, usually <code>http://localhost:3000</code>. In another terminal, check the rendered routes:</p>
+<pre><code class="language-bash">curl -s -o /dev/null -w '%{http_code}\n' http://localhost:3000/blog
+curl -s -o /dev/null -w '%{http_code}\n' http://localhost:3000/blog/app-router-basics
+curl -s -o /dev/null -w '%{http_code}\n' http://localhost:3000/blog/unknown-slug
+</code></pre>
+<p>Expected status codes are <code>200</code>, <code>200</code>, and <code>404</code>. Then run a production build:</p>
+<pre><code class="language-bash">pnpm build
+</code></pre>
+<p>The build should complete and list the home, index, and generated article routes. If you add another catalog record, both the index and <code>generateStaticParams</code> update from the same data source.</p>
+<h2>🛠️ Step 7: Choose Runtime or Static Hosting Deliberately</h2>
+<p>With a Node.js deployment, Next.js can render dynamic routes on demand when <code>dynamicParams</code> is enabled. This example instead uses <code>generateStaticParams</code> and disables unlisted params, which is also the right shape for a static export when every slug is known at build time.</p>
+<p>If you set <code>output: 'export'</code>, keep <code>generateStaticParams</code> and do not switch this segment to <code>dynamicParams = true</code>: a static host cannot generate an unlisted server-rendered route after deployment. Configure the host's 404 response as well. <code>loading.tsx</code> remains useful for suspended route work in a Next.js runtime, but a static file host cannot stream a server fallback for a future request.</p>
+<p>Keep the slug lookup constrained to known records. Do not concatenate a user-controlled slug into a filesystem path or dynamic import; if content moves to a database or CMS, validate the identifier and enforce authorization before returning private content.</p>
+<p>For version-specific details, see the official <a href="https://nextjs.org/docs/app/getting-started/project-structure">project structure</a>, <a href="https://nextjs.org/docs/app/getting-started/layouts-and-pages">layouts and pages</a>, <a href="https://nextjs.org/docs/app/api-reference/file-conventions/route-groups">route groups</a>, <a href="https://nextjs.org/docs/app/api-reference/file-conventions/dynamic-routes">dynamic segments</a>, <a href="https://nextjs.org/docs/app/api-reference/functions/generate-static-params"><code>generateStaticParams</code></a>, <a href="https://nextjs.org/docs/app/api-reference/file-conventions/loading"><code>loading.tsx</code></a>, <a href="https://nextjs.org/docs/app/api-reference/file-conventions/error"><code>error.tsx</code></a>, and <a href="https://nextjs.org/docs/app/guides/static-exports">static exports</a> guides.</p>
+<hr>
+<h2>🏁 Conclusion</h2>
+<p>The App Router combines URL segments from folders with UI from special files: layouts compose shared shells, route groups organize without changing URLs, and dynamic segments turn trusted content identifiers into pages. Loading, not-found, and error conventions keep each route's states close to the code they protect.</p>
+<p>Before production, replace the sample catalog with a validated content source, add monitoring for server errors, and decide whether unknown slugs should be generated at request time or rejected by a static deployment.</p>]]></content:encoded>
+      <category><![CDATA[Next.js]]></category>
+      <category><![CDATA[React]]></category>
+      <category><![CDATA[Beginner Guide]]></category>
+      <media:thumbnail url="https://suaybsimsek.com/images/nextjs-app-router-layouts-dynamic-routes-thumbnail.webp" />
+    </item>
+    <item>
+      <title><![CDATA[Data Fetching and Cache Revalidation in Next.js 16]]></title>
+      <link>https://suaybsimsek.com/posts/nextjs-data-fetching-cache-revalidation</link>
+      <description><![CDATA[Build a server-rendered post list with Next.js 16 Cache Components, explicit cache lifetimes, tags, and a protected on-demand revalidation webhook.]]></description>
+      <pubDate>Wed, 02 Dec 2026 00:00:00 GMT</pubDate>
+      <atom:updated>2026-12-04T00:00:00.000Z</atom:updated>
+      <guid isPermaLink="true">https://suaybsimsek.com/posts/nextjs-data-fetching-cache-revalidation</guid>
+      <content:encoded><![CDATA[<p>Fetching data in a Server Component is straightforward; deciding whether it should be cached is the part that affects freshness, latency, and deployment. This tutorial builds a small post list using the Next.js 16 Cache Components model, then adds a protected webhook that marks the data and route for revalidation.</p>
+<h2>🌟 What You Will Build</h2>
+<p>The example reads a public post collection from a CMS in a server-only function, validates the response, and caches it for a short period. A CMS webhook can later mark the <code>posts</code> tag stale and revalidate <code>/posts</code>. With the recommended <code>revalidateTag('posts', 'max')</code> behavior, the first visit can receive the stale value while Next.js refreshes it; a later visit receives the updated response.</p>
+<p>Next.js 16.4.5 still has two distinct caching models. Cache Components are opt-in through <code>cacheComponents</code>; when they are enabled, data is cached only in scopes marked with <code>use cache</code>. Without that opt-in, <code>fetch</code> requests are not cached by default. Do not carry assumptions from an older Next.js release into either model. The <a href="https://nextjs.org/docs/app/getting-started/fetching-data">fetching data guide</a>, <a href="https://nextjs.org/docs/app/api-reference/config/next-config-js/cacheComponents">Cache Components reference</a>, and <a href="https://nextjs.org/docs/app/guides/caching">caching guide</a> describe the versioned behavior.</p>
+<h2>📋 Prerequisites</h2>
+<ul>
+<li>Node.js and a Next.js 16.4.5 App Router project running with the Node.js runtime.</li>
+<li>A CMS endpoint at <code>CMS_API_URL/posts</code> that returns a JSON array of objects with string <code>id</code>, <code>title</code>, and <code>summary</code> fields.</li>
+<li>A random webhook secret stored as <code>CMS_REVALIDATION_TOKEN</code> in the server environment.</li>
+<li>A deployment that runs the Next.js server. The revalidation endpoint in this tutorial requires a runtime; it is not a static HTML feature.</li>
+</ul>
+<p>For local development, configure the server-only variables. Do not prefix either variable with <code>NEXT_PUBLIC_</code>.</p>
+<pre><code class="language-bash">CMS_API_URL=https://cms.example.com
+CMS_REVALIDATION_TOKEN=replace-with-a-long-random-secret
+</code></pre>
+<h2>🛠️ Step 1: Choose the Cache Model</h2>
+<p>Use Cache Components when you want to mark individual functions or components as cached and keep request-time work outside those scopes. In Next.js 16.4.5 the top-level <code>cacheComponents</code> option is stable, but it is not enabled automatically. With it enabled, <code>use cache</code> opts a function into caching, <code>cacheLife</code> selects its lifetime, and <code>cacheTag</code> gives that cached result a handle for later invalidation.</p>
+<p>If you have not enabled Cache Components, the previous model remains available. In that model, opt a <code>fetch</code> request into the Data Cache with <code>cache: 'force-cache'</code>, or set <code>next: { revalidate, tags }</code> to define a time window and an invalidation tag. A request without those options is not cached by default. Do not mix the two models’ controls in one example: with Cache Components, put the read in a <code>use cache</code> scope and use <code>cacheLife</code> and <code>cacheTag</code> there. See the official <a href="https://nextjs.org/docs/app/guides/migrating-to-cache-components">migration guide</a> for the mapping between the models.</p>
+<h2>🛠️ Step 2: Enable Cache Components</h2>
+<p>Set both documented options explicitly. Cache Components requires the Node.js runtime; <code>partialPrefetching</code> is set explicitly because Next.js 16.4.5 warns when it is left unset with this feature.</p>
+<pre><code class="language-typescript">import type { NextConfig } from 'next';
+
+const nextConfig: NextConfig = {
+  cacheComponents: true,
+  partialPrefetching: true,
+};
+
+export default nextConfig;
+</code></pre>
+<p>Do not add the old <code>experimental.cacheComponents</code> flag or a route-segment <code>runtime</code> export for this setup. The current top-level option is stable, and Cache Components requires Node.js rather than the Edge runtime. See the <a href="https://nextjs.org/docs/app/api-reference/config/next-config-js/cacheComponents">configuration reference</a>.</p>
+<h2>🛠️ Step 3: Add a Validated, Cached Data Reader</h2>
+<p>Keep the CMS call in a server module. The public wrapper reads configuration outside the cache scope and passes the API base URL as an argument; the cached function’s arguments participate in its cache key. The response is checked at runtime instead of trusting a TypeScript cast on untrusted JSON.</p>
+<pre><code class="language-typescript">import { cacheLife, cacheTag } from 'next/cache';
+
+export type Post = {
+  id: string;
+  title: string;
+  summary: string;
+};
+
+function isPost(value: unknown): value is Post {
+  return (
+    typeof value === 'object' &#x26;&#x26;
+    value !== null &#x26;&#x26;
+    'id' in value &#x26;&#x26;
+    typeof value.id === 'string' &#x26;&#x26;
+    'title' in value &#x26;&#x26;
+    typeof value.title === 'string' &#x26;&#x26;
+    'summary' in value &#x26;&#x26;
+    typeof value.summary === 'string'
+  );
+}
+
+export async function getPosts(): Promise&#x3C;Post[]> {
+  const apiBaseUrl = process.env.CMS_API_URL;
+  if (!apiBaseUrl) {
+    throw new Error('CMS_API_URL is not configured');
+  }
+
+  return getCachedPosts(apiBaseUrl);
+}
+
+async function getCachedPosts(apiBaseUrl: string): Promise&#x3C;Post[]> {
+  'use cache';
+
+  cacheLife('minutes');
+  cacheTag('posts');
+
+  const response = await fetch(`${apiBaseUrl.replace(/\/$/, '')}/posts`);
+  if (!response.ok) {
+    throw new Error(`CMS returned ${response.status}`);
+  }
+
+  const body: unknown = await response.json();
+  if (!Array.isArray(body) || !body.every(isPost)) {
+    throw new Error('CMS returned an invalid posts response');
+  }
+
+  return body as Post[];
+}
+</code></pre>
+<p><code>cacheLife('minutes')</code> is a built-in profile intended for frequently updated content. It controls how long Next.js can reuse the cached function result and when the server should refresh it. <code>cacheTag('posts')</code> associates the result with a stable, non-user-specific tag. These APIs must run inside the <code>use cache</code> scope; <code>cacheLife</code> cannot be called at module scope. See the official <a href="https://nextjs.org/docs/app/api-reference/functions/cacheLife"><code>cacheLife</code></a> and <a href="https://nextjs.org/docs/app/api-reference/functions/cacheTag"><code>cacheTag</code></a> references.</p>
+<h2>▶️ Step 4: Render the Server-Fetched Posts</h2>
+<p>The page can await the server function directly. The CMS response is rendered on the server, and React escapes the returned strings when it renders them as text.</p>
+<pre><code class="language-tsx">import { getPosts } from '@/lib/posts';
+
+export default async function PostsPage() {
+  const posts = await getPosts();
+
+  return (
+    &#x3C;main>
+      &#x3C;h1>Articles&#x3C;/h1>
+      {posts.length === 0 ? (
+        &#x3C;p>No published posts yet.&#x3C;/p>
+      ) : (
+        &#x3C;ul>
+          {posts.map(post => (
+            &#x3C;li key={post.id}>
+              &#x3C;article>
+                &#x3C;h2>{post.title}&#x3C;/h2>
+                &#x3C;p>{post.summary}&#x3C;/p>
+              &#x3C;/article>
+            &#x3C;/li>
+          ))}
+        &#x3C;/ul>
+      )}
+    &#x3C;/main>
+  );
+}
+</code></pre>
+<p>Place this file at <code>app/posts/page.tsx</code> and the data module at <code>lib/posts.ts</code> (or adjust the import to match your project). The code samples show only basenames to keep file labels consistent with the blog’s code-block convention.</p>
+<h2>🛠️ Step 5: Add a Protected Revalidation Webhook</h2>
+<p>When the CMS confirms a publish or update, it can send a <code>POST</code> request to a Route Handler. Keep the endpoint narrow: accept no arbitrary tag or path from the request, require a bearer secret, and revalidate only the collection and route used by this example.</p>
+<pre><code class="language-typescript">import { revalidatePath, revalidateTag } from 'next/cache';
+
+export async function POST(request: Request) {
+  const expectedToken = process.env.CMS_REVALIDATION_TOKEN;
+  if (!expectedToken) {
+    return Response.json({ error: 'Webhook is not configured' }, { status: 503 });
+  }
+
+  if (request.headers.get('authorization') !== `Bearer ${expectedToken}`) {
+    return Response.json({ error: 'Unauthorized' }, { status: 401 });
+  }
+
+  revalidateTag('posts', 'max');
+  revalidatePath('/posts');
+
+  return Response.json({ revalidated: true });
+}
+</code></pre>
+<p>Place it at <code>app/api/revalidate/posts/route.ts</code>. <code>revalidateTag</code> runs only on the server and its second argument is required in the current API; the single-argument form is deprecated. The <code>'max'</code> profile marks tagged data stale and uses stale-while-revalidate, so the triggering request may receive the previous value while a fresh value is generated. <code>revalidatePath</code> targets one route. In a Route Handler it marks that path for revalidation on its next visit; it does not immediately render the route. Use the tag for shared data used on multiple pages, the path for a specific route, or both when both scopes need refreshing. See <a href="https://nextjs.org/docs/app/api-reference/functions/revalidateTag"><code>revalidateTag</code></a> and <a href="https://nextjs.org/docs/app/api-reference/functions/revalidatePath"><code>revalidatePath</code></a>.</p>
+<p>The shared secret must be long, random, stored only in the server environment, and rotated if exposed. Configure the CMS to send it in the <code>Authorization</code> header over HTTPS. Do not put it in a URL, log it, or accept a caller-provided tag/path without strict allow-listing.</p>
+<h2>🧪 Step 6: Verify Freshness and Invalidation</h2>
+<p>Start the application in a Node.js deployment-compatible environment and prime the page once. Then change a post in the CMS and send its webhook request:</p>
+<pre><code class="language-bash">set -a
+source .env.local
+set +a
+curl -i -X POST http://localhost:3000/api/revalidate/posts \
+  -H "Authorization: Bearer ${CMS_REVALIDATION_TOKEN}"
+</code></pre>
+<p>The valid request returns <code>200</code> with <code>{"revalidated":true}</code>. Without the header, it returns <code>401</code>; without a configured server token, it returns <code>503</code>. These checks also confirm that the endpoint does not expose an unauthenticated cache invalidation operation.</p>
+<p>Visit <code>/posts</code> after the webhook. The path is marked for revalidation, and the <code>posts</code> data tag is stale. With the <code>'max'</code> profile, do not assert that the very first response is already fresh: it may serve the cached list while refresh runs. Visit again after that request completes; the changed title or summary should then appear. A second page that calls <code>getPosts()</code> also uses the same tagged cache entry and is refreshed by the tag, even though <code>revalidatePath('/posts')</code> names only one route.</p>
+<p>For a repeatable integration check, capture the CMS request count and the rendered post title before and after this sequence: load <code>/posts</code> twice, update the CMS record, call the webhook, load <code>/posts</code> once, then load it again. The second load before the update should reuse cached data; after invalidation, the CMS should be called again and the later page response should contain the new value. A failed webhook must leave the cache untouched.</p>
+<h2>🛠️ Step 7: Apply the Model to Your Deployment</h2>
+<p>This distinction matters for static exports. With <code>output: 'export'</code>, Server Components run during <code>next build</code> and their result is emitted as static files. Request-dependent Route Handlers, Server Actions, and Incremental Static Regeneration are unsupported by static export, so the protected webhook above cannot run from the exported site. If you deploy only static files, publish changes with a rebuild or fetch changing data from a separate client-accessible API; if you need this server-side invalidation flow, deploy Next.js with a Node.js server or a compatible platform runtime. See the official <a href="https://nextjs.org/docs/app/guides/static-exports">static export guide</a>.</p>
+<p>Keep personalized data out of shared cache entries. Authenticate and authorize a request before calling a cached function, and pass only safe, deliberate cache-key inputs. Never put a session token or secret in <code>cacheTag</code>; tags are selectors for invalidation, not access controls. For user-specific responses, avoid sharing a cached result across users unless the key fully and safely partitions the data.</p>
+<hr>
+<h2>🏁 Conclusion</h2>
+<p>This setup makes the data policy explicit: <code>use cache</code> opts the CMS reader into caching, <code>cacheLife</code> sets its freshness window, and <code>cacheTag</code> plus a protected webhook gives the application targeted stale-while-revalidate behavior. The practical next step is to test the webhook and cache behavior on the same Node.js deployment adapter and shared-cache topology that production will use.</p>]]></content:encoded>
+      <category><![CDATA[Next.js]]></category>
+      <category><![CDATA[Caching]]></category>
+      <category><![CDATA[Configuration]]></category>
+      <media:thumbnail url="https://suaybsimsek.com/images/nextjs-data-fetching-cache-revalidation-thumbnail.webp" />
+    </item>
+    <item>
+      <title><![CDATA[Next.js Server Actions for Forms: Validation, Pending UI, and Safe Mutations]]></title>
+      <link>https://suaybsimsek.com/posts/nextjs-server-actions-form-validation</link>
+      <description><![CDATA[Build an authenticated App Router form with server-side Zod validation, accessible useActionState feedback, progressive enhancement, and ownership derived only from the session.]]></description>
+      <pubDate>Wed, 02 Dec 2026 00:00:00 GMT</pubDate>
+      <atom:updated>2026-12-04T00:00:00.000Z</atom:updated>
+      <guid isPermaLink="true">https://suaybsimsek.com/posts/nextjs-server-actions-form-validation</guid>
+      <content:encoded><![CDATA[<p>A form can look valid in the browser and still send forged or malformed data. This tutorial builds a support-request form with Next.js 16.4.5, React 19, and Zod: the server validates every field, checks the signed-in user at the mutation boundary, and returns accessible pending and error feedback.</p>
+<h2>🌟 What this form guarantees</h2>
+<p>The example lets an authenticated account create a support request that belongs to that account. The browser submits only a subject and message. The Server Action obtains the owner ID from the verified session, validates the submitted <code>FormData</code>, writes through a server-side data layer, and revalidates the list route. A hidden <code>userId</code> field is never part of the contract.</p>
+<p>The form uses React's <code>useActionState</code> for its result and pending state. Passing the same route as its permalink also supports a submission before the Client Component has hydrated. These behaviors follow the <a href="https://github.com/vercel/next.js/blob/v16.4.5/docs/01-app/02-guides/forms.mdx">Next.js forms guide</a> and <a href="https://react.dev/reference/react/useActionState">React's <code>useActionState</code> reference</a>.</p>
+<h2>📋 Prerequisites</h2>
+<ul>
+<li>A Next.js 16.4.5 App Router application using React 19 and a server runtime.</li>
+<li>An authentication provider exposing a server-only <code>auth()</code> function. Its verified session must include the stable user ID; the adapter below checks this at runtime.</li>
+<li>A server-only <code>db</code> client with a <code>supportRequest.create</code> operation and a <code>SupportRequest</code> model containing <code>ownerId</code>, <code>subject</code>, and <code>message</code>.</li>
+<li>Zod installed in the application:</li>
+</ul>
+<pre><code class="language-bash">pnpm add zod
+</code></pre>
+<p>The database and authentication providers are application-specific, so the example keeps their existing setup behind <code>auth()</code> and <code>db</code>. Adapt those two imports to the provider already used by your app. Server Actions need a running Next.js server; they cannot execute from a static export configured with <code>output: 'export'</code>. See the <a href="https://nextjs.org/docs/app/guides/static-exports">static export limitations</a>.</p>
+<h2>🛠️ Step 1: Define a schema and serializable form state</h2>
+<p>Keep validation rules in a server-side schema module. Zod's <code>safeParse</code> returns either parsed data or structured issues without throwing, which lets the action return field errors as a serializable state object. The trimmed values that pass this schema are the only values sent to persistence.</p>
+<pre><code class="language-typescript">import * as z from 'zod';
+
+export const supportRequestSchema = z.object({
+  subject: z
+    .string()
+    .trim()
+    .min(5, { error: 'Use at least 5 characters.' })
+    .max(120, { error: 'Use no more than 120 characters.' }),
+  message: z
+    .string()
+    .trim()
+    .min(20, { error: 'Use at least 20 characters.' })
+    .max(4000, { error: 'Use no more than 4000 characters.' }),
+});
+
+export type SupportRequestInput = z.infer&#x3C;typeof supportRequestSchema>;
+</code></pre>
+<p><code>useActionState</code> sends the previous state as the first argument to the action, so define a matching state type. Keep this object limited to strings and arrays; it crosses the server/client boundary and must be serializable.</p>
+<pre><code class="language-typescript">export type SupportRequestFormState = {
+  status: 'idle' | 'invalid' | 'unauthorized' | 'success';
+  message: string;
+  values: {
+    subject: string;
+    message: string;
+  };
+  fieldErrors: Partial&#x3C;Record&#x3C;'subject' | 'message', string[]>>;
+};
+
+export const initialSupportRequestState: SupportRequestFormState = {
+  status: 'idle',
+  message: '',
+  values: { subject: '', message: '' },
+  fieldErrors: {},
+};
+</code></pre>
+<h2>🛠️ Step 2: Validate, authorize, then mutate on the server</h2>
+<p>Put the action in a module marked with <code>'use server'</code>. The small session adapter below uses the application's existing <code>auth()</code> integration and rejects a missing or malformed user ID. If your provider does not expose <code>user.id</code> by default, add it through its server-side session callback rather than accepting it from a form field.</p>
+<pre><code class="language-typescript">import { auth } from '@/auth';
+
+export async function getAuthenticatedUserId(): Promise&#x3C;string | null> {
+  const session = await auth();
+  const userId = (session?.user as { id?: unknown } | undefined)?.id;
+
+  return typeof userId === 'string' &#x26;&#x26; userId.length > 0 ? userId : null;
+}
+</code></pre>
+<p>For this example, the authorization policy is explicit: any signed-in account may create a request for itself, but not for another account. <code>FormData</code> is untrusted even when the UI is private. Read only the two expected keys, reject duplicate values and files, and take <code>ownerId</code> exclusively from the authenticated session.</p>
+<pre><code class="language-typescript">'use server';
+
+import { revalidatePath } from 'next/cache';
+import { db } from '@/lib/db';
+import { getAuthenticatedUserId } from '@/lib/auth';
+import { supportRequestSchema } from '@/lib/support-request-schema';
+import type { SupportRequestFormState } from '@/lib/support-request-state';
+
+function readSingleText(formData: FormData, key: string): string | null {
+  const values = formData.getAll(key);
+  return values.length === 1 &#x26;&#x26; typeof values[0] === 'string' ? values[0] : null;
+}
+
+function displayValue(value: string | null, maxLength: number): string {
+  return typeof value === 'string' ? value.slice(0, maxLength) : '';
+}
+
+export async function createSupportRequest(
+  _previousState: SupportRequestFormState,
+  formData: FormData,
+): Promise&#x3C;SupportRequestFormState> {
+  const userId = await getAuthenticatedUserId();
+
+  if (!userId) {
+    return {
+      status: 'unauthorized',
+      message: 'Sign in before submitting a support request.',
+      values: { subject: '', message: '' },
+      fieldErrors: {},
+    };
+  }
+
+  const raw = {
+    subject: readSingleText(formData, 'subject'),
+    message: readSingleText(formData, 'message'),
+  };
+  const result = supportRequestSchema.safeParse(raw);
+
+  if (!result.success) {
+    const fieldErrors: SupportRequestFormState['fieldErrors'] = {};
+
+    for (const issue of result.error.issues) {
+      const field = issue.path[0];
+      if (field === 'subject' || field === 'message') {
+        fieldErrors[field] = [...(fieldErrors[field] ?? []), issue.message];
+      }
+    }
+
+    return {
+      status: 'invalid',
+      message: 'Check the fields below and try again.',
+      values: {
+        subject: displayValue(raw.subject, 120),
+        message: displayValue(raw.message, 4000),
+      },
+      fieldErrors,
+    };
+  }
+
+  await db.supportRequest.create({
+    data: {
+      ownerId: userId,
+      subject: result.data.subject,
+      message: result.data.message,
+    },
+  });
+
+  revalidatePath('/support-requests');
+
+  return {
+    status: 'success',
+    message: 'Your request was submitted.',
+    values: { subject: '', message: '' },
+    fieldErrors: {},
+  };
+}
+</code></pre>
+<p>Authentication happens before the write, schema validation happens before persistence, and the database receives the session-derived owner. Do not catch every database error and return its raw message to the browser; let unexpected failures reach the route's error boundary and log details on the server. The <a href="https://github.com/vercel/next.js/blob/v16.4.5/docs/01-app/02-guides/server-actions.mdx">Next.js Server Actions security guide</a> treats each exported action as a public entry point and requires authorization in the action itself.</p>
+<h2>🛠️ Step 3: Build the pending and error experience</h2>
+<p>The form is a Client Component because it needs <code>useActionState</code>. Native constraints provide quick browser feedback, but they are not trusted validation. <code>aria-invalid</code>, <code>aria-describedby</code>, and a persistent live region connect returned errors and submission status to assistive technology.</p>
+<pre><code class="language-tsx">'use client';
+
+import { useActionState } from 'react';
+import { createSupportRequest } from '@/app/actions';
+import { initialSupportRequestState } from '@/lib/support-request-state';
+
+export function SupportRequestForm() {
+  const [state, formAction, pending] = useActionState(
+    createSupportRequest,
+    initialSupportRequestState,
+    '/support-requests/new',
+  );
+  const subjectError = state.fieldErrors.subject?.[0];
+  const messageError = state.fieldErrors.message?.[0];
+
+  return (
+    &#x3C;form action={formAction}>
+      &#x3C;div>
+        &#x3C;label htmlFor="subject">Subject&#x3C;/label>
+        &#x3C;input
+          id="subject"
+          name="subject"
+          required
+          minLength={5}
+          maxLength={120}
+          defaultValue={state.values.subject}
+          aria-invalid={Boolean(subjectError)}
+          aria-describedby="subject-error"
+        />
+        &#x3C;p id="subject-error">{subjectError ?? ''}&#x3C;/p>
+      &#x3C;/div>
+
+      &#x3C;div>
+        &#x3C;label htmlFor="message">Message&#x3C;/label>
+        &#x3C;textarea
+          id="message"
+          name="message"
+          required
+          minLength={20}
+          maxLength={4000}
+          defaultValue={state.values.message}
+          aria-invalid={Boolean(messageError)}
+          aria-describedby="message-error"
+        />
+        &#x3C;p id="message-error">{messageError ?? ''}&#x3C;/p>
+      &#x3C;/div>
+
+      &#x3C;button type="submit" disabled={pending}>
+        {pending ? 'Submitting…' : 'Send request'}
+      &#x3C;/button>
+      &#x3C;p role="status" aria-live="polite">
+        {pending ? 'Submitting your request…' : state.message}
+      &#x3C;/p>
+    &#x3C;/form>
+  );
+}
+</code></pre>
+<p>The third value from <code>useActionState</code> is the pending flag. The permalink matches the route that renders this same component and action, which lets React carry the action result through a pre-hydration navigation. If a separate submit-button component needs the state, React's <a href="https://react.dev/reference/react-dom/hooks/useFormStatus"><code>useFormStatus</code></a> is another option, but it must be called inside a child of the form.</p>
+<h2>▶️ Step 4: Render the form and verify the flow</h2>
+<p>Keep the route as a Server Component. It may redirect anonymous visitors for a better experience, but the action still checks the session independently because hiding a form is not authorization.</p>
+<pre><code class="language-tsx">import { redirect } from 'next/navigation';
+import { getAuthenticatedUserId } from '@/lib/auth';
+import { SupportRequestForm } from '@/app/ui/support-request-form';
+
+export default async function NewSupportRequestPage() {
+  const userId = await getAuthenticatedUserId();
+  if (!userId) redirect('/sign-in');
+
+  return (
+    &#x3C;main>
+      &#x3C;h1>New support request&#x3C;/h1>
+      &#x3C;SupportRequestForm />
+    &#x3C;/main>
+  );
+}
+</code></pre>
+<p>Start the app and open <code>/support-requests/new</code> after signing in:</p>
+<pre><code class="language-bash">pnpm dev
+</code></pre>
+<p>The route should render with an HTTP 200 response. Check these cases in the browser and database:</p>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<table><thead><tr><th>Test</th><th>Expected result</th></tr></thead><tbody><tr><td>Submit an empty subject or a message shorter than 20 characters</td><td>The action returns field errors; no row is inserted.</td></tr><tr><td>Submit valid values while signed in</td><td>One row is inserted with the current session's ID as <code>ownerId</code>; the list route is revalidated.</td></tr><tr><td>Submit a forged <code>ownerId</code> field or duplicate <code>subject</code> fields</td><td>Those values are ignored; the owner still comes from the session, and duplicate expected fields fail validation.</td></tr><tr><td>Submit without an authenticated session directly to the action</td><td>The action returns the unauthorized state and performs no write.</td></tr><tr><td>Disable JavaScript and submit</td><td>The browser performs a server round trip; the same route renders the returned state.</td></tr></tbody></table>
+<p>Run the app's standard checks after wiring its auth and database adapters:</p>
+<pre><code class="language-bash">pnpm run lint
+pnpm run typecheck
+pnpm build
+</code></pre>
+<p>Each command should exit successfully. The production build check also catches unsupported static-export settings and action-boundary mistakes.</p>
+<h2>🧪 Step 5: Harden the mutation boundary</h2>
+<p>Zod guarantees the shape and limits of the submitted fields; it does not decide whether the user may access a record. Keep these rules alongside the action and data-access layer:</p>
+<ul>
+<li>For updates or deletes, load the target using both its ID and the authenticated owner ID. Never check ownership in the UI and then update by ID alone.</li>
+<li>Do not accept <code>ownerId</code>, <code>role</code>, price, status, or permission flags from hidden inputs. Derive them from the session or trusted server data.</li>
+<li>Keep database constraints as a second line of defense, and rate-limit public or high-volume mutations.</li>
+<li>Return a small serializable state object. Do not return database rows, session tokens, stack traces, or provider errors to the Client Component.</li>
+<li>Next.js checks the request origin for Server Actions, but that framework protection does not replace authentication, authorization, or validation.</li>
+</ul>
+<p>The browser's <code>required</code>, <code>minLength</code>, and <code>maxLength</code> attributes improve usability only. A caller can construct a POST request without rendering the page, so the schema and permission checks must stay in the Server Action. Zod's current <code>safeParse</code> and issue format are documented in its <a href="https://zod.dev/basics">basic usage guide</a>; Next.js's <a href="https://github.com/vercel/next.js/blob/v16.4.5/docs/01-app/02-guides/data-security.mdx">data security guide</a> explains the server-only Data Access Layer boundary.</p>
+<hr>
+<h2>🏁 Conclusion</h2>
+<p>This form combines a progressively enhanced React action state with server-side schema validation and an authenticated write whose owner is derived from the verified session. The production next step is to enforce the same ownership rule in every read/update query, then add rate limits and database constraints around the request service.</p>]]></content:encoded>
+      <category><![CDATA[Next.js]]></category>
+      <category><![CDATA[React]]></category>
+      <category><![CDATA[Validation]]></category>
+      <media:thumbnail url="https://suaybsimsek.com/images/nextjs-server-actions-form-validation-thumbnail.webp" />
+    </item>
+    <item>
+      <title><![CDATA[Fixing GraphQL N+1 Queries with Spring for GraphQL: BatchLoaderRegistry and DataLoader]]></title>
+      <link>https://suaybsimsek.com/posts/spring-graphql-dataloader-n-plus-one</link>
+      <description><![CDATA[Use Spring for GraphQL BatchLoaderRegistry and DataLoader to replace per-book author lookups with one parameterized SQL batch, then verify query counts with GraphQlTester.]]></description>
+      <pubDate>Tue, 01 Dec 2026 00:00:00 GMT</pubDate>
+      <atom:updated>2026-12-04T00:00:00.000Z</atom:updated>
+      <guid isPermaLink="true">https://suaybsimsek.com/posts/spring-graphql-dataloader-n-plus-one</guid>
+      <content:encoded><![CDATA[<p>A GraphQL query can return a small list while quietly issuing one database query for every nested field. This tutorial builds a books-and-authors API, observes that N+1 pattern, then replaces per-book lookups with Spring for GraphQL's request-scoped <code>DataLoader</code> and one SQL batch.</p>
+<h2>🌟 What Changes with DataLoader?</h2>
+<p>The <code>books</code> field needs one query. If its resolver loads each book's author separately, four books mean one query for books plus four author queries. A mapped batch loader collects those author IDs and fetches them together, reducing this example to two SQL statements. The response shape stays the same.</p>
+<p>The example deliberately uses <code>BatchLoaderRegistry</code> and a <code>DataLoader</code> argument rather than hiding the mechanism behind <code>@BatchMapping</code>. That makes the registration, deferred loads, request-local cache, and testable query boundary visible. Spring registers loader functions in a new <code>DataLoaderRegistry</code> for each GraphQL request, and DataLoader caches keys within that request. See the official <a href="https://docs.spring.io/spring-graphql/reference/request-execution.html">batch loading reference</a> and <a href="https://docs.spring.io/spring-graphql/reference/controllers.html">annotated controller reference</a>.</p>
+<h2>📋 Prerequisites</h2>
+<ul>
+<li>Java 17 or newer and Maven.</li>
+<li>An existing Spring Boot application whose parent or BOM manages dependency versions.</li>
+<li>Basic familiarity with GraphQL schemas, SQL, and Spring dependency injection.</li>
+</ul>
+<p>The snippets use Spring MVC with blocking JDBC and H2 so the project can run locally without an external database. For a WebFlux application, do not run blocking JDBC work on the event-loop; use a reactive database client or isolate the blocking call on an appropriate scheduler.</p>
+<h2>🛠️ Step 1: Add the Dependencies</h2>
+<p>Add the GraphQL, JDBC, H2, and test modules. Let the Spring Boot parent or BOM manage Spring versions instead of pinning a separate Spring for GraphQL version.</p>
+<pre><code class="language-xml">&#x3C;dependencies>
+  &#x3C;dependency>
+    &#x3C;groupId>org.springframework.boot&#x3C;/groupId>
+    &#x3C;artifactId>spring-boot-starter-web&#x3C;/artifactId>
+  &#x3C;/dependency>
+  &#x3C;dependency>
+    &#x3C;groupId>org.springframework.boot&#x3C;/groupId>
+    &#x3C;artifactId>spring-boot-starter-graphql&#x3C;/artifactId>
+  &#x3C;/dependency>
+  &#x3C;dependency>
+    &#x3C;groupId>org.springframework.boot&#x3C;/groupId>
+    &#x3C;artifactId>spring-boot-starter-jdbc&#x3C;/artifactId>
+  &#x3C;/dependency>
+  &#x3C;dependency>
+    &#x3C;groupId>com.h2database&#x3C;/groupId>
+    &#x3C;artifactId>h2&#x3C;/artifactId>
+    &#x3C;scope>runtime&#x3C;/scope>
+  &#x3C;/dependency>
+  &#x3C;dependency>
+    &#x3C;groupId>org.springframework.graphql&#x3C;/groupId>
+    &#x3C;artifactId>spring-graphql-test&#x3C;/artifactId>
+    &#x3C;scope>test&#x3C;/scope>
+  &#x3C;/dependency>
+  &#x3C;dependency>
+    &#x3C;groupId>org.springframework.boot&#x3C;/groupId>
+    &#x3C;artifactId>spring-boot-starter-test&#x3C;/artifactId>
+    &#x3C;scope>test&#x3C;/scope>
+  &#x3C;/dependency>
+&#x3C;/dependencies>
+</code></pre>
+<h2>🛠️ Step 2: Define the Schema and Records</h2>
+<p>Spring Boot loads <code>.graphqls</code> schema files from <code>src/main/resources/graphql/</code> by default. Keep <code>author</code> nullable here so the API can represent a book whose author row is missing; change it to <code>Author!</code> only if the data model guarantees every referenced author exists.</p>
+<pre><code class="language-graphql">type Query {
+  books: [Book!]!
+}
+
+type Book {
+  id: ID!
+  title: String!
+  author: Author
+}
+
+type Author {
+  id: ID!
+  name: String!
+}
+</code></pre>
+<p>Use a scalar <code>authorId</code> in the parent record rather than an ORM association. This keeps the example's SQL visible and prevents an ORM from issuing hidden lazy-load queries that would obscure what the GraphQL resolver is doing.</p>
+<pre><code class="language-java">public record Author(long id, String name) {
+}
+</code></pre>
+<pre><code class="language-java">public record Book(long id, String title, long authorId) {
+}
+</code></pre>
+<h2>🛠️ Step 3: Add the JDBC Repositories and Sample Data</h2>
+<p>The batch repository method below runs exactly one <code>SELECT</code> for a non-empty ID set. <code>NamedParameterJdbcTemplate</code> expands the <code>:ids</code> collection into prepared-statement placeholders, so the values remain bound parameters rather than SQL text.</p>
+<pre><code class="language-java">import java.util.List;
+
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.stereotype.Repository;
+
+@Repository
+public class BookRepository {
+
+    private final JdbcTemplate jdbcTemplate;
+
+    public BookRepository(JdbcTemplate jdbcTemplate) {
+        this.jdbcTemplate = jdbcTemplate;
+    }
+
+    public List&#x3C;Book> findAll() {
+        return jdbcTemplate.query(
+                "SELECT id, title, author_id FROM books ORDER BY id",
+                (rs, rowNumber) -> new Book(
+                        rs.getLong("id"),
+                        rs.getString("title"),
+                        rs.getLong("author_id")));
+    }
+}
+</code></pre>
+<pre><code class="language-java">import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.Set;
+
+import org.springframework.jdbc.core.RowMapper;
+import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
+import org.springframework.stereotype.Repository;
+
+@Repository
+public class AuthorRepository {
+
+    private static final RowMapper&#x3C;Author> AUTHOR_MAPPER =
+            (rs, rowNumber) -> new Author(rs.getLong("id"), rs.getString("name"));
+
+    private final NamedParameterJdbcTemplate jdbcTemplate;
+
+    public AuthorRepository(NamedParameterJdbcTemplate jdbcTemplate) {
+        this.jdbcTemplate = jdbcTemplate;
+    }
+
+    public Optional&#x3C;Author> findById(long id) {
+        List&#x3C;Author> authors = jdbcTemplate.query(
+                "SELECT id, name FROM authors WHERE id = :id",
+                Map.of("id", id),
+                AUTHOR_MAPPER);
+        return authors.stream().findFirst();
+    }
+
+    public List&#x3C;Author> findByIds(Set&#x3C;Long> ids) {
+        if (ids.isEmpty()) {
+            return List.of();
+        }
+
+        return jdbcTemplate.query(
+                "SELECT id, name FROM authors WHERE id IN (:ids) ORDER BY id",
+                Map.of("ids", ids),
+                AUTHOR_MAPPER);
+    }
+}
+</code></pre>
+<p>The <code>author_id</code> column is intentionally not a foreign-key association in Java: the nested GraphQL field will own the lookup. Create the same schema and a small seed set in H2 so the result and query count are repeatable.</p>
+<pre><code class="language-yaml">spring:
+  datasource:
+    url: jdbc:h2:mem:library;DB_CLOSE_DELAY=-1
+    username: sa
+    password:
+    driver-class-name: org.h2.Driver
+  sql:
+    init:
+      mode: always
+</code></pre>
+<pre><code class="language-sql">CREATE TABLE authors (
+    id BIGINT PRIMARY KEY,
+    name VARCHAR(120) NOT NULL
+);
+
+CREATE TABLE books (
+    id BIGINT PRIMARY KEY,
+    title VARCHAR(200) NOT NULL,
+    author_id BIGINT NOT NULL
+);
+</code></pre>
+<pre><code class="language-sql">INSERT INTO authors (id, name) VALUES
+    (1, 'Ada Lovelace'),
+    (2, 'Grace Hopper'),
+    (3, 'Edsger Dijkstra');
+
+INSERT INTO books (id, title, author_id) VALUES
+    (101, 'Notes on Computation', 1),
+    (102, 'Compilers and Systems', 2),
+    (103, 'Analytical Engines', 1),
+    (104, 'Structured Programming', 3);
+</code></pre>
+<p>For reference, Spring's JDBC documentation describes both <code>RowMapper</code> queries and collection expansion for an <code>IN</code> clause in <a href="https://docs.spring.io/spring-framework/reference/data-access/jdbc/parameter-handling.html">Passing in Lists of Values for IN Clause</a>.</p>
+<h2>🛠️ Step 4: Observe the N+1 Baseline</h2>
+<p>Start with a normal resolver that calls <code>findById</code> for every parent. This is the behavior to replace; do not keep this method alongside the optimized resolver because both map to the same GraphQL field.</p>
+<pre><code class="language-java">import java.util.List;
+
+import org.springframework.graphql.data.method.annotation.QueryMapping;
+import org.springframework.graphql.data.method.annotation.SchemaMapping;
+import org.springframework.stereotype.Controller;
+
+@Controller
+public class BookController {
+
+    private final BookRepository bookRepository;
+    private final AuthorRepository authorRepository;
+
+    public BookController(BookRepository bookRepository, AuthorRepository authorRepository) {
+        this.bookRepository = bookRepository;
+        this.authorRepository = authorRepository;
+    }
+
+    @QueryMapping
+    public List&#x3C;Book> books() {
+        return bookRepository.findAll();
+    }
+
+    @SchemaMapping(typeName = "Book", field = "author")
+    public Author author(Book book) {
+        return authorRepository.findById(book.authorId()).orElse(null);
+    }
+}
+</code></pre>
+<p>Run this query against the four seeded books:</p>
+<pre><code class="language-graphql">query {
+  books {
+    id
+    title
+    author {
+      id
+      name
+    }
+  }
+}
+</code></pre>
+<p>The books resolver issues one statement. The nested resolver then issues four more, even though two books share the same author: <strong>five <code>SELECT</code> statements for four books</strong>. This is the N+1 shape: one parent query plus one child query per parent.</p>
+<h2>🛠️ Step 5: Register a Mapped Batch Loader</h2>
+<p>Replace the baseline controller with this version. It registers a loader by key/value types, queues each book's <code>authorId</code>, and lets the batch function fetch all distinct IDs in one SQL statement.</p>
+<pre><code class="language-java">import java.util.List;
+import java.util.concurrent.CompletableFuture;
+import java.util.stream.Collectors;
+
+import org.dataloader.DataLoader;
+import org.springframework.graphql.data.method.annotation.QueryMapping;
+import org.springframework.graphql.data.method.annotation.SchemaMapping;
+import org.springframework.graphql.execution.BatchLoaderRegistry;
+import org.springframework.stereotype.Controller;
+
+import reactor.core.publisher.Mono;
+
+@Controller
+public class BookController {
+
+    private final BookRepository bookRepository;
+
+    public BookController(
+            BookRepository bookRepository,
+            AuthorRepository authorRepository,
+            BatchLoaderRegistry registry) {
+        this.bookRepository = bookRepository;
+
+        registry.forTypePair(Long.class, Author.class)
+                .registerMappedBatchLoader((authorIds, environment) ->
+                        Mono.fromCallable(() -> authorRepository.findByIds(authorIds).stream()
+                                .collect(Collectors.toMap(Author::id, author -> author))));
+    }
+
+    @QueryMapping
+    public List&#x3C;Book> books() {
+        return bookRepository.findAll();
+    }
+
+    @SchemaMapping(typeName = "Book", field = "author")
+    public CompletableFuture&#x3C;Author> author(Book book, DataLoader&#x3C;Long, Author> authorLoader) {
+        return authorLoader.load(book.authorId());
+    }
+}
+</code></pre>
+<p><code>forTypePair(Long.class, Author.class)</code> gives the loader its default name from the value type, so Spring can resolve <code>DataLoader&#x3C;Long, Author></code> in the controller. <code>registerMappedBatchLoader</code> is useful here because the result is a map keyed by author ID; absent IDs do not require the result list to be manually aligned with the input order. The official <a href="https://docs.spring.io/spring-graphql/docs/current/api/org/springframework/graphql/execution/BatchLoaderRegistry.html"><code>BatchLoaderRegistry</code> API</a> documents the type-pair registration, while the <a href="https://docs.spring.io/spring-graphql/docs/current/api/org/springframework/graphql/execution/BatchLoaderRegistry.RegistrationSpec.html">registration API</a> defines the mapped loader contract.</p>
+<p>When GraphQL resolves the four <code>author</code> fields, each call to <code>load</code> returns a future. DataLoader defers dispatch, combines the unique keys <code>{1, 2, 3}</code>, and completes those futures from the map returned by the batch function. The SQL total is now <strong>two statements</strong>: one for books and one <code>IN</code> query for authors.</p>
+<h2>🧪 Step 6: Verify the Result and Query Count</h2>
+<p>Use a full application test so the real schema, controller, registry, and H2 repositories participate. The repository spies prove the number of SQL-bearing repository calls; each method in this example contains exactly one <code>SELECT</code>.</p>
+<pre><code class="language-java">import static org.mockito.ArgumentMatchers.anyLong;
+import static org.mockito.Mockito.clearInvocations;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.verify;
+
+import java.util.Set;
+
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.graphql.ExecutionGraphQlService;
+import org.springframework.graphql.test.tester.ExecutionGraphQlServiceTester;
+import org.springframework.graphql.test.tester.GraphQlTester;
+import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
+
+@SpringBootTest
+class BookControllerTests {
+
+    private static final String BOOKS_QUERY = """
+            query {
+              books {
+                id
+                title
+                author {
+                  id
+                  name
+                }
+              }
+            }
+            """;
+
+    @Autowired
+    private ExecutionGraphQlService graphQlService;
+
+    @MockitoSpyBean
+    private BookRepository bookRepository;
+
+    @MockitoSpyBean
+    private AuthorRepository authorRepository;
+
+    private GraphQlTester graphQlTester;
+
+    @BeforeEach
+    void setUp() {
+        graphQlTester = ExecutionGraphQlServiceTester.create(graphQlService);
+    }
+
+    @Test
+    void batchesAuthorsOnceForEachGraphQlExecution() {
+        executeAndAssertBooks();
+
+        verify(bookRepository, times(1)).findAll();
+        verify(authorRepository, times(1)).findByIds(Set.of(1L, 2L, 3L));
+        verify(authorRepository, never()).findById(anyLong());
+
+        clearInvocations(bookRepository, authorRepository);
+        executeAndAssertBooks();
+
+        verify(bookRepository, times(1)).findAll();
+        verify(authorRepository, times(1)).findByIds(Set.of(1L, 2L, 3L));
+        verify(authorRepository, never()).findById(anyLong());
+    }
+
+    private void executeAndAssertBooks() {
+        GraphQlTester.Response response = graphQlTester.document(BOOKS_QUERY).execute();
+        response.errors().verify();
+        response.path("books[0].author.name").entity(String.class).isEqualTo("Ada Lovelace");
+        response.path("books[1].author.name").entity(String.class).isEqualTo("Grace Hopper");
+        response.path("books[2].author.name").entity(String.class).isEqualTo("Ada Lovelace");
+        response.path("books[3].author.name").entity(String.class).isEqualTo("Edsger Dijkstra");
+    }
+}
+</code></pre>
+<p>The first execution proves one parent query and one batch query, with no per-book <code>findById</code> calls. The second execution repeats the batch call: the loader cache belongs to a single GraphQL request and does not become a cross-request cache. Spring's <a href="https://docs.spring.io/spring-graphql/reference/testing.html">GraphQlTester guide</a> covers execution-service tests; the <a href="https://docs.spring.io/spring-framework/reference/testing/testcontext-framework/bean-overriding.html">Spring Framework bean-override guide</a> documents <code>@MockitoSpyBean</code>.</p>
+<p>The test uses <code>@MockitoSpyBean</code>, available with Spring Framework 6.2 and later. If an older Spring Boot line is pinned, use that line's supported spy annotation or a JDBC-level datasource proxy instead; do not silently treat repository-method counts as exact SQL counts when one method can issue multiple statements.</p>
+<h2>▶️ Step 7: Run the API</h2>
+<p>Place the schema under <code>src/main/resources/graphql/</code>, the SQL scripts and <code>application.yml</code> under <code>src/main/resources/</code>, and the Java types in the application's component-scan package. Then run the integration test and start the service.</p>
+<pre><code class="language-bash">mvn test
+mvn spring-boot:run
+</code></pre>
+<p>The test should pass and verify one <code>BookRepository.findAll()</code> call plus one <code>AuthorRepository.findByIds(...)</code> call per GraphQL execution. Send the same query over HTTP to Spring Boot's default <code>/graphql</code> endpoint:</p>
+<pre><code class="language-bash">curl -s http://localhost:8080/graphql \
+  -H 'Content-Type: application/json' \
+  --data '{"query":"{ books { id title author { id name } } }"}'
+</code></pre>
+<p>Expect four books with their author names in the response. If the API returns <code>null</code> for <code>author</code>, inspect the seed IDs and the mapped result keys; if it returns a GraphQL error, check that the schema field name and <code>@SchemaMapping</code> field agree.</p>
+<h2>🛠️ Step 8: Harden the Pattern for Production</h2>
+<p>DataLoader solves query fan-out; it does not replace authorization, pagination, or database limits. Keep these constraints alongside the loader:</p>
+<ul>
+<li>Enforce tenant and row-level access in the batch query itself. A GraphQL request context can be propagated to a Spring-registered batch loader, but authorization must still be applied to every returned record.</li>
+<li>Bound parent list sizes and batch sizes. A single <code>IN</code> clause can become too large when clients request an unbounded collection.</li>
+<li>Treat missing keys deliberately. A mapped loader can omit absent records; the schema's nullability determines whether GraphQL returns <code>null</code> or propagates an execution error.</li>
+<li>Keep each loader request-scoped. A static or singleton cache can leak stale or user-specific data across requests.</li>
+<li>Measure the database, not only resolver latency. Add SQL metrics or tracing in production and inspect other nested fields; fixing <code>Book.author</code> does not fix N+1 queries in another relationship.</li>
+</ul>
+<p>For a simple association that needs no custom key mapping or contextual filtering, Spring's <a href="https://docs.spring.io/spring-graphql/reference/controllers.html"><code>@BatchMapping</code></a> can reduce the registration boilerplate. Keep <code>BatchLoaderRegistry</code> when the field needs explicit loader keys, custom options, or access to request context.</p>
+<hr>
+<h2>🏁 Conclusion</h2>
+<p><code>BatchLoaderRegistry</code> connects a GraphQL field to a request-scoped <code>DataLoader</code>, while <code>registerMappedBatchLoader</code> turns the collected author IDs into one parameterized SQL lookup. The example changes four child queries into one without changing the GraphQL response; a practical next step is to add tenant-aware predicates and SQL tracing, then repeat the same count test for every nested relationship.</p>]]></content:encoded>
+      <category><![CDATA[Spring Boot]]></category>
+      <category><![CDATA[GraphQL]]></category>
+      <category><![CDATA[Database]]></category>
+      <media:thumbnail url="https://suaybsimsek.com/images/spring-graphql-dataloader-n-plus-one-thumbnail.webp" />
+    </item>
+    <item>
+      <title><![CDATA[GitOps on Kubernetes: Declarative Deployments, Sync, and Drift Management with Argo CD]]></title>
+      <link>https://suaybsimsek.com/posts/kubernetes-gitops-argocd</link>
+      <description><![CDATA[Build a Git-backed Kubernetes deployment with Argo CD, compare manual and automated sync, test pruning and self-healing, and keep secret values out of Git.]]></description>
+      <pubDate>Tue, 01 Dec 2026 00:00:00 GMT</pubDate>
+      <atom:updated>2026-12-04T00:00:00.000Z</atom:updated>
+      <guid isPermaLink="true">https://suaybsimsek.com/posts/kubernetes-gitops-argocd</guid>
+      <content:encoded><![CDATA[<p>Kubernetes manifests describe the desired state, but a reliable delivery workflow also needs to keep that state tied to a reviewed source of truth. Argo CD watches a Git repository, compares its manifests with the cluster, and reports or reconciles differences. This tutorial deploys a small web service, exercises both manual and automated sync, and shows how to recover without treating the cluster as the source of truth.</p>
+<h2>🌟 What You Will Build</h2>
+<p>The repository will contain a Deployment and Service under one application directory, plus an Argo CD <code>Application</code> that points to that directory. You will first sync manually, then enable automated sync with pruning and self-healing. The examples use a public NGINX image and contain no credentials.</p>
+<p>The key distinction is between two statuses: <code>Synced</code> means the live resources match the rendered Git state, while <code>Healthy</code> describes the health Argo CD derives from those resources. A workload can be synced but unhealthy, or healthy while still out of sync. Neither status alone proves that every user request or business transaction succeeds. See the official <a href="https://argo-cd.readthedocs.io/en/stable/operator-manual/health/">Argo CD health model</a>.</p>
+<h2>📋 Prerequisites</h2>
+<ul>
+<li>A reachable Kubernetes cluster and <code>kubectl</code> configured for the intended context.</li>
+<li>Argo CD already installed in the cluster, with access to its API and CLI (<code>argocd</code>). See the official <a href="https://argo-cd.readthedocs.io/en/stable/getting_started/">installation guide</a>.</li>
+<li>A Git repository that Argo CD can read. The example uses a public HTTPS repository; private repository credentials must be configured in Argo CD, not committed with the application.</li>
+<li>Permission to create a namespace, Deployment, and Service in the target cluster.</li>
+<li>Git and network access from the cluster nodes to pull the NGINX image.</li>
+</ul>
+<p>Confirm the current context before applying resources:</p>
+<pre><code class="language-bash">kubectl config current-context
+kubectl get nodes
+kubectl get namespace argocd
+argocd version --client
+</code></pre>
+<p>The context must identify the intended cluster, its nodes should be <code>Ready</code>, and the <code>argocd</code> namespace should exist. Do not continue against a production context unless that is the explicit target.</p>
+<h2>🛠️ Step 1: Prepare the Git Repository</h2>
+<p>Keep each application's source manifests together. Argo CD will render the directory named in the <code>Application</code> resource; it does not require a particular repository layout.</p>
+<pre><code class="language-text">repository-root/
+├── apps/
+│   └── gitops-demo/
+│       ├── deployment.yaml
+│       └── service.yaml
+└── argocd/
+    └── applications/
+        └── gitops-demo-application.yaml
+</code></pre>
+<p>The example uses a dedicated directory for workload resources and stores the bootstrap <code>Application</code> manifest separately. In a larger setup, a platform-owned root application or another bootstrap process can manage application definitions. Avoid pointing the <code>Application</code> at a parent directory that accidentally includes unrelated environments or credentials.</p>
+<h2>🛠️ Step 2: Define the Workload</h2>
+<p>Create a two-replica NGINX Deployment and an internal ClusterIP Service. The readiness probe keeps a Pod out of the Service endpoints until its HTTP endpoint responds; resource requests help the scheduler place the Pods. Kubernetes documents these behaviors in its <a href="https://kubernetes.io/docs/concepts/workloads/controllers/deployment/">Deployment</a>, <a href="https://kubernetes.io/docs/concepts/services-networking/service/">Service</a>, and <a href="https://kubernetes.io/docs/concepts/configuration/liveness-readiness-startup-probes/">probe</a> guides.</p>
+<p>Save this as <code>deployment.yaml</code> in <code>apps/gitops-demo</code>:</p>
+<pre><code class="language-yaml">apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: gitops-demo
+  namespace: gitops-demo
+  labels:
+    app.kubernetes.io/name: gitops-demo
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: gitops-demo
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: gitops-demo
+    spec:
+      containers:
+        - name: web
+          image: nginx:1.27.5-alpine
+          ports:
+            - name: http
+              containerPort: 80
+              protocol: TCP
+          resources:
+            requests:
+              cpu: 50m
+              memory: 64Mi
+            limits:
+              cpu: 250m
+              memory: 128Mi
+          readinessProbe:
+            httpGet:
+              path: /
+              port: http
+            periodSeconds: 5
+            timeoutSeconds: 2
+            failureThreshold: 3
+</code></pre>
+<p>Save this as <code>service.yaml</code> in the same directory:</p>
+<pre><code class="language-yaml">apiVersion: v1
+kind: Service
+metadata:
+  name: gitops-demo
+  namespace: gitops-demo
+  labels:
+    app.kubernetes.io/name: gitops-demo
+spec:
+  type: ClusterIP
+  selector:
+    app.kubernetes.io/name: gitops-demo
+  ports:
+    - name: http
+      port: 80
+      targetPort: http
+      protocol: TCP
+</code></pre>
+<p>The Service selector must match the Pod template labels exactly. For production, review the image provenance and pin the image by digest; a version tag is easier to read in a tutorial but is not as strong an immutable deployment reference.</p>
+<h2>🛠️ Step 3: Point Argo CD at the Application</h2>
+<p>The Argo CD <code>Application</code> is a Kubernetes custom resource. It identifies a repository, a revision, a path to render, and the destination cluster and namespace. Replace the repository URL and branch with values that exist in your own Git repository. Keep <code>server</code> as the in-cluster API URL when deploying to the same cluster that runs Argo CD. See the <a href="https://argo-cd.readthedocs.io/en/stable/user-guide/application-specification/">Application specification</a>.</p>
+<p>Save this as <code>gitops-demo-application.yaml</code> under <code>argocd/applications</code>:</p>
+<pre><code class="language-yaml">apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: gitops-demo
+  namespace: argocd
+spec:
+  project: default
+  source:
+    repoURL: https://github.com/ORG/REPOSITORY.git
+    targetRevision: main
+    path: apps/gitops-demo
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: gitops-demo
+  syncPolicy:
+    automated:
+      enabled: true
+      prune: true
+      selfHeal: true
+      allowEmpty: false
+    syncOptions:
+      - CreateNamespace=true
+</code></pre>
+<p><code>CreateNamespace=true</code> lets Argo CD create the destination namespace if it is missing. The manifest opts into pruning and self-healing, but explicitly keeps the empty-application safety guard. The Argo CD <a href="https://argo-cd.readthedocs.io/en/stable/user-guide/sync-options/">sync options reference</a> describes namespace creation and other sync behavior.</p>
+<p>Commit and push the application directory and its <code>Application</code> manifest first. Then create the bootstrap resource:</p>
+<pre><code class="language-bash">git add apps/gitops-demo argocd/applications/gitops-demo-application.yaml
+git commit -m "feat: add Argo CD GitOps demo"
+git push origin main
+kubectl apply -f argocd/applications/gitops-demo-application.yaml
+</code></pre>
+<p>The repository URL, branch, and path must resolve from the Argo CD repo server. If repository access fails, check the <code>Application</code> conditions and configure repository credentials in Argo CD through your approved secret-management process; do not add a token or private key to this repository.</p>
+<h2>▶️ Step 4: Inspect the First Reconciliation</h2>
+<p>Argo CD may need time to refresh the repository and reconcile the new resource. Check the Application status, then wait for both sync and health:</p>
+<pre><code class="language-bash">argocd app get gitops-demo
+argocd app wait gitops-demo --sync --health --timeout 180
+kubectl get deployment,service -n gitops-demo
+kubectl get pods -n gitops-demo -o wide
+</code></pre>
+<p>Expected result: the Application reports <code>Synced</code> and <code>Healthy</code>; the Deployment reaches <code>2/2</code> ready replicas; the Service exists in <code>gitops-demo</code>. If the Application is <code>OutOfSync</code>, inspect <code>argocd app diff gitops-demo</code>. If it is <code>Degraded</code> or the wait times out, inspect <code>kubectl describe deployment gitops-demo -n gitops-demo</code> and the Pod events before changing the manifests.</p>
+<p>Test the HTTP endpoint without exposing the Service publicly. In one terminal, start port-forwarding; in another, send a request:</p>
+<pre><code class="language-bash">kubectl port-forward -n gitops-demo service/gitops-demo 8080:80
+</code></pre>
+<pre><code class="language-bash">curl --fail --silent --show-error http://127.0.0.1:8080/
+</code></pre>
+<p>The request should return HTTP 200 and the NGINX welcome page. Stop port-forwarding with <code>Ctrl+C</code> when the check is complete. For a production service, use an ingress or Gateway configured for that environment rather than exposing this tutorial Service directly.</p>
+<h2>🧪 Step 5: Compare Manual and Automated Sync</h2>
+<p>Automated sync is useful when a successful Git change should deploy without a separate pipeline credential that calls the Argo CD API. With automated sync enabled, the CI job can validate and push manifests while Argo CD performs the deployment from inside the cluster. Automated sync runs when the Application is <code>OutOfSync</code>; it is not a general-purpose retry loop for every failed operation. Review the official <a href="https://argo-cd.readthedocs.io/en/stable/user-guide/auto_sync/">automated sync semantics</a>.</p>
+<p>For a manual-sync workflow, remove the <code>automated</code> block from <code>syncPolicy</code>, commit and push the tracked manifest, then apply it to update the live <code>Application</code>. This bootstrap resource is outside the workload path, so the demo Application does not reconcile its own sync policy. If a separate root Application manages this manifest, sync that root instead. Keep <code>CreateNamespace=true</code> if Argo CD should still create the namespace:</p>
+<pre><code class="language-bash">git add argocd/applications/gitops-demo-application.yaml
+git commit -m "chore: switch GitOps demo to manual sync"
+git push origin main
+kubectl apply -f argocd/applications/gitops-demo-application.yaml
+argocd app diff gitops-demo
+argocd app sync gitops-demo
+argocd app wait gitops-demo --sync --health --timeout 180
+</code></pre>
+<p>Expected result: the diff shows the pending Git changes, <code>app sync</code> applies them, and the wait completes with the Application synced and healthy. Manual sync is appropriate when an operator must approve a release; it does not remove the need to review what the diff will change.</p>
+<p>To try automated sync again, restore the <code>automated</code> settings in the tracked manifest, commit and push it, then apply the manifest so the live <code>Application</code> enables automation. Update the <code>replicas</code> value from <code>2</code> to <code>3</code> in <code>deployment.yaml</code>, commit, and push. After Argo CD refreshes the source, the live Deployment should converge to three replicas without running <code>argocd app sync</code>:</p>
+<pre><code class="language-bash">git add argocd/applications/gitops-demo-application.yaml
+git commit -m "chore: enable automated sync for GitOps demo"
+git push origin main
+kubectl apply -f argocd/applications/gitops-demo-application.yaml
+git add apps/gitops-demo/deployment.yaml
+git commit -m "feat: scale GitOps demo to three replicas"
+git push origin main
+argocd app wait gitops-demo --sync --health --timeout 180
+kubectl get deployment gitops-demo -n gitops-demo
+</code></pre>
+<p>The <code>READY</code> column should become <code>3/3</code>. Repository refresh and reconciliation are periodic, so do not treat a short delay after <code>git push</code> as a failed deployment; inspect the Application conditions and configured refresh behavior.</p>
+<h2>🧪 Step 6: Verify Pruning, Self-Healing, and Health</h2>
+<p>Pruning and self-healing solve different problems. With <code>prune: true</code>, a resource removed from the rendered Git source can be deleted from the cluster during automated sync. With <code>selfHeal: true</code>, a live change that diverges from Git can trigger reconciliation back to the declared state. These controls make Git authoritative, so review deletion diffs and restrict who can change the tracked branch.</p>
+<p>Test self-healing in a non-production cluster by changing the replica count directly:</p>
+<pre><code class="language-bash">kubectl scale deployment/gitops-demo -n gitops-demo --replicas=1
+kubectl get deployment gitops-demo -n gitops-demo
+argocd app get gitops-demo
+</code></pre>
+<p>The Deployment may briefly show one replica, then Argo CD should restore the Git-declared count of three. <code>Synced</code> describes comparison with Git, while <code>Healthy</code> is a health assessment; an application can be <code>Synced</code> while its Pods are not ready. For a pruning exercise, remove <code>service.yaml</code> from the tracked application directory in a disposable branch, push it, and confirm the Service is pruned. Restore the file immediately afterward. Never run this destructive check against shared or production resources.</p>
+<p><code>allowEmpty: false</code> is a guard against automated pruning when the rendered application unexpectedly contains no resources. It does not protect an individual resource intentionally removed from a non-empty application. For stateful resources, assess deletion behavior and backups separately before enabling prune.</p>
+<h2>🛠️ Step 7: Roll Back Through the Source of Truth</h2>
+<p>With automated sync enabled, Argo CD does not allow its application rollback action. The GitOps recovery path is to revert the bad commit, push the revert, and let Argo CD reconcile that reviewed state:</p>
+<pre><code class="language-bash">git revert &#x3C;bad-commit-sha>
+git push origin main
+argocd app wait gitops-demo --sync --health --timeout 180
+</code></pre>
+<p>Replace the placeholder with the commit that introduced the bad desired state. Expected result: Git contains a new revert commit, Argo CD syncs that revision, and the Application returns to the previous declared configuration. This keeps Git and the cluster aligned and leaves an auditable recovery record.</p>
+<p>For a manually synced Application with automated sync disabled, Argo CD can roll back to a retained history entry:</p>
+<pre><code class="language-bash">argocd app history gitops-demo
+argocd app rollback gitops-demo &#x3C;HISTORY_ID>
+</code></pre>
+<p>This changes the deployed revision, not the Git branch. If the branch still declares the newer version, a later sync can apply it again. Follow an emergency rollback by reverting or correcting Git so the declared state matches the intended recovery. Argo CD documents the restrictions in its <a href="https://argo-cd.readthedocs.io/en/stable/user-guide/commands/argocd_app_rollback/">rollback command reference</a>.</p>
+<h2>🛠️ Step 8: Keep Secret Values Out of Git</h2>
+<p>Never commit plaintext credentials, private keys, tokens, or production <code>.env</code> files. A Kubernetes <code>Secret</code> manifest with base64-encoded <code>data</code> is not encryption; anyone who can read it can decode the value. Kubernetes also recommends restricting Secret access and configuring encryption at rest where appropriate; see its <a href="https://kubernetes.io/docs/concepts/security/secrets-good-practices/">Secret good practices</a>.</p>
+<p>Argo CD strongly recommends populating secrets on the destination cluster so that Argo CD does not need to render or store their values. Use a system such as External Secrets Operator, Sealed Secrets, or the Secrets Store CSI Driver. Git may contain a reference to an external secret name or store, but the actual value must remain in the external provider and must not be rendered into a committed manifest. Follow Argo CD's <a href="https://argo-cd.readthedocs.io/en/stable/operator-manual/secret-management/">secret management guidance</a>.</p>
+<p>If a credential is committed by mistake, revoke or rotate it immediately. Deleting the file in a later commit does not remove copies from history, clones, build logs, or caches. Also scope Argo CD projects and repository credentials narrowly: the <code>default</code> project above is suitable for a demonstration, not a multi-team production boundary.</p>
+<hr>
+<h2>🏁 Conclusion</h2>
+<p>This setup makes Git the reviewed desired state and uses Argo CD to expose sync status, resource health, pruning, and drift correction. For production, harden the workflow next by replacing <code>default</code> with a restricted <code>AppProject</code>, protecting the deployment branch with review checks, pinning images by digest, and keeping secrets in a destination-side secret manager.</p>]]></content:encoded>
+      <category><![CDATA[Kubernetes]]></category>
+      <category><![CDATA[Argo CD]]></category>
+      <category><![CDATA[GitOps]]></category>
+      <media:thumbnail url="https://suaybsimsek.com/images/kubernetes-gitops-argocd-thumbnail.webp" />
+    </item>
+    <item>
+      <title><![CDATA[Signing and Verifying Helm Charts: Provenance for Trusted Releases]]></title>
+      <link>https://suaybsimsek.com/posts/helm-chart-provenance-signing</link>
+      <description><![CDATA[Build and verify OpenPGP-signed Helm chart archives, publish provenance to classic and OCI registries, enforce verification during installs, and rotate trusted keys safely.]]></description>
+      <pubDate>Tue, 01 Dec 2026 00:00:00 GMT</pubDate>
+      <atom:updated>2026-12-04T00:00:00.000Z</atom:updated>
+      <guid isPermaLink="true">https://suaybsimsek.com/posts/helm-chart-provenance-signing</guid>
+      <content:encoded><![CDATA[<p>A chart version and an OCI digest help identify what you downloaded, but neither tells a deployment pipeline which release key it should trust. Helm provenance adds an OpenPGP-signed record beside a packaged chart so consumers can check both the archive's integrity and its signer. This tutorial builds that workflow and shows where classic repositories, OCI registries, and Sigstore fit.</p>
+<h2>🌟 What Helm Provenance Verifies</h2>
+<p>When Helm packages a signed chart, it creates the chart archive and a matching <code>.prov</code> file. The provenance record contains chart metadata and a digest of the archive, then signs that record with an OpenPGP key. Verification checks the signature against a public key you already trust and confirms that the downloaded archive still matches the recorded digest. See <a href="https://helm.sh/docs/topics/provenance/">Helm Provenance and Integrity</a>.</p>
+<p>This proves that the package matches a record signed by a trusted key. It does not prove that the chart is safe, that its source was reviewed, that a particular CI build produced it, or that the key's owner is trustworthy. Establish trust in the public-key fingerprint through a separate, authenticated channel; do not trust a key merely because it arrived beside the chart.</p>
+<p>The examples target the Helm 4 CLI. The generated command references currently identify version 4.3.1. Helm's provenance topic page still carries a warning that its content has not been fully updated for Helm 4, so this guide calls out the relevant version difference and uses the generated command references for flags. In particular, Helm 4.3.0 and later can read GnuPG keyboxes for verification, but signing still requires an exported private-key file. Exported keyrings below also work across more Helm versions than relying on a local <code>pubring.kbx</code>.</p>
+<h2>📋 Prerequisites</h2>
+<ul>
+<li>Helm 4 installed, with <code>helm version</code> showing the version you intend to use. Check <code>helm package --help</code>, <code>helm verify --help</code>, and <code>helm pull --help</code> on the actual CI image before standardizing flags.</li>
+<li>GnuPG 2.x installed. The signing example creates a dedicated RSA signing key; keep its private material outside the chart repository.</li>
+<li>A chart directory with a valid <code>Chart.yaml</code>. The walkthrough uses the starter chart generated by <code>helm create</code>.</li>
+<li>For repository installation, a test Kubernetes context and permission to create a namespace and workload. Publishing also requires write access to the repository or registry.</li>
+</ul>
+<p>The exact flag details are in the <a href="https://helm.sh/docs/helm/helm_package/">Helm 4.3.1 <code>package</code></a>, <a href="https://helm.sh/docs/helm/helm_verify/"><code>verify</code></a>, <a href="https://helm.sh/docs/helm/helm_install/"><code>install</code></a>, and <a href="https://helm.sh/docs/helm/helm_pull/"><code>pull</code></a> references.</p>
+<h2>🛠️ Step 1: Create a Chart and a Dedicated Signing Key</h2>
+<p>Start with a chart whose version is fixed in <code>Chart.yaml</code>. <code>helm create</code> generates a chart named <code>payments</code> at version <code>0.1.0</code>; lint it before signing so the package represents the chart you intend to publish.</p>
+<pre><code class="language-bash">helm version --short
+gpg --version
+helm create payments
+helm lint ./payments
+</code></pre>
+<p>The lint command should finish without errors. Create a separate key for release signing rather than reusing a developer's everyday identity. GnuPG prompts for confirmation and a passphrase; record the full fingerprint shown after creation and validate it through your organization's key-management process.</p>
+<pre><code class="language-bash">gpg --quick-generate-key "Helm Chart Release Signing &#x3C;helm-signing@example.invalid>" rsa3072 sign 2y
+gpg --list-secret-keys --keyid-format long helm-signing@example.invalid
+gpg --fingerprint helm-signing@example.invalid
+</code></pre>
+<p>The sample identity uses the reserved <code>.invalid</code> domain and is only a placeholder. Use a release identity your team controls. The fingerprint identifies the key for GnuPG export; <code>helm package --key</code> takes the key's user identity, so the commands below pass the email portion instead.</p>
+<h2>🛠️ Step 2: Export the Keys and Sign the Package</h2>
+<p>Helm needs a private keyring file to create provenance. GnuPG 2.x keeps secret keys in its own key store rather than the old <code>secring.gpg</code> file, so export only the chosen key to a protected path. The exported file is sensitive even when the key itself has a passphrase: do not put it in Git, a chart artifact, a container image, or a public CI log. GnuPG documents the security risks of exporting secret keys in its <a href="https://gnupg.org/documentation/manuals/gnupg26/gpg.1.html">GPG manual</a>.</p>
+<p>Replace the fingerprint placeholder with the full fingerprint you inspected in Step 1. The directory permissions and <code>umask</code> restrict access before the files are written.</p>
+<pre><code class="language-bash">export SIGNING_UID='helm-signing@example.invalid'
+export SIGNING_FINGERPRINT='REPLACE_WITH_FULL_FINGERPRINT'
+export SIGNING_DIR="$HOME/.local/share/helm-signing"
+export PRIVATE_KEYRING="$SIGNING_DIR/private.gpg"
+export PUBLIC_KEYRING="$SIGNING_DIR/trusted.gpg"
+
+install -d -m 700 "$SIGNING_DIR"
+umask 077
+gpg --export-secret-keys "$SIGNING_FINGERPRINT" > "$PRIVATE_KEYRING"
+gpg --export "$SIGNING_FINGERPRINT" > "$PUBLIC_KEYRING"
+chmod 600 "$PRIVATE_KEYRING" "$PUBLIC_KEYRING"
+test -s "$PRIVATE_KEYRING" &#x26;&#x26; test -s "$PUBLIC_KEYRING"
+</code></pre>
+<p>Now package and sign the chart once. Helm should produce both <code>payments-0.1.0.tgz</code> and <code>payments-0.1.0.tgz.prov</code> in <code>dist/</code>. Do not edit or repackage the archive after this point: even a harmless packaging difference changes the digest and invalidates the provenance record.</p>
+<pre><code class="language-bash">mkdir -p ./dist
+helm package ./payments --destination ./dist --sign --key "$SIGNING_UID" --keyring "$PRIVATE_KEYRING"
+ls -l ./dist/payments-0.1.0.tgz ./dist/payments-0.1.0.tgz.prov
+</code></pre>
+<p>For an encrypted signing key, Helm prompts for the passphrase in an interactive session. The current <code>helm package</code> reference also documents <code>--passphrase-file</code>; in CI, provide that file through a protected secret mount with restrictive permissions, never by printing the passphrase or storing it with the build artifacts.</p>
+<h2>🧪 Step 3: Verify the Signature and a Deliberate Failure</h2>
+<p>Give consumers a public keyring through a separately authenticated channel. Here the exported <code>trusted.gpg</code> contains only the release key; a team with multiple trusted release keys can export all approved public keys into one ring. Verify locally before publishing:</p>
+<pre><code class="language-bash">helm verify --keyring "$PUBLIC_KEYRING" ./dist/payments-0.1.0.tgz
+</code></pre>
+<p>Success means Helm found the adjacent <code>.prov</code> record, recognized a trusted signer, and verified the archive digest. The exact success text varies by Helm version; rely on the command's successful exit status and the signer details it reports.</p>
+<p>Prove the gate rejects a changed archive. Keep the original package untouched and copy both files under the same basename so Helm finds the matching provenance file:</p>
+<pre><code class="language-bash">mkdir -p ./tampered
+cp ./dist/payments-0.1.0.tgz ./tampered/payments-0.1.0.tgz
+cp ./dist/payments-0.1.0.tgz.prov ./tampered/payments-0.1.0.tgz.prov
+printf 'tampered' >> ./tampered/payments-0.1.0.tgz
+
+if helm verify --keyring "$PUBLIC_KEYRING" ./tampered/payments-0.1.0.tgz; then
+  echo 'ERROR: modified chart was accepted'
+  exit 1
+else
+  echo 'Expected: verification rejected the modified chart'
+fi
+</code></pre>
+<p>The modified archive must fail verification. A missing <code>.prov</code> file, an unknown signing key, a malformed signature, or a digest mismatch must all stop the release; do not convert those failures into warnings or fall back to an unsigned chart.</p>
+<h2>🛠️ Step 4: Publish to a Classic Chart Repository</h2>
+<p>A classic HTTP chart repository needs an <code>index.yaml</code> plus the package and its <code>.prov</code> file. The provenance URL must be the chart URL with <code>.prov</code> appended: if the archive is served at <code>/payments-0.1.0.tgz</code>, the record must be available at <code>/payments-0.1.0.tgz.prov</code>. A static server, CDN, or object-store policy that omits or rewrites that sidecar breaks verification.</p>
+<p>Build the repository index from the directory containing the signed package, then publish <code>index.yaml</code>, the <code>.tgz</code>, and the <code>.prov</code> at the URLs configured by the index:</p>
+<pre><code class="language-bash">mkdir -p ./repo
+cp ./dist/payments-0.1.0.tgz ./repo/
+cp ./dist/payments-0.1.0.tgz.prov ./repo/
+helm repo index ./repo --url https://charts.example.com
+</code></pre>
+<p>After upload, verify that all three objects can be fetched. The following GET requests discard their bodies but fail on an HTTP error:</p>
+<pre><code class="language-bash">curl -fsS -o /dev/null https://charts.example.com/index.yaml
+curl -fsS -o /dev/null https://charts.example.com/payments-0.1.0.tgz
+curl -fsS -o /dev/null https://charts.example.com/payments-0.1.0.tgz.prov
+</code></pre>
+<p>With the trusted public ring available to the deployment job, <code>helm install --verify</code> checks the package before using it. Use a test namespace and a cluster you are authorized to modify:</p>
+<pre><code class="language-bash">helm repo add trusted-charts https://charts.example.com
+helm repo update
+helm install --verify --keyring "$PUBLIC_KEYRING" payments trusted-charts/payments --version 0.1.0 --namespace provenance-demo --create-namespace
+</code></pre>
+<p>The release should install only if the <code>.prov</code> URL resolves and the signer is in the supplied keyring. Helm aborts when verification fails, before it renders or installs the chart. The <a href="https://helm.sh/docs/topics/provenance/">provenance guide</a> documents the sidecar path requirement; it also carries the Helm 4 update warning noted above.</p>
+<h2>▶️ Step 5: Publish and Verify through an OCI Registry</h2>
+<p>Helm can upload the signed archive to an OCI registry. If the <code>.prov</code> file is beside the <code>.tgz</code> when <code>helm push</code> runs, Helm's registry documentation says it is uploaded as an additional layer in the chart manifest. The push destination contains the registry namespace, but not the chart basename or version; Helm infers those from <code>Chart.yaml</code>. Some registries require the namespace to exist first.</p>
+<pre><code class="language-bash">helm registry login registry.example.com --username "$REGISTRY_USER"
+helm push ./dist/payments-0.1.0.tgz oci://registry.example.com/team/charts
+
+mkdir -p ./oci-pulled
+helm pull --verify --keyring "$PUBLIC_KEYRING" oci://registry.example.com/team/charts/payments --version 0.1.0 --destination ./oci-pulled
+</code></pre>
+<p>Login prompts for the registry password. A successful push reports the inferred chart reference and a manifest digest; a successful pull reports the retrieved version. The <code>--verify</code> pull must also find the provenance layer and validate it against the trusted public ring. Helm's <a href="https://helm.sh/docs/topics/registries/">OCI registry guide</a> also displays an update-for-Helm-4 warning, so test this exact flow against the registry provider and Helm binary used in production.</p>
+<p>Helm provenance and Sigstore-based chart signatures are separate mechanisms, even when a chart is distributed through OCI. <code>.prov</code> is an OpenPGP-signed Helm record that Helm verifies with its keyring. The <a href="https://github.com/sigstore/helm-sigstore"><code>helm-sigstore</code> plugin</a> integrates Helm charts with Sigstore and Rekor; its documented flow uses separate <code>helm sigstore upload</code> and <code>helm sigstore verify</code> commands. Pushing a <code>.prov</code> layer does not create a Sigstore signature or Rekor entry, and Helm's <code>--verify</code> does not replace the plugin's <code>verify</code> command. An OCI manifest digest, an uploaded <code>.prov</code> layer, and a Sigstore transparency-log entry are different pieces of evidence. Choose the trust mechanism your deployment policy enforces, and do not assume one automatically verifies the others.</p>
+<h2>🛠️ Step 6: Make CI Fail Closed and Rotate Keys</h2>
+<p>Keep signing after tests and chart linting, in a restricted job that can access the signing key but does not publish that key as an artifact. Pin the expected public-key fingerprint in a protected deployment configuration and make verification mandatory before install. A failure to fetch <code>.prov</code>, an untrusted signer, or a digest/signature mismatch is a release failure, not a retry-without-verification case.</p>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<table><thead><tr><th>Failure</th><th>Likely cause</th><th>CI response</th></tr></thead><tbody><tr><td>Signing key not found</td><td>Wrong exported keyring or <code>--key</code> identity</td><td>Stop; compare the GnuPG UID and configured keyring.</td></tr><tr><td>Provenance missing</td><td><code>.prov</code> was not uploaded beside the archive or as the OCI provenance layer</td><td>Stop; repair publication and retain verification.</td></tr><tr><td>Digest or signature mismatch</td><td>Archive changed after signing, wrong version was fetched, or content was altered</td><td>Quarantine the artifact and investigate; do not repackage silently.</td></tr><tr><td>OCI push rejected</td><td>Incorrect destination, missing namespace, or registry login failure</td><td>Check the registry path and credentials; the push path omits chart name and version.</td></tr></tbody></table>
+<p>Rotate keys with an overlap window for routine renewal. Create and protect the replacement signer, distribute a public keyring containing both approved keys, verify that consumers have received it, and only then publish charts signed by the new key. Keep the old public key available for validating retained releases according to policy; stop using the old private key. If compromise is suspected, this is an incident rather than a routine overlap: revoke or remove the compromised key from trust, block affected releases, and decide which existing artifacts need replacement.</p>
+<pre><code class="language-bash">export OLD_FINGERPRINT='REPLACE_WITH_OLD_FINGERPRINT'
+export NEW_FINGERPRINT='REPLACE_WITH_NEW_FINGERPRINT'
+export NEXT_PUBLIC_KEYRING="$SIGNING_DIR/trusted-next.gpg"
+
+gpg --export "$OLD_FINGERPRINT" "$NEW_FINGERPRINT" > "$NEXT_PUBLIC_KEYRING"
+chmod 600 "$NEXT_PUBLIC_KEYRING"
+</code></pre>
+<p>Test the new ring against one package signed by each key before promoting it. Once old releases have expired or your retention policy no longer requires their verification, remove the retired key from the active trust set. This keeps verification decisions explicit instead of letting an expired signing credential linger indefinitely.</p>
+<hr>
+<h2>🏁 Conclusion</h2>
+<p>This workflow delivers a verifiable Helm release by signing the final chart archive, distributing its <code>.prov</code> record with the package, and requiring a trusted public key during verification. Before production, automate key rotation and make repository/OCI verification a required deployment gate; add Sigstore separately if your policy also requires OCI-oriented identity or transparency evidence.</p>]]></content:encoded>
+      <category><![CDATA[Helm]]></category>
+      <category><![CDATA[Security]]></category>
+      <category><![CDATA[Containerization]]></category>
+      <media:thumbnail url="https://suaybsimsek.com/images/helm-chart-provenance-signing-thumbnail.webp" />
+    </item>
+    <item>
+      <title><![CDATA[Upgradeable Solidity Contracts: Secure UUPS and Transparent Proxies]]></title>
+      <link>https://suaybsimsek.com/posts/solidity-upgradeable-proxies-uups-transparent</link>
+      <description><![CDATA[Build a UUPS proxy with Solidity 0.8.x and OpenZeppelin 5.x, preserve state across an upgrade, validate storage compatibility, and compare its controls with Transparent proxies.]]></description>
+      <pubDate>Mon, 30 Nov 2026 00:00:00 GMT</pubDate>
+      <atom:updated>2026-12-04T00:00:00.000Z</atom:updated>
+      <guid isPermaLink="true">https://suaybsimsek.com/posts/solidity-upgradeable-proxies-uups-transparent</guid>
+      <content:encoded><![CDATA[<p>An upgradeable contract keeps a stable address while its implementation code changes. That flexibility also makes storage layout and upgrade authority part of the security boundary. This tutorial builds a UUPS proxy with Solidity 0.8.x and OpenZeppelin Contracts 5.x, then validates and tests an upgrade that preserves existing state.</p>
+<h2>🌟 Overview</h2>
+<p>The proxy receives a call and delegates execution to an implementation. The implementation supplies code, while the proxy retains the application state. We will deploy a <code>BoxV1</code>, initialize it atomically, append one field in <code>BoxV2</code>, and prove that the old value remains available after the upgrade.</p>
+<h3><code>delegatecall</code> context</h3>
+<p>With <code>delegatecall</code>, code at the implementation address runs in the proxy's execution context. Storage writes, <code>address(this)</code>, and the contract balance belong to the proxy; <code>msg.sender</code> and <code>msg.value</code> remain those of the original call. A constructor on the implementation therefore cannot initialize the proxy's storage. Solidity documents these execution semantics in its <a href="https://docs.soliditylang.org/en/latest/introduction-to-smart-contracts.html#delegatecall-and-libraries">delegatecall guidance</a>.</p>
+<h3>ERC-1967 slots</h3>
+<p>The proxy needs to remember which implementation to call without colliding with ordinary application variables. <a href="https://eips.ethereum.org/EIPS/eip-1967">ERC-1967</a> reserves specific storage slots for proxy metadata, including the implementation address. The proxy's implementation slot is separate from the sequential storage used by <code>BoxV1</code> and <code>BoxV2</code>; the standard does not make incompatible application layouts safe.</p>
+<h3>Choosing UUPS or Transparent</h3>
+<p>Both patterns use an ERC-1967 implementation slot, but place upgrade authority in different places. UUPS keeps upgrade code in the implementation and is paired with an <code>ERC1967Proxy</code>; Transparent proxies include admin routing and upgrade behavior in the proxy. OpenZeppelin's <a href="https://docs.openzeppelin.com/contracts/5.x/api/proxy#transparent-vs-uups">proxy API</a> explains the tradeoffs and warns against combining a UUPS implementation with a Transparent proxy without a deliberate security design.</p>
+<h2>📋 Prerequisites</h2>
+<ul>
+<li>Node.js supported by the installed Hardhat 3 release and npm.</li>
+<li>Solidity 0.8.24 or later in the 0.8.x line.</li>
+<li>Basic familiarity with Solidity functions, state variables, and contract deployment.</li>
+<li>A local development network or a configured test network. Do not experiment with upgrade scripts against a production proxy.</li>
+</ul>
+<p>OpenZeppelin Contracts Upgradeable is a separate package from <code>@openzeppelin/contracts</code>; use its upgradeable base contracts for implementation logic. The OpenZeppelin Hardhat Upgrades plugin provides deployment and storage-layout validation. Its current Hardhat 3 setup is documented in <a href="https://docs.openzeppelin.com/upgrades-plugins/hardhat-upgrades">Using with Hardhat</a>.</p>
+<h2>🛠️ Step 1: Create the project and configure the toolchain</h2>
+<p>Create a TypeScript Hardhat 3 project using the Mocha and Ethers template, then add the OpenZeppelin packages. Keep the resolved package versions in the lockfile so a later build does not silently change compiler or plugin behavior.</p>
+<pre><code class="language-bash">mkdir upgradeable-box
+cd upgradeable-box
+npx hardhat --init
+npm install @openzeppelin/contracts @openzeppelin/contracts-upgradeable
+npm install --save-dev @nomicfoundation/hardhat-toolbox-mocha-ethers @openzeppelin/hardhat-upgrades
+</code></pre>
+<p>Register the Hardhat 3 toolbox and the OpenZeppelin plugin. The compiler version satisfies the source pragma below; the plugin and compiler versions should be pinned by the project's package lock.</p>
+<pre><code class="language-text">import { defineConfig } from 'hardhat/config';
+import hardhatToolboxMochaEthers from '@nomicfoundation/hardhat-toolbox-mocha-ethers';
+import hardhatUpgrades from '@openzeppelin/hardhat-upgrades';
+
+export default defineConfig({
+  plugins: [hardhatToolboxMochaEthers, hardhatUpgrades],
+  solidity: { version: '0.8.24' },
+});
+</code></pre>
+<p>After initialization, add <code>contracts/BoxV1.sol</code>, <code>contracts/BoxV2.sol</code>, and <code>test/box-upgrade.test.js</code> using the snippets below. <code>npx hardhat compile</code> should compile both implementations without upgrade-safety warnings.</p>
+<h2>🛠️ Step 2: Implement V1 and initialize the proxy safely</h2>
+<p>Application setup belongs in an <code>initializer</code>, not in the implementation constructor. The constructor below has only one purpose: lock the standalone implementation so nobody can claim its own storage. OpenZeppelin recommends <code>_disableInitializers()</code> for this protection in its <a href="https://docs.openzeppelin.com/upgrades-plugins/writing-upgradeable#initializing-the-implementation-contract">initializer guidance</a>.</p>
+<pre><code class="language-solidity">// SPDX-License-Identifier: MIT
+pragma solidity ^0.8.24;
+
+import {Initializable} from "@openzeppelin/contracts-upgradeable/proxy/utils/Initializable.sol";
+import {OwnableUpgradeable} from "@openzeppelin/contracts-upgradeable/access/OwnableUpgradeable.sol";
+import {UUPSUpgradeable} from "@openzeppelin/contracts-upgradeable/proxy/utils/UUPSUpgradeable.sol";
+
+contract BoxV1 is Initializable, OwnableUpgradeable, UUPSUpgradeable {
+    uint256 public value;
+
+    /// @custom:oz-upgrades-unsafe-allow constructor
+    constructor() {
+        _disableInitializers();
+    }
+
+    function initialize(uint256 initialValue, address initialOwner) public initializer {
+        __Ownable_init(initialOwner);
+        value = initialValue;
+    }
+
+    function setValue(uint256 nextValue) external onlyOwner {
+        value = nextValue;
+    }
+
+    function _authorizeUpgrade(address) internal override onlyOwner {}
+}
+</code></pre>
+<p><code>Initializable</code> ensures <code>initialize</code> can run once for each storage context. During proxy deployment the initializer is called by delegatecall, so its writes and owner assignment land in the proxy. The implementation's constructor locks only the implementation's own storage. Pass the intended owner explicitly; do not leave an initialized proxy controlled by an accidental deployer account.</p>
+<p><code>_authorizeUpgrade</code> is the UUPS access-control gate. This example uses <code>onlyOwner</code> to make that boundary visible; a production owner should normally be a reviewed multisig or timelock, not a developer's personal key. The UUPS interface in OpenZeppelin 5.x uses <code>upgradeToAndCall</code>; the <a href="https://docs.openzeppelin.com/contracts/5.x/api/proxy#UUPSUpgradeable">UUPS API</a> also checks that an upgrade is called through a compatible proxy and that the new implementation reports the expected ERC-1822 UUID.</p>
+<h2>🛠️ Step 3: Add a storage-compatible V2</h2>
+<p>V2 inherits the V1 fields and appends <code>revision</code>. It does not reorder or change <code>value</code>, and it reuses the existing owner and initializer. This intentionally small change makes the storage-compatibility rule easy to see.</p>
+<pre><code class="language-solidity">// SPDX-License-Identifier: MIT
+pragma solidity ^0.8.24;
+
+import {BoxV1} from "./BoxV1.sol";
+
+contract BoxV2 is BoxV1 {
+    uint256 public revision;
+
+    function incrementRevision() external onlyOwner {
+        revision += 1;
+    }
+}
+</code></pre>
+<p>The new field occupies a later application slot; after upgrading, <code>value</code> should still be <code>41</code> and <code>revision</code> should begin at <code>0</code>. Never insert a variable before an existing one, reorder inherited storage, change a stored variable's type, or repurpose a slot merely because the new source compiles. Such changes can reinterpret live proxy data and corrupt balances, roles, or other critical state. Read OpenZeppelin's <a href="https://docs.openzeppelin.com/upgrades-plugins/writing-upgradeable#modifying-your-contracts">storage layout rules</a> before changing a real contract.</p>
+<h2>🧪 Step 4: Test initialization, authorization, and state preservation</h2>
+<p>This Hardhat test deploys a UUPS proxy, checks that the implementation and proxy cannot be initialized a second time, validates V2 before changing the proxy, then verifies old and new state. It also confirms that a different signer cannot invoke the UUPS upgrade function.</p>
+<pre><code class="language-text">import { expect } from 'chai';
+import hre from 'hardhat';
+import { upgrades } from '@openzeppelin/hardhat-upgrades';
+
+describe('Box UUPS upgrade', function () {
+  let ethers;
+  let upgradesApi;
+
+  before(async function () {
+    const connection = await hre.network.create();
+    ({ ethers } = connection);
+    upgradesApi = await upgrades(hre, connection);
+  });
+
+  it('locks initialization, preserves state, and restricts upgrades', async function () {
+    const [owner, outsider] = await ethers.getSigners();
+    const BoxV1 = await ethers.getContractFactory('BoxV1');
+    const BoxV2 = await ethers.getContractFactory('BoxV2');
+
+    const implementation = await BoxV1.deploy();
+    await implementation.waitForDeployment();
+    await expect(implementation.initialize(7n, owner.address)).to.be.reverted;
+
+    const proxy = await upgradesApi.deployProxy(BoxV1, [41n, owner.address], { kind: 'uups' });
+    const proxyAddress = await proxy.getAddress();
+
+    expect(await proxy.value()).to.equal(41n);
+    await expect(proxy.initialize(99n, owner.address)).to.be.reverted;
+
+    await upgradesApi.validateUpgrade(proxyAddress, BoxV2, { kind: 'uups' });
+    const upgraded = await upgradesApi.upgradeProxy(proxyAddress, BoxV2, { kind: 'uups' });
+
+    expect(await upgraded.value()).to.equal(41n);
+    expect(await upgraded.revision()).to.equal(0n);
+    await (await upgraded.incrementRevision()).wait();
+    expect(await upgraded.revision()).to.equal(1n);
+
+    const nextImplementation = await BoxV2.deploy();
+    await nextImplementation.waitForDeployment();
+    await expect(upgraded.connect(outsider).upgradeToAndCall(await nextImplementation.getAddress(), '0x')).to.be
+      .reverted;
+  });
+});
+</code></pre>
+<p>Run the compile and test gates. Compilation should succeed, and the test should report one passing case; that case proves a single path, not overall contract security.</p>
+<pre><code class="language-bash">npx hardhat compile
+npx hardhat test
+</code></pre>
+<h2>🧪 Step 5: Validate and execute an upgrade</h2>
+<p>The deployment script initializes the proxy in the same operation that creates it. Store the printed proxy address as deployment metadata; it is the stable address users call, not the implementation address.</p>
+<pre><code class="language-text">import hre from 'hardhat';
+import { upgrades } from '@openzeppelin/hardhat-upgrades';
+
+async function main() {
+  const connection = await hre.network.create();
+  const { ethers } = connection;
+  const upgradesApi = await upgrades(hre, connection);
+  const [deployer] = await ethers.getSigners();
+  const BoxV1 = await ethers.getContractFactory('BoxV1');
+
+  const box = await upgradesApi.deployProxy(BoxV1, [41n, await deployer.getAddress()], { kind: 'uups' });
+  await box.waitForDeployment();
+  console.log('Proxy address:', await box.getAddress());
+}
+
+main().catch(error => {
+  console.error(error);
+  process.exitCode = 1;
+});
+</code></pre>
+<p>Before an upgrade, validate the new implementation against the proxy and then ask the plugin to upgrade it. <code>upgradeProxy</code> performs its own safety and compatibility checks as well; the explicit validation is a clear preflight gate and can run in CI before an authorized upgrade transaction.</p>
+<pre><code class="language-text">import hre from 'hardhat';
+import { upgrades } from '@openzeppelin/hardhat-upgrades';
+
+async function main() {
+  const proxyAddress = process.env.BOX_PROXY_ADDRESS;
+  if (!proxyAddress) {
+    throw new Error('Set BOX_PROXY_ADDRESS to the deployed proxy address');
+  }
+
+  const connection = await hre.network.create();
+  const { ethers } = connection;
+  const upgradesApi = await upgrades(hre, connection);
+  const BoxV2 = await ethers.getContractFactory('BoxV2');
+
+  await upgradesApi.validateUpgrade(proxyAddress, BoxV2, { kind: 'uups' });
+  const box = await upgradesApi.upgradeProxy(proxyAddress, BoxV2, { kind: 'uups' });
+  await box.waitForDeployment();
+  console.log('Upgraded proxy:', await box.getAddress());
+  console.log('Preserved value:', (await box.value()).toString());
+}
+
+main().catch(error => {
+  console.error(error);
+  process.exitCode = 1;
+});
+</code></pre>
+<p>Configure the intended network and signer in Hardhat before running deployment commands. The upgrade should keep the proxy address and report <code>Preserved value: 41</code>. A storage-layout incompatibility should stop validation; do not silence it with <code>unsafeSkipStorageCheck</code>. For a multisig or governance-controlled owner, use <code>prepareUpgrade</code> to validate and deploy the implementation separately, then submit the authorized UUPS call through that governance system. See the <a href="https://docs.openzeppelin.com/upgrades-plugins/api-hardhat-upgrades#validateupgrade">Hardhat Upgrades API</a> for the exact options and behavior.</p>
+<h2>🛠️ Step 6: Compare proxy tradeoffs and harden operations</h2>
+<p>Choose one upgrade pattern for a deployment and document who can exercise it. Both patterns are upgradeable systems: control over the upgrade key can replace the behavior users trust at the proxy address.</p>
+<h3>UUPS</h3>
+<p>UUPS keeps the upgrade entry point in the implementation. The proxy is smaller, but every implementation must preserve correct authorization and a valid upgrade path. A bad <code>_authorizeUpgrade</code> rule can give attackers control; an upgrade that removes the upgrade mechanism can permanently lock the proxy. OpenZeppelin uses ERC-1822 compatibility checks, but those checks do not replace access control or storage validation.</p>
+<h3>Transparent</h3>
+<p>Transparent proxies put upgrade logic in the proxy and route upgrade authority through a <code>ProxyAdmin</code> in OpenZeppelin 5.x. This makes the proxy more complex and typically larger than the UUPS proxy, while separating admin calls from implementation calls to avoid selector-clash confusion. The admin cannot use the proxy as an ordinary implementation caller; use a separate application account for normal interactions. With the Hardhat plugin, select <code>{ kind: "transparent" }</code> when deploying this pattern and secure the <code>ProxyAdmin</code> owner.</p>
+<h3>Storage and authority checklist</h3>
+<p>Before every production upgrade, review the exact source and compiler settings and check these boundaries:</p>
+<ul>
+<li>Keep every existing state variable in its original order and type. Append fields only when the validator confirms compatibility; review inheritance changes, structs, mappings, and packed fields with equal care.</li>
+<li>Use <code>reinitializer(version)</code> for new one-time migration logic. Protect it with the appropriate authorization and execute it atomically with the upgrade when possible; never call the original <code>initializer</code> again.</li>
+<li>Initialize the proxy during deployment and lock every implementation with <code>_disableInitializers()</code>. Do not leave a deployed proxy without an owner or recovery process.</li>
+<li>Put upgrade authority behind a multisig or timelock, test the unauthorized path, and rehearse the same transaction sequence on a fork or test network.</li>
+<li>Record the proxy and implementation addresses, source commit, compiler version, constructor/initializer arguments, and upgrade transaction. Confirm the ERC-1967 <code>Upgraded</code> event and read the implementation slot after the transaction.</li>
+<li>Never combine a UUPS implementation with a Transparent proxy casually. Because both patterns use the same implementation slot, UUPS upgrade functions may create a path around the Transparent admin boundary.</li>
+</ul>
+<p>Static validation cannot prove business logic, governance, or migration behavior is safe. Test invariants against realistic old state, inspect the resulting bytecode and transaction, and obtain independent review for contracts that hold meaningful value.</p>
+<hr>
+<h2>🏁 Conclusion</h2>
+<p>This setup uses an ERC-1967 proxy for stable storage, a locked OpenZeppelin 5.x implementation, and UUPS authorization guarded by an explicit owner. The test and validation flow demonstrates state preservation, one-time initialization, and storage-layout checks; before production, rehearse the upgrade with the real multisig or timelock on a fork and review the migration as a separate security change.</p>]]></content:encoded>
+      <category><![CDATA[Solidity]]></category>
+      <category><![CDATA[OpenZeppelin]]></category>
+      <category><![CDATA[Security]]></category>
+      <media:thumbnail url="https://suaybsimsek.com/images/solidity-upgradeable-proxies-uups-transparent-thumbnail.webp" />
+    </item>
+    <item>
+      <title><![CDATA[Build a Production-Ready gRPC Service in Go: Protobuf, Deadlines, Interceptors, and Health Checks]]></title>
+      <link>https://suaybsimsek.com/posts/go-grpc-production-service</link>
+      <description><![CDATA[Build and test a small Go gRPC service with generated Protobuf code, propagated deadlines, structured unary logging, standard health checks, and graceful shutdown.]]></description>
+      <pubDate>Mon, 30 Nov 2026 00:00:00 GMT</pubDate>
+      <atom:updated>2026-12-04T00:00:00.000Z</atom:updated>
+      <guid isPermaLink="true">https://suaybsimsek.com/posts/go-grpc-production-service</guid>
+      <content:encoded><![CDATA[<p>A gRPC server can be easy to start and still be difficult to operate: calls may wait forever, request work may outlive a disconnected client, and a process can drop in-flight requests during deployment. This tutorial builds a small Go service with generated Protobuf code and adds the lifecycle controls that make the example a sound starting point for a real service.</p>
+<h2>🌟 What You'll Build</h2>
+<p>The service exposes one unary <code>Greet</code> RPC. A generated client calls it with a deadline; a server interceptor records the method, duration, and gRPC status without logging request contents. The server also exposes the standard gRPC health API, observes operating-system shutdown signals, and drains active calls before exiting. A <code>bufconn</code> test verifies both the health status and cancellation propagation without opening a TCP port.</p>
+<p>The example binds to loopback and uses insecure transport credentials only for local development. Before exposing it to another machine or network, configure TLS or mutual TLS and authenticate callers.</p>
+<h2>📋 Prerequisites</h2>
+<ul>
+<li>Go 1.27 or a compatible recent Go release, plus <code>protoc</code> version 3.</li>
+<li>The Go Protobuf and gRPC code-generation plugins, installed in a directory on <code>PATH</code>.</li>
+<li>A terminal with two sessions for running the server and client.</li>
+</ul>
+<p>The official <a href="https://grpc.io/docs/languages/go/quickstart/">gRPC-Go quick start</a> documents the current compiler and plugin installation steps. The code below uses the official generated-code workflow and APIs; pin compiler and plugin versions in your build pipeline so regeneration is reproducible.</p>
+<h2>🛠️ Step 1: Create the Module and Service Contract</h2>
+<p>Start with a Go module and a versioned Protobuf package. Keeping the <code>.proto</code> package stable is important because it becomes part of the RPC method's fully qualified name.</p>
+<pre><code class="language-bash">mkdir go-grpc-production-service
+cd go-grpc-production-service
+go mod init example.com/greeter
+mkdir -p proto/greeter/v1 internal/greeter cmd/server cmd/client
+</code></pre>
+<p>Define the wire contract in <code>greeter.proto</code>. Field numbers are part of the serialized format; once released, do not reuse a removed field number for a different meaning.</p>
+<pre><code class="language-proto">syntax = "proto3";
+
+package greeter.v1;
+
+option go_package = "example.com/greeter/proto/greeter/v1;greeterv1";
+
+service Greeter {
+  rpc Greet(GreetRequest) returns (GreetResponse);
+}
+
+message GreetRequest {
+  string name = 1;
+}
+
+message GreetResponse {
+  string message = 1;
+}
+</code></pre>
+<p>The Go import path in <code>go_package</code> matches the module and directory layout. The versioned package name gives future incompatible contract changes a place to live without silently changing <code>greeter.v1</code>.</p>
+<h2>🛠️ Step 2: Generate the Go Stubs</h2>
+<p>Install the two official Go plugins. <code>protoc-gen-go</code> generates message types, while <code>protoc-gen-go-grpc</code> generates the client and server interfaces.</p>
+<pre><code class="language-bash">go install google.golang.org/protobuf/cmd/protoc-gen-go@latest
+go install google.golang.org/grpc/cmd/protoc-gen-go-grpc@latest
+export PATH="$PATH:$(go env GOPATH)/bin"
+protoc --version
+</code></pre>
+<p>From the module root, generate source-relative files and add the runtime modules:</p>
+<pre><code class="language-bash">protoc \
+  --go_out=. --go_opt=paths=source_relative \
+  --go-grpc_out=. --go-grpc_opt=paths=source_relative \
+  proto/greeter/v1/greeter.proto
+go get google.golang.org/grpc google.golang.org/protobuf
+go mod tidy
+</code></pre>
+<p>Generation creates <code>greeter.pb.go</code> and <code>greeter_grpc.pb.go</code> beside the contract. The first contains Protobuf messages; the second contains the RPC client and server APIs. Commit the resulting <code>go.mod</code> and <code>go.sum</code> in a real project, and run the same pinned generator versions in CI. See the official <a href="https://grpc.io/docs/languages/go/generated-code/">Go generated-code reference</a>.</p>
+<h2>🛠️ Step 3: Implement a Cancellation-Aware Service</h2>
+<p>The handler validates input, delegates work with the incoming context, and maps failures to stable gRPC status codes. The lookup function stands in for a database or downstream RPC; it deliberately accepts <code>context.Context</code> so that request cancellation can stop the work.</p>
+<pre><code class="language-go">package greeter
+
+import (
+	"context"
+	"strings"
+
+	greeterv1 "example.com/greeter/proto/greeter/v1"
+	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/status"
+)
+
+type LookupFunc func(context.Context, string) (string, error)
+
+type Server struct {
+	greeterv1.UnimplementedGreeterServer
+	lookup LookupFunc
+}
+
+func NewServer(lookup LookupFunc) *Server {
+	return &#x26;Server{lookup: lookup}
+}
+
+func (s *Server) Greet(ctx context.Context, req *greeterv1.GreetRequest) (*greeterv1.GreetResponse, error) {
+	name := strings.TrimSpace(req.GetName())
+	if name == "" {
+		return nil, status.Error(codes.InvalidArgument, "name is required")
+	}
+	if s.lookup == nil {
+		return nil, status.Error(codes.Unavailable, "greeting lookup is not configured")
+	}
+
+	message, err := s.lookup(ctx, name)
+	if err != nil {
+		if ctx.Err() != nil {
+			return nil, status.FromContextError(ctx.Err()).Err()
+		}
+		return nil, status.Error(codes.Internal, "greeting lookup failed")
+	}
+
+	return &#x26;greeterv1.GreetResponse{Message: message}, nil
+}
+</code></pre>
+<p>Returning a generic internal error avoids leaking database or dependency details to the caller; record diagnostic details in your internal telemetry instead. In Go, pass the handler's <code>ctx</code> to downstream gRPC calls and context-aware storage methods. gRPC-Go propagates the remaining deadline on outgoing RPCs, so each dependency gets the caller's actual remaining budget rather than a fresh timeout. See <a href="https://grpc.io/docs/guides/deadlines/">deadlines</a> and <a href="https://grpc.io/docs/guides/cancellation/">cancellation</a>.</p>
+<h2>🛠️ Step 4: Add Logging, Health, and Graceful Shutdown</h2>
+<p>The unary interceptor logs only operational fields. The health service reports both overall server status and the fully qualified service name. On <code>SIGINT</code> or <code>SIGTERM</code>, the process first reports <code>NOT_SERVING</code>, then gives active RPCs up to ten seconds to finish before forcing a stop.</p>
+<pre><code class="language-go">package main
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"log"
+	"net"
+	"os"
+	"os/signal"
+	"syscall"
+	"time"
+
+	"example.com/greeter/internal/greeter"
+	greeterv1 "example.com/greeter/proto/greeter/v1"
+	"google.golang.org/grpc"
+	"google.golang.org/grpc/health"
+	healthpb "google.golang.org/grpc/health/grpc_health_v1"
+	"google.golang.org/grpc/status"
+)
+
+const serviceName = "greeter.v1.Greeter"
+
+func main() {
+	if err := run(); err != nil {
+		log.Fatal(err)
+	}
+}
+
+func run() error {
+	listener, err := net.Listen("tcp", "127.0.0.1:50051")
+	if err != nil {
+		return fmt.Errorf("listen: %w", err)
+	}
+
+	grpcServer := grpc.NewServer(grpc.UnaryInterceptor(loggingInterceptor))
+	greeterv1.RegisterGreeterServer(grpcServer, greeter.NewServer(lookupGreeting))
+
+	healthServer := health.NewServer()
+	healthpb.RegisterHealthServer(grpcServer, healthServer)
+	healthServer.SetServingStatus("", healthpb.HealthCheckResponse_SERVING)
+	healthServer.SetServingStatus(serviceName, healthpb.HealthCheckResponse_SERVING)
+
+	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+	defer stop()
+	serveErr := make(chan error, 1)
+	go func() {
+		serveErr &#x3C;- grpcServer.Serve(listener)
+	}()
+	log.Printf("gRPC server listening on %s", listener.Addr())
+
+	select {
+	case err := &#x3C;-serveErr:
+		if err != nil &#x26;&#x26; !errors.Is(err, grpc.ErrServerStopped) {
+			return fmt.Errorf("serve: %w", err)
+		}
+		return nil
+	case &#x3C;-ctx.Done():
+	}
+
+	healthServer.SetServingStatus("", healthpb.HealthCheckResponse_NOT_SERVING)
+	healthServer.SetServingStatus(serviceName, healthpb.HealthCheckResponse_NOT_SERVING)
+	log.Print("draining gRPC requests")
+
+	gracefulDone := make(chan struct{})
+	go func() {
+		grpcServer.GracefulStop()
+		close(gracefulDone)
+	}()
+
+	shutdownTimer := time.NewTimer(10 * time.Second)
+	defer shutdownTimer.Stop()
+	select {
+	case &#x3C;-gracefulDone:
+		log.Print("gRPC server stopped gracefully")
+	case &#x3C;-shutdownTimer.C:
+		log.Print("graceful shutdown timed out; forcing stop")
+		grpcServer.Stop()
+		&#x3C;-gracefulDone
+	}
+
+	return nil
+}
+
+func loggingInterceptor(ctx context.Context, req any, info *grpc.UnaryServerInfo, handler grpc.UnaryHandler) (any, error) {
+	started := time.Now()
+	response, err := handler(ctx, req)
+	log.Printf("rpc method=%s code=%s duration=%s", info.FullMethod, status.Code(err), time.Since(started))
+	return response, err
+}
+
+func lookupGreeting(ctx context.Context, name string) (string, error) {
+	// This delay stands in for context-aware I/O such as a database query.
+	timer := time.NewTimer(25 * time.Millisecond)
+	defer timer.Stop()
+
+	select {
+	case &#x3C;-ctx.Done():
+		return "", ctx.Err()
+	case &#x3C;-timer.C:
+		return "Hello, " + name, nil
+	}
+}
+</code></pre>
+<p><code>GracefulStop</code> waits for in-flight RPCs, so the timer is essential: without a fallback to <code>Stop</code>, one stuck handler could hold process termination indefinitely. Health status is application-owned; update it when required dependencies become unavailable, not only when the listener starts. The health API supports both unary <code>Check</code> calls and streaming <code>Watch</code> updates, as described in the <a href="https://grpc.io/docs/guides/health-checking/">health-checking guide</a>. For production, replace the local insecure listener with TLS credentials and the timer-backed lookup with a real dependency call that receives <code>ctx</code>. See <a href="https://grpc.io/docs/guides/interceptors/">interceptors</a> and <a href="https://grpc.io/docs/guides/server-graceful-stop/">graceful shutdown</a>.</p>
+<h2>🛠️ Step 5: Build a Deadline-Bounded Client</h2>
+<p><code>grpc.NewClient</code> creates a managed client connection; it does not make the RPC itself synchronous. Give each RPC an explicit, realistic deadline and always call the returned cancellation function to release resources.</p>
+<pre><code class="language-go">package main
+
+import (
+	"context"
+	"flag"
+	"fmt"
+	"log"
+	"time"
+
+	greeterv1 "example.com/greeter/proto/greeter/v1"
+	"google.golang.org/grpc"
+	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/credentials/insecure"
+	healthpb "google.golang.org/grpc/health/grpc_health_v1"
+	"google.golang.org/grpc/status"
+)
+
+func main() {
+	if err := run(); err != nil {
+		log.Fatal(err)
+	}
+}
+
+func run() error {
+	name := flag.String("name", "world", "name to greet")
+	timeout := flag.Duration("timeout", time.Second, "maximum time for the Greet RPC")
+	flag.Parse()
+
+	conn, err := grpc.NewClient(
+		"127.0.0.1:50051",
+		grpc.WithTransportCredentials(insecure.NewCredentials()),
+	)
+	if err != nil {
+		return fmt.Errorf("create gRPC client: %w", err)
+	}
+	defer conn.Close()
+
+	healthCtx, cancelHealth := context.WithTimeout(context.Background(), time.Second)
+	healthReply, err := healthpb.NewHealthClient(conn).Check(healthCtx, &#x26;healthpb.HealthCheckRequest{
+		Service: "greeter.v1.Greeter",
+	})
+	cancelHealth()
+	if err != nil {
+		return fmt.Errorf("health check: %w", err)
+	}
+	if healthReply.GetStatus() != healthpb.HealthCheckResponse_SERVING {
+		return fmt.Errorf("service is not serving: %s", healthReply.GetStatus())
+	}
+	fmt.Printf("health=%s\n", healthReply.GetStatus())
+
+	ctx, cancel := context.WithTimeout(context.Background(), *timeout)
+	defer cancel()
+	response, err := greeterv1.NewGreeterClient(conn).Greet(ctx, &#x26;greeterv1.GreetRequest{Name: *name})
+	if err != nil {
+		if status.Code(err) == codes.DeadlineExceeded {
+			return fmt.Errorf("greet RPC exceeded its deadline: %w", err)
+		}
+		return fmt.Errorf("greet RPC: %w", err)
+	}
+
+	fmt.Println(response.GetMessage())
+	return nil
+}
+</code></pre>
+<p>The insecure transport credential is acceptable here only because the server listens on loopback. Do not reuse it for a remotely reachable service. A short client deadline bounds the complete RPC, including network and server work; it is not a guarantee that the operation itself will be rolled back if it already caused a side effect.</p>
+<h2>🧪 Step 6: Test the RPC, Health, and Deadline Behavior</h2>
+<p><code>bufconn</code> runs an in-memory listener with the real gRPC server and generated client. The timeout test waits until the handler has started before letting the caller's deadline expire, then checks that cancellation reached the service callback.</p>
+<pre><code class="language-go">package greeter
+
+import (
+	"context"
+	"net"
+	"testing"
+	"time"
+
+	greeterv1 "example.com/greeter/proto/greeter/v1"
+	"google.golang.org/grpc"
+	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/credentials/insecure"
+	"google.golang.org/grpc/health"
+	healthpb "google.golang.org/grpc/health/grpc_health_v1"
+	"google.golang.org/grpc/status"
+	"google.golang.org/grpc/test/bufconn"
+)
+
+const testServiceName = "greeter.v1.Greeter"
+
+func startTestClients(t *testing.T, lookup LookupFunc) (greeterv1.GreeterClient, healthpb.HealthClient) {
+	t.Helper()
+
+	listener := bufconn.Listen(1024 * 1024)
+	grpcServer := grpc.NewServer()
+	greeterv1.RegisterGreeterServer(grpcServer, NewServer(lookup))
+	healthServer := health.NewServer()
+	healthServer.SetServingStatus("", healthpb.HealthCheckResponse_SERVING)
+	healthServer.SetServingStatus(testServiceName, healthpb.HealthCheckResponse_SERVING)
+	healthpb.RegisterHealthServer(grpcServer, healthServer)
+
+	go func() {
+		_ = grpcServer.Serve(listener)
+	}()
+
+	conn, err := grpc.NewClient(
+		"passthrough:///bufnet",
+		grpc.WithContextDialer(func(ctx context.Context, _ string) (net.Conn, error) {
+			return listener.DialContext(ctx)
+		}),
+		grpc.WithTransportCredentials(insecure.NewCredentials()),
+	)
+	if err != nil {
+		grpcServer.Stop()
+		_ = listener.Close()
+		t.Fatalf("create in-memory gRPC client: %v", err)
+	}
+
+	t.Cleanup(func() {
+		_ = conn.Close()
+		grpcServer.Stop()
+		_ = listener.Close()
+	})
+
+	return greeterv1.NewGreeterClient(conn), healthpb.NewHealthClient(conn)
+}
+
+func TestGreet(t *testing.T) {
+	client, _ := startTestClients(t, func(_ context.Context, name string) (string, error) {
+		return "Hello, " + name, nil
+	})
+
+	ctx, cancel := context.WithTimeout(context.Background(), time.Second)
+	defer cancel()
+	response, err := client.Greet(ctx, &#x26;greeterv1.GreetRequest{Name: "Ada"})
+	if err != nil {
+		t.Fatalf("Greet() error = %v", err)
+	}
+	if got, want := response.GetMessage(), "Hello, Ada"; got != want {
+		t.Fatalf("Greet() message = %q, want %q", got, want)
+	}
+}
+
+func TestHealthCheck(t *testing.T) {
+	_, client := startTestClients(t, func(_ context.Context, name string) (string, error) {
+		return "Hello, " + name, nil
+	})
+
+	ctx, cancel := context.WithTimeout(context.Background(), time.Second)
+	defer cancel()
+	response, err := client.Check(ctx, &#x26;healthpb.HealthCheckRequest{Service: testServiceName})
+	if err != nil {
+		t.Fatalf("Health Check() error = %v", err)
+	}
+	if got := response.GetStatus(); got != healthpb.HealthCheckResponse_SERVING {
+		t.Fatalf("health status = %s, want SERVING", got)
+	}
+}
+
+func TestDeadlineCancelsLookup(t *testing.T) {
+	started := make(chan struct{})
+	cancelled := make(chan struct{})
+	client, _ := startTestClients(t, func(ctx context.Context, _ string) (string, error) {
+		close(started)
+		&#x3C;-ctx.Done()
+		close(cancelled)
+		return "", ctx.Err()
+	})
+
+	ctx, cancel := context.WithTimeout(context.Background(), 200*time.Millisecond)
+	defer cancel()
+	result := make(chan error, 1)
+	go func() {
+		_, err := client.Greet(ctx, &#x26;greeterv1.GreetRequest{Name: "Ada"})
+		result &#x3C;- err
+	}()
+
+	select {
+	case &#x3C;-started:
+	case &#x3C;-time.After(time.Second):
+		t.Fatal("server handler did not start")
+	}
+
+	select {
+	case err := &#x3C;-result:
+		if got := status.Code(err); got != codes.DeadlineExceeded {
+			t.Fatalf("Greet() status = %s, want %s (err: %v)", got, codes.DeadlineExceeded, err)
+		}
+	case &#x3C;-time.After(time.Second):
+		t.Fatal("Greet() did not return after the deadline")
+	}
+
+	select {
+	case &#x3C;-cancelled:
+	case &#x3C;-time.After(time.Second):
+		t.Fatal("deadline cancellation did not reach the lookup")
+	}
+}
+</code></pre>
+<p>Run the tests and race detector:</p>
+<pre><code class="language-bash">go test ./...
+go test -race ./...
+</code></pre>
+<p>Expected result: the service and health tests pass, and the deadline test receives <code>DeadlineExceeded</code> while its in-flight lookup observes <code>ctx.Done()</code>. <code>bufconn</code> avoids flaky port allocation and exercises the same generated RPC path used by a network client. See the <a href="https://pkg.go.dev/google.golang.org/grpc/test/bufconn"><code>bufconn</code> package</a> and the <a href="https://pkg.go.dev/google.golang.org/grpc/status">gRPC status package</a>.</p>
+<h2>▶️ Step 7: Run the Service End to End</h2>
+<p>Start the server in one terminal. It reports its loopback listener and remains active until it receives a termination signal.</p>
+<pre><code class="language-bash">go run ./cmd/server
+</code></pre>
+<p>Run the client from another terminal:</p>
+<pre><code class="language-bash">go run ./cmd/client -name=Ada -timeout=1s
+</code></pre>
+<p>Expected output:</p>
+<pre><code class="language-text">health=SERVING
+Hello, Ada
+</code></pre>
+<p>The sample lookup waits 25 milliseconds to model cancellable I/O. A deadline shorter than that should fail with the <code>DeadlineExceeded</code> code:</p>
+<pre><code class="language-bash">go run ./cmd/client -name=Ada -timeout=5ms
+</code></pre>
+<p>Stop the server with <code>Ctrl+C</code>. It changes the health status to <code>NOT_SERVING</code>, stops accepting new RPCs, and waits for active handlers. The ten-second limit then forces termination if a handler does not finish.</p>
+<hr>
+<h2>🏁 Conclusion</h2>
+<p>This service combines generated Protobuf contracts with explicit client deadlines, context-aware server work, a low-noise unary interceptor, standard health reporting, graceful shutdown, and in-memory RPC tests. Before production, replace the simulated lookup, enable TLS and caller authentication, pin both code generators, and connect health status to the service's real dependencies.</p>]]></content:encoded>
+      <category><![CDATA[Go]]></category>
+      <category><![CDATA[gRPC]]></category>
+      <category><![CDATA[Reliability]]></category>
+      <media:thumbnail url="https://suaybsimsek.com/images/go-grpc-production-service-thumbnail.webp" />
+    </item>
+    <item>
+      <title><![CDATA[OAuth 2.0/OIDC and JWT Validation in Go APIs: JWKS, Issuers, and Scopes]]></title>
+      <link>https://suaybsimsek.com/posts/go-oidc-jwt-resource-server</link>
+      <description><![CDATA[Protect a Go API with trusted OIDC discovery, rotating JWKS keys, strict JWT claim checks, and scope-based authorization without parsing unverified claims.]]></description>
+      <pubDate>Mon, 30 Nov 2026 00:00:00 GMT</pubDate>
+      <atom:updated>2026-12-04T00:00:00.000Z</atom:updated>
+      <guid isPermaLink="true">https://suaybsimsek.com/posts/go-oidc-jwt-resource-server</guid>
+      <content:encoded><![CDATA[<p>A Go API should accept only access tokens issued for that API, not any string that happens to decode as a JWT. This tutorial builds a small resource server that discovers keys from one configured OIDC issuer, verifies signatures and required claims, then checks scopes before returning a protected response.</p>
+<h2>🌟 What You'll Build</h2>
+<p>The service will trust one issuer configured at startup, obtain its <code>jwks_uri</code> through OIDC discovery, and keep the remote signing keys refreshed. Each request will be checked for a trusted signature, the expected issuer and audience, valid time claims, and the access-token type before its scope is used for authorization. No claim is read for an access decision until signature verification has succeeded.</p>
+<h2>📋 Prerequisites</h2>
+<ul>
+<li>Go 1.27 or later and a terminal.</li>
+<li>An OAuth 2.0 authorization server with OIDC discovery that issues signed JWT access tokens following <a href="https://www.rfc-editor.org/rfc/rfc9068.html">RFC 9068</a>. The example allows <code>RS256</code> and expects the <code>at+jwt</code> or <code>application/at+jwt</code> type.</li>
+<li>The exact issuer URL and API audience configured for your resource server. <code>OIDC_ISSUER</code> must be a trusted deployment setting, not a value copied from a request or an unverified token.</li>
+<li>A token for the API with the <code>reports:read</code> scope, plus a second valid token for the same audience without that scope to test authorization.</li>
+</ul>
+<p>OIDC discovery and JWT access tokens are related but not interchangeable concepts: providers can issue opaque access tokens, and an ID token is intended for a client sign-in flow rather than API authorization. If your provider does not issue RFC 9068-style JWT access tokens, use its documented access-token validation mechanism, often OAuth token introspection, instead of weakening these checks.</p>
+<h2>🛠️ Step 1: Create the module and configure dependencies</h2>
+<p>The example uses <code>go-oidc</code> to discover and validate provider metadata, <code>keyfunc</code> to maintain a remote JWKS, and <code>golang-jwt/jwt</code> to parse and validate the access token. The <code>go get</code> command records resolved module versions in <code>go.mod</code> and <code>go.sum</code>.</p>
+<pre><code class="language-bash">mkdir go-oidc-api
+cd go-oidc-api
+go mod init example.com/go-oidc-api
+go get github.com/coreos/go-oidc/v3/oidc github.com/MicahParks/keyfunc/v3 github.com/golang-jwt/jwt/v5
+
+export OIDC_ISSUER='https://id.example.com/tenant'
+export OIDC_AUDIENCE='https://api.example.com'
+</code></pre>
+<p>Keep the issuer string exactly as published in the provider's metadata, including any path or trailing slash. The audience must be the identifier this API expects in the access token's <code>aud</code> claim, not the OAuth client ID unless your authorization server uses that value for the API audience.</p>
+<h2>🛠️ Step 2: Discover the issuer and verify access tokens</h2>
+<p>Create <code>auth.go</code>. <code>oidc.NewProvider</code> fetches the discovery document and checks that its issuer matches the configured URL. The code reads <code>jwks_uri</code> from that trusted metadata, requires HTTPS, and passes the URL to a refreshable key set. <code>Provider.Verifier</code> returns an ID-token verifier, so this resource-server example uses discovery metadata only and a JWT parser configured for access tokens; see the <a href="https://pkg.go.dev/github.com/coreos/go-oidc/v3/oidc"><code>go-oidc</code> API</a>.</p>
+<pre><code class="language-go">package main
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"log/slog"
+	"net/http"
+	"net/url"
+	"strings"
+	"time"
+
+	"github.com/MicahParks/keyfunc/v3"
+	"github.com/coreos/go-oidc/v3/oidc"
+	"github.com/golang-jwt/jwt/v5"
+)
+
+type discoveryMetadata struct {
+	Issuer  string `json:"issuer"`
+	JWKSURI string `json:"jwks_uri"`
+}
+
+type accessClaims struct {
+	ClientID string `json:"client_id"`
+	Scope    string `json:"scope"`
+	jwt.RegisteredClaims
+}
+
+type claimsContextKey struct{}
+
+type authenticator struct {
+	keys     keyfunc.Keyfunc
+	issuer   string
+	audience string
+}
+
+func newAuthenticator(ctx context.Context, issuer, audience string) (*authenticator, error) {
+	issuerURL, err := url.Parse(issuer)
+	if err != nil || issuerURL.Scheme != "https" || issuerURL.Host == "" || issuerURL.User != nil || issuerURL.RawQuery != "" || issuerURL.Fragment != "" {
+		return nil, errors.New("OIDC_ISSUER must be an HTTPS issuer URL without user info, query, or fragment")
+	}
+	if audience == "" {
+		return nil, errors.New("OIDC_AUDIENCE is required")
+	}
+
+	discoveryCtx, cancelDiscovery := context.WithTimeout(ctx, 10*time.Second)
+	defer cancelDiscovery()
+	provider, err := oidc.NewProvider(oidc.ClientContext(discoveryCtx, &#x26;http.Client{Timeout: 5 * time.Second}), issuer)
+	if err != nil {
+		return nil, fmt.Errorf("discover OIDC issuer: %w", err)
+	}
+
+	var metadata discoveryMetadata
+	if err := provider.Claims(&#x26;metadata); err != nil {
+		return nil, fmt.Errorf("read OIDC discovery metadata: %w", err)
+	}
+	if metadata.Issuer != issuer {
+		return nil, errors.New("discovery issuer does not match OIDC_ISSUER")
+	}
+
+	jwksURL, err := url.Parse(metadata.JWKSURI)
+	if err != nil || jwksURL.Scheme != "https" || jwksURL.Host == "" || jwksURL.User != nil {
+		return nil, errors.New("discovery jwks_uri must be an HTTPS URL")
+	}
+
+	ignoreFirstFetchError := false
+	keys, err := keyfunc.NewDefaultOverrideCtx(ctx, []string{jwksURL.String()}, keyfunc.Override{
+		HTTPTimeout:               5 * time.Second,
+		NoErrorReturnFirstHTTPReq: &#x26;ignoreFirstFetchError,
+		RefreshInterval:           15 * time.Minute,
+		RefreshErrorHandlerFunc: func(jwksURL string) func(context.Context, error) {
+			return func(ctx context.Context, err error) {
+				slog.ErrorContext(ctx, "issuer JWKS refresh failed", "url", jwksURL, "error", err)
+			}
+		},
+	})
+	if err != nil {
+		return nil, fmt.Errorf("initialize issuer JWKS: %w", err)
+	}
+
+	return &#x26;authenticator{keys: keys, issuer: issuer, audience: audience}, nil
+}
+
+func (a *authenticator) verify(raw string) (*accessClaims, error) {
+	claims := &#x26;accessClaims{}
+	token, err := jwt.ParseWithClaims(
+		raw,
+		claims,
+		a.keys.Keyfunc,
+		jwt.WithValidMethods([]string{"RS256"}),
+		jwt.WithIssuer(a.issuer),
+		jwt.WithAudience(a.audience),
+		jwt.WithExpirationRequired(),
+		jwt.WithIssuedAt(),
+		jwt.WithLeeway(30*time.Second),
+	)
+	if err != nil {
+		return nil, err
+	}
+	if token == nil || !token.Valid {
+		return nil, errors.New("token is not valid")
+	}
+
+	tokenType, _ := token.Header["typ"].(string)
+	if tokenType != "at+jwt" &#x26;&#x26; tokenType != "application/at+jwt" {
+		return nil, errors.New("token is not an RFC 9068 access token")
+	}
+	verifiedClaims, ok := token.Claims.(*accessClaims)
+	if !ok || verifiedClaims.Subject == "" || verifiedClaims.ClientID == "" || verifiedClaims.ID == "" || verifiedClaims.IssuedAt == nil {
+		return nil, errors.New("required access-token claims are missing")
+	}
+
+	return verifiedClaims, nil
+}
+
+func (a *authenticator) middleware(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		parts := strings.Fields(r.Header.Get("Authorization"))
+		if len(parts) == 0 {
+			w.Header().Set("WWW-Authenticate", `Bearer realm="reports"`)
+			http.Error(w, "authentication required", http.StatusUnauthorized)
+			return
+		}
+		if len(parts) != 2 || !strings.EqualFold(parts[0], "Bearer") {
+			w.Header().Set("WWW-Authenticate", `Bearer error="invalid_request"`)
+			http.Error(w, "expected one Bearer token", http.StatusBadRequest)
+			return
+		}
+
+		claims, err := a.verify(parts[1])
+		if err != nil {
+			w.Header().Set("WWW-Authenticate", `Bearer error="invalid_token"`)
+			http.Error(w, "invalid access token", http.StatusUnauthorized)
+			return
+		}
+
+		ctx := context.WithValue(r.Context(), claimsContextKey{}, claims)
+		next.ServeHTTP(w, r.WithContext(ctx))
+	})
+}
+
+func requireScopes(required ...string) func(http.Handler) http.Handler {
+	return func(next http.Handler) http.Handler {
+		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			claims, ok := r.Context().Value(claimsContextKey{}).(*accessClaims)
+			if !ok {
+				http.Error(w, "authentication required", http.StatusUnauthorized)
+				return
+			}
+			if !hasAllScopes(claims.Scope, required) {
+				challenge := fmt.Sprintf(`Bearer error="insufficient_scope", scope=%q`, strings.Join(required, " "))
+				w.Header().Set("WWW-Authenticate", challenge)
+				http.Error(w, "insufficient scope", http.StatusForbidden)
+				return
+			}
+			next.ServeHTTP(w, r)
+		})
+	}
+}
+
+func hasAllScopes(scopeClaim string, required []string) bool {
+	granted := make(map[string]struct{})
+	for _, scope := range strings.Fields(scopeClaim) {
+		granted[scope] = struct{}{}
+	}
+	for _, scope := range required {
+		if _, ok := granted[scope]; !ok {
+			return false
+		}
+	}
+	return true
+}
+</code></pre>
+<p><code>jwt.ParseWithClaims</code> verifies the signature using the key selected by <code>kid</code>, then validates the configured algorithm, issuer, audience, and time claims. <code>exp</code> is mandatory; <code>nbf</code> is checked when present; <code>iat</code> is checked for future values and is also required by the explicit claim check. The RFC 9068 <code>sub</code>, <code>client_id</code>, and <code>jti</code> claims are required before the verified claims leave the verifier. These options are documented in <a href="https://pkg.go.dev/github.com/golang-jwt/jwt/v5"><code>golang-jwt/jwt/v5</code></a>.</p>
+<p>The <code>scope</code> string is not consulted until <code>ParseWithClaims</code> has returned a valid token. The <a href="https://pkg.go.dev/github.com/MicahParks/keyfunc/v3">keyfunc package</a> refreshes remote JWKS data, including when a token references an unknown <code>kid</code>; its context also stops the refresh goroutine when the server shuts down. The initial JWKS fetch is required here, so the process fails at startup rather than accepting requests without a usable trusted key set.</p>
+<h2>🛠️ Step 3: Protect a route and start the server</h2>
+<p>Create <code>main.go</code>. The route composes authentication first and authorization second. The handler receives a subject and client identifier only from claims that have already passed verification.</p>
+<pre><code class="language-go">package main
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"log/slog"
+	"net/http"
+	"os"
+	"os/signal"
+	"syscall"
+	"time"
+)
+
+type reportsResponse struct {
+	Subject  string   `json:"subject"`
+	ClientID string   `json:"client_id"`
+	Reports  []string `json:"reports"`
+}
+
+func main() {
+	if err := run(); err != nil {
+		slog.Error("server stopped", "error", err)
+		os.Exit(1)
+	}
+}
+
+func run() error {
+	issuer := os.Getenv("OIDC_ISSUER")
+	audience := os.Getenv("OIDC_AUDIENCE")
+	if issuer == "" || audience == "" {
+		return errors.New("OIDC_ISSUER and OIDC_AUDIENCE are required")
+	}
+
+	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+	defer stop()
+
+	auth, err := newAuthenticator(ctx, issuer, audience)
+	if err != nil {
+		return err
+	}
+
+	mux := http.NewServeMux()
+	mux.HandleFunc("GET /healthz", func(w http.ResponseWriter, r *http.Request) {
+		w.WriteHeader(http.StatusNoContent)
+	})
+
+	reports := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		claims, ok := r.Context().Value(claimsContextKey{}).(*accessClaims)
+		if !ok {
+			http.Error(w, "authentication required", http.StatusUnauthorized)
+			return
+		}
+		w.Header().Set("Content-Type", "application/json; charset=utf-8")
+		response := reportsResponse{
+			Subject:  claims.Subject,
+			ClientID: claims.ClientID,
+			Reports:  []string{"monthly"},
+		}
+		if err := json.NewEncoder(w).Encode(response); err != nil {
+			slog.ErrorContext(r.Context(), "write reports response", "error", err)
+		}
+	})
+	mux.Handle("GET /v1/reports", auth.middleware(requireScopes("reports:read")(reports)))
+
+	server := &#x26;http.Server{
+		Addr:              ":8080",
+		Handler:           mux,
+		ReadHeaderTimeout: 5 * time.Second,
+		IdleTimeout:       60 * time.Second,
+	}
+	serveErr := make(chan error, 1)
+	go func() {
+		serveErr &#x3C;- server.ListenAndServe()
+	}()
+
+	select {
+	case err := &#x3C;-serveErr:
+		if errors.Is(err, http.ErrServerClosed) {
+			return nil
+		}
+		return err
+	case &#x3C;-ctx.Done():
+	}
+
+	shutdownCtx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer cancel()
+	return server.Shutdown(shutdownCtx)
+}
+</code></pre>
+<p>The middleware returns <code>400</code> for a malformed bearer request, <code>401</code> for a missing or invalid token, and <code>403</code> when a valid token lacks the route's required scope. This follows the bearer-token error distinction in <a href="https://www.rfc-editor.org/rfc/rfc6750.html">RFC 6750</a>. Error bodies stay generic; do not send parser errors, key details, or token contents to the caller.</p>
+<h2>▶️ Step 4: Run the API</h2>
+<p>The process performs discovery and retrieves the initial JWKS before listening on port <code>8080</code>. A discovery or initial key-fetch failure is a startup error; later refresh failures are logged, while verification still uses only keys already obtained from the configured issuer.</p>
+<pre><code class="language-bash">go run .
+</code></pre>
+<p>In another terminal, a healthy process returns <code>204 No Content</code> from the public health endpoint:</p>
+<pre><code class="language-bash">curl -i http://localhost:8080/healthz
+</code></pre>
+<p>Expected status:</p>
+<pre><code class="language-text">HTTP/1.1 204 No Content
+</code></pre>
+<h2>🧪 Step 5: Verify authentication and scope behavior</h2>
+<p>Obtain <code>ACCESS_TOKEN</code> and <code>LIMITED_TOKEN</code> from your authorization server using its documented flow. Both tokens must be signed access tokens for <code>OIDC_AUDIENCE</code>; the first must include <code>reports:read</code>, while the second must not. Do not paste production tokens into source files or shell history.</p>
+<pre><code class="language-bash">export ACCESS_TOKEN='paste-a-short-lived-token-with-reports-read'
+export LIMITED_TOKEN='paste-a-valid-token-without-reports-read'
+
+curl -i -H "Authorization: Bearer ${ACCESS_TOKEN}" http://localhost:8080/v1/reports
+curl -i -H "Authorization: Bearer ${LIMITED_TOKEN}" http://localhost:8080/v1/reports
+curl -i http://localhost:8080/v1/reports
+curl -i -H "Authorization: Bearer not-a-jwt" http://localhost:8080/v1/reports
+</code></pre>
+<p>The first request returns <code>200</code> with the verified subject and client ID. The limited token returns <code>403</code> with <code>error="insufficient_scope"</code>; no token and an invalid token return <code>401</code>, with the invalid-token challenge on the latter. The exact subject and client values depend on your provider.</p>
+<pre><code class="language-text">HTTP/1.1 200 OK
+Content-Type: application/json; charset=utf-8
+
+{"subject":"user-123","client_id":"web-client","reports":["monthly"]}
+
+HTTP/1.1 403 Forbidden
+WWW-Authenticate: Bearer error="insufficient_scope", scope="reports:read"
+
+HTTP/1.1 401 Unauthorized
+WWW-Authenticate: Bearer realm="reports"
+
+HTTP/1.1 401 Unauthorized
+WWW-Authenticate: Bearer error="invalid_token"
+</code></pre>
+<p>Run the local compiler and static checks as well:</p>
+<pre><code class="language-bash">go test ./...
+go vet ./...
+</code></pre>
+<p>Both commands should exit successfully. The example has no separate test files, so <code>go test</code> confirms that the module and handlers compile; the <code>curl</code> requests exercise the configured issuer's actual token contract.</p>
+<h2>🛠️ Step 6: Handle rotation, outages, and deployment boundaries</h2>
+<p>The key set refreshes every 15 minutes and also attempts a refresh when a token presents an unknown <code>kid</code>; the library rate-limits those on-demand refreshes. During key rotation, publish the new public key before signing with it and retain the old key until all tokens signed with it have expired. Do not reuse a <code>kid</code> for different key material. The <a href="https://pkg.go.dev/github.com/MicahParks/keyfunc/v3"><code>keyfunc</code> documentation</a> describes its remote refresh behavior.</p>
+<p>Discovery is a trust bootstrap, not a way to choose an issuer per request. Keep the issuer and audience in deployment configuration, require TLS, and do not follow a <code>jku</code> URL or a URL embedded in an unverified token. Pin allowed signing algorithms in code or trusted configuration; never select one from the token's <code>alg</code> header. These checks align with the access-token validation guidance in <a href="https://www.rfc-editor.org/rfc/rfc9068.html">RFC 9068</a> and the JWT best-current-practice guidance in <a href="https://www.rfc-editor.org/rfc/rfc8725.html">RFC 8725</a>.</p>
+<p>JWT verification is local, so a token that has not expired can remain usable until its <code>exp</code> even after revocation at the issuer. Use short access-token lifetimes, and use introspection or another online policy check for operations that need immediate revocation. If you serve multiple issuers, select from a strict issuer allowlist and bind each issuer to its own audience and key set; never trust an issuer merely because its discovery endpoint responds.</p>
+<hr>
+<h2>🏁 Conclusion</h2>
+<p>This resource server accepts only a signed access token from its configured OIDC issuer, for its configured audience, with valid time and identity claims; scope authorization happens only after those checks pass. The next production step is to add automated tests with a local JWKS fixture for invalid signatures, wrong issuer/audience, expiry, missing scopes, and key rotation, then monitor refresh failures without logging bearer tokens.</p>]]></content:encoded>
+      <category><![CDATA[Go]]></category>
+      <category><![CDATA[Security]]></category>
+      <category><![CDATA[JWT]]></category>
+      <media:thumbnail url="https://suaybsimsek.com/images/go-oidc-jwt-resource-server-thumbnail.webp" />
+    </item>
     <item>
       <title><![CDATA[Blockchain and the EVM: How Smart Contracts Work]]></title>
       <link>https://suaybsimsek.com/posts/blockchain-evm-smart-contracts-introduction</link>
@@ -15265,7 +18170,71 @@ public class HelloController {
 }
 </code></pre>
 <h3>Kotlin</h3>
-<pre><code class="language-kotlin"></code></pre>
+<pre><code class="language-kotlin">package io.github.susimsek.springbootgraphqljwedemo.controller
+
+import io.github.susimsek.springbootgraphqljwedemo.dto.GreetDTO
+import io.github.susimsek.springbootgraphqljwedemo.dto.GreetInput
+import io.github.susimsek.springbootgraphqljwedemo.security.SecurityUtils
+import org.springframework.graphql.data.method.annotation.Argument
+import org.springframework.graphql.data.method.annotation.MutationMapping
+import org.springframework.graphql.data.method.annotation.QueryMapping
+import org.springframework.graphql.data.method.annotation.SubscriptionMapping
+import org.springframework.security.access.prepost.PreAuthorize
+import org.springframework.security.core.annotation.AuthenticationPrincipal
+import org.springframework.security.oauth2.jwt.Jwt
+import org.springframework.stereotype.Controller
+import reactor.core.publisher.Flux
+import java.time.Duration
+import java.time.Instant
+
+@Controller
+@PreAuthorize("isAuthenticated()")
+class HelloController {
+
+  @QueryMapping
+  fun helloAll(@AuthenticationPrincipal jwt: Jwt): String {
+    val roles = jwt.getClaimAsStringList(SecurityUtils.AUTHORITIES_KEY)
+    return "Hello, ${jwt.subject}! Your roles: $roles"
+  }
+
+  @PreAuthorize("hasAuthority('ROLE_ADMIN')")
+  @QueryMapping
+  fun helloAdmin(@AuthenticationPrincipal jwt: Jwt): String =
+    "Hello Admin, ${jwt.subject}!"
+
+  @MutationMapping
+  fun greet(
+    @Argument input: GreetInput,
+    @AuthenticationPrincipal jwt: Jwt
+  ): GreetDTO {
+    val msg = "Hello ${jwt.subject}, you said: ${input.message}"
+    return GreetDTO(msg, Instant.now())
+  }
+
+  @SubscriptionMapping("greetStream")
+  fun greetStream(
+    @Argument input: GreetInput,
+    @AuthenticationPrincipal jwt: Jwt
+  ): Flux&#x3C;GreetDTO> =
+    Flux.interval(Duration.ofSeconds(1))
+      .map { i ->
+        val msg = "Hello ${jwt.subject}, you said: ${input.message} (event ${i + 1})"
+        GreetDTO(msg, Instant.now())
+      }
+
+  @PreAuthorize("hasAuthority('ROLE_ADMIN')")
+  @SubscriptionMapping("greetStreamAdmin")
+  fun greetStreamAdmin(
+    @Argument input: GreetInput,
+    @AuthenticationPrincipal jwt: Jwt
+  ): Flux&#x3C;GreetDTO> =
+    Flux.interval(Duration.ofSeconds(2))
+      .map { i ->
+        val msg = "Hello Admin ${jwt.subject}, you said: ${input.message} (admin event ${i + 1})"
+        GreetDTO(msg, Instant.now())
+      }
+}
+</code></pre>
 <p>LoginInput</p>
 <h3>Java</h3>
 <pre><code class="language-java">package io.github.susimsek.springbootgraphqljwedemo.dto;

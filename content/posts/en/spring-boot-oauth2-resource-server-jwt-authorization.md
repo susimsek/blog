@@ -68,7 +68,7 @@ The starter supplies JWT bearer support; test dependencies add MockMvc and JWT r
 
 Configure the issuer URI and keep the audience in application configuration. Replace the example host and audience with values registered by your identity provider; neither is a secret.
 
-```yaml filename="src/main/resources/application.yml"
+```yaml filename="application.yml"
 spring:
   security:
     oauth2:

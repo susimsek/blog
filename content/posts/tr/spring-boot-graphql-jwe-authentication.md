@@ -3598,6 +3598,7 @@ package io.github.susimsek.springbootgraphqljwedemo.controller
 
 import io.github.susimsek.springbootgraphqljwedemo.dto.GreetDTO
 import io.github.susimsek.springbootgraphqljwedemo.dto.GreetInput
+import io.github.susimsek.springbootgraphqljwedemo.security.SecurityUtils
 import org.springframework.graphql.data.method.annotation.Argument
 import org.springframework.graphql.data.method.annotation.MutationMapping
 import org.springframework.graphql.data.method.annotation.QueryMapping
@@ -3611,7 +3612,6 @@ import java.time.Duration
 import java.time.Instant
 
 @Controller
-@RequiredArgsConstructor
 @PreAuthorize("isAuthenticated()")
 class HelloController {
 

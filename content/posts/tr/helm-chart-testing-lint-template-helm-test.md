@@ -45,7 +45,7 @@ mkdir -p web-check/templates web-check/templates/tests
 
 Metadata ve varsayılanları ekleyin. Chart sürümünü uygulama image etiketinden ayrı tutun:
 
-```yaml filename="web-check/Chart.yaml"
+```yaml filename="Chart.yaml"
 apiVersion: v2
 name: web-check
 description: A small HTTP service for chart-testing examples
@@ -54,7 +54,7 @@ version: 0.1.0
 appVersion: '1.0'
 ```
 
-```yaml filename="web-check/values.yaml"
+```yaml filename="values.yaml"
 replicaCount: 1
 image:
   repository: nginx
@@ -65,7 +65,7 @@ service:
 
 `templates/deployment.yaml` ve `templates/service.yaml` dosyalarını ekleyin. Eşleşen label’lar, Service’in trafiği chart’ın Pod’larına yönlendirmesini sağlar:
 
-```gotemplate filename="web-check/templates/deployment.yaml"
+```gotemplate filename="deployment.yaml"
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -88,7 +88,7 @@ spec:
               containerPort: 80
 ```
 
-```gotemplate filename="web-check/templates/service.yaml"
+```gotemplate filename="service.yaml"
 apiVersion: v1
 kind: Service
 metadata:
@@ -108,7 +108,7 @@ Gerçek bir chart’ta iş yüküne uygun kaynak istekleri ve limitleri, probe�
 
 Geçersiz değerleri kümeye ulaşmadan reddetmek için `values.schema.json` ekleyin. Helm, lint, render, kurulum ve yükseltme gibi işlemlerde birleştirilmiş values değerlerini chart şemasına göre doğrular; ayrıntılar için [chart şeması dokümantasyonuna](https://helm.sh/docs/topics/charts/#schema-files) bakın.
 
-```json filename="web-check/values.schema.json"
+```json filename="values.schema.json"
 {
   "$schema": "https://json-schema.org/draft-07/schema#",
   "type": "object",
@@ -158,7 +158,7 @@ helm template web-check ./web-check \
 
 `templates/tests/smoke.yaml` dosyasını oluşturun. `test` hook annotation’ı, `helm test` release için çalıştırıldığında Helm’in bu Job’u başlatmasını sağlar. Job, kümenin içinden Service’e istek atar; böylece DNS, yönlendirme ve HTTP yanıtı birlikte sınanır.
 
-```gotemplate filename="web-check/templates/tests/smoke.yaml"
+```gotemplate filename="smoke.yaml"
 apiVersion: batch/v1
 kind: Job
 metadata:

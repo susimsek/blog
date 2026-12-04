@@ -45,7 +45,7 @@ mkdir -p web-check/templates web-check/templates/tests
 
 Add the metadata and defaults. Keep the chart version separate from the application image tag:
 
-```yaml filename="web-check/Chart.yaml"
+```yaml filename="Chart.yaml"
 apiVersion: v2
 name: web-check
 description: A small HTTP service for chart-testing examples
@@ -54,7 +54,7 @@ version: 0.1.0
 appVersion: '1.0'
 ```
 
-```yaml filename="web-check/values.yaml"
+```yaml filename="values.yaml"
 replicaCount: 1
 image:
   repository: nginx
@@ -65,7 +65,7 @@ service:
 
 Add `templates/deployment.yaml` and `templates/service.yaml`. The matching labels let the Service route traffic to the chart's Pods:
 
-```gotemplate filename="web-check/templates/deployment.yaml"
+```gotemplate filename="deployment.yaml"
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -88,7 +88,7 @@ spec:
               containerPort: 80
 ```
 
-```gotemplate filename="web-check/templates/service.yaml"
+```gotemplate filename="service.yaml"
 apiVersion: v1
 kind: Service
 metadata:
@@ -108,7 +108,7 @@ For a real chart, also set resource requests and limits, probes, security settin
 
 Add `values.schema.json` to reject invalid values before they reach a cluster. Helm validates the merged values against the chart schema during commands such as linting, rendering, installation, and upgrade; see the [chart schema documentation](https://helm.sh/docs/topics/charts/#schema-files).
 
-```json filename="web-check/values.schema.json"
+```json filename="values.schema.json"
 {
   "$schema": "https://json-schema.org/draft-07/schema#",
   "type": "object",
@@ -158,7 +158,7 @@ The output should contain one Deployment with two replicas and a Service named `
 
 Create `templates/tests/smoke.yaml`. The `test` hook annotation tells Helm to execute this Job when `helm test` is called for the release. It requests the Service from inside the cluster, so DNS, routing, and an HTTP response are exercised together.
 
-```gotemplate filename="web-check/templates/tests/smoke.yaml"
+```gotemplate filename="smoke.yaml"
 apiVersion: batch/v1
 kind: Job
 metadata:

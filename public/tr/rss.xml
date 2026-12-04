@@ -8,9 +8,9 @@
     <docs>https://www.rssboard.org/rss-specification</docs>
     <generator><![CDATA[Şuayb's Blog RSS Generator]]></generator>
     <ttl>60</ttl>
-    <pubDate>Mon, 30 Nov 2026 00:00:00 GMT</pubDate>
-    <lastBuildDate>Mon, 30 Nov 2026 00:00:00 GMT</lastBuildDate>
-    <atom:updated>2026-11-30T00:00:00.000Z</atom:updated>
+    <pubDate>Thu, 03 Dec 2026 00:00:00 GMT</pubDate>
+    <lastBuildDate>Fri, 04 Dec 2026 00:00:00 GMT</lastBuildDate>
+    <atom:updated>2026-12-04T00:00:00.000Z</atom:updated>
     <language>tr-TR</language>
     <copyright><![CDATA[© 2026 Şuayb Şimşek. Tüm hakları saklıdır.]]></copyright>
     <image>
@@ -19,6 +19,2912 @@
       <link>https://suaybsimsek.com/tr</link>
     </image>
     <atom:link rel="self" type="application/rss+xml" href="https://suaybsimsek.com/tr/rss.xml" />
+    <item>
+      <title><![CDATA[Next.js 16’da Kimlik Doğrulama: Proxy Matcher ve Sunucu Tarafı Yetkilendirme]]></title>
+      <link>https://suaybsimsek.com/tr/posts/nextjs-proxy-authentication-route-protection</link>
+      <description><![CDATA[Next.js 16 rotalarını Auth.js ve proxy.ts ile koruyun; kimliği ve sahiplik kontrollerini Server Component’lerde, veri erişim katmanında, Route Handler’larda ve Server Action’larda tekrarlayın.]]></description>
+      <pubDate>Thu, 03 Dec 2026 00:00:00 GMT</pubDate>
+      <atom:updated>2026-12-04T00:00:00.000Z</atom:updated>
+      <guid isPermaLink="true">https://suaybsimsek.com/tr/posts/nextjs-proxy-authentication-route-protection</guid>
+      <content:encoded><![CDATA[<p>Kimlik doğrulama, ziyaretçiyi bir sayfadan uzak tutabilir; ancak sayfa, o sayfanın verisine ulaşmanın tek yolu değildir. Bu eğitimde hızlı yönlendirmeler için Next.js 16’nın <code>proxy.ts</code> kuralıyla Auth.js kullanacağız; ardından sunucu tarafındaki kodda kimliği ve erişim yetkisini yeniden doğrulayacağız. Örnek GitHub OAuth ve ortam değişkenleriyle yönetilen bir yönetici izin listesi kullanır; kendi kriptografisini uygulamaz.</p>
+<h2>🌟 Neler Kuracağız</h2>
+<p>İstek akışında birbirinden ayrı iki kontrol bulunur. Proxy, Auth.js oturumunu okuyup korunan rotalar oluşturulmadan önce oturum açmamış istekleri yönlendirir. Server Component’ler, veri erişim katmanı, Route Handler’lar ve Server Action’lar da herhangi bir veriyi döndürmeden veya değiştirmeden önce oturumu bağımsız olarak doğrular. Proxy erken bir kapıdır; özel veriler için yetkilendirme sınırı değildir.</p>
+<p>Örnek ayrıca <code>/admin</code> erişimini yapılandırılmış GitHub hesap kimlikleriyle sınırlar ve zararsız bir pano görünüm tercihini kaydeder. Tercih çerezi erişim izni vermek için kullanılmaz.</p>
+<h2>📋 Gereksinimler</h2>
+<ul>
+<li>TypeScript kullanan bir Next.js 16 App Router projesi ve Node.js.</li>
+<li>Bir GitHub OAuth App. Yerel geliştirme için callback URL’sini <code>http://localhost:3000/api/auth/callback/github</code> olarak ayarlayın.</li>
+<li>Her yönetici için sunucu tarafında kullanılacak GitHub hesap kimliği. Pano örneği, oturum açan hesabın imzalı oturumdan gelen kimliğini gösterir; bunu izin listesine ekleyebilirsiniz.</li>
+<li>Terminal erişimi ve projeye paket ekleme yetkisi.</li>
+</ul>
+<h2>🛠️ Adım 1: Auth.js’i Kurun ve GitHub OAuth’u Kaydedin</h2>
+<p>Auth.js’in Next.js kurulum rehberinde kullanılan güncel paketi yükleyin. CLI, <code>AUTH_SECRET</code> değerini üretir; yerel geliştirmede <code>.env.local</code> dosyasında, üretimde ise dağıtım ortamının gizli bilgi yöneticisinde tutun.</p>
+<pre><code class="language-bash">pnpm add next-auth@beta
+npx auth secret
+</code></pre>
+<p>Bir GitHub OAuth App oluşturup yerel callback URL’sini tam olarak <code>http://localhost:3000/api/auth/callback/github</code> ayarlayın. İstemci bilgilerini ve yönetici kimliklerini <code>.env.local</code> dosyasına ekleyin. Birden fazla sayısal GitHub hesap kimliğini virgülle ayırın; bu değerleri <code>NEXT_PUBLIC_*</code> değişkenlerine koymayın veya dosyayı commit etmeyin.</p>
+<pre><code class="language-text">AUTH_SECRET="generated-by-the-auth-cli"
+AUTH_GITHUB_ID="your-github-oauth-client-id"
+AUTH_GITHUB_SECRET="your-github-oauth-client-secret"
+ADMIN_GITHUB_IDS="12345678,87654321"
+</code></pre>
+<p>Auth.js; kurulum komutunu, sağlayıcı değişkenlerini ve callback rotasını <a href="https://authjs.dev/getting-started/installation?framework=Next.js">Next.js kurulum rehberinde</a> ve <a href="https://authjs.dev/guides/configuring-github">GitHub sağlayıcı rehberinde</a> açıklar.</p>
+<h2>🛠️ Adım 2: Auth.js’i ve Oturum Kimliğini Yapılandırın</h2>
+<p><code>auth.ts</code> dosyasını proje köküne veya projede <code>src</code> dizini varsa <code>app</code> ile aynı düzeye yerleştirin. Bir adapter yapılandırılmadığında örnek, Auth.js’in şifrelenmiş JWT oturum stratejisini açıkça kullanır. Callback, sunucu kodunun kimlik anahtarı olarak kullanabilmesi için sağlayıcıdan gelen kalıcı hesap kimliğini oturuma kopyalar.</p>
+<pre><code class="language-typescript">import NextAuth from 'next-auth';
+import GitHub from 'next-auth/providers/github';
+
+export const { auth, handlers, signIn, signOut } = NextAuth({
+  providers: [GitHub],
+  pages: { signIn: '/login' },
+  session: { strategy: 'jwt' },
+  callbacks: {
+    jwt({ token, user }) {
+      if (user?.id) token.id = user.id;
+      return token;
+    },
+    session({ session, token }) {
+      if (session.user &#x26;&#x26; typeof token.id === 'string') {
+        session.user.id = token.id;
+      }
+      return session;
+    },
+  },
+});
+</code></pre>
+<p>Auth.js oturumda varsayılan olarak bir kimlik sunmaz; bu nedenle TypeScript modül genişletmesini ekleyin. Bu yalnızca derleme zamanı tiplerini değiştirir; değeri çalışma zamanında dolduran, yukarıdaki callback’lerdir.</p>
+<pre><code class="language-typescript">import type { DefaultSession } from 'next-auth';
+
+declare module 'next-auth' {
+  interface Session {
+    user: { id: string } &#x26; DefaultSession['user'];
+  }
+}
+
+declare module 'next-auth/jwt' {
+  interface JWT {
+    id?: string;
+  }
+}
+</code></pre>
+<p>Auth.js uç noktalarını App Router Route Handler üzerinden açın. Bu, GitHub OAuth için yapılandırdığınız callback URL’sidir.</p>
+<pre><code class="language-typescript">import { handlers } from '@/auth';
+
+export const { GET, POST } = handlers;
+</code></pre>
+<p>Bu dosyayı <code>app/api/auth/[...nextauth]/route.ts</code> konumuna kaydedin.</p>
+<p>Auth.js’in <a href="https://authjs.dev/concepts/session-strategies">oturum stratejileri belgesi</a>, bu kurulumda kullanılan şifreli <code>HttpOnly</code> JWT çerezini açıklar. <a href="https://authjs.dev/guides/extending-the-session">Oturumu genişletme rehberinde</a> kimlik callback örneği bulunur. Uygulama koduna açtığınız oturum alanlarına sağlayıcı erişim token’larını veya başka gizli bilgileri koymayın.</p>
+<h2>🛠️ Adım 3: GitHub ile Giriş Sayfası Ekleyin</h2>
+<p><code>app/login/page.tsx</code> dosyasını oluşturun. Auth.js’in <code>signIn</code> yardımcısı, bir Server Action içinden OAuth akışını başlatır ve başarılı girişten sonra tarayıcıyı korunan panoya döndürür.</p>
+<pre><code class="language-tsx">import { signIn } from '@/auth';
+
+export default function LoginPage() {
+  return (
+    &#x3C;main>
+      &#x3C;h1>Sign in&#x3C;/h1>
+      &#x3C;form
+        action={async () => {
+          'use server';
+          await signIn('github', { redirectTo: '/dashboard' });
+        }}
+      >
+        &#x3C;button type="submit">Continue with GitHub&#x3C;/button>
+      &#x3C;/form>
+    &#x3C;/main>
+  );
+}
+</code></pre>
+<p>Buradaki server action, OAuth alışverişini Auth.js’e bırakır. Parola okumaz, token üretmez ve hesabın hangi özel kayıtlara erişeceğine karar vermez.</p>
+<h2>🛠️ Adım 4: Proxy Matcher ve Erken Yönlendirmeleri Ekleyin</h2>
+<p>Yönetici izin listesini sunucu tarafında kalan bir modülde tutun. GitHub kimlikleri gizli bilgi değildir; yetkilendirme, doğrulanmış oturum kimliğinin bu sunucu tarafı yapılandırmayla karşılaştırılmasıyla yapılır.</p>
+<pre><code class="language-typescript">const adminGitHubIds = new Set(
+  (process.env.ADMIN_GITHUB_IDS ?? '')
+    .split(',')
+    .map(id => id.trim())
+    .filter(Boolean),
+);
+
+export function isAdminId(userId: string | undefined): boolean {
+  return Boolean(userId &#x26;&#x26; adminGitHubIds.has(userId));
+}
+</code></pre>
+<p>Next.js 16’da <code>middleware.ts</code> yerine <code>proxy.ts</code> kullanılır. Doğrulanmış oturumun istek üzerinde bulunması için Auth.js ile sarmalanmış, adlandırılmış bir <code>proxy</code> işlevi dışa aktarın. Matcher tasarım gereği sabittir ve kontrolü yalnızca korunan sayfa rotalarıyla sınırlar.</p>
+<pre><code class="language-typescript">import { auth } from '@/auth';
+import { isAdminId } from '@/lib/access';
+import { NextResponse } from 'next/server';
+
+export const proxy = auth(request => {
+  const { pathname, search } = request.nextUrl;
+  const userId = request.auth?.user?.id;
+
+  if (!userId) {
+    const loginUrl = new URL('/login', request.url);
+    loginUrl.searchParams.set('callbackUrl', `${pathname}${search}`);
+    return NextResponse.redirect(loginUrl);
+  }
+
+  if (pathname.startsWith('/admin') &#x26;&#x26; !isAdminId(userId)) {
+    return NextResponse.redirect(new URL('/forbidden', request.url));
+  }
+
+  return NextResponse.next();
+});
+
+export const config = {
+  matcher: ['/dashboard/:path*', '/admin/:path*'],
+};
+</code></pre>
+<p>Yukarıdaki giriş sayfası, başarılı oturum açma sonrasında kullanıcıyı özellikle <code>/dashboard</code> rotasına gönderir. Kaydedilmiş <code>callbackUrl</code> değerine dönmek istiyorsanız, <code>signIn</code> işlevine vermeden önce bunun aynı siteye ait bir yol olduğunu doğrulayın. Harici bir yönlendirme hedefini doğrudan kabul etmeyin. Next.js, <a href="https://nextjs.org/docs/app/api-reference/file-conventions/proxy">Proxy kuralını ve matcher kurallarını</a>; Auth.js ise <a href="https://authjs.dev/getting-started/session-management/protecting">Proxy sarmalama yöntemini</a> belgeler. Veritabanı sorgularını burada çalıştırmayın: Proxy önceden getirilen isteklerde de çalışabileceğinden kontrolü hızlı tutun.</p>
+<p>Yönetici izin listesinde olmayan, fakat oturum açmış kullanıcılar için basit bir hedef ekleyin. Bu rota matcher dışında kaldığı için yönlendirme döngüsü oluşmaz.</p>
+<pre><code class="language-tsx">export default function ForbiddenPage() {
+  return (
+    &#x3C;main>
+      &#x3C;h1>Access denied&#x3C;/h1>
+      &#x3C;p>Your account is signed in but is not allowed to open this page.&#x3C;/p>
+    &#x3C;/main>
+  );
+}
+</code></pre>
+<p>Bu bileşeni <code>app/forbidden/page.tsx</code> konumuna kaydedin.</p>
+<h2>🛠️ Adım 5: Veri Katmanında ve Server Component’lerde Yetkilendirin</h2>
+<p>Okumalar için kalıcı sınır veri erişim katmanıdır (DAL). Bu katman <code>auth()</code> işlevini kendisi çağırır, uygulamanın kullanacağı küçük bir DTO döndürür ve yönetici politikasını yeniden denetler. Server Component’ler, Proxy’den geçilmiş olmasını yetkilendirme kanıtı saymak yerine özel veriyi bu katmandan yüklemelidir.</p>
+<pre><code class="language-typescript">import 'server-only';
+import { auth } from '@/auth';
+import { isAdminId } from '@/lib/access';
+import { redirect } from 'next/navigation';
+
+export type AppUser = {
+  id: string;
+  name: string;
+  email: string | null;
+};
+
+export async function getCurrentUser(): Promise&#x3C;AppUser | null> {
+  const session = await auth();
+  const id = session?.user?.id;
+
+  if (!id) return null;
+
+  return {
+    id,
+    name: session.user.name ?? 'GitHub user',
+    email: session.user.email ?? null,
+  };
+}
+
+export async function requireUser(): Promise&#x3C;AppUser> {
+  const user = await getCurrentUser();
+  if (!user) redirect('/login');
+  return user;
+}
+
+export async function requireAdmin(): Promise&#x3C;AppUser> {
+  const user = await requireUser();
+  if (!isAdminId(user.id)) redirect('/forbidden');
+  return user;
+}
+
+export async function getDashboardSummary() {
+  const user = await requireUser();
+  return { id: user.id, name: user.name, email: user.email };
+}
+</code></pre>
+<p>Dashboard Server Component’i, Proxy URL’yi eşleştirmiş olsa bile DAL’i çağırır. Kullanıcı sunucu tarafında tanımlandıktan sonra görüntü tercihlerini okur.</p>
+<pre><code class="language-tsx">import { cookies } from 'next/headers';
+import { getDashboardSummary } from '@/lib/dal';
+import { setDashboardDensity } from './actions';
+
+export default async function DashboardPage() {
+  const profile = await getDashboardSummary();
+  const cookieStore = await cookies();
+  const savedDensity = cookieStore.get(`dashboard-density-${profile.id}`)?.value;
+  const density = savedDensity === 'compact' ? 'compact' : 'comfortable';
+
+  return (
+    &#x3C;main>
+      &#x3C;h1>Dashboard&#x3C;/h1>
+      &#x3C;p>Signed in as {profile.name}&#x3C;/p>
+      &#x3C;p>GitHub account ID: {profile.id}&#x3C;/p>
+      &#x3C;p>Email: {profile.email ?? 'Not shared by GitHub'}&#x3C;/p>
+      &#x3C;form action={setDashboardDensity}>
+        &#x3C;label htmlFor="density">Display density&#x3C;/label>
+        &#x3C;select id="density" name="density" defaultValue={density}>
+          &#x3C;option value="comfortable">Comfortable&#x3C;/option>
+          &#x3C;option value="compact">Compact&#x3C;/option>
+        &#x3C;/select>
+        &#x3C;button type="submit">Save preference&#x3C;/button>
+      &#x3C;/form>
+    &#x3C;/main>
+  );
+}
+</code></pre>
+<p>Yönetici sayfası da render sırasında politikasını kontrol eder. Bu ikinci kontrol bilerek vardır: bileşen daha sonra farklı bir rotadan veya render yolundan erişilebilir olsa da korumalı kalır.</p>
+<pre><code class="language-tsx">import { requireAdmin } from '@/lib/dal';
+
+export default async function AdminPage() {
+  const admin = await requireAdmin();
+
+  return (
+    &#x3C;main>
+      &#x3C;h1>Admin area&#x3C;/h1>
+      &#x3C;p>Authorized account: {admin.id}&#x3C;/p>
+    &#x3C;/main>
+  );
+}
+</code></pre>
+<p>İlk sayfayı <code>app/dashboard/page.tsx</code>, ikincisini <code>app/admin/page.tsx</code> olarak kaydedin. Veritabanı kayıtları eklerken sahibi <code>requireUser()</code> sonucundan türetin ve her okumayı ya da yazmayı bu kimlikle sınırlayın. Örneğin proje araması hem istenen proje kimliğini hem de <code>owner_id = user.id</code> koşulunu içermelidir; tarayıcıdan gelen <code>ownerId</code> değerine güvenmeyin. Next.js’in <a href="https://nextjs.org/docs/app/guides/data-security">veri güvenliği rehberi</a> bu nedenle sunucuda çalışan bir DAL ve en az gerekli DTO’ları önerir.</p>
+<h2>🛠️ Adım 6: Route Handler ve Server Action’ları Ayrı Ayrı Denetleyin</h2>
+<p>API uç noktaları ayrı giriş noktalarıdır. Bu handler, sayfa yönlendirmesine güvenmek yerine oturum yoksa JSON <code>401</code>, yönetici izin listesinde olmayan oturum açmış bir hesap varsa <code>403</code> döndürür.</p>
+<pre><code class="language-typescript">import { getCurrentUser } from '@/lib/dal';
+import { isAdminId } from '@/lib/access';
+
+export async function GET() {
+  const user = await getCurrentUser();
+
+  if (!user) {
+    return Response.json({ error: 'Unauthorized' }, { status: 401 });
+  }
+
+  if (!isAdminId(user.id)) {
+    return Response.json({ error: 'Forbidden' }, { status: 403 });
+  }
+
+  return Response.json({ adminId: user.id, status: 'authorized' });
+}
+</code></pre>
+<p>Dosyayı <code>app/api/admin/route.ts</code> konumuna kaydedin. Kullanıcıya ait bir uç noktada <code>getCurrentUser()</code> çağırın ve alttaki veri sorgusunu dönen kimlikle sınırlayın. Sayfa URL’sinin eşleşmesinin kardeş API rotasını da koruduğunu varsaymayın.</p>
+<p>Server Action’lar da doğrudan POST isteğiyle çağrılabilir; formun görünür olmaması bunu değiştirmez. Bu örnek gönderilen tercihi doğrular ve çerez anahtarını <code>FormData</code> içinden gelen bir kullanıcı kimliğinden değil, doğrulanmış oturumdan üretir.</p>
+<pre><code class="language-typescript">'use server';
+
+import { cookies } from 'next/headers';
+import { requireUser } from '@/lib/dal';
+
+export async function setDashboardDensity(formData: FormData) {
+  const user = await requireUser();
+  const density = formData.get('density');
+
+  if (density !== 'compact' &#x26;&#x26; density !== 'comfortable') {
+    throw new Error('Invalid display density');
+  }
+
+  const cookieStore = await cookies();
+  cookieStore.set(`dashboard-density-${user.id}`, density, {
+    httpOnly: true,
+    secure: process.env.NODE_ENV === 'production',
+    sameSite: 'lax',
+    path: '/dashboard',
+    maxAge: 60 * 60 * 24 * 30,
+  });
+}
+</code></pre>
+<p>Dosyayı <code>app/dashboard/actions.ts</code> konumuna kaydedin. Çerez yalnızca düşük riskli ve tarayıcıya özgü bir arayüz tercihidir; rol veya izin iddiası değildir. Gerçek bir değişiklikte tüm gönderilen alanları doğrulayın, action içinde <code>requireUser()</code> ya da <code>requireAdmin()</code> çağırın ve DAL’in veritabanı yazmasında sahipliği denetlemesini sağlayın. Next.js’in <a href="https://nextjs.org/docs/app/guides/data-security#mutating-data">Server Action güvenlik rehberi</a>, sayfa düzeyindeki kontrollerin action uç noktasını neden korumadığını açıklar.</p>
+<h2>🧪 Adım 7: Erişim Yollarını Doğrulayın</h2>
+<p>GitHub kimlik bilgilerini ekledikten sonra uygulamayı başlatın. Aşağıdaki yerel kontroller etkin oturum olmadan da çalışır; OAuth dönüşünü tarayıcı üzerinden deneyin.</p>
+<pre><code class="language-bash">pnpm dev
+</code></pre>
+<p>Başka bir terminalde, oturum açılmamış pano isteğinin giriş sayfasına yönlenmesi gerekir. API ise sayfa yönlendirmesi yerine durum kodu döndürmelidir.</p>
+<pre><code class="language-bash">curl -i http://localhost:3000/dashboard
+curl -i http://localhost:3000/api/admin
+</code></pre>
+<p>Beklenen sonuçlar:</p>
+<ul>
+<li><code>/dashboard</code>, <code>/login</code> adresine yönlendirme yanıtı verir.</li>
+<li><code>/api/admin</code>, <code>401</code> ve <code>{"error":"Unauthorized"}</code> döndürür.</li>
+<li>GitHub ile oturum açtıktan sonra <code>/dashboard</code> hesap kimliğini ve tercih formunu gösterir.</li>
+<li><code>compact</code> değerini kaydetmek, Server Action tamamlandıktan sonra seçimi korur. Bu tercih <code>/admin</code> erişimi sağlamaz.</li>
+<li>Oturum açmış hesabın kimliği <code>ADMIN_GITHUB_IDS</code> içinde değilse <code>/admin</code>, <code>/forbidden</code> adresine yönlenir ve <code>/api/admin</code> <code>403</code> döndürür.</li>
+<li>Hesap kimliğini <code>ADMIN_GITHUB_IDS</code> içine ekleyip geliştirme sunucusunu yeniden başlatmak <code>/admin</code> erişimine izin verir ve <code>/api/admin</code> yanıtını <code>200</code> yapar.</li>
+</ul>
+<h2>🛠️ Güven Sınırları ve Sık Yapılan Hatalar</h2>
+<p>Auth.js oturum çerezini sunucuda doğrulayıp çözer; uygulama kodu çerezi ayrıştırmak veya kriptografik olarak doğrulamak yerine <code>auth()</code> kullanmalıdır. Uygulama kodunun aldığı alanları session callback’i belirler; bu listeyi küçük tutun. Hesap kimliği GitHub kullanıcısını belirler ama gizli değildir; erişim politikası sunucu tarafındaki izin listesidir.</p>
+<p>Örnek, her sunucu isteğinde yönetici izin listesini kontrol eder; ancak ortam değişkenlerindeki değişiklikler ancak yeni yapılandırma dağıtıma ulaştığında geçerli olur. İzinlerin hemen kaldırılması gerekiyorsa veya roller organizasyona göre değişiyorsa, rolü DAL içinde güvenilir veritabanından okuyun. Proxy’de veritabanı çağrısı yapmayın ve Proxy sonucunu tek yetkilendirme kontrolü olarak kullanmayın.</p>
+<p>Şu ayrımları koruyun:</p>
+<ul>
+<li>Kimlik doğrulama kimin oturum açtığını, yetkilendirme ise bu kimliğin belirli bir kaynağı okuyup değiştiremeyeceğini belirler.</li>
+<li>Gizli bir düğme, korunan layout, matcher veya yönlendirme Route Handler’ı ya da Server Action’ı korumaz.</li>
+<li>Oturum açmış kullanıcı için bile istenen her veritabanı satırında sahiplik denetlenmelidir.</li>
+<li>Pano tercih çerezi kullanıcının değiştirebileceği bir değerdir; yetkilendirme için tekrar kullanılmamalıdır.</li>
+<li>Uygulama <code>basePath</code> veya dile göre önekli rotalar kullanıyorsa matcher kalıplarını gerçek URL yollarını kapsayacak şekilde uyarlayın.</li>
+<li>Dağıtım ters proxy arkasındaysa, güvenilir host ayarlarını platform ve Auth.js dağıtım belgelerine göre yapılandırın; rastgele forwarded host başlıklarına güvenmeyin.</li>
+</ul>
+<hr>
+<h2>🏁 Sonuç</h2>
+<p><code>proxy.ts</code> ve matcher erken ve düşük maliyetli bir yönlendirme sağlar; Auth.js, sunucu tarafı DAL, Server Component’ler, Route Handler’lar ve Server Action’lar ise verinin kullanıldığı yerde erişim kuralını uygular. Üretime geçmeden önce, anında iptal gereken rollerde ortam izin listesini veritabanı tabanlı yetkilendirmeyle değiştirin ve korunan her kaynak için sahiplik koşullu sorgular ile testler ekleyin.</p>]]></content:encoded>
+      <category><![CDATA[Next.js]]></category>
+      <category><![CDATA[Güvenlik]]></category>
+      <media:thumbnail url="https://suaybsimsek.com/images/nextjs-proxy-authentication-route-protection-thumbnail.webp" />
+    </item>
+    <item>
+      <title><![CDATA[Next.js Static Export Dağıtımı: Dynamic Route’lar, basePath ve Asset’ler]]></title>
+      <link>https://suaybsimsek.com/tr/posts/nextjs-static-export-production-deployment</link>
+      <description><![CDATA[Next.js 16.4.5 statik çıktısını önceden üretilen dynamic route’lar, doğru alt yol asset URL’leri, tutarlı trailing slash çıktısı ve dağıtım kontrolleriyle yayınlayın.]]></description>
+      <pubDate>Thu, 03 Dec 2026 00:00:00 GMT</pubDate>
+      <atom:updated>2026-12-04T00:00:00.000Z</atom:updated>
+      <guid isPermaLink="true">https://suaybsimsek.com/tr/posts/nextjs-static-export-production-deployment</guid>
+      <content:encoded><![CDATA[<p>Statik export yalnızca bir build seçeneği değildir; dağıtımdan sonra nelerin çalışabileceğini de değiştirir. Bu rehberde küçük bir App Router sitesi kuracak, tüm dinamik route’ları önceden üretecek ve statik host’un sunacağı dosya ve URL’leri doğrulayacağız.</p>
+<h2>🌟 Üretime ne gider?</h2>
+<p><code>output: 'export'</code> ayarıyla <code>next build</code>, route’ları HTML’e dönüştürür ve tarayıcının ihtiyaç duyduğu JavaScript, CSS ve diğer asset’leri üretir. Sonuç statik dosya sunabilen bir hostta çalışır; ancak dağıtımdan sonra bilinmeyen bir route’u çözümleyecek, istek cookie’si okuyacak veya server action çalıştıracak bir Next.js sunucusu yoktur. Desteklenen build-time modelini ve sınırlarını <a href="https://nextjs.org/docs/app/guides/static-exports">static export kılavuzu</a> açıklar.</p>
+<p>Build’i sunucu tarafındaki işlerin yapıldığı an olarak düşünün. İstek sırasında bulunması gereken route, sayfa verisi ve metadata, export yüklenmeden önce bilinmeli ve üretilmelidir.</p>
+<h2>📋 Gereksinimler</h2>
+<ul>
+<li>Next.js 16.4.5 App Router projesi ve projenin paket yöneticisi.</li>
+<li>HTML, JavaScript, CSS ve görsel dosyalarını sunabilen bir statik host veya object storage website endpoint’i.</li>
+<li>Doğrudan açılması gereken tüm route’lar için build sırasında kullanılabilir bir veri kaynağı.</li>
+<li>Dağıtım yolu kararı: <code>https://example.com/</code> gibi alan adı kökü ya da <code>https://example.com/docs/</code> gibi bir alt yol.</li>
+</ul>
+<p>Kod örneklerinde build’in dış bir API’ye bağlı kalmaması ve tekrarlanabilir olması için yerel bir yazı listesi kullanılıyor.</p>
+<h2>🛠️ Adım 1: İstek zamanında çalışan özellikleri export dışında tutun</h2>
+<p>Bir sayfa <code>next build</code> sırasında üretilebiliyor ve sonrasında değişmeden sunulabiliyorsa statik export için uygundur. <code>cookies()</code>, <code>headers()</code>, Proxy, Server Actions, ISR veya gelen isteğe bağlı Route Handler’lar gibi istek zamanındaki Next.js özelliklerini sağlamaz. Bir <code>GET</code> Route Handler açıkça statik olarak işaretlendiğinde dosyaya dönüştürülebilir; dağıtımdan sonra canlı isteği inceleyemez. Bir özelliğin uygun olup olmadığını belirlerken <a href="https://nextjs.org/docs/app/guides/static-exports#unsupported-features">static export’un desteklenen ve desteklenmeyen özellikleri</a> son kontrolünüz olsun.</p>
+<p>Sayfanın kullanıcıya özel veriye ihtiyacı varsa genel bir sayfa kabuğu üretip bu veriyi tarayıcının erişebildiği bir API’den alın veya uygulamayı Next.js sunucusuyla dağıtın. API kimlik bilgilerini ve diğer sırları istemci koduna ya da <code>NEXT_PUBLIC_*</code> değişkenlerine koymayın; bu değerler tarayıcı paketine eklenir.</p>
+<h2>🛠️ Adım 2: Her dynamic route’u build sırasında üretin</h2>
+<p><code>src/app/posts/[slug]/page.tsx</code> route’u için export’ta bulunması gereken her slug adına bir nesne döndürün. Aşağıda basit bir yerel veri kaynağı var; üretim projesi bunu build sırasında doğrulanmış içerik yükleyen bir kaynakla değiştirebilir.</p>
+<pre><code class="language-typescript">export const posts = [
+  {
+    slug: 'static-export-basics',
+    title: 'Static export basics',
+    summary: 'Render a known page at build time.',
+  },
+  {
+    slug: 'dynamic-routes',
+    title: 'Dynamic routes',
+    summary: 'Generate a route for every known slug.',
+  },
+] as const;
+</code></pre>
+<p>Aşağıdaki route, Next.js 16’nın promise tabanlı <code>params</code> türünü kullanır ve yalnızca bilinen yolları döndürür. <code>dynamicParams = false</code> sözleşmeyi açık hale getirir: üretilen listede olmayan slug, export’un sonradan oluşturabileceği bir route değildir. Ayrıntılar için <a href="https://nextjs.org/docs/app/api-reference/functions/generate-static-params">generateStaticParams</a> ve <a href="https://nextjs.org/docs/app/api-reference/file-conventions/route-segment-config#dynamicparams"><code>dynamicParams</code> route-segment ayarına</a> bakın.</p>
+<pre><code class="language-tsx">import { notFound } from 'next/navigation';
+import { posts } from '../../../lib/posts';
+
+export const dynamicParams = false;
+
+export function generateStaticParams() {
+  return posts.map(post => ({ slug: post.slug }));
+}
+
+export default async function Page({ params }: { params: Promise&#x3C;{ slug: string }> }) {
+  const { slug } = await params;
+  const post = posts.find(item => item.slug === slug);
+
+  if (!post) notFound();
+
+  return (
+    &#x3C;main>
+      &#x3C;h1>{post.title}&#x3C;/h1>
+      &#x3C;p>{post.summary}&#x3C;/p>
+    &#x3C;/main>
+  );
+}
+</code></pre>
+<p><code>next build</code> sırasında Next.js, <code>generateStaticParams()</code> işlevini çağırır ve dönen her slug için bir HTML sayfası üretir. Route verisi uzaktaki bir servisten geliyorsa build job’ının bu servise erişebildiğinden emin olun; eksik veya geçersiz kayıtta build başarısız olsun. Tarayıcıdan yapılacak bir istek, hiç export edilmemiş sayfayı sonradan üretemez.</p>
+<h2>🛠️ Adım 3: URL ön ekini ve çıktı biçimini ayarlayın</h2>
+<p>Build almadan önce son kullanıcı URL’sini belirleyin. <code>basePath</code> üretilen istemci paketlerine gömülür; dağıtım yolunu daha sonra değiştirmek için yeniden build gerekir. Örneğin <code>/docs</code> gibi bir prefix kullanın ve sonuna slash eklemeyin. Alt yol dağıtımlarını <a href="https://nextjs.org/docs/app/api-reference/config/next-config-js/basePath">resmî <code>basePath</code> başvurusu</a> açıklar.</p>
+<pre><code class="language-typescript">import type { NextConfig } from 'next';
+
+const basePath = process.env.NEXT_PUBLIC_BASE_PATH ?? '';
+
+if (basePath &#x26;&#x26; (!basePath.startsWith('/') || basePath.endsWith('/'))) {
+  throw new Error('NEXT_PUBLIC_BASE_PATH must start with / and must not end with /');
+}
+
+const nextConfig: NextConfig = {
+  output: 'export',
+  distDir: 'build',
+  basePath,
+  trailingSlash: true,
+  images: {
+    unoptimized: true,
+  },
+};
+
+export default nextConfig;
+</code></pre>
+<p>Bu örnekte, repodaki yapılandırmayla aynı şekilde <code>distDir: 'build'</code> kullanılıyor ve export <code>build/</code> dizinine yazılıyor. Bu ayar yoksa varsayılan export dizini <code>out/</code> olur. <code>trailingSlash: true</code> iken <code>/posts/dynamic-routes/</code> yolu <code>build/posts/dynamic-routes/index.html</code> dosyasıyla temsil edilir; bu yapı, dizinin <code>index.html</code> dosyasını sunan hostlarda doğal biçimde çalışır. Varsayılan <code>false</code> değerinde <code>build/posts/dynamic-routes.html</code> gibi <code>.html</code> dosyaları üretilir; temiz URL’leri bu dosyalara eşlemek host’un görevidir. İki biçim de <a href="https://nextjs.org/docs/app/api-reference/config/next-config-js/trailingSlash"><code>trailingSlash</code> başvurusunda</a> açıklanır.</p>
+<p><code>/docs</code> dağıtımı için host, <code>build/</code> içeriğini <code>/docs/</code> URL ön ekinde yayınlamalıdır. Dosyalar export dizininin içinde kalır; <code>basePath</code> üretilen URL’leri değiştirir, host’un dizini aynı prefix altında sunması gereğini ortadan kaldırmaz.</p>
+<h2>🛠️ Adım 4: Link ve asset yollarını aynı prefix’e bağlayın</h2>
+<p><code>next/link</code> ile verilen route’lara Next.js <code>basePath</code> değerini kendisi ekler. Public dosyalar farklıdır: <code>public/images/brand-mark.svg</code> dosyası sitenin public URL’sinden sunulur, bu nedenle URL’ye prefix’i ekleyin. Aynı kural <code>next/image</code> bileşenine verilen <code>src</code> için de geçerlidir. Bu örnekte varsayılan görsel optimizer’ı sunucu gerektirdiği için <code>images.unoptimized</code> kullanılıyor.</p>
+<pre><code class="language-tsx">import Image from 'next/image';
+
+const basePath = process.env.NEXT_PUBLIC_BASE_PATH ?? '';
+
+export function BrandMark() {
+  return &#x3C;Image src={basePath + '/images/brand-mark.svg'} alt="Brand" width={160} height={40} />;
+}
+</code></pre>
+<p><code>assetPrefix</code> ayarını yalnızca <code>/_next/static/*</code> gibi Next.js build asset’lerini bilerek bir CDN’den sunacaksanız kullanın. <code>basePath</code> yerine geçmez; uygulama route’larına veya <code>public/</code> içindeki dosyalara prefix eklemez. Ayrıntılar için <a href="https://nextjs.org/docs/app/api-reference/config/next-config-js/assetPrefix">resmî <code>assetPrefix</code> başvurusuna</a> ve <a href="https://nextjs.org/docs/app/api-reference/file-conventions/public-folder">public klasör başvurusuna</a> bakın.</p>
+<p>Bu repoda <code>/graphql</code> ve <code>/api/*</code> rewrites ayarları yalnızca geliştirme ortamında eklenir. Dev server çalışırken bu istekleri proxy edebilir; ancak statik export’a dağıtım zamanında çalışacak bir rewrite kuralı yazılmaz. Üretimde tarayıcı isteklerini gerçek API origin’ine yönlendirin veya host/CDN üzerinde reverse proxy kuralı tanımlayın; API’nin CORS ayarına dağıtılmış site origin’ini de ekleyin. <a href="https://nextjs.org/docs/app/api-reference/config/next-config-js/rewrites">Rewrites başvurusu</a>, rewrites ayarlarının static export’ta desteklenmediğini belirtir.</p>
+<h2>🧪 Adım 5: Build alın ve export dosyalarını inceleyin</h2>
+<p>Aşağıdaki komutlar repoda yapılandırılmış <code>build/</code> dizinini ve POSIX shell’i varsayar. Yalnızca geliştirme sunucusuna bakmak yerine hem kök sayfanın hem de üretilen dynamic route’un dosyalarını kontrol eder.</p>
+<pre><code class="language-bash">pnpm build
+test -f build/index.html
+test -f build/posts/dynamic-routes/index.html
+printf 'Static route files exist\n'
+</code></pre>
+<p>Beklenen sonuç: build tamamlanır, iki <code>test</code> komutu <code>0</code> durum koduyla biter ve son satır yazdırılır. Route dosyası yoksa ilgili segmentte <code>generateStaticParams()</code> bulunduğunu ve dönen veride slug’ın yer aldığını kontrol edin.</p>
+<p>Şimdi alt yol için build alın ve HTML’deki URL referanslarını inceleyin:</p>
+<pre><code class="language-bash">NEXT_PUBLIC_BASE_PATH=/docs pnpm build
+test -f build/posts/dynamic-routes/index.html
+rg -o '/docs/_next/static/[^"]+' build/index.html | head -1
+</code></pre>
+<p>Route dosyası yine <code>build/posts/</code> altında bulunmalıdır; eşleşen tarayıcı URL’si <code>/docs/posts/dynamic-routes/</code> olur. Asset aramasının <code>/docs/_next/static/</code> ile başlaması beklenir. Sayfada <code>BrandMark</code> kullanıyorsanız üretilen görsel URL’si <code>/docs/images/</code> ile başlamalıdır. Kök dizinde çalışan basit bir statik önizleme, <code>/docs</code> mount’unu tek başına modellemez; export dizinini bu prefix’te yayınlayan bir preview host ya da yerel sunucu eşlemesi kullanın.</p>
+<h2>▶️ Adım 6: Önizleyin ve dağıtımı doğrulayın</h2>
+<p>Alan adı köküne dağıtım için export dizinini bir statik sunucuyla açın. Geliştirme sunucusu bu kontrolün yerine geçmez; çünkü yalnızca yüklediğiniz dosyaların çözemeyeceği route’ları ve istek proxy’lerini çalıştırabilir.</p>
+<pre><code class="language-bash">pnpm dlx serve build
+</code></pre>
+<p><code>http://localhost:3000/</code> adresini açın; ardından <code>http://localhost:3000/posts/dynamic-routes/</code> adresine doğrudan gidip sayfayı yenileyin. Üretilmiş sayfa ve asset’ler bir Next.js süreci olmadan yüklenmelidir. Alt yol build’ini yayına almadan önce aynı kontrolleri gerçek <code>/docs/</code> preview URL’sinde tekrarlayın; HTML, CSS, JavaScript, görseller ve API isteklerinin doğru host ve prefix’i kullandığını doğrulayın.</p>
+<p>Dağıtımda şu noktaları da kontrol edin:</p>
+<ul>
+<li>Yalnızca client-side gezinmeyle değil, nested route’u doğrudan açın. Host ilgili <code>index.html</code> dosyasını sunmalı veya temiz URL’yi <code>.html</code> dosyasına eşlemelidir.</li>
+<li>Üretilen route’un ve <code>/_next/static/</code> asset’lerinin <code>200</code> döndürdüğünü doğrulayın. Eksik prefix çoğunlukla JavaScript veya CSS isteklerinde <code>404</code> üretir ve sayfayı boş bırakabilir.</li>
+<li>Bilinmeyen slug’ın host’un <code>404</code> sayfasını döndürdüğünü kontrol edin. Statik export’ta yeni slug eklemek yeniden build alıp dağıtım yapmayı gerektirir.</li>
+<li>Public build verisinde kimlik bilgisi veya özel kullanıcı kaydı bulunmadığından emin olun. Siteye erişebilen herkes statik HTML ve JavaScript’i indirebilir.</li>
+<li>Uygulama ayrı bir API çağırıyorsa bu isteği dağıtılmış origin üzerinden test edin. Geliştirme rewrite’ı, üretimde eksik API URL’sini veya CORS ayarını gizleyebilir.</li>
+</ul>
+<hr>
+<h2>🏁 Sonuç</h2>
+<p>Bu dağıtım modelinde her route açıktır: <code>generateStaticParams()</code> sayfaları üretir, <code>basePath</code> public konumu build sırasında sabitler ve <code>trailingSlash</code> host’un sunacağı dosya yapısını belirler. Üretime geçmeden önce nested route’u son mount yolu üzerinden doğrudan açan ve asset’lerle API çağrılarını doğrulayan bir preview kontrolü ekleyin.</p>]]></content:encoded>
+      <category><![CDATA[Next.js]]></category>
+      <category><![CDATA[Yapılandırma]]></category>
+      <category><![CDATA[Performans]]></category>
+      <media:thumbnail url="https://suaybsimsek.com/images/nextjs-static-export-production-deployment-thumbnail.webp" />
+    </item>
+    <item>
+      <title><![CDATA[Next.js App Router Temelleri: Layout, İç İçe Route ve Dynamic Segment’ler]]></title>
+      <link>https://suaybsimsek.com/tr/posts/nextjs-app-router-layouts-dynamic-routes</link>
+      <description><![CDATA[Next.js 16.4.5 App Router ile küçük bir blog kurun; layout, route group, dynamic params, yüklenme arayüzü ve hata sınırlarının çalışan örnekte nasıl birleştiğini öğrenin.]]></description>
+      <pubDate>Wed, 02 Dec 2026 00:00:00 GMT</pubDate>
+      <atom:updated>2026-12-04T00:00:00.000Z</atom:updated>
+      <guid isPermaLink="true">https://suaybsimsek.com/tr/posts/nextjs-app-router-layouts-dynamic-routes</guid>
+      <content:encoded><![CDATA[<p>App Router’da klasörler ve belirli özel dosyalar birlikte route ağacını oluşturur. Bu tutorial’da küçük bir blog listesi ve makale sayfası kurarak ortak layout’ların, route group’ların, dynamic param’ların ve route seviyesindeki geri dönüş arayüzlerinin Next.js 16.4.5’te nasıl çalıştığını göreceksiniz.</p>
+<h2>🌟 Neler Oluşturacağız</h2>
+<p>Sonuçta ortak bir site kabuğu, <code>/blog</code> listesi ve her makale için bir detay sayfası olacak. <code>(site)</code> klasörü herkese açık sayfaları URL’ye yeni bir segment eklemeden düzenler; <code>[slug]</code> ise makalenin kimliğini yakalar.</p>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<table><thead><tr><th>Dosya</th><th>URL veya sorumluluk</th></tr></thead><tbody><tr><td><code>src/app/layout.tsx</code></td><td><code>&#x3C;html></code> ve <code>&#x3C;body></code> içeren zorunlu root layout</td></tr><tr><td><code>src/app/(site)/layout.tsx</code></td><td>Site bölümünün ortak navigasyonu</td></tr><tr><td><code>src/app/(site)/page.tsx</code></td><td><code>/</code> ana sayfası</td></tr><tr><td><code>src/app/(site)/blog/page.tsx</code></td><td><code>/blog</code> makale listesi</td></tr><tr><td><code>src/app/(site)/blog/[slug]/page.tsx</code></td><td><code>/blog/:slug</code> makale detayı</td></tr><tr><td><code>loading.tsx</code> ve <code>error.tsx</code></td><td>Makale segmentinin yüklenme ve beklenmeyen hata arayüzleri</td></tr></tbody></table>
+<p>Temel kural basit: klasörler URL segmentlerini, <code>page.tsx</code> ve <code>layout.tsx</code> gibi dosyalar ise o segmentlerde gösterilecek arayüzü tanımlar. Klasör tek başına herkese açık bir sayfa oluşturmaz.</p>
+<h2>📋 Gereksinimler</h2>
+<ul>
+<li>Kurulu Next.js sürümüyle uyumlu Node.js ve pnpm.</li>
+<li>Temel TypeScript ve React bilgisi.</li>
+<li>Terminal ve metin düzenleyici.</li>
+</ul>
+<p>Örnek, route davranışlarını veritabanı veya API kimlik bilgileri olmadan deneyebilmeniz için bellekte tutulan yerel veriyi kullanır.</p>
+<h2>🛠️ Adım 1: Projeyi Oluşturun ve Route Ağacını Planlayın</h2>
+<p>Resmi App Router başlangıç aracını kullanın, ardından örneklerde kullanılan Next.js sürümüne sabitleyin. Sorulduğunda TypeScript, ESLint, App Router ve <code>src/</code> klasörünü seçin; stil tercihleri route ağacını değiştirmez.</p>
+<pre><code class="language-bash">pnpm create next-app app-router-guide
+cd app-router-guide
+pnpm add next@16.4.5
+</code></pre>
+<p>Aşağıdaki dosyaları oluşturun veya bu düzene getirin. Route group adı bilerek parantez içindedir; dynamic klasör adı ise köşeli parantez kullanır.</p>
+<pre><code class="language-text">src/
+├── app/
+│   ├── layout.tsx
+│   ├── not-found.tsx
+│   └── (site)/
+│       ├── layout.tsx
+│       ├── page.tsx
+│       └── blog/
+│           ├── page.tsx
+│           └── [slug]/
+│               ├── page.tsx
+│               ├── loading.tsx
+│               └── error.tsx
+└── lib/
+    └── posts.ts
+</code></pre>
+<p><code>(site)</code> bir route group’tur: dosyaları düzenlemeye ve layout bağlamaya yarar ama URL’de görünmez. Bu nedenle <code>(site)/blog/page.tsx</code>, <code>/(site)/blog</code> değil <code>/blog</code> adresine karşılık gelir. Farklı gruplarda aynı URL yolunu tanımlamayın; iki tanım aynı route için çakışır.</p>
+<h2>🛠️ Adım 2: Root ve Bölüm Layout’larını Ekleyin</h2>
+<p>Her App Router ağacında root layout bulunmalıdır. Belge etiketleri root layout’a aittir; iç içe layout’lar yalnızca kendi klasörlerinin altındaki sayfaları sarar ve <code>children</code> içeriğini doğru yerde göstermelidir.</p>
+<pre><code class="language-tsx">import type { ReactNode } from 'react';
+
+export default function RootLayout({ children }: Readonly&#x3C;{ children: ReactNode }>) {
+  return (
+    &#x3C;html lang="en">
+      &#x3C;body>{children}&#x3C;/body>
+    &#x3C;/html>
+  );
+}
+</code></pre>
+<p>Bu root dosyayı <code>src/app/layout.tsx</code> konumuna koyun. Alttaki site layout’u ana sayfaya, listeye ve tüm makale rotalarına navigasyon ekler; aynı işaretlemeyi her sayfada tekrarlamaz.</p>
+<pre><code class="language-tsx">import Link from 'next/link';
+import type { ReactNode } from 'react';
+
+export default function SiteLayout({ children }: Readonly&#x3C;{ children: ReactNode }>) {
+  return (
+    &#x3C;>
+      &#x3C;header>
+        &#x3C;nav aria-label="Main navigation">
+          &#x3C;Link href="/">Home&#x3C;/Link>
+          {' | '}
+          &#x3C;Link href="/blog">Blog&#x3C;/Link>
+        &#x3C;/nav>
+      &#x3C;/header>
+      &#x3C;main>{children}&#x3C;/main>
+    &#x3C;/>
+  );
+}
+</code></pre>
+<p>İkinci dosyayı <code>src/app/(site)/layout.tsx</code> olarak kaydedin. Bileşim <code>RootLayout → SiteLayout → page</code> şeklindedir; root layout iç içe layout’ta tekrarlanmaz. Route group’lar birden fazla root layout’a da izin verir, ancak farklı root layout’ları kullanan sayfalar arasında gezinmek tam sayfa yüklemesi yapar. Bu örnekte tek root layout daha basit.</p>
+<h2>🛠️ Adım 3: Küçük ve Güvenilir Bir Makale Kataloğu Ekleyin</h2>
+<p>Route verisini URL parametresinden dosya yolu türeterek değil, ayrı bir modülde tutun. Aşağıdaki tam slug eşleşmesi yalnızca katalogdaki kayıtları kabul eder; bilinmeyen değerler için sayfanın not-found akışını kullanmasını sağlar.</p>
+<pre><code class="language-typescript">export type Post = {
+  slug: string;
+  title: string;
+  excerpt: string;
+  paragraphs: string[];
+};
+
+const posts: Post[] = [
+  {
+    slug: 'app-router-basics',
+    title: 'How the App Router fits together',
+    excerpt: 'A short tour of layouts, pages, and route segments.',
+    paragraphs: [
+      'Folders describe the route tree, while special files provide the UI for each part of it.',
+      'A shared layout keeps navigation in one place as readers move between pages.',
+    ],
+  },
+  {
+    slug: 'dynamic-routes',
+    title: 'A route for every article',
+    excerpt: 'Use a dynamic segment when content has a stable slug.',
+    paragraphs: [
+      'The slug is a route parameter, not a trusted filesystem path.',
+      'Resolve it against known content and return a not-found page for unknown values.',
+    ],
+  },
+];
+
+export function getPosts(): Post[] {
+  return posts;
+}
+
+export function getPostBySlug(slug: string): Post | undefined {
+  return posts.find(post => post.slug === slug);
+}
+</code></pre>
+<p>Ana sayfa aynı katalogdaki yazılara bağlantı verebilir. <code>Link</code>, dahili rotalarda client-side gezinme sağlar ve tarayıcı için normal bir bağlantı hedefi de üretir.</p>
+<pre><code class="language-tsx">import Link from 'next/link';
+import { getPosts } from '@/lib/posts';
+
+export default function HomePage() {
+  const posts = getPosts();
+
+  return (
+    &#x3C;section>
+      &#x3C;h1>Route Notes&#x3C;/h1>
+      &#x3C;p>Learn the App Router by following a small blog.&#x3C;/p>
+      &#x3C;ul>
+        {posts.map(post => (
+          &#x3C;li key={post.slug}>
+            &#x3C;Link href={`/blog/${post.slug}`}>{post.title}&#x3C;/Link>
+          &#x3C;/li>
+        ))}
+      &#x3C;/ul>
+    &#x3C;/section>
+  );
+}
+</code></pre>
+<p>Dosyayı <code>src/app/(site)/page.tsx</code> konumuna kaydedin. Açık <code>key</code>, React’in liste öğelerini kararlı biçimde eşleştirmesini sağlar.</p>
+<h2>🛠️ Adım 4: Listeyi ve Dynamic Makale Sayfasını Oluşturun</h2>
+<p>İç içe <code>blog/page.tsx</code>, <code>/blog</code> rotasını oluşturur; <code>[slug]/page.tsx</code> ise makale adreslerini karşılar. Next.js 16.4.5’te <code>params</code> asenkron olduğundan <code>slug</code> değerini okumadan önce await etmeniz gerekir.</p>
+<pre><code class="language-tsx">import Link from 'next/link';
+import { getPosts } from '@/lib/posts';
+
+export default function BlogIndexPage() {
+  const posts = getPosts();
+
+  return (
+    &#x3C;section>
+      &#x3C;h1>Articles&#x3C;/h1>
+      &#x3C;ul>
+        {posts.map(post => (
+          &#x3C;li key={post.slug}>
+            &#x3C;h2>
+              &#x3C;Link href={`/blog/${post.slug}`}>{post.title}&#x3C;/Link>
+            &#x3C;/h2>
+            &#x3C;p>{post.excerpt}&#x3C;/p>
+          &#x3C;/li>
+        ))}
+      &#x3C;/ul>
+    &#x3C;/section>
+  );
+}
+</code></pre>
+<p>Ardından dynamic sayfayı ekleyin. <code>generateStaticParams</code>, build sırasında hangi makale slug’larının önceden üretileceğini bildirir; <code>dynamicParams = false</code> bilinmeyen slug’larda istek anında üretim yapmak yerine not-found sonucu verir.</p>
+<pre><code class="language-tsx">import { notFound } from 'next/navigation';
+import { getPostBySlug, getPosts } from '@/lib/posts';
+
+export function generateStaticParams() {
+  return getPosts().map(post => ({ slug: post.slug }));
+}
+
+export const dynamicParams = false;
+
+export default async function BlogPostPage({ params }: { params: Promise&#x3C;{ slug: string }> }) {
+  const { slug } = await params;
+  const post = getPostBySlug(slug);
+
+  if (!post) {
+    notFound();
+  }
+
+  return (
+    &#x3C;article>
+      &#x3C;h1>{post.title}&#x3C;/h1>
+      &#x3C;p>{post.excerpt}&#x3C;/p>
+      {post.paragraphs.map(paragraph => (
+        &#x3C;p key={paragraph}>{paragraph}&#x3C;/p>
+      ))}
+    &#x3C;/article>
+  );
+}
+</code></pre>
+<p>Bu küçük katalogda üretim listesi ve içerik araması aynı bellek içi kaynağı okur; böylece slug listeleri birbirinden kopmaz. İçerik CMS’e taşınırsa her ikisinde de aynı güvenilir kaynağı kullanın ve veriyi göstermeden önce dönen yapıyı doğrulayın.</p>
+<h2>🛠️ Adım 5: Loading, Not-Found ve Error Arayüzlerini Ekleyin</h2>
+<p>Bu dosya kuralları bulundukları klasöre göre kapsam kazanır. <code>loading.tsx</code>, segmentin sayfası ve alt bileşenleri için Suspense fallback’i sağlar; aynı klasördeki layout’u sarmaz. Asenkron iş bekleyen bir sayfa olduğunda daha görünür olur, bu nedenle bellekteki örnek fallback’i fark edemeyeceğiniz kadar hızlı bitebilir.</p>
+<pre><code class="language-tsx">export default function Loading() {
+  return &#x3C;p role="status">Loading article…&#x3C;/p>;
+}
+</code></pre>
+<p>Arama başarısız olduğunda <code>notFound()</code> çağırın. Root seviyesindeki <code>not-found.tsx</code> uygulamanın genel fallback’ini tanımlar; belirli bir bölümün farklı bir metne ihtiyacı varsa bu dosya daha alt klasöre eklenebilir.</p>
+<pre><code class="language-tsx">export default function NotFound() {
+  return (
+    &#x3C;section>
+      &#x3C;h1>Article not found&#x3C;/h1>
+      &#x3C;p>Check the address or return to the article index.&#x3C;/p>
+    &#x3C;/section>
+  );
+}
+</code></pre>
+<p>Beklenmeyen render hatalarını <code>error.tsx</code> karşılar. Error boundary bir Client Component olmalı; atılan değerle birlikte <code>retry()</code> fonksiyonunu alır. Sunucu tarafındaki ham hata ayrıntılarını okuyucuya göstermeyin.</p>
+<pre><code class="language-tsx">'use client';
+
+export default function BlogError({ retry }: { error: unknown; retry: () => void }) {
+  return (
+    &#x3C;section role="alert">
+      &#x3C;h1>This article could not be loaded.&#x3C;/h1>
+      &#x3C;button onClick={() => retry()}>Try again&#x3C;/button>
+    &#x3C;/section>
+  );
+}
+</code></pre>
+<p>Dosyayı <code>[slug]/page.tsx</code> ile aynı klasöre koyun. Bu sınır segmentin sayfasındaki ve altındaki hataları yakalar; aynı segmentteki veya üst klasörlerdeki layout hatalarını yakalamaz. Root layout hataları için <code>global-error.tsx</code> kullanın; ham sunucu ayrıntılarını sayfada göstermeden, temizlenmiş tanılamaları özel izleme sistemine gönderin.</p>
+<h2>🧪 Adım 6: Rotaları Çalıştırıp Doğrulayın</h2>
+<p>Geliştirme sunucusunu başlatıp makale listesini açın. İlk iki istek başarılı olmalı; bilinmeyen slug not-found davranışını göstermelidir.</p>
+<pre><code class="language-bash">pnpm dev
+</code></pre>
+<p>Beklenen: terminal yerel bir adres, genellikle <code>http://localhost:3000</code> yazdırır. Başka bir terminalde rotaları kontrol edin:</p>
+<pre><code class="language-bash">curl -s -o /dev/null -w '%{http_code}\n' http://localhost:3000/blog
+curl -s -o /dev/null -w '%{http_code}\n' http://localhost:3000/blog/app-router-basics
+curl -s -o /dev/null -w '%{http_code}\n' http://localhost:3000/blog/unknown-slug
+</code></pre>
+<p>Beklenen durum kodları sırasıyla <code>200</code>, <code>200</code> ve <code>404</code> olmalıdır. Ardından production build alın:</p>
+<pre><code class="language-bash">pnpm build
+</code></pre>
+<p>Build başarıyla tamamlanmalı ve ana sayfa, liste ile üretilen makale rotalarını göstermelidir. Kataloğa yeni kayıt eklediğinizde hem liste hem <code>generateStaticParams</code> aynı kaynaktan güncellenir.</p>
+<h2>🛠️ Adım 7: Runtime veya Statik Hosting Kararını Bilinçli Verin</h2>
+<p>Node.js dağıtımında <code>dynamicParams</code> açıksa Next.js dynamic rotaları istek anında render edebilir. Bu örnek ise <code>generateStaticParams</code> kullanır ve listede olmayan parametreleri kapatır; build sırasında tüm slug’lar biliniyorsa bu yapı statik export’a da uygundur.</p>
+<p><code>output: 'export'</code> kullanıyorsanız <code>generateStaticParams</code> kalsın ve bu segmenti <code>dynamicParams = true</code> yapmayın: statik sunucu deploy sonrasında listede olmayan bir route’u sunucu tarafında üretemez. Hosting tarafında 404 yanıtını da yapılandırın. <code>loading.tsx</code>, Next.js runtime’ında bekleyen route işleri için yararlıdır; statik dosya sunucusu yeni istek için sunucu fallback’i stream edemez.</p>
+<p>Slug aramasını bilinen kayıtlarla sınırlı tutun. Kullanıcı girdisini dosya yolu veya dinamik import ifadesine doğrudan eklemeyin; içerik veritabanına ya da CMS’e taşındığında kimliği doğrulayın ve özel içeriği döndürmeden önce yetki kontrolü yapın.</p>
+<p>Sürüm ayrıntıları için resmi <a href="https://nextjs.org/docs/app/getting-started/project-structure">project structure</a>, <a href="https://nextjs.org/docs/app/getting-started/layouts-and-pages">layouts and pages</a>, <a href="https://nextjs.org/docs/app/api-reference/file-conventions/route-groups">route groups</a>, <a href="https://nextjs.org/docs/app/api-reference/file-conventions/dynamic-routes">dynamic segments</a>, <a href="https://nextjs.org/docs/app/api-reference/functions/generate-static-params"><code>generateStaticParams</code></a>, <a href="https://nextjs.org/docs/app/api-reference/file-conventions/loading"><code>loading.tsx</code></a>, <a href="https://nextjs.org/docs/app/api-reference/file-conventions/error"><code>error.tsx</code></a> ve <a href="https://nextjs.org/docs/app/guides/static-exports">static exports</a> kılavuzlarına bakın.</p>
+<hr>
+<h2>🏁 Sonuç</h2>
+<p>App Router’da klasörler URL segmentlerini, özel dosyalar da bu segmentlerin arayüzünü oluşturur: layout’lar ortak kabukları birleştirir, route group’lar URL’yi değiştirmeden dosyaları düzenler, dynamic segment’ler ise güvenilir içerik kimliklerinden sayfa üretir. Loading, not-found ve error kuralları her rotanın durumlarını ilgili kodun yanında tutar.</p>
+<p>Production’a geçmeden önce örnek kataloğu doğrulanan bir içerik kaynağıyla değiştirin, sunucu hataları için izleme ekleyin ve bilinmeyen slug’ların istek anında mı üretileceğine yoksa statik dağıtımda reddedileceğine mi karar verin.</p>]]></content:encoded>
+      <category><![CDATA[Next.js]]></category>
+      <category><![CDATA[React]]></category>
+      <category><![CDATA[Başlangıç Rehberi]]></category>
+      <media:thumbnail url="https://suaybsimsek.com/images/nextjs-app-router-layouts-dynamic-routes-thumbnail.webp" />
+    </item>
+    <item>
+      <title><![CDATA[Next.js 16’da Veri Çekme ve Cache Revalidation]]></title>
+      <link>https://suaybsimsek.com/tr/posts/nextjs-data-fetching-cache-revalidation</link>
+      <description><![CDATA[Next.js 16 Cache Components ile sunucuda render edilen bir yazı listesi kurun; cache süresini, etiketleri ve korumalı on-demand revalidation webhook’unu yönetin.]]></description>
+      <pubDate>Wed, 02 Dec 2026 00:00:00 GMT</pubDate>
+      <atom:updated>2026-12-04T00:00:00.000Z</atom:updated>
+      <guid isPermaLink="true">https://suaybsimsek.com/tr/posts/nextjs-data-fetching-cache-revalidation</guid>
+      <content:encoded><![CDATA[<p>Bir Server Component içinde veri çekmek kolaydır; asıl karar veriyi önbelleğe alıp almayacağınız ve bunun güncellik, gecikme ve dağıtım üzerindeki etkisidir. Bu öğreticide Next.js 16 Cache Components modeliyle küçük bir yazı listesi kuracak, ardından veriyi ve yolu yeniden doğrulama için işaretleyen korumalı bir webhook ekleyeceksiniz.</p>
+<h2>🌟 Neler Oluşturacaksınız</h2>
+<p>Örnek, CMS’teki herkese açık yazı listesini sunucuda çalışan bir işlevden okur, yanıtı doğrular ve kısa süreliğine önbelleğe alır. CMS webhook’u daha sonra <code>posts</code> etiketini eski olarak işaretleyip <code>/posts</code> yolunu yeniden doğrulayabilir. Önerilen <code>revalidateTag('posts', 'max')</code> davranışında ilk ziyaret eski değeri döndürebilir; Next.js arka planda yeniler ve sonraki ziyaret güncel yanıtı alır.</p>
+<p>Next.js 16.4.5’te iki ayrı önbellekleme modeli bulunur. Cache Components, <code>cacheComponents</code> ile isteğe bağlı olarak açılır; açıkken yalnızca <code>use cache</code> ile işaretlenen kapsamlar önbelleğe alınır. Bu özellik açılmamışsa <code>fetch</code> istekleri varsayılan olarak önbelleğe alınmaz. Eski Next.js sürümlerinden kalan varsayımları iki modelden birine taşımayın. Sürüme uygun davranış için <a href="https://nextjs.org/docs/app/getting-started/fetching-data">veri çekme rehberini</a>, <a href="https://nextjs.org/docs/app/api-reference/config/next-config-js/cacheComponents">Cache Components başvurusunu</a> ve <a href="https://nextjs.org/docs/app/guides/caching">önbellekleme rehberini</a> inceleyin.</p>
+<h2>📋 Gereksinimler</h2>
+<ul>
+<li>Node.js kullanan bir dağıtım ortamında çalışan Next.js 16.4.5 App Router projesi.</li>
+<li><code>CMS_API_URL/posts</code> adresinde, <code>id</code>, <code>title</code> ve <code>summary</code> alanları metin olan nesnelerden oluşan JSON dizisi döndüren bir CMS uç noktası.</li>
+<li>Sunucu ortamında saklanan rastgele bir webhook sırrı: <code>CMS_REVALIDATION_TOKEN</code>.</li>
+<li>Next.js sunucusunu çalıştıran bir dağıtım. Bu öğreticideki revalidation uç noktası runtime gerektirir; statik HTML özelliği değildir.</li>
+</ul>
+<p>Yerel geliştirme için yalnızca sunucuda kullanılacak değişkenleri tanımlayın. Hiçbirine <code>NEXT_PUBLIC_</code> öneki eklemeyin.</p>
+<pre><code class="language-bash">CMS_API_URL=https://cms.example.com
+CMS_REVALIDATION_TOKEN=replace-with-a-long-random-secret
+</code></pre>
+<h2>🛠️ Adım 1: Önbellekleme Modelini Seçin</h2>
+<p>İşlevleri veya bileşenleri ayrı ayrı önbelleğe alıp istek anında çalışan işleri bu kapsamların dışında tutmak istiyorsanız Cache Components kullanın. Next.js 16.4.5’te üst düzey <code>cacheComponents</code> seçeneği kararlıdır ancak kendiliğinden etkin değildir. Açıldığında <code>use cache</code> bir işlevi önbelleğe alır, <code>cacheLife</code> ömrünü seçer ve <code>cacheTag</code> önbellek sonucuna daha sonra geçersiz kılma için bir etiket verir.</p>
+<p>Cache Components’ı açmadıysanız önceki model de kullanılabilir. Bu modelde tek bir <code>fetch</code> isteğini Data Cache’e almak için <code>cache: 'force-cache'</code> kullanabilir veya zaman aralığı ve geçersiz kılma etiketi tanımlamak için <code>next: { revalidate, tags }</code> verebilirsiniz. Bu seçenekler olmadan yapılan istekler varsayılan olarak önbelleğe alınmaz. İki modelin kontrollerini tek örnekte karıştırmayın: Cache Components açıkken veri okumasını <code>use cache</code> kapsamına alın; orada <code>cacheLife</code> ve <code>cacheTag</code> kullanın. Modeller arasındaki eşlemeyi resmi <a href="https://nextjs.org/docs/app/guides/migrating-to-cache-components">geçiş rehberi</a> açıklıyor.</p>
+<h2>🛠️ Adım 2: Cache Components’ı Etkinleştirin</h2>
+<p>Belgelenen iki seçeneği de açıkça tanımlayın. Cache Components Node.js runtime gerektirir; özellik açıkken <code>partialPrefetching</code> tanımsız bırakılırsa Next.js 16.4.5 uyarı verdiği için bu seçeneği de belirtiyoruz.</p>
+<pre><code class="language-typescript">import type { NextConfig } from 'next';
+
+const nextConfig: NextConfig = {
+  cacheComponents: true,
+  partialPrefetching: true,
+};
+
+export default nextConfig;
+</code></pre>
+<p>Bu kurulumda eski <code>experimental.cacheComponents</code> seçeneğini veya route segmentindeki <code>runtime</code> dışa aktarımını eklemeyin. Güncel üst düzey seçenek kararlıdır; Cache Components Edge runtime yerine Node.js gerektirir. Ayrıntılar için <a href="https://nextjs.org/docs/app/api-reference/config/next-config-js/cacheComponents">yapılandırma başvurusuna</a> bakın.</p>
+<h2>🛠️ Adım 3: Yanıtı Doğrulanmış Önbellekli Veri Okuyucusu Ekleyin</h2>
+<p>CMS çağrısını yalnızca sunucuda kullanılan bir modülde tutun. Genel sarmalayıcı yapılandırmayı önbellek kapsamı dışında okur ve API taban URL’sini parametre olarak iletir; önbellekli işlevin parametreleri cache key’in bir parçasıdır. TypeScript tür dönüşümüyle güvenilmeyen JSON’a doğrudan güvenmek yerine yanıtı runtime’da doğrulayın.</p>
+<pre><code class="language-typescript">import { cacheLife, cacheTag } from 'next/cache';
+
+export type Post = {
+  id: string;
+  title: string;
+  summary: string;
+};
+
+function isPost(value: unknown): value is Post {
+  return (
+    typeof value === 'object' &#x26;&#x26;
+    value !== null &#x26;&#x26;
+    'id' in value &#x26;&#x26;
+    typeof value.id === 'string' &#x26;&#x26;
+    'title' in value &#x26;&#x26;
+    typeof value.title === 'string' &#x26;&#x26;
+    'summary' in value &#x26;&#x26;
+    typeof value.summary === 'string'
+  );
+}
+
+export async function getPosts(): Promise&#x3C;Post[]> {
+  const apiBaseUrl = process.env.CMS_API_URL;
+  if (!apiBaseUrl) {
+    throw new Error('CMS_API_URL is not configured');
+  }
+
+  return getCachedPosts(apiBaseUrl);
+}
+
+async function getCachedPosts(apiBaseUrl: string): Promise&#x3C;Post[]> {
+  'use cache';
+
+  cacheLife('minutes');
+  cacheTag('posts');
+
+  const response = await fetch(`${apiBaseUrl.replace(/\/$/, '')}/posts`);
+  if (!response.ok) {
+    throw new Error(`CMS returned ${response.status}`);
+  }
+
+  const body: unknown = await response.json();
+  if (!Array.isArray(body) || !body.every(isPost)) {
+    throw new Error('CMS returned an invalid posts response');
+  }
+
+  return body as Post[];
+}
+</code></pre>
+<p><code>cacheLife('minutes')</code>, sık güncellenen içerikler için sunulan yerleşik profillerden biridir. Önbellekli işlev sonucunun ne kadar süre kullanılacağını ve sunucunun ne zaman yenileyeceğini belirler. <code>cacheTag('posts')</code>, bu sonucu kullanıcıya özel olmayan sabit bir etiketle ilişkilendirir. Bu API’ler <code>use cache</code> kapsamı içinde çalışmalıdır; <code>cacheLife</code> modül düzeyinde çağrılamaz. Resmi <a href="https://nextjs.org/docs/app/api-reference/functions/cacheLife"><code>cacheLife</code></a> ve <a href="https://nextjs.org/docs/app/api-reference/functions/cacheTag"><code>cacheTag</code></a> başvurularına bakın.</p>
+<h2>▶️ Adım 4: Sunucuda Çekilen Yazıları Render Edin</h2>
+<p>Sayfa sunucu işlevini doğrudan bekleyebilir. CMS yanıtı sunucuda render edilir; React metin olarak gösterilen değerleri kaçışlayarak işler.</p>
+<pre><code class="language-tsx">import { getPosts } from '@/lib/posts';
+
+export default async function PostsPage() {
+  const posts = await getPosts();
+
+  return (
+    &#x3C;main>
+      &#x3C;h1>Articles&#x3C;/h1>
+      {posts.length === 0 ? (
+        &#x3C;p>No published posts yet.&#x3C;/p>
+      ) : (
+        &#x3C;ul>
+          {posts.map(post => (
+            &#x3C;li key={post.id}>
+              &#x3C;article>
+                &#x3C;h2>{post.title}&#x3C;/h2>
+                &#x3C;p>{post.summary}&#x3C;/p>
+              &#x3C;/article>
+            &#x3C;/li>
+          ))}
+        &#x3C;/ul>
+      )}
+    &#x3C;/main>
+  );
+}
+</code></pre>
+<p>Bu dosyayı <code>app/posts/page.tsx</code>, veri modülünü <code>lib/posts.ts</code> konumuna yerleştirin (veya içe aktarma yolunu projenize göre düzenleyin). Kod bloklarının etiketlerini blog standardıyla uyumlu tutmak için örneklerde yalnızca dosya taban adları gösterilmiştir.</p>
+<h2>🛠️ Adım 5: Korumalı Revalidation Webhook’u Ekleyin</h2>
+<p>CMS bir yayın veya güncelleme işlemini onaylayınca Route Handler’a <code>POST</code> gönderebilir. Uç noktayı dar kapsamlı tutun: istekten gelişigüzel etiket veya yol kabul etmeyin, bearer sırrı zorunlu kılın ve yalnızca bu örnekte kullanılan koleksiyon ile yolu yeniden doğrulayın.</p>
+<pre><code class="language-typescript">import { revalidatePath, revalidateTag } from 'next/cache';
+
+export async function POST(request: Request) {
+  const expectedToken = process.env.CMS_REVALIDATION_TOKEN;
+  if (!expectedToken) {
+    return Response.json({ error: 'Webhook is not configured' }, { status: 503 });
+  }
+
+  if (request.headers.get('authorization') !== `Bearer ${expectedToken}`) {
+    return Response.json({ error: 'Unauthorized' }, { status: 401 });
+  }
+
+  revalidateTag('posts', 'max');
+  revalidatePath('/posts');
+
+  return Response.json({ revalidated: true });
+}
+</code></pre>
+<p>Dosyayı <code>app/api/revalidate/posts/route.ts</code> konumuna yerleştirin. <code>revalidateTag</code> yalnızca sunucuda çalışır ve güncel API’de ikinci argümanı zorunludur; tek argümanlı kullanım kullanımdan kaldırılma sürecindedir. <code>'max'</code> profili etiketli veriyi eski olarak işaretler ve stale-while-revalidate uygular; yenilemeyi başlatan istek eski değeri alabilir. <code>revalidatePath</code> tek bir yolu hedefler. Route Handler içinde yolun sonraki ziyaretinde yeniden doğrulanmak üzere işaretlenir; sayfayı hemen render etmez. Birden çok sayfada paylaşılan veri için etiketi, belirli bir rota için yolu, her iki kapsam yenilenecekse ikisini de kullanın. Ayrıntılar: <a href="https://nextjs.org/docs/app/api-reference/functions/revalidateTag"><code>revalidateTag</code></a> ve <a href="https://nextjs.org/docs/app/api-reference/functions/revalidatePath"><code>revalidatePath</code></a>.</p>
+<p>Paylaşılan sır uzun, rastgele, yalnızca sunucu ortamında saklanan bir değer olmalı ve açığa çıkarsa yenilenmelidir. CMS’i bu sırrı HTTPS üzerinden <code>Authorization</code> başlığında gönderecek şekilde yapılandırın. Sırrı URL’ye koymayın, loglamayın ve katı bir izin listesi olmadan çağıranın gönderdiği etiket veya yolu kabul etmeyin.</p>
+<h2>🧪 Adım 6: Güncelliği ve Invalidation’ı Doğrulayın</h2>
+<p>Uygulamayı Node.js dağıtım ortamına uygun şekilde başlatıp sayfayı bir kez yükleyerek cache kaydını oluşturun. Ardından CMS’te bir yazıyı değiştirip webhook isteğini gönderin:</p>
+<pre><code class="language-bash">set -a
+source .env.local
+set +a
+curl -i -X POST http://localhost:3000/api/revalidate/posts \
+  -H "Authorization: Bearer ${CMS_REVALIDATION_TOKEN}"
+</code></pre>
+<p>Geçerli istek <code>{"revalidated":true}</code> gövdesiyle <code>200</code> döndürür. Başlık olmadan <code>401</code>, sunucu token’ı yapılandırılmamışsa <code>503</code> bekleyin. Bu kontroller, uç noktanın kimlik doğrulamasız bir cache invalidation işlemi sunmadığını da doğrular.</p>
+<p>Webhook’tan sonra <code>/posts</code> yolunu ziyaret edin. Yol yeniden doğrulanmak üzere işaretlenmiş, <code>posts</code> veri etiketi de eski duruma alınmıştır. <code>'max'</code> profiliyle ilk yanıtın kesinlikle güncel olmasını beklemeyin: yenileme sürerken cache’teki liste dönebilir. İstek tamamlandıktan sonra tekrar ziyaret edin; güncellenen başlık veya özet görünmelidir. <code>getPosts()</code> kullanan başka bir sayfa da aynı etiketli cache kaydını kullanır ve etiket sayesinde yenilenir; <code>revalidatePath('/posts')</code> ise yalnızca bir yolu adlandırır.</p>
+<p>Tekrarlanabilir bir entegrasyon kontrolünde CMS istek sayısını ve ekranda görünen yazı başlığını kaydedin. Şu sırayı izleyin: <code>/posts</code> sayfasını iki kez yükleyin, CMS kaydını güncelleyin, webhook’u çağırın, <code>/posts</code> sayfasını bir kez daha yükleyin ve ardından yeniden açın. Güncelleme öncesindeki ikinci yükleme cache’teki veriyi kullanmalı; invalidation sonrasında CMS yeniden çağrılmalı ve sonraki sayfa yanıtı yeni değeri göstermelidir. Başarısız webhook cache’i değiştirmemelidir.</p>
+<h2>🛠️ Adım 7: Modeli Dağıtımınıza Uygulayın</h2>
+<p>Statik export kullanıyorsanız bu ayrım özellikle önemlidir. <code>output: 'export'</code> ile Server Component’ler <code>next build</code> sırasında çalışır ve sonuçları statik dosyalara yazılır. İstek kullanan Route Handler’lar, Server Actions ve Incremental Static Regeneration statik export’ta desteklenmez; dolayısıyla yukarıdaki korumalı webhook dışa aktarılmış sitede çalışamaz. Yalnızca statik dosya dağıtıyorsanız değişiklikleri yeniden build ederek yayınlayın veya değişen veriyi ayrı bir istemci erişimli API’den alın. Bu sunucu tarafı invalidation akışına ihtiyacınız varsa Next.js’i Node.js sunucusu ya da uyumlu bir platform runtime’ında çalıştırın. Resmi <a href="https://nextjs.org/docs/app/guides/static-exports">statik export rehberine</a> bakın.</p>
+<p>Kullanıcıya özel verileri paylaşılan cache kayıtlarının dışında tutun. Önbellekli işlevi çağırmadan önce kimlik doğrulama ve yetkilendirme yapın; cache key’e yalnızca güvenli ve bilinçli seçilmiş girdileri verin. Oturum token’ı veya gizli bilgiyi <code>cacheTag</code> içine koymayın; etiketler invalidation seçicisidir, erişim denetimi değildir. Kullanıcıya özel yanıtları tüm kullanıcılarla paylaşmayın; paylaşım gerekiyorsa cache key’in veriyi doğru ve güvenli biçimde ayırdığından emin olun.</p>
+<hr>
+<h2>🏁 Sonuç</h2>
+<p>Bu kurulum veri politikasını görünür kılar: <code>use cache</code> CMS okuyucusunu önbelleğe alır, <code>cacheLife</code> güncellik aralığını belirler; <code>cacheTag</code> ve korumalı webhook ise hedefli stale-while-revalidate davranışı sağlar. Üretim için sonraki adım, webhook ve cache davranışını üretimde kullanacağınız Node.js dağıtım adaptörü ve paylaşılan cache topolojisiyle test etmektir.</p>]]></content:encoded>
+      <category><![CDATA[Next.js]]></category>
+      <category><![CDATA[Önbellekleme]]></category>
+      <category><![CDATA[Yapılandırma]]></category>
+      <media:thumbnail url="https://suaybsimsek.com/images/nextjs-data-fetching-cache-revalidation-thumbnail.webp" />
+    </item>
+    <item>
+      <title><![CDATA[Next.js Server Actions ile Formlar: Doğrulama, Pending UI ve Güvenli Mutation’lar]]></title>
+      <link>https://suaybsimsek.com/tr/posts/nextjs-server-actions-form-validation</link>
+      <description><![CDATA[Sunucu tarafında Zod doğrulaması, erişilebilir useActionState geri bildirimi ve sahipliği oturumdan türeten güvenli bir App Router formu oluşturun.]]></description>
+      <pubDate>Wed, 02 Dec 2026 00:00:00 GMT</pubDate>
+      <atom:updated>2026-12-04T00:00:00.000Z</atom:updated>
+      <guid isPermaLink="true">https://suaybsimsek.com/tr/posts/nextjs-server-actions-form-validation</guid>
+      <content:encoded><![CDATA[<p>Tarayıcıda geçerli görünen bir form bile sahte veya bozuk veri gönderebilir. Bu rehberde Next.js 16.4.5, React 19 ve Zod ile bir destek talebi formu kuracağız: sunucu tüm alanları doğrulayacak, mutation sınırında oturum açmış kullanıcıyı kontrol edecek ve erişilebilir bekleme/hata geri bildirimi döndürecek.</p>
+<h2>🌟 Bu form hangi garantileri verir?</h2>
+<p>Örnek, oturum açmış bir hesabın kendisine ait destek talebi oluşturmasına izin verir. Tarayıcı yalnızca konu ve mesaj gönderir. Server Action, sahip kullanıcı kimliğini doğrulanmış oturumdan alır, gönderilen <code>FormData</code> içeriğini doğrular, sunucu tarafındaki veri erişim katmanına yazar ve liste rotasını yeniden doğrular. Sözleşmede gizli bir <code>userId</code> alanı yoktur.</p>
+<p>Form sonucu ve bekleme durumu için React'in <code>useActionState</code> hook'u kullanılır. Aynı rotanın permalink olarak verilmesi, Client Component hydrate olmadan yapılan gönderimi de destekler. Bu davranışlar <a href="https://github.com/vercel/next.js/blob/v16.4.5/docs/01-app/02-guides/forms.mdx">Next.js formlar rehberi</a> ve <a href="https://react.dev/reference/react/useActionState">React <code>useActionState</code> başvuru belgesinde</a> açıklanır.</p>
+<h2>📋 Gereksinimler</h2>
+<ul>
+<li>React 19 kullanan Next.js 16.4.5 App Router uygulaması ve çalışan bir sunucu runtime’ı.</li>
+<li>Sunucu tarafında kullanılabilen <code>auth()</code> fonksiyonu sunan bir kimlik doğrulama sağlayıcısı. Doğrulanmış oturum kararlı kullanıcı kimliğini içermeli; aşağıdaki adaptör bunu runtime’da kontrol eder.</li>
+<li><code>supportRequest.create</code> işlemi bulunan sunucu tarafı <code>db</code> istemcisi ve <code>ownerId</code>, <code>subject</code>, <code>message</code> alanlarına sahip <code>SupportRequest</code> modeli.</li>
+<li>Uygulamaya Zod ekleyin:</li>
+</ul>
+<pre><code class="language-bash">pnpm add zod
+</code></pre>
+<p>Veritabanı ve kimlik sağlayıcıları uygulamaya özgü olduğundan örnek, mevcut kurulumlarını <code>auth()</code> ve <code>db</code> arkasında tutar. Bu iki importu uygulamanızın kullandığı sağlayıcıya uyarlayın. Server Action’lar çalışan bir Next.js sunucusuna ihtiyaç duyar; <code>output: 'export'</code> ile üretilen statik dışa aktarımdan çalıştırılamaz. Ayrıntılar için <a href="https://nextjs.org/docs/app/guides/static-exports">statik dışa aktarım sınırlamalarına</a> bakın.</p>
+<h2>🛠️ Adım 1: Şemayı ve serileştirilebilir form durumunu tanımlayın</h2>
+<p>Doğrulama kurallarını sunucu tarafındaki şema modülünde tutun. Zod <code>safeParse</code>, hata fırlatmadan ayrıştırılmış veriyi veya yapılandırılmış sorunları döndürür; böylece action alan hatalarını serileştirilebilir bir durum nesnesi olarak iletebilir. Kalıcı depolamaya yalnızca bu şemadan geçen ve trim edilmiş değerler gönderilir.</p>
+<pre><code class="language-typescript">import * as z from 'zod';
+
+export const supportRequestSchema = z.object({
+  subject: z
+    .string()
+    .trim()
+    .min(5, { error: 'Use at least 5 characters.' })
+    .max(120, { error: 'Use no more than 120 characters.' }),
+  message: z
+    .string()
+    .trim()
+    .min(20, { error: 'Use at least 20 characters.' })
+    .max(4000, { error: 'Use no more than 4000 characters.' }),
+});
+
+export type SupportRequestInput = z.infer&#x3C;typeof supportRequestSchema>;
+</code></pre>
+<p><code>useActionState</code>, önceki durumu action’a ilk argüman olarak verir; bu yüzden onunla eşleşen bir durum tipi tanımlayın. Bu nesneyi string ve dizilerle sınırlayın; sunucu/istemci sınırından geçer ve serileştirilebilir olmalıdır.</p>
+<pre><code class="language-typescript">export type SupportRequestFormState = {
+  status: 'idle' | 'invalid' | 'unauthorized' | 'success';
+  message: string;
+  values: {
+    subject: string;
+    message: string;
+  };
+  fieldErrors: Partial&#x3C;Record&#x3C;'subject' | 'message', string[]>>;
+};
+
+export const initialSupportRequestState: SupportRequestFormState = {
+  status: 'idle',
+  message: '',
+  values: { subject: '', message: '' },
+  fieldErrors: {},
+};
+</code></pre>
+<h2>🛠️ Adım 2: Sunucuda doğrulayın, yetkilendirin ve sonra mutation yapın</h2>
+<p>Action’ı <code>'use server'</code> direktifiyle işaretlenmiş bir modüle koyun. Aşağıdaki küçük oturum adaptörü uygulamanın mevcut <code>auth()</code> entegrasyonunu kullanır ve eksik ya da bozuk kullanıcı kimliğini reddeder. Sağlayıcınız <code>user.id</code> alanını varsayılan olarak sunmuyorsa bunu form alanından kabul etmek yerine sunucu tarafındaki oturum callback’inde ekleyin.</p>
+<pre><code class="language-typescript">import { auth } from '@/auth';
+
+export async function getAuthenticatedUserId(): Promise&#x3C;string | null> {
+  const session = await auth();
+  const userId = (session?.user as { id?: unknown } | undefined)?.id;
+
+  return typeof userId === 'string' &#x26;&#x26; userId.length > 0 ? userId : null;
+}
+</code></pre>
+<p>Bu örnekte yetkilendirme politikası açıktır: oturum açmış her hesap kendi adına talep oluşturabilir, başka bir hesap adına oluşturamaz. Arayüz kapalı olsa bile <code>FormData</code> güvenilmezdir. Yalnızca beklenen iki anahtarı okuyun, yinelenen değerleri ve dosyaları reddedin; <code>ownerId</code> değerini yalnızca doğrulanmış oturumdan alın.</p>
+<pre><code class="language-typescript">'use server';
+
+import { revalidatePath } from 'next/cache';
+import { db } from '@/lib/db';
+import { getAuthenticatedUserId } from '@/lib/auth';
+import { supportRequestSchema } from '@/lib/support-request-schema';
+import type { SupportRequestFormState } from '@/lib/support-request-state';
+
+function readSingleText(formData: FormData, key: string): string | null {
+  const values = formData.getAll(key);
+  return values.length === 1 &#x26;&#x26; typeof values[0] === 'string' ? values[0] : null;
+}
+
+function displayValue(value: string | null, maxLength: number): string {
+  return typeof value === 'string' ? value.slice(0, maxLength) : '';
+}
+
+export async function createSupportRequest(
+  _previousState: SupportRequestFormState,
+  formData: FormData,
+): Promise&#x3C;SupportRequestFormState> {
+  const userId = await getAuthenticatedUserId();
+
+  if (!userId) {
+    return {
+      status: 'unauthorized',
+      message: 'Sign in before submitting a support request.',
+      values: { subject: '', message: '' },
+      fieldErrors: {},
+    };
+  }
+
+  const raw = {
+    subject: readSingleText(formData, 'subject'),
+    message: readSingleText(formData, 'message'),
+  };
+  const result = supportRequestSchema.safeParse(raw);
+
+  if (!result.success) {
+    const fieldErrors: SupportRequestFormState['fieldErrors'] = {};
+
+    for (const issue of result.error.issues) {
+      const field = issue.path[0];
+      if (field === 'subject' || field === 'message') {
+        fieldErrors[field] = [...(fieldErrors[field] ?? []), issue.message];
+      }
+    }
+
+    return {
+      status: 'invalid',
+      message: 'Check the fields below and try again.',
+      values: {
+        subject: displayValue(raw.subject, 120),
+        message: displayValue(raw.message, 4000),
+      },
+      fieldErrors,
+    };
+  }
+
+  await db.supportRequest.create({
+    data: {
+      ownerId: userId,
+      subject: result.data.subject,
+      message: result.data.message,
+    },
+  });
+
+  revalidatePath('/support-requests');
+
+  return {
+    status: 'success',
+    message: 'Your request was submitted.',
+    values: { subject: '', message: '' },
+    fieldErrors: {},
+  };
+}
+</code></pre>
+<p>Kimlik kontrolü yazmadan önce, şema doğrulaması veritabanına yazmadan önce yapılır ve veritabanına oturumdan türetilen sahip gönderilir. Her veritabanı hatasını yakalayıp ham mesajını tarayıcıya döndürmeyin; beklenmeyen hatalar rota hata sınırına ulaşsın, ayrıntılar sunucuda kaydedilsin. <a href="https://github.com/vercel/next.js/blob/v16.4.5/docs/01-app/02-guides/server-actions.mdx">Next.js Server Actions güvenlik rehberi</a>, dışa aktarılan her action’ı herkese açık bir giriş noktası olarak ele alır ve yetkilendirmenin action içinde yapılmasını ister.</p>
+<h2>🛠️ Adım 3: Bekleme ve hata deneyimini oluşturun</h2>
+<p>Form, <code>useActionState</code> kullanacağı için bir Client Component’tir. Yerel HTML kısıtları tarayıcıda hızlı geri bildirim sağlar ama güvenilir doğrulama değildir. <code>aria-invalid</code>, <code>aria-describedby</code> ve sürekli bulunan canlı bölge; dönen hataları ve gönderim durumunu yardımcı teknolojilere aktarır.</p>
+<pre><code class="language-tsx">'use client';
+
+import { useActionState } from 'react';
+import { createSupportRequest } from '@/app/actions';
+import { initialSupportRequestState } from '@/lib/support-request-state';
+
+export function SupportRequestForm() {
+  const [state, formAction, pending] = useActionState(
+    createSupportRequest,
+    initialSupportRequestState,
+    '/support-requests/new',
+  );
+  const subjectError = state.fieldErrors.subject?.[0];
+  const messageError = state.fieldErrors.message?.[0];
+
+  return (
+    &#x3C;form action={formAction}>
+      &#x3C;div>
+        &#x3C;label htmlFor="subject">Subject&#x3C;/label>
+        &#x3C;input
+          id="subject"
+          name="subject"
+          required
+          minLength={5}
+          maxLength={120}
+          defaultValue={state.values.subject}
+          aria-invalid={Boolean(subjectError)}
+          aria-describedby="subject-error"
+        />
+        &#x3C;p id="subject-error">{subjectError ?? ''}&#x3C;/p>
+      &#x3C;/div>
+
+      &#x3C;div>
+        &#x3C;label htmlFor="message">Message&#x3C;/label>
+        &#x3C;textarea
+          id="message"
+          name="message"
+          required
+          minLength={20}
+          maxLength={4000}
+          defaultValue={state.values.message}
+          aria-invalid={Boolean(messageError)}
+          aria-describedby="message-error"
+        />
+        &#x3C;p id="message-error">{messageError ?? ''}&#x3C;/p>
+      &#x3C;/div>
+
+      &#x3C;button type="submit" disabled={pending}>
+        {pending ? 'Submitting…' : 'Send request'}
+      &#x3C;/button>
+      &#x3C;p role="status" aria-live="polite">
+        {pending ? 'Submitting your request…' : state.message}
+      &#x3C;/p>
+    &#x3C;/form>
+  );
+}
+</code></pre>
+<p><code>useActionState</code> hook’unun üçüncü dönüş değeri bekleme bayrağıdır. Permalink, bu aynı component’i ve action’ı render eden rotayla eşleşir; React’in hydrate öncesindeki gezinmede action sonucunu taşımasını sağlar. Ayrı bir submit button component’i bu duruma ihtiyaç duyarsa React'in <a href="https://react.dev/reference/react-dom/hooks/useFormStatus"><code>useFormStatus</code></a> hook’u da kullanılabilir; ancak hook formun içindeki bir alt component’te çağrılmalıdır.</p>
+<h2>▶️ Adım 4: Formu rotada gösterin ve akışı doğrulayın</h2>
+<p>Rotayı Server Component olarak bırakın. Daha iyi bir deneyim için anonim ziyaretçileri yönlendirebilirsiniz; ancak formu gizlemek yetkilendirme değildir ve action oturumu ayrıca kontrol etmelidir.</p>
+<pre><code class="language-tsx">import { redirect } from 'next/navigation';
+import { getAuthenticatedUserId } from '@/lib/auth';
+import { SupportRequestForm } from '@/app/ui/support-request-form';
+
+export default async function NewSupportRequestPage() {
+  const userId = await getAuthenticatedUserId();
+  if (!userId) redirect('/sign-in');
+
+  return (
+    &#x3C;main>
+      &#x3C;h1>New support request&#x3C;/h1>
+      &#x3C;SupportRequestForm />
+    &#x3C;/main>
+  );
+}
+</code></pre>
+<p>Uygulamayı başlatın ve oturum açtıktan sonra <code>/support-requests/new</code> rotasını açın:</p>
+<pre><code class="language-bash">pnpm dev
+</code></pre>
+<p>Rota HTTP 200 yanıtıyla açılmalıdır. Tarayıcıda ve veritabanında şu durumları kontrol edin:</p>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<table><thead><tr><th>Test</th><th>Beklenen sonuç</th></tr></thead><tbody><tr><td>Boş konu ya da 20 karakterden kısa mesaj gönderin</td><td>Action alan hatalarını döndürür; veritabanına satır eklenmez.</td></tr><tr><td>Oturum açıkken geçerli değerler gönderin</td><td>Oturumdaki kullanıcı ID’si <code>ownerId</code> olan tek satır eklenir; liste rotası yeniden doğrulanır.</td></tr><tr><td>Sahte <code>ownerId</code> veya yinelenen <code>subject</code> alanları gönderin</td><td>Sahiplik oturumdan alınır; beklenen alanların yinelenmesi doğrulamadan geçmez.</td></tr><tr><td>Action’a doğrudan oturumsuz istek gönderin</td><td>Action yetkisiz durum döndürür ve hiçbir veri yazmaz.</td></tr><tr><td>JavaScript’i kapatıp formu gönderin</td><td>Tarayıcı sunucuya gidip gelir; aynı rota dönen durumu gösterir.</td></tr></tbody></table>
+<p>Kimlik doğrulama ve veritabanı adaptörlerini bağladıktan sonra uygulamanın standart kontrollerini çalıştırın:</p>
+<pre><code class="language-bash">pnpm run lint
+pnpm run typecheck
+pnpm build
+</code></pre>
+<p>Her komut başarılı çıkış koduyla tamamlanmalıdır. Üretim build’i ayrıca statik dışa aktarım gibi uyumsuz ayarları ve action sınırı hatalarını yakalamaya yardımcı olur.</p>
+<h2>🧪 Adım 5: Mutation sınırını güçlendirin</h2>
+<p>Zod, gönderilen alanların biçimini ve sınırlarını doğrular; kullanıcının bir kayda erişip erişemeyeceğine karar vermez. Bu kuralları action ve veri erişim katmanında koruyun:</p>
+<ul>
+<li>Güncelleme veya silme işlemlerinde hedef kaydı hem ID hem doğrulanmış sahip kullanıcı ID’siyle yükleyin. Arayüzde sahipliği kontrol edip sonra yalnızca ID ile güncelleme yapmayın.</li>
+<li><code>ownerId</code>, <code>role</code>, fiyat, durum veya yetki bayraklarını gizli input’lardan kabul etmeyin. Bunları oturumdan ya da güvenilir sunucu verisinden türetin.</li>
+<li>Veritabanı kısıtlarını ikinci savunma katmanı olarak kullanın; herkese açık veya yüksek hacimli mutation’lara hız sınırı ekleyin.</li>
+<li>Küçük ve serileştirilebilir bir durum nesnesi döndürün. Veritabanı satırlarını, oturum token’larını, stack trace’i veya sağlayıcı hatalarını Client Component’e göndermeyin.</li>
+<li>Next.js, Server Action isteklerinde origin kontrolü yapar; bu koruma kimlik doğrulama, yetkilendirme veya doğrulamanın yerini tutmaz.</li>
+</ul>
+<p>Tarayıcının <code>required</code>, <code>minLength</code> ve <code>maxLength</code> nitelikleri yalnızca kullanılabilirliği artırır. İstemci sayfayı açmadan POST isteği oluşturabilir; bu yüzden şema ve izin kontrolleri Server Action’da kalmalıdır. Zod’un güncel <code>safeParse</code> ve hata biçimi <a href="https://zod.dev/basics">temel kullanım rehberinde</a>, sunucu tarafındaki Data Access Layer sınırı ise <a href="https://github.com/vercel/next.js/blob/v16.4.5/docs/01-app/02-guides/data-security.mdx">Next.js veri güvenliği rehberinde</a> anlatılır.</p>
+<hr>
+<h2>🏁 Sonuç</h2>
+<p>Bu form, aşamalı geliştirmeyi destekleyen React action durumunu sunucu tarafı şema doğrulamasıyla ve sahibini doğrulanmış oturumdan alan bir kayıt işlemiyle birleştirir. Üretime geçerken sonraki adım, aynı sahiplik kuralını her okuma/güncelleme sorgusunda uygulamak, ardından talep servisine hız sınırı ve veritabanı kısıtları eklemektir.</p>]]></content:encoded>
+      <category><![CDATA[Next.js]]></category>
+      <category><![CDATA[React]]></category>
+      <category><![CDATA[Doğrulama]]></category>
+      <media:thumbnail url="https://suaybsimsek.com/images/nextjs-server-actions-form-validation-thumbnail.webp" />
+    </item>
+    <item>
+      <title><![CDATA[Spring for GraphQL’de N+1 Sorununu Çözme: BatchLoaderRegistry ve DataLoader]]></title>
+      <link>https://suaybsimsek.com/tr/posts/spring-graphql-dataloader-n-plus-one</link>
+      <description><![CDATA[Spring for GraphQL BatchLoaderRegistry ve DataLoader ile kitap başına yazar sorgularını tek parametreli SQL grubuna indirin; sorgu sayısını GraphQlTester ile doğrulayın.]]></description>
+      <pubDate>Tue, 01 Dec 2026 00:00:00 GMT</pubDate>
+      <atom:updated>2026-12-04T00:00:00.000Z</atom:updated>
+      <guid isPermaLink="true">https://suaybsimsek.com/tr/posts/spring-graphql-dataloader-n-plus-one</guid>
+      <content:encoded><![CDATA[<p>Bir GraphQL sorgusu küçük bir liste döndürürken her iç içe alan için fark ettirmeden ayrı bir veritabanı sorgusu çalıştırabilir. Bu yazıda kitap-yazar API’sini kurup N+1 örüntüsünü görecek, ardından kitap başına sorguları Spring for GraphQL’in istek kapsamlı <code>DataLoader</code> yapısı ve tek bir SQL grubu ile değiştireceğiz.</p>
+<h2>🌟 DataLoader Ne Değiştirir?</h2>
+<p><code>books</code> alanı için tek sorgu yeterlidir. Çözücü her kitabın yazarını ayrı ayrı yüklüyorsa dört kitap, kitaplar için bir ve yazarlar için dört sorgu demektir. Eşlenmiş bir batch loader yazar kimliklerini toplar ve birlikte getirir; bu örnekte toplam SQL ifadesi ikiye düşer. GraphQL yanıtının biçimi değişmez.</p>
+<p>Mekanizmayı gizleyen <code>@BatchMapping</code> yerine özellikle <code>BatchLoaderRegistry</code> ve <code>DataLoader</code> argümanını kullanıyoruz. Böylece kayıt, ertelenmiş yüklemeler, istek içi önbellek ve test edilebilir sorgu sınırı açıkça görülür. Spring, loader işlevlerini her GraphQL isteği için yeni bir <code>DataLoaderRegistry</code> içine kaydeder; DataLoader da anahtarları o istek boyunca önbelleğe alır. Ayrıntılar için resmi <a href="https://docs.spring.io/spring-graphql/reference/request-execution.html">batch loading belgesine</a> ve <a href="https://docs.spring.io/spring-graphql/reference/controllers.html">annotation tabanlı controller belgesine</a> bakabilirsiniz.</p>
+<h2>📋 Gereksinimler</h2>
+<ul>
+<li>Java 17 veya üzeri ve Maven.</li>
+<li>Bağımlılık sürümlerini yöneten Spring Boot parent veya BOM kullanan bir uygulama.</li>
+<li>GraphQL şeması, SQL ve Spring dependency injection hakkında temel bilgi.</li>
+</ul>
+<p>Örnek, harici veritabanı gerektirmeden yerelde çalışması için Spring MVC, blocking JDBC ve H2 kullanıyor. WebFlux kullanıyorsanız blocking JDBC çağrısını event-loop üzerinde çalıştırmayın; reaktif bir veritabanı istemcisi kullanın veya blocking işi uygun bir scheduler üzerinde izole edin.</p>
+<h2>🛠️ Adım 1: Bağımlılıkları Ekleyin</h2>
+<p>GraphQL, JDBC, H2 ve test modüllerini ekleyin. Spring sürümünü ayrıca sabitlemek yerine Spring Boot parent veya BOM’un yönetmesine izin verin.</p>
+<pre><code class="language-xml">&#x3C;dependencies>
+  &#x3C;dependency>
+    &#x3C;groupId>org.springframework.boot&#x3C;/groupId>
+    &#x3C;artifactId>spring-boot-starter-web&#x3C;/artifactId>
+  &#x3C;/dependency>
+  &#x3C;dependency>
+    &#x3C;groupId>org.springframework.boot&#x3C;/groupId>
+    &#x3C;artifactId>spring-boot-starter-graphql&#x3C;/artifactId>
+  &#x3C;/dependency>
+  &#x3C;dependency>
+    &#x3C;groupId>org.springframework.boot&#x3C;/groupId>
+    &#x3C;artifactId>spring-boot-starter-jdbc&#x3C;/artifactId>
+  &#x3C;/dependency>
+  &#x3C;dependency>
+    &#x3C;groupId>com.h2database&#x3C;/groupId>
+    &#x3C;artifactId>h2&#x3C;/artifactId>
+    &#x3C;scope>runtime&#x3C;/scope>
+  &#x3C;/dependency>
+  &#x3C;dependency>
+    &#x3C;groupId>org.springframework.graphql&#x3C;/groupId>
+    &#x3C;artifactId>spring-graphql-test&#x3C;/artifactId>
+    &#x3C;scope>test&#x3C;/scope>
+  &#x3C;/dependency>
+  &#x3C;dependency>
+    &#x3C;groupId>org.springframework.boot&#x3C;/groupId>
+    &#x3C;artifactId>spring-boot-starter-test&#x3C;/artifactId>
+    &#x3C;scope>test&#x3C;/scope>
+  &#x3C;/dependency>
+&#x3C;/dependencies>
+</code></pre>
+<h2>🛠️ Adım 2: Şemayı ve Kayıtları Tanımlayın</h2>
+<p>Spring Boot, <code>.graphqls</code> şema dosyalarını varsayılan olarak <code>src/main/resources/graphql/</code> altından yükler. Burada <code>author</code> alanını nullable bırakıyoruz; böylece yazar satırı bulunmayan bir kitap API’de temsil edilebilir. Her <code>authorId</code> için yazar satırının bulunması veri modeli tarafından garanti ediliyorsa alanı <code>Author!</code> yapabilirsiniz.</p>
+<pre><code class="language-graphql">type Query {
+  books: [Book!]!
+}
+
+type Book {
+  id: ID!
+  title: String!
+  author: Author
+}
+
+type Author {
+  id: ID!
+  name: String!
+}
+</code></pre>
+<p>Üst kayıtta ORM ilişkisi yerine <code>authorId</code> skaler alanını kullanın. Bu tercih SQL’i görünür kılar ve ORM’nin gizli lazy-load sorgularının GraphQL çözücüsünün davranışını belirsizleştirmesini önler.</p>
+<pre><code class="language-java">public record Author(long id, String name) {
+}
+</code></pre>
+<pre><code class="language-java">public record Book(long id, String title, long authorId) {
+}
+</code></pre>
+<h2>🛠️ Adım 3: JDBC Depolarını ve Örnek Veriyi Ekleyin</h2>
+<p>Aşağıdaki batch metodu boş olmayan bir kimlik kümesi için tam olarak bir <code>SELECT</code> çalıştırır. <code>NamedParameterJdbcTemplate</code>, <code>:ids</code> koleksiyonunu prepared statement parametrelerine açar; değerler SQL metnine eklenmek yerine bağlı parametre olarak kalır.</p>
+<pre><code class="language-java">import java.util.List;
+
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.stereotype.Repository;
+
+@Repository
+public class BookRepository {
+
+    private final JdbcTemplate jdbcTemplate;
+
+    public BookRepository(JdbcTemplate jdbcTemplate) {
+        this.jdbcTemplate = jdbcTemplate;
+    }
+
+    public List&#x3C;Book> findAll() {
+        return jdbcTemplate.query(
+                "SELECT id, title, author_id FROM books ORDER BY id",
+                (rs, rowNumber) -> new Book(
+                        rs.getLong("id"),
+                        rs.getString("title"),
+                        rs.getLong("author_id")));
+    }
+}
+</code></pre>
+<pre><code class="language-java">import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.Set;
+
+import org.springframework.jdbc.core.RowMapper;
+import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
+import org.springframework.stereotype.Repository;
+
+@Repository
+public class AuthorRepository {
+
+    private static final RowMapper&#x3C;Author> AUTHOR_MAPPER =
+            (rs, rowNumber) -> new Author(rs.getLong("id"), rs.getString("name"));
+
+    private final NamedParameterJdbcTemplate jdbcTemplate;
+
+    public AuthorRepository(NamedParameterJdbcTemplate jdbcTemplate) {
+        this.jdbcTemplate = jdbcTemplate;
+    }
+
+    public Optional&#x3C;Author> findById(long id) {
+        List&#x3C;Author> authors = jdbcTemplate.query(
+                "SELECT id, name FROM authors WHERE id = :id",
+                Map.of("id", id),
+                AUTHOR_MAPPER);
+        return authors.stream().findFirst();
+    }
+
+    public List&#x3C;Author> findByIds(Set&#x3C;Long> ids) {
+        if (ids.isEmpty()) {
+            return List.of();
+        }
+
+        return jdbcTemplate.query(
+                "SELECT id, name FROM authors WHERE id IN (:ids) ORDER BY id",
+                Map.of("ids", ids),
+                AUTHOR_MAPPER);
+    }
+}
+</code></pre>
+<p><code>author_id</code> alanı Java tarafında bilerek bir foreign-key ilişkisi olarak tanımlanmıyor; iç içe GraphQL alanının yükleme sorumluluğunu göstereceğiz. Sonucu ve sorgu sayısını tekrarlanabilir kılmak için H2 üzerinde aynı şemayı ve küçük bir seed verisini oluşturun.</p>
+<pre><code class="language-yaml">spring:
+  datasource:
+    url: jdbc:h2:mem:library;DB_CLOSE_DELAY=-1
+    username: sa
+    password:
+    driver-class-name: org.h2.Driver
+  sql:
+    init:
+      mode: always
+</code></pre>
+<pre><code class="language-sql">CREATE TABLE authors (
+    id BIGINT PRIMARY KEY,
+    name VARCHAR(120) NOT NULL
+);
+
+CREATE TABLE books (
+    id BIGINT PRIMARY KEY,
+    title VARCHAR(200) NOT NULL,
+    author_id BIGINT NOT NULL
+);
+</code></pre>
+<pre><code class="language-sql">INSERT INTO authors (id, name) VALUES
+    (1, 'Ada Lovelace'),
+    (2, 'Grace Hopper'),
+    (3, 'Edsger Dijkstra');
+
+INSERT INTO books (id, title, author_id) VALUES
+    (101, 'Notes on Computation', 1),
+    (102, 'Compilers and Systems', 2),
+    (103, 'Analytical Engines', 1),
+    (104, 'Structured Programming', 3);
+</code></pre>
+<p>Spring JDBC belgesi, <code>RowMapper</code> sorgularını ve <code>IN</code> koşulunda koleksiyon parametresi açılımını <a href="https://docs.spring.io/spring-framework/reference/data-access/jdbc/parameter-handling.html">Passing in Lists of Values for IN Clause</a> bölümünde açıklar.</p>
+<h2>🛠️ Adım 4: N+1 Temel Durumunu Gözlemleyin</h2>
+<p>Her üst kayıt için <code>findById</code> çağıran sıradan bir çözücüyle başlayın. Bu, değiştireceğimiz davranıştır; aynı GraphQL alanına eşlenen iki çözücüyü birlikte bırakmayın.</p>
+<pre><code class="language-java">import java.util.List;
+
+import org.springframework.graphql.data.method.annotation.QueryMapping;
+import org.springframework.graphql.data.method.annotation.SchemaMapping;
+import org.springframework.stereotype.Controller;
+
+@Controller
+public class BookController {
+
+    private final BookRepository bookRepository;
+    private final AuthorRepository authorRepository;
+
+    public BookController(BookRepository bookRepository, AuthorRepository authorRepository) {
+        this.bookRepository = bookRepository;
+        this.authorRepository = authorRepository;
+    }
+
+    @QueryMapping
+    public List&#x3C;Book> books() {
+        return bookRepository.findAll();
+    }
+
+    @SchemaMapping(typeName = "Book", field = "author")
+    public Author author(Book book) {
+        return authorRepository.findById(book.authorId()).orElse(null);
+    }
+}
+</code></pre>
+<p>Seed edilen dört kitap üzerinde bu sorguyu çalıştırın:</p>
+<pre><code class="language-graphql">query {
+  books {
+    id
+    title
+    author {
+      id
+      name
+    }
+  }
+}
+</code></pre>
+<p>Kitap çözücüsü bir SQL ifadesi çalıştırır. Ardından iç alan çözücüsü, iki kitap aynı yazarı paylaşsa bile dört ayrı sorgu gönderir: dört kitap için toplam <strong>beş <code>SELECT</code></strong>. N+1 biçimi budur: üst liste için bir sorgu ve her üst kayıt için bir alt sorgu.</p>
+<h2>🛠️ Adım 5: Eşlenmiş Batch Loader’ı Kaydedin</h2>
+<p>Temel controller’ı aşağıdaki sürümle değiştirin. Loader’ı anahtar ve değer türleriyle kaydediyor, her kitabın <code>authorId</code> değerini kuyruğa alıyor ve tüm farklı kimlikleri tek SQL sorgusunda getiriyoruz.</p>
+<pre><code class="language-java">import java.util.List;
+import java.util.concurrent.CompletableFuture;
+import java.util.stream.Collectors;
+
+import org.dataloader.DataLoader;
+import org.springframework.graphql.data.method.annotation.QueryMapping;
+import org.springframework.graphql.data.method.annotation.SchemaMapping;
+import org.springframework.graphql.execution.BatchLoaderRegistry;
+import org.springframework.stereotype.Controller;
+
+import reactor.core.publisher.Mono;
+
+@Controller
+public class BookController {
+
+    private final BookRepository bookRepository;
+
+    public BookController(
+            BookRepository bookRepository,
+            AuthorRepository authorRepository,
+            BatchLoaderRegistry registry) {
+        this.bookRepository = bookRepository;
+
+        registry.forTypePair(Long.class, Author.class)
+                .registerMappedBatchLoader((authorIds, environment) ->
+                        Mono.fromCallable(() -> authorRepository.findByIds(authorIds).stream()
+                                .collect(Collectors.toMap(Author::id, author -> author))));
+    }
+
+    @QueryMapping
+    public List&#x3C;Book> books() {
+        return bookRepository.findAll();
+    }
+
+    @SchemaMapping(typeName = "Book", field = "author")
+    public CompletableFuture&#x3C;Author> author(Book book, DataLoader&#x3C;Long, Author> authorLoader) {
+        return authorLoader.load(book.authorId());
+    }
+}
+</code></pre>
+<p><code>forTypePair(Long.class, Author.class)</code> loader adını varsayılan olarak değer türünden üretir; böylece Spring, controller içindeki <code>DataLoader&#x3C;Long, Author></code> argümanını bulabilir. <code>registerMappedBatchLoader</code> burada uygundur; sonuç yazar kimliğine göre haritadır ve bulunmayan kimlikler için giriş sırasına göre liste oluşturmak gerekmez. Resmi <a href="https://docs.spring.io/spring-graphql/docs/current/api/org/springframework/graphql/execution/BatchLoaderRegistry.html"><code>BatchLoaderRegistry</code> API belgesi</a> tür çiftiyle kaydı, <a href="https://docs.spring.io/spring-graphql/docs/current/api/org/springframework/graphql/execution/BatchLoaderRegistry.RegistrationSpec.html">registration API belgesi</a> ise eşlenmiş loader sözleşmesini açıklar.</p>
+<p>GraphQL dört <code>author</code> alanını çözerken her <code>load</code> çağrısı bir future döndürür. DataLoader dispatch’i erteler, benzersiz <code>{1, 2, 3}</code> anahtarlarını toplar ve batch işlevinin döndürdüğü haritadan future’ları tamamlar. SQL toplamı artık <strong>iki ifade</strong> olur: kitaplar için bir sorgu ve yazarlar için bir <code>IN</code> sorgusu.</p>
+<h2>🧪 Adım 6: Sonucu ve Sorgu Sayısını Doğrulayın</h2>
+<p>Gerçek şema, controller, registry ve H2 depolarını birlikte çalıştırmak için tam uygulama testi kullanın. Depo spy’ları SQL çalıştıran çağrıların sayısını kanıtlıyor; bu örnekte her depo metodu tam olarak bir <code>SELECT</code> içeriyor.</p>
+<pre><code class="language-java">import static org.mockito.ArgumentMatchers.anyLong;
+import static org.mockito.Mockito.clearInvocations;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.verify;
+
+import java.util.Set;
+
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.graphql.ExecutionGraphQlService;
+import org.springframework.graphql.test.tester.ExecutionGraphQlServiceTester;
+import org.springframework.graphql.test.tester.GraphQlTester;
+import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
+
+@SpringBootTest
+class BookControllerTests {
+
+    private static final String BOOKS_QUERY = """
+            query {
+              books {
+                id
+                title
+                author {
+                  id
+                  name
+                }
+              }
+            }
+            """;
+
+    @Autowired
+    private ExecutionGraphQlService graphQlService;
+
+    @MockitoSpyBean
+    private BookRepository bookRepository;
+
+    @MockitoSpyBean
+    private AuthorRepository authorRepository;
+
+    private GraphQlTester graphQlTester;
+
+    @BeforeEach
+    void setUp() {
+        graphQlTester = ExecutionGraphQlServiceTester.create(graphQlService);
+    }
+
+    @Test
+    void batchesAuthorsOnceForEachGraphQlExecution() {
+        executeAndAssertBooks();
+
+        verify(bookRepository, times(1)).findAll();
+        verify(authorRepository, times(1)).findByIds(Set.of(1L, 2L, 3L));
+        verify(authorRepository, never()).findById(anyLong());
+
+        clearInvocations(bookRepository, authorRepository);
+        executeAndAssertBooks();
+
+        verify(bookRepository, times(1)).findAll();
+        verify(authorRepository, times(1)).findByIds(Set.of(1L, 2L, 3L));
+        verify(authorRepository, never()).findById(anyLong());
+    }
+
+    private void executeAndAssertBooks() {
+        GraphQlTester.Response response = graphQlTester.document(BOOKS_QUERY).execute();
+        response.errors().verify();
+        response.path("books[0].author.name").entity(String.class).isEqualTo("Ada Lovelace");
+        response.path("books[1].author.name").entity(String.class).isEqualTo("Grace Hopper");
+        response.path("books[2].author.name").entity(String.class).isEqualTo("Ada Lovelace");
+        response.path("books[3].author.name").entity(String.class).isEqualTo("Edsger Dijkstra");
+    }
+}
+</code></pre>
+<p>İlk çalıştırma, üst kayıtlar için bir sorgu ve batch için bir sorgu olduğunu, kitap başına <code>findById</code> çağrılmadığını gösterir. İkinci çalıştırmada batch çağrısı yeniden yapılır: loader önbelleği tek bir GraphQL isteğine aittir, istekler arasında paylaşılan önbellek değildir. Spring'in <a href="https://docs.spring.io/spring-graphql/reference/testing.html">GraphQlTester rehberi</a> execution-service testlerini; <a href="https://docs.spring.io/spring-framework/reference/testing/testcontext-framework/bean-overriding.html">Spring Framework bean override rehberi</a> ise <code>@MockitoSpyBean</code> kullanımını açıklar.</p>
+<p>Testteki <code>@MockitoSpyBean</code>, Spring Framework 6.2 ve sonrasında bulunur. Daha eski Spring Boot sürümündeyseniz o sürümün desteklediği spy anotasyonunu veya JDBC seviyesinde bir datasource proxy’sini kullanın. Bir depo metodu birden fazla SQL ifadesi çalıştırabiliyorsa depo metodu sayısını gerçek SQL sayısı olarak kabul etmeyin.</p>
+<h2>▶️ Adım 7: API’yi Çalıştırın</h2>
+<p>Şemayı <code>src/main/resources/graphql/</code>, SQL dosyalarını ve <code>application.yml</code> dosyasını <code>src/main/resources/</code> altına; Java türlerini de uygulamanın component-scan kapsamındaki pakete koyun. Önce entegrasyon testini, ardından servisi çalıştırın.</p>
+<pre><code class="language-bash">mvn test
+mvn spring-boot:run
+</code></pre>
+<p>Test geçmeli ve her GraphQL çalıştırmasında bir <code>BookRepository.findAll()</code> ile bir <code>AuthorRepository.findByIds(...)</code> çağrısını doğrulamalıdır. Aynı sorguyu Spring Boot’un varsayılan <code>/graphql</code> HTTP endpoint’ine gönderin:</p>
+<pre><code class="language-bash">curl -s http://localhost:8080/graphql \
+  -H 'Content-Type: application/json' \
+  --data '{"query":"{ books { id title author { id name } } }"}'
+</code></pre>
+<p>Yanıtta dört kitabı ve yazar adlarını görmelisiniz. <code>author</code> alanı <code>null</code> ise seed kimliklerini ve eşlenmiş sonuç anahtarlarını kontrol edin. GraphQL hatası varsa şemadaki alan adıyla <code>@SchemaMapping</code> alanının aynı olduğundan emin olun.</p>
+<h2>🛠️ Adım 8: Üretim İçin Sağlamlaştırın</h2>
+<p>DataLoader sorgu çoğalmasını azaltır; yetkilendirme, sayfalama veya veritabanı sınırlarının yerini almaz. Loader ile birlikte şu kuralları uygulayın:</p>
+<ul>
+<li>Tenant ve satır düzeyindeki erişim koşullarını batch sorgusunun kendisinde uygulayın. Spring’e kaydedilmiş batch loader’a GraphQL istek bağlamı aktarılabilir; yine de dönen her kayıt için yetki denetimi yapılmalıdır.</li>
+<li>Üst liste ve batch boyutlarını sınırlandırın. İstemcinin sınırsız liste istemesine izin verilirse tek bir <code>IN</code> ifadesi bile aşırı büyüyebilir.</li>
+<li>Bulunamayan anahtarların davranışını bilinçli seçin. Eşlenmiş loader eksik kayıtları haritaya koymayabilir; GraphQL şemasının nullability tanımı <code>null</code> dönmesini veya yürütme hatasının yukarı yayılmasını belirler.</li>
+<li>Loader’ı istek kapsamlı tutun. Statik veya singleton bir önbellek istekler arasında eski ya da kullanıcıya özel veri sızdırabilir.</li>
+<li>Yalnızca resolver süresini değil, veritabanını da ölçün. Üretimde SQL metrikleri veya tracing ekleyin ve diğer iç içe alanları inceleyin; <code>Book.author</code> sorununu çözmek başka ilişkilerdeki N+1 sorunlarını çözmez.</li>
+</ul>
+<p>Ek bağlam veya özel anahtar eşlemesi gerektirmeyen basit bir ilişki için Spring’in <a href="https://docs.spring.io/spring-graphql/reference/controllers.html"><code>@BatchMapping</code></a> anotasyonu kayıt kodunu azaltabilir. Alanın açık loader anahtarlarına, özel seçeneklere veya istek bağlamına ihtiyacı olduğunda <code>BatchLoaderRegistry</code> kullanmaya devam edin.</p>
+<hr>
+<h2>🏁 Sonuç</h2>
+<p><code>BatchLoaderRegistry</code>, GraphQL alanını istek kapsamlı bir <code>DataLoader</code> ile bağlar; <code>registerMappedBatchLoader</code> ise toplanan yazar kimliklerini tek parametreli SQL sorgusuna dönüştürür. Örnek, GraphQL yanıtını değiştirmeden dört alt sorguyu bire indiriyor. Üretim için sonraki adım, tenant koşullarını ve SQL tracing’i ekleyip aynı sorgu sayımı testini her iç içe ilişki için tekrarlamaktır.</p>]]></content:encoded>
+      <category><![CDATA[Spring Boot]]></category>
+      <category><![CDATA[GraphQL]]></category>
+      <category><![CDATA[Veritabanı]]></category>
+      <media:thumbnail url="https://suaybsimsek.com/images/spring-graphql-dataloader-n-plus-one-thumbnail.webp" />
+    </item>
+    <item>
+      <title><![CDATA[Kubernetes’te GitOps: Argo CD ile Declarative Deploy, Sync ve Drift Yönetimi]]></title>
+      <link>https://suaybsimsek.com/tr/posts/kubernetes-gitops-argocd</link>
+      <description><![CDATA[Argo CD ile Git tabanlı Kubernetes dağıtımı kurun; manuel ve otomatik sync’i karşılaştırın, prune ve self-heal davranışlarını sınayın, secret değerlerini Git dışında tutun.]]></description>
+      <pubDate>Tue, 01 Dec 2026 00:00:00 GMT</pubDate>
+      <atom:updated>2026-12-04T00:00:00.000Z</atom:updated>
+      <guid isPermaLink="true">https://suaybsimsek.com/tr/posts/kubernetes-gitops-argocd</guid>
+      <content:encoded><![CDATA[<p>Kubernetes manifestleri istenen durumu tanımlar; güvenilir bir dağıtım akışı için bu durumu incelenmiş bir kaynakla ilişkilendirmek de gerekir. Argo CD, Git deposunu izler, manifestleri kümedeki canlı durumla karşılaştırır ve farkları raporlar veya giderir. Bu öğreticide küçük bir web servisi dağıtacak, manuel ve otomatik sync akışlarını deneyecek, kurtarma sırasında kümeyi kaynak gerçek olarak kullanmamayı göreceksiniz.</p>
+<h2>🌟 Neler Kuracaksınız</h2>
+<p>Depoda bir uygulama dizini altında Deployment ve Service manifestleri, bu dizine işaret eden bir Argo CD <code>Application</code> kaynağı bulunacak. Önce manuel sync yapacak, ardından prune ve self-heal açık otomatik sync’i etkinleştireceksiniz. Örnek herkese açık bir NGINX imajı kullanır ve hiçbir kimlik bilgisi içermez.</p>
+<p>İki durumu birbirinden ayırmak önemlidir: <code>Synced</code>, canlı kaynakların Git’ten üretilen durumla eşleştiğini; <code>Healthy</code> ise Argo CD’nin bu kaynaklardan çıkardığı sağlık durumunu belirtir. Bir uygulama sync edilmiş ama sağlıksız olabilir veya sağlıklı görünürken hâlâ Git ile eşleşmiyor olabilir. Bu durumlardan hiçbiri her kullanıcı isteğinin ya da iş işleminin başarılı olduğunu tek başına kanıtlamaz. Ayrıntılar için resmi <a href="https://argo-cd.readthedocs.io/en/stable/operator-manual/health/">Argo CD health modeline</a> bakın.</p>
+<h2>📋 Gereksinimler</h2>
+<ul>
+<li>Erişilebilir bir Kubernetes kümesi ve yapılandırılmış <code>kubectl</code> bağlamı.</li>
+<li>Kümede kurulu Argo CD, API erişimi ve CLI (<code>argocd</code>). Resmi <a href="https://argo-cd.readthedocs.io/en/stable/getting_started/">kurulum kılavuzuna</a> bakın.</li>
+<li>Argo CD’nin okuyabildiği bir Git deposu. Örnek herkese açık HTTPS deposu kullanır; özel depo kimlik bilgileri uygulama dosyalarına eklenmemeli, Argo CD’de yapılandırılmalıdır.</li>
+<li>Hedef kümede namespace, Deployment ve Service oluşturma yetkisi.</li>
+<li>Küme node’larının NGINX imajını çekebilmesi için Git ve ağ erişimi.</li>
+</ul>
+<p>Kaynak uygulamadan önce geçerli bağlamı doğrulayın:</p>
+<pre><code class="language-bash">kubectl config current-context
+kubectl get nodes
+kubectl get namespace argocd
+argocd version --client
+</code></pre>
+<p>Bağlam hedeflediğiniz kümeyi göstermeli, node’lar <code>Ready</code> olmalı ve <code>argocd</code> namespace’i bulunmalıdır. Açıkça hedefiniz değilse production bağlamında devam etmeyin.</p>
+<h2>🛠️ Adım 1: Git Deposunu Hazırlayın</h2>
+<p>Her uygulamanın kaynak manifestlerini birlikte tutun. Argo CD, <code>Application</code> kaynağında belirtilen dizini üretir; depo için tek bir zorunlu yerleşim yoktur.</p>
+<pre><code class="language-text">repository-root/
+├── apps/
+│   └── gitops-demo/
+│       ├── deployment.yaml
+│       └── service.yaml
+└── argocd/
+    └── applications/
+        └── gitops-demo-application.yaml
+</code></pre>
+<p>Örnekte iş yükü kaynakları ayrı bir dizinde, bootstrap <code>Application</code> manifesti ise başka bir yerde durur. Daha büyük kurulumlarda platform ekibinin yönettiği bir root application veya başka bir bootstrap süreci uygulama tanımlarını yönetebilir. <code>Application</code> kaynağını ilgisiz ortamları ya da kimlik bilgilerini yanlışlıkla kapsayan bir üst dizine yönlendirmeyin.</p>
+<h2>🛠️ Adım 2: İş Yükünü Tanımlayın</h2>
+<p>İki replikalı bir NGINX Deployment ve küme içi ClusterIP Service oluşturun. Readiness probe, HTTP uç noktası yanıt verene kadar Pod’u Service endpoint’lerine ekletmez; kaynak istekleri de scheduler’ın Pod’ları yerleştirmesine yardımcı olur. Kubernetes bu davranışları <a href="https://kubernetes.io/docs/concepts/workloads/controllers/deployment/">Deployment</a>, <a href="https://kubernetes.io/docs/concepts/services-networking/service/">Service</a> ve <a href="https://kubernetes.io/docs/concepts/configuration/liveness-readiness-startup-probes/">probe</a> kılavuzlarında açıklar.</p>
+<p>Bunu <code>apps/gitops-demo</code> altındaki <code>deployment.yaml</code> dosyasına kaydedin:</p>
+<pre><code class="language-yaml">apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: gitops-demo
+  namespace: gitops-demo
+  labels:
+    app.kubernetes.io/name: gitops-demo
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: gitops-demo
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: gitops-demo
+    spec:
+      containers:
+        - name: web
+          image: nginx:1.27.5-alpine
+          ports:
+            - name: http
+              containerPort: 80
+              protocol: TCP
+          resources:
+            requests:
+              cpu: 50m
+              memory: 64Mi
+            limits:
+              cpu: 250m
+              memory: 128Mi
+          readinessProbe:
+            httpGet:
+              path: /
+              port: http
+            periodSeconds: 5
+            timeoutSeconds: 2
+            failureThreshold: 3
+</code></pre>
+<p>Aynı dizindeki <code>service.yaml</code> dosyasına da şunu kaydedin:</p>
+<pre><code class="language-yaml">apiVersion: v1
+kind: Service
+metadata:
+  name: gitops-demo
+  namespace: gitops-demo
+  labels:
+    app.kubernetes.io/name: gitops-demo
+spec:
+  type: ClusterIP
+  selector:
+    app.kubernetes.io/name: gitops-demo
+  ports:
+    - name: http
+      port: 80
+      targetPort: http
+      protocol: TCP
+</code></pre>
+<p>Service selector’ü Pod şablonundaki label’larla birebir eşleşmelidir. Production’da imaj kaynağını inceleyip imajı digest ile sabitleyin; sürüm etiketi öğreticide okumayı kolaylaştırır, ancak değişmez bir dağıtım referansı kadar güçlü değildir.</p>
+<h2>🛠️ Adım 3: Argo CD’yi Uygulamaya Yönlendirin</h2>
+<p>Argo CD <code>Application</code>, Kubernetes custom resource’udur. Depoyu, revision’ı, üretilecek manifestlerin yolunu ve hedef küme ile namespace’i tanımlar. Depoda gerçekten bulunan repo URL’si ve branch ile değiştirin. Argo CD’nin çalıştığı kümeye dağıtım yapıyorsanız <code>server</code> için küme içi API URL’sini kullanın. Resmi <a href="https://argo-cd.readthedocs.io/en/stable/user-guide/application-specification/">Application specification</a> belgesi alanları açıklar.</p>
+<p>Bunu <code>argocd/applications</code> altındaki <code>gitops-demo-application.yaml</code> dosyasına kaydedin:</p>
+<pre><code class="language-yaml">apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: gitops-demo
+  namespace: argocd
+spec:
+  project: default
+  source:
+    repoURL: https://github.com/ORG/REPOSITORY.git
+    targetRevision: main
+    path: apps/gitops-demo
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: gitops-demo
+  syncPolicy:
+    automated:
+      enabled: true
+      prune: true
+      selfHeal: true
+      allowEmpty: false
+    syncOptions:
+      - CreateNamespace=true
+</code></pre>
+<p><code>CreateNamespace=true</code>, hedef namespace yoksa Argo CD’nin oluşturmasını sağlar. Manifest prune ve self-heal’i açarken boş uygulama güvenlik korumasını açıkça muhafaza eder. Namespace oluşturma ve diğer sync davranışları için resmi <a href="https://argo-cd.readthedocs.io/en/stable/user-guide/sync-options/">sync options başvurusuna</a> bakabilirsiniz.</p>
+<p>Önce uygulama dizinini ve <code>Application</code> manifestini commit edip push edin. Ardından bootstrap kaynağını oluşturun:</p>
+<pre><code class="language-bash">git add apps/gitops-demo argocd/applications/gitops-demo-application.yaml
+git commit -m "feat: add Argo CD GitOps demo"
+git push origin main
+kubectl apply -f argocd/applications/gitops-demo-application.yaml
+</code></pre>
+<p>Repo URL’si, branch ve yol Argo CD repo server tarafından çözülebilmelidir. Depo erişimi başarısızsa <code>Application</code> koşullarını inceleyin ve repo kimlik bilgilerini onaylı secret yönetimi sürecinizle Argo CD’de yapılandırın; token veya private key’i bu depoya eklemeyin.</p>
+<h2>▶️ Adım 4: İlk Reconciliation’ı İnceleyin</h2>
+<p>Argo CD’nin depoyu yenileyip yeni kaynağı eşitlemesi zaman alabilir. Önce Application durumuna bakın, sonra sync ve health durumlarını bekleyin:</p>
+<pre><code class="language-bash">argocd app get gitops-demo
+argocd app wait gitops-demo --sync --health --timeout 180
+kubectl get deployment,service -n gitops-demo
+kubectl get pods -n gitops-demo -o wide
+</code></pre>
+<p>Beklenen sonuç: Application <code>Synced</code> ve <code>Healthy</code> bildirir; Deployment <code>2/2</code> hazır replikaya ulaşır; Service <code>gitops-demo</code> namespace’inde bulunur. Application <code>OutOfSync</code> ise <code>argocd app diff gitops-demo</code> ile farkları inceleyin. <code>Degraded</code> görünüyorsa veya bekleme zaman aşımına uğrarsa manifestleri değiştirmeden önce <code>kubectl describe deployment gitops-demo -n gitops-demo</code> ve Pod event’lerini inceleyin.</p>
+<p>Service’i dışarı açmadan HTTP uç noktasını sınayın. Bir terminalde port-forward başlatın, diğerinde istek gönderin:</p>
+<pre><code class="language-bash">kubectl port-forward -n gitops-demo service/gitops-demo 8080:80
+</code></pre>
+<pre><code class="language-bash">curl --fail --silent --show-error http://127.0.0.1:8080/
+</code></pre>
+<p>İstek HTTP 200 ve NGINX karşılama sayfasını döndürmelidir. Kontrol tamamlanınca port-forward sürecini <code>Ctrl+C</code> ile durdurun. Production servisinde bu öğretici Service’i doğrudan dışarı açmak yerine ortama uygun Ingress veya Gateway yapılandırın.</p>
+<h2>🧪 Adım 5: Manuel ve Otomatik Sync’i Karşılaştırın</h2>
+<p>Başarılı bir Git değişikliği ayrı bir pipeline kimlik bilgisinin Argo CD API’sini çağırmasını gerektirmemeliyse otomatik sync kullanışlıdır. Otomatik sync açıkken CI işi manifestleri doğrulayıp push eder; dağıtımı küme içindeki Argo CD yapar. Otomatik sync, Application <code>OutOfSync</code> olduğunda çalışır; her başarısız işlem için genel amaçlı bir retry döngüsü değildir. Güncel <a href="https://argo-cd.readthedocs.io/en/stable/user-guide/auto_sync/">automated sync davranışlarını</a> inceleyin.</p>
+<p>Manuel sync akışı için <code>syncPolicy</code> içindeki <code>automated</code> bloğunu kaldırın, izlenen manifesti commit edip push edin ve canlı <code>Application</code> kaynağını güncellemek için manifesti uygulayın. Bu bootstrap kaynağı iş yükü yolunun dışındadır; dolayısıyla demo Application kendi sync politikasını reconcile etmez. Ayrı bir root Application bu manifesti yönetiyorsa onun sync edilmesi gerekir. Argo CD’nin namespace’i oluşturmasını istiyorsanız <code>CreateNamespace=true</code> seçeneğini bırakın:</p>
+<pre><code class="language-bash">git add argocd/applications/gitops-demo-application.yaml
+git commit -m "chore: switch GitOps demo to manual sync"
+git push origin main
+kubectl apply -f argocd/applications/gitops-demo-application.yaml
+argocd app diff gitops-demo
+argocd app sync gitops-demo
+argocd app wait gitops-demo --sync --health --timeout 180
+</code></pre>
+<p>Beklenen sonuç: diff Git’te bekleyen değişiklikleri gösterir, <code>app sync</code> bunları uygular ve bekleme komutu Application’ın sync edilmiş ve sağlıklı olduğunu bildirir. Operatörün yayını onaylaması gereken yerlerde manuel sync uygundur; ancak operatörün değişecek kaynakları diff üzerinden incelemesi yine gerekir.</p>
+<p>Otomatik sync’i yeniden denemek için izlenen manifestteki <code>automated</code> ayarlarını geri yükleyin, commit edip push edin ve canlı <code>Application</code> kaynağında otomasyonu açmak için manifesti uygulayın. <code>deployment.yaml</code> içindeki <code>replicas</code> değerini <code>2</code>’den <code>3</code>’e çıkarıp ayrıca commit ve push edin. Argo CD kaynağı yeniledikten sonra <code>argocd app sync</code> çalıştırmadan canlı Deployment üç replikaya ulaşmalıdır:</p>
+<pre><code class="language-bash">git add argocd/applications/gitops-demo-application.yaml
+git commit -m "chore: enable automated sync for GitOps demo"
+git push origin main
+kubectl apply -f argocd/applications/gitops-demo-application.yaml
+git add apps/gitops-demo/deployment.yaml
+git commit -m "feat: scale GitOps demo to three replicas"
+git push origin main
+argocd app wait gitops-demo --sync --health --timeout 180
+kubectl get deployment gitops-demo -n gitops-demo
+</code></pre>
+<p><code>READY</code> sütunu <code>3/3</code> olmalıdır. Depo yenileme ve reconciliation aralıklı çalışır; <code>git push</code> sonrasındaki kısa gecikmeyi tek başına dağıtım hatası saymayın, Application koşullarını ve yapılandırılmış yenileme davranışını inceleyin.</p>
+<h2>🧪 Adım 6: Prune, Self-Heal ve Health’i Doğrulayın</h2>
+<p>Prune ve self-heal farklı sorunları çözer. <code>prune: true</code> ile Git’teki render edilmiş kaynaktan çıkarılan bir kaynak, otomatik sync sırasında kümeden silinebilir. <code>selfHeal: true</code> ise canlı kümede Git’ten farklı bir değişiklik olduğunda istenen duruma geri reconciliation yapılmasını sağlayabilir. Bu ayarlar Git’i otorite haline getirir; silme diff’lerini inceleyin ve izlenen branch’i değiştirebilecek kişileri sınırlandırın.</p>
+<p>Production dışı bir kümede replica sayısını doğrudan değiştirerek self-heal’i deneyin:</p>
+<pre><code class="language-bash">kubectl scale deployment/gitops-demo -n gitops-demo --replicas=1
+kubectl get deployment gitops-demo -n gitops-demo
+argocd app get gitops-demo
+</code></pre>
+<p>Deployment kısa süreliğine bir replica gösterebilir; ardından Argo CD Git’te tanımlanan üç replica değerini geri yüklemelidir. <code>Synced</code>, Git ile karşılaştırmayı; <code>Healthy</code> ise sağlık değerlendirmesini gösterir. Pod’ları hazır olmayan bir uygulama yine de <code>Synced</code> olabilir. Prune denemesi için yalnızca geçici bir branch’te, izlenen uygulama dizininden <code>service.yaml</code> dosyasını kaldırıp push edin ve Service’in prune edildiğini doğrulayın. Sonra dosyayı hemen geri yükleyin. Bu yıkıcı denemeyi paylaşılan veya production kaynaklarında yapmayın.</p>
+<p><code>allowEmpty: false</code>, üretilen uygulama beklenmedik biçimde hiç kaynak içermediğinde otomatik prune’a karşı koruma sağlar. Kaynakları olan bir uygulamadan tek bir kaynağın bilinçli olarak silinmesini engellemez. Stateful kaynaklarda prune açmadan önce silme davranışını ve yedekleri ayrıca değerlendirin.</p>
+<h2>🛠️ Adım 7: Kaynak Gerçek Üzerinden Rollback Yapın</h2>
+<p>Otomatik sync açıkken Argo CD’nin application rollback işlemi kullanılamaz. GitOps kurtarma yolu hatalı commit’i revert edip push etmek ve Argo CD’nin incelenmiş bu durumu eşitlemesini beklemektir:</p>
+<pre><code class="language-bash">git revert &#x3C;bad-commit-sha>
+git push origin main
+argocd app wait gitops-demo --sync --health --timeout 180
+</code></pre>
+<p>Yer tutucuyu hatalı istenen durumu getiren commit ile değiştirin. Beklenen sonuç: Git’te yeni bir revert commit oluşur, Argo CD bu revision’ı sync eder ve Application önceki tanımlı yapılandırmasına döner. Böylece Git ile küme yeniden eşleşir ve kurtarma denetlenebilir bir kayıt olarak kalır.</p>
+<p>Otomatik sync kapalı bir Application için Argo CD, geçmişte tutulmuş bir kaynağa rollback yapabilir:</p>
+<pre><code class="language-bash">argocd app history gitops-demo
+argocd app rollback gitops-demo &#x3C;HISTORY_ID>
+</code></pre>
+<p>Bu işlem Git branch’ini değil, dağıtılmış revision’ı değiştirir. Branch daha yeni sürümü tanımlamaya devam ediyorsa sonraki bir sync o sürümü yeniden uygulayabilir. Acil rollback sonrasında istenen kurtarma durumunun Git ile eşleşmesi için Git’i revert veya düzeltin. Kısıtlar için Argo CD’nin resmi <a href="https://argo-cd.readthedocs.io/en/stable/user-guide/commands/argocd_app_rollback/">rollback komut belgesine</a> bakın.</p>
+<h2>🛠️ Adım 8: Secret Değerlerini Git Dışında Tutun</h2>
+<p>Plaintext kimlik bilgilerini, private key’leri, token’ları veya production <code>.env</code> dosyalarını asla commit etmeyin. Base64 kodlu <code>data</code> içeren bir Kubernetes <code>Secret</code> manifesti şifreleme değildir; dosyayı okuyabilen herkes değeri çözebilir. Kubernetes ayrıca Secret erişimini sınırlandırmayı ve uygun olduğunda at-rest şifrelemeyi yapılandırmayı önerir; <a href="https://kubernetes.io/docs/concepts/security/secrets-good-practices/">Secret güvenlik önerileri</a> ayrıntıları içerir.</p>
+<p>Argo CD, kendi değerlerini üretip yönetmesi yerine secret’ların hedef kümede oluşturulmasını güçlü biçimde önerir. External Secrets Operator, Sealed Secrets veya Secrets Store CSI Driver gibi bir sistem kullanın. Git’te dış secret adı ya da store referansı bulunabilir; ancak gerçek değer harici sağlayıcıda kalmalı ve commit edilmiş bir manifeste render edilmemelidir. Argo CD’nin <a href="https://argo-cd.readthedocs.io/en/stable/operator-manual/secret-management/">secret yönetimi rehberini</a> izleyin.</p>
+<p>Bir kimlik bilgisi yanlışlıkla commit edilirse hemen iptal edin veya yenileyin. Sonraki commit’te dosyayı silmek, geçmişteki, klonlardaki, build log’larındaki veya cache’lerdeki kopyaları kaldırmaz. Argo CD projelerini ve depo kimlik bilgilerini de dar kapsamlı tutun: yukarıdaki <code>default</code> proje demo için uygundur, çok ekipli production sınırı olarak değil.</p>
+<hr>
+<h2>🏁 Sonuç</h2>
+<p>Bu kurulumda Git, incelenmiş istenen durumun kaynağıdır; Argo CD ise sync durumunu, kaynak sağlığını, prune’u ve drift düzeltmesini görünür kılar. Production’a geçmeden önce <code>default</code> yerine kısıtlı bir <code>AppProject</code> kullanın, dağıtım branch’ini inceleme kontrolleriyle koruyun, imajları digest ile sabitleyin ve secret’ları hedef küme tarafındaki bir secret yöneticisinde tutun.</p>]]></content:encoded>
+      <category><![CDATA[Kubernetes]]></category>
+      <category><![CDATA[Argo CD]]></category>
+      <category><![CDATA[GitOps]]></category>
+      <media:thumbnail url="https://suaybsimsek.com/images/kubernetes-gitops-argocd-thumbnail.webp" />
+    </item>
+    <item>
+      <title><![CDATA[Helm Chart İmzalama ve Doğrulama: Provenance ile Güvenilir Sürümleme]]></title>
+      <link>https://suaybsimsek.com/tr/posts/helm-chart-provenance-signing</link>
+      <description><![CDATA[OpenPGP imzalı Helm chart arşivleri oluşturup doğrulayın; provenance kayıtlarını klasik ve OCI depolarında yayımlayın, kurulumda doğrulamayı zorunlu tutun ve anahtarları güvenle yenileyin.]]></description>
+      <pubDate>Tue, 01 Dec 2026 00:00:00 GMT</pubDate>
+      <atom:updated>2026-12-04T00:00:00.000Z</atom:updated>
+      <guid isPermaLink="true">https://suaybsimsek.com/tr/posts/helm-chart-provenance-signing</guid>
+      <content:encoded><![CDATA[<p>Chart sürümü ve OCI digest’i indirdiğiniz içeriği tanımlamaya yardımcı olur; ancak dağıtım hattına hangi yayın anahtarına güvenmesi gerektiğini söylemez. Helm provenance, paketlenmiş chart’ın yanına OpenPGP imzalı bir kayıt koyarak tüketicilerin hem arşiv bütünlüğünü hem de imzalayanı denetlemesini sağlar. Bu rehberde bu akışı kuracak, klasik depoların, OCI kayıt depolarının ve Sigstore’un nerede ayrıldığını göreceğiz.</p>
+<h2>🌟 Helm Provenance Neyi Doğrular?</h2>
+<p>Helm imzalı bir chart paketlerken arşivi ve ona karşılık gelen bir <code>.prov</code> dosyasını üretir. Provenance kaydı chart metaverisini ve arşivin özetini içerir; ardından bir OpenPGP anahtarıyla imzalanır. Doğrulama, imzayı önceden güvendiğiniz açık anahtarla kontrol eder ve indirilen arşivin kayıtlı özetle eşleştiğini doğrular. Ayrıntılar için <a href="https://helm.sh/docs/topics/provenance/">Helm Provenance ve Bütünlük</a> sayfasına bakın.</p>
+<p>Bu kontrol, paketin güvenilen bir anahtarla imzalanmış kayıtla eşleştiğini kanıtlar. Chart’ın güvenli olduğunu, kaynak kodunun incelendiğini, belirli bir CI derlemesinden çıktığını veya anahtar sahibinin güvenilir olduğunu tek başına kanıtlamaz. Açık anahtarın parmak izine ayrı ve kimliği doğrulanmış bir kanaldan güven oluşturun; sırf chart’ın yanında geldi diye bir anahtarı güvenilir saymayın.</p>
+<p>Örnekler Helm 4 CLI’ını hedefliyor. Üretilen komut başvurularında şu anda 4.3.1 sürümü belirtiliyor. Helm’in provenance konu sayfasında içeriğin Helm 4 için tamamen güncellenmediği uyarısı hâlâ yer alıyor; bu nedenle rehber ilgili sürüm farkını ayrıca açıklıyor ve bayraklar için üretilen komut başvurularını kullanıyor. Özellikle Helm 4.3.0 ve sonrasındaki sürümler doğrulama için GnuPG keybox dosyalarını okuyabilir; imzalama ise dışa aktarılmış bir özel anahtar dosyası gerektirir. Aşağıdaki dışa aktarılmış keyring dosyaları yerel <code>pubring.kbx</code> dosyasına bağlı kalmaktan daha fazla Helm sürümüyle uyumludur.</p>
+<h2>📋 Gereksinimler</h2>
+<ul>
+<li>Kurulu bir Helm 4. <code>helm version</code> ile kullanmayı düşündüğünüz sürümü kontrol edin. Bayrakları CI imajında standartlaştırmadan önce <code>helm package --help</code>, <code>helm verify --help</code> ve <code>helm pull --help</code> çıktısına bakın.</li>
+<li>GnuPG 2.x. İmzalama örneği yalnızca yayın imzası için ayrı bir RSA anahtarı oluşturur; özel anahtar dosyasını chart deposunun dışında tutun.</li>
+<li>Geçerli bir <code>Chart.yaml</code> içeren chart dizini. Örnek, <code>helm create</code> ile oluşturulan başlangıç chart’ını kullanır.</li>
+<li>Depodan kurulum için test Kubernetes bağlamı ve namespace ile workload oluşturma izni gerekir. Yayımlama için ayrıca depo veya kayıt deposuna yazma erişimi gereklidir.</li>
+</ul>
+<p>Bayrakların ayrıntıları için <a href="https://helm.sh/docs/helm/helm_package/">Helm 4.3.1 <code>package</code></a>, <a href="https://helm.sh/docs/helm/helm_verify/"><code>verify</code></a>, <a href="https://helm.sh/docs/helm/helm_install/"><code>install</code></a> ve <a href="https://helm.sh/docs/helm/helm_pull/"><code>pull</code></a> başvurularına bakın.</p>
+<h2>🛠️ Adım 1: Chart ve Ayrı Bir İmzalama Anahtarı Oluşturun</h2>
+<p><code>Chart.yaml</code> içinde sürümü belirli olan bir chart ile başlayın. <code>helm create</code>, <code>payments</code> adında ve <code>0.1.0</code> sürümlü chart üretir. Paket, yayımlamayı planladığınız chart’ı temsil etsin diye imzalamadan önce lint kontrolü yapın.</p>
+<pre><code class="language-bash">helm version --short
+gpg --version
+helm create payments
+helm lint ./payments
+</code></pre>
+<p>Lint komutu hatasız tamamlanmalıdır. Bir geliştiricinin günlük kullandığı kimlik yerine yayın imzaları için ayrı bir anahtar oluşturun. GnuPG onay ve parola soracaktır; oluşturma tamamlandıktan sonra gösterilen tam parmak izini kaydedin ve kurumunuzun anahtar yönetimi sürecinde doğrulayın.</p>
+<pre><code class="language-bash">gpg --quick-generate-key "Helm Chart Release Signing &#x3C;helm-signing@example.invalid>" rsa3072 sign 2y
+gpg --list-secret-keys --keyid-format long helm-signing@example.invalid
+gpg --fingerprint helm-signing@example.invalid
+</code></pre>
+<p>Örnekteki <code>.invalid</code> alan adı ayrılmıştır ve yalnızca yer tutucu olarak kullanılır. Ekibinizin kontrol ettiği bir yayın kimliği kullanın. Parmak izi GnuPG dışa aktarımında anahtarı seçer; <code>helm package --key</code> ise anahtarın kullanıcı kimliğini bekler. Bu nedenle aşağıdaki komutlarda e-posta bölümünü kullanıyoruz.</p>
+<h2>🛠️ Adım 2: Anahtarları Dışa Aktarıp Paketi İmzalayın</h2>
+<p>Helm’in provenance oluşturması için özel anahtar içeren bir keyring dosyası gerekir. GnuPG 2.x gizli anahtarları eski <code>secring.gpg</code> dosyasında değil, kendi anahtar deposunda tutar; bu yüzden yalnızca seçtiğiniz anahtarı izinleri kısıtlı bir konuma aktarın. Dışa aktarılan dosya, anahtar parolalı olsa bile hassas veridir: Git’e, chart yapıtına, container imajına veya herkese açık CI günlüğüne koymayın. GnuPG, <a href="https://gnupg.org/documentation/manuals/gnupg26/gpg.1.html">GPG kılavuzunda</a> gizli anahtar dışa aktarımının risklerini açıklar.</p>
+<p>Adım 1’de gördüğünüz tam parmak iziyle aşağıdaki yer tutucuyu değiştirin. Dizin izinleri ve <code>umask</code>, dosyalar yazılmadan önce erişimi sınırlar.</p>
+<pre><code class="language-bash">export SIGNING_UID='helm-signing@example.invalid'
+export SIGNING_FINGERPRINT='REPLACE_WITH_FULL_FINGERPRINT'
+export SIGNING_DIR="$HOME/.local/share/helm-signing"
+export PRIVATE_KEYRING="$SIGNING_DIR/private.gpg"
+export PUBLIC_KEYRING="$SIGNING_DIR/trusted.gpg"
+
+install -d -m 700 "$SIGNING_DIR"
+umask 077
+gpg --export-secret-keys "$SIGNING_FINGERPRINT" > "$PRIVATE_KEYRING"
+gpg --export "$SIGNING_FINGERPRINT" > "$PUBLIC_KEYRING"
+chmod 600 "$PRIVATE_KEYRING" "$PUBLIC_KEYRING"
+test -s "$PRIVATE_KEYRING" &#x26;&#x26; test -s "$PUBLIC_KEYRING"
+</code></pre>
+<p>Şimdi chart’ı bir kez paketleyip imzalayın. Helm, <code>dist/</code> içinde hem <code>payments-0.1.0.tgz</code> hem de <code>payments-0.1.0.tgz.prov</code> üretmelidir. Bu adımdan sonra arşivi düzenlemeyin veya yeniden paketlemeyin: zararsız görünen bir paketleme farkı bile özeti değiştirip provenance kaydını geçersiz kılar.</p>
+<pre><code class="language-bash">mkdir -p ./dist
+helm package ./payments --destination ./dist --sign --key "$SIGNING_UID" --keyring "$PRIVATE_KEYRING"
+ls -l ./dist/payments-0.1.0.tgz ./dist/payments-0.1.0.tgz.prov
+</code></pre>
+<p>İmzalama anahtarı şifreliyse Helm etkileşimli oturumda parolayı sorar. Mevcut <code>helm package</code> başvurusu <code>--passphrase-file</code> seçeneğini de belgeliyor; CI’da bu dosyayı izinleri kısıtlı ve güvenli bir secret mount üzerinden sağlayın, parolayı yazdırmayın veya build yapıtlarıyla saklamayın.</p>
+<h2>🧪 Adım 3: İmzayı ve Bilerek Oluşturulan Hata Durumunu Doğrulayın</h2>
+<p>Tüketicilere açık anahtarı ayrı ve kimliği doğrulanmış bir kanaldan verin. Burada dışa aktarılan <code>trusted.gpg</code> yalnızca yayın anahtarını içeriyor; birden fazla onaylı yayın anahtarı olan ekipler tüm açık anahtarları tek bir keyring dosyasına aktarabilir. Yayımlamadan önce yerel doğrulama yapın:</p>
+<pre><code class="language-bash">helm verify --keyring "$PUBLIC_KEYRING" ./dist/payments-0.1.0.tgz
+</code></pre>
+<p>Başarılı sonuç, Helm’in yanındaki <code>.prov</code> kaydını bulduğunu, güvenilir bir imzalayanı tanıdığını ve arşiv özetini doğruladığını gösterir. Başarı metni Helm sürümüne göre değişebilir; komutun sıfır çıkış kodunu ve bildirdiği imzalayan ayrıntılarını esas alın.</p>
+<p>Değiştirilmiş arşivin reddedildiğini de doğrulayın. Özgün pakete dokunmayın; Helm’in eşleşen provenance dosyasını bulabilmesi için iki dosyayı aynı temel adla ayrı bir dizine kopyalayın:</p>
+<pre><code class="language-bash">mkdir -p ./tampered
+cp ./dist/payments-0.1.0.tgz ./tampered/payments-0.1.0.tgz
+cp ./dist/payments-0.1.0.tgz.prov ./tampered/payments-0.1.0.tgz.prov
+printf 'tampered' >> ./tampered/payments-0.1.0.tgz
+
+if helm verify --keyring "$PUBLIC_KEYRING" ./tampered/payments-0.1.0.tgz; then
+  echo 'ERROR: modified chart was accepted'
+  exit 1
+else
+  echo 'Expected: verification rejected the modified chart'
+fi
+</code></pre>
+<p>Değiştirilmiş arşiv doğrulamadan geçmemelidir. Eksik <code>.prov</code> dosyası, bilinmeyen imzalama anahtarı, bozuk imza veya eşleşmeyen özetin tümü yayını durdurmalıdır; bu hataları uyarıya ya da imzasız chart’a geri dönüşe çevirmeyin.</p>
+<h2>🛠️ Adım 4: Klasik Bir Chart Deposunda Yayımlayın</h2>
+<p>Klasik HTTP chart deposu <code>index.yaml</code> dosyasına, paket arşivine ve <code>.prov</code> dosyasına ihtiyaç duyar. Provenance URL’si, chart URL’sinin sonuna <code>.prov</code> eklenmiş biçimde olmalıdır: arşiv <code>/payments-0.1.0.tgz</code> yolunda sunuluyorsa kayıt <code>/payments-0.1.0.tgz.prov</code> adresinden erişilebilir olmalıdır. Sidecar’ı hariç tutan veya URL’sini yeniden yazan statik sunucu, CDN ya da nesne deposu ilkesi doğrulamayı bozar.</p>
+<p>İmzalı paketin bulunduğu dizinden depo indeksini üretin; sonra <code>index.yaml</code>, <code>.tgz</code> ve <code>.prov</code> dosyalarını indeksin belirttiği adreslerde yayımlayın:</p>
+<pre><code class="language-bash">mkdir -p ./repo
+cp ./dist/payments-0.1.0.tgz ./repo/
+cp ./dist/payments-0.1.0.tgz.prov ./repo/
+helm repo index ./repo --url https://charts.example.com
+</code></pre>
+<p>Yükleme sonrasında üç dosyanın da alınabildiğini kontrol edin. Aşağıdaki GET istekleri yanıt gövdelerini atar, ancak HTTP hatasında başarısız olur:</p>
+<pre><code class="language-bash">curl -fsS -o /dev/null https://charts.example.com/index.yaml
+curl -fsS -o /dev/null https://charts.example.com/payments-0.1.0.tgz
+curl -fsS -o /dev/null https://charts.example.com/payments-0.1.0.tgz.prov
+</code></pre>
+<p>Dağıtım işi için güvenilen açık keyring hazır olduğunda <code>helm install --verify</code> paketi kullanmadan önce denetler. Test namespace’i ve değiştirmeye yetkili olduğunuz bir cluster kullanın:</p>
+<pre><code class="language-bash">helm repo add trusted-charts https://charts.example.com
+helm repo update
+helm install --verify --keyring "$PUBLIC_KEYRING" payments trusted-charts/payments --version 0.1.0 --namespace provenance-demo --create-namespace
+</code></pre>
+<p>Kurulum yalnızca <code>.prov</code> URL’si çözümlenebiliyor ve imzalayan verilen keyring’de bulunuyorsa tamamlanmalıdır. Doğrulama başarısız olursa Helm chart’ı render etmeden veya kurmadan işlemi durdurur. <a href="https://helm.sh/docs/topics/provenance/">Provenance rehberi</a> sidecar adresi gereksinimini açıklar; sayfada yukarıda belirtilen Helm 4 güncelleme uyarısı da bulunur.</p>
+<h2>▶️ Adım 5: OCI Kayıt Deposunda Yayımlayıp Doğrulayın</h2>
+<p>Helm imzalı arşivi bir OCI kayıt deposuna gönderebilir. <code>.prov</code> dosyası <code>helm push</code> çalıştığında <code>.tgz</code> dosyasının yanındaysa Helm’in registry belgelerine göre chart manifestine ek bir katman olarak yüklenir. Push hedefi kayıt deposu namespace’ini içerir, fakat chart adını veya sürümünü içermez; Helm bunları <code>Chart.yaml</code> dosyasından çıkarır. Bazı kayıt depolarında namespace’in önceden oluşturulması gerekir.</p>
+<pre><code class="language-bash">helm registry login registry.example.com --username "$REGISTRY_USER"
+helm push ./dist/payments-0.1.0.tgz oci://registry.example.com/team/charts
+
+mkdir -p ./oci-pulled
+helm pull --verify --keyring "$PUBLIC_KEYRING" oci://registry.example.com/team/charts/payments --version 0.1.0 --destination ./oci-pulled
+</code></pre>
+<p>Giriş sırasında kayıt deposu parolası sorulur. Başarılı push, Helm’in çıkardığı chart adresini ve manifest digest’ini; başarılı pull ise indirilen sürümü bildirir. <code>--verify</code> seçeneği ayrıca provenance katmanını bulup güvenilen açık keyring ile denetlemelidir. Helm’in <a href="https://helm.sh/docs/topics/registries/">OCI kayıt deposu rehberinde</a> de Helm 4 için güncelleme uyarısı bulunuyor; bu nedenle üretimde kullanacağınız kayıt deposu sağlayıcısı ve Helm binary’siyle aynı akışı test edin.</p>
+<p>Helm provenance ile Sigstore tabanlı chart imzaları, chart OCI üzerinden dağıtılsa bile ayrı mekanizmalardır. <code>.prov</code>, Helm’in keyring ile doğruladığı OpenPGP imzalı bir Helm kaydıdır. <a href="https://github.com/sigstore/helm-sigstore"><code>helm-sigstore</code> eklentisi</a>, Helm chart’larını Sigstore ve Rekor ile bütünleştirir; belgelenen akışta ayrı <code>helm sigstore upload</code> ve <code>helm sigstore verify</code> komutları kullanılır. <code>.prov</code> katmanını push etmek Sigstore imzası veya Rekor kaydı oluşturmaz; Helm’in <code>--verify</code> seçeneği de eklentinin <code>verify</code> komutunun yerine geçmez. OCI manifest digest’i, yüklenen <code>.prov</code> katmanı ve Sigstore şeffaflık günlüğü kaydı farklı kanıtlardır. Dağıtım politikanızın zorunlu kıldığı güven mekanizmasını seçin; birinin diğerlerini otomatik doğruladığını varsaymayın.</p>
+<h2>🛠️ Adım 6: CI Doğrulamasını Zorunlu Tutup Anahtarları Yenileyin</h2>
+<p>İmzalamayı test ve chart lint adımlarından sonra, imzalama anahtarına erişimi olan fakat anahtarı yapıt olarak yayımlamayan kısıtlı bir işe koyun. Beklenen açık anahtar parmak izini korumalı dağıtım yapılandırmasında sabitleyin ve kurulumdan önce doğrulamayı zorunlu tutun. <code>.prov</code> alınamaması, imzalayanın güvenilmemesi veya özet/imza uyuşmazlığı bir yayın hatasıdır; doğrulamadan vazgeçerek yeniden deneme durumu değildir.</p>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<table><thead><tr><th>Hata</th><th>Olası neden</th><th>CI yanıtı</th></tr></thead><tbody><tr><td>İmzalama anahtarı bulunamıyor</td><td>Yanlış dışa aktarılmış keyring veya <code>--key</code> kimliği</td><td>Durdurun; GnuPG kullanıcı kimliğini ve yapılandırılmış keyring’i karşılaştırın.</td></tr><tr><td>Provenance eksik</td><td><code>.prov</code> arşivin yanında veya OCI provenance katmanı olarak yüklenmedi</td><td>Durdurun; yayımlamayı düzeltin ve doğrulamayı devre dışı bırakmayın.</td></tr><tr><td>Özet ya da imza uyuşmuyor</td><td>Arşiv imzadan sonra değişti, yanlış sürüm indirildi veya içerik değiştirildi</td><td>Yapıtı karantinaya alın ve inceleyin; sessizce yeniden paketlemeyin.</td></tr><tr><td>OCI push reddedildi</td><td>Yanlış hedef, oluşturulmamış namespace veya başarısız kayıt deposu girişi</td><td>Registry yolunu ve kimlik bilgilerini denetleyin; push yoluna chart adı ve sürümü eklenmez.</td></tr></tbody></table>
+<p>Rutin yenilemede eski ve yeni anahtarları kısa bir geçiş süresi boyunca birlikte güvenilir tutun. Yeni imzalayıcıyı oluşturup koruyun, her iki onaylı açık anahtarı içeren keyring’i dağıtın, tüketicilerin bu keyring’i aldığını doğrulayın ve ancak sonra yeni anahtarla imzalanan chart’ları yayımlayın. Saklama politikasına göre tutulan eski sürümleri doğrulayabilmek için eski açık anahtarı saklayın; eski özel anahtarla imzalamayı bırakın. Ele geçirilme şüphesi varsa bu rutin geçiş değil, olay müdahalesidir: ele geçirilmiş anahtarı güvenden çıkarın veya iptal edin, etkilenen yayınları durdurun ve mevcut yapıtların yenilenmesi gerekip gerekmediğine karar verin.</p>
+<pre><code class="language-bash">export OLD_FINGERPRINT='REPLACE_WITH_OLD_FINGERPRINT'
+export NEW_FINGERPRINT='REPLACE_WITH_NEW_FINGERPRINT'
+export NEXT_PUBLIC_KEYRING="$SIGNING_DIR/trusted-next.gpg"
+
+gpg --export "$OLD_FINGERPRINT" "$NEW_FINGERPRINT" > "$NEXT_PUBLIC_KEYRING"
+chmod 600 "$NEXT_PUBLIC_KEYRING"
+</code></pre>
+<p>Yeni keyring’i etkinleştirmeden önce her iki anahtarla imzalanmış birer pakette deneyin. Eski sürümlerin saklama süresi dolduğunda veya saklama politikanız artık doğrulama gerektirmediğinde emekli anahtarı etkin güven listesinden çıkarın. Böylece süresi geçmiş imzalama yetkisinin belirsiz biçimde güvenilir kalmasını önlersiniz.</p>
+<hr>
+<h2>🏁 Sonuç</h2>
+<p>Bu akış, son chart arşivini imzalayıp <code>.prov</code> kaydını paketle birlikte dağıtarak ve doğrulama sırasında güvenilen açık anahtarı zorunlu tutarak denetlenebilir Helm sürümleri sağlar. Üretime geçmeden önce anahtar rotasyonunu otomatikleştirin ve depo/OCI doğrulamasını dağıtım kapısı yapın; politikanız OCI kimliği veya şeffaflık kanıtı da istiyorsa Sigstore’u ayrıca ekleyin.</p>]]></content:encoded>
+      <category><![CDATA[Helm]]></category>
+      <category><![CDATA[Güvenlik]]></category>
+      <category><![CDATA[Konteynerizasyon]]></category>
+      <media:thumbnail url="https://suaybsimsek.com/images/helm-chart-provenance-signing-thumbnail.webp" />
+    </item>
+    <item>
+      <title><![CDATA[Solidity’de Upgradeable Contract’lar: UUPS ve Transparent Proxy’leri Güvenli Kurmak]]></title>
+      <link>https://suaybsimsek.com/tr/posts/solidity-upgradeable-proxies-uups-transparent</link>
+      <description><![CDATA[Solidity 0.8.x ve OpenZeppelin 5.x ile UUPS proxy kurun; yükseltmede durumu koruyun, storage uyumluluğunu doğrulayın ve Transparent proxy farklarını öğrenin.]]></description>
+      <pubDate>Mon, 30 Nov 2026 00:00:00 GMT</pubDate>
+      <atom:updated>2026-12-04T00:00:00.000Z</atom:updated>
+      <guid isPermaLink="true">https://suaybsimsek.com/tr/posts/solidity-upgradeable-proxies-uups-transparent</guid>
+      <content:encoded><![CDATA[<p>Upgradeable bir contract, implementation kodu değişirken sabit bir adresi korur. Bu esneklik, storage düzenini ve yükseltme yetkisini de güvenlik sınırının parçası hâline getirir. Bu eğitimde Solidity 0.8.x ve OpenZeppelin Contracts 5.x ile UUPS proxy kuracak, ardından mevcut durumu koruyan bir yükseltmeyi doğrulayıp test edeceğiz.</p>
+<h2>🌟 Genel Bakış</h2>
+<p>Proxy çağrıyı alır ve implementation koduna devreder. Kod implementation’dan gelir, uygulama durumu ise proxy’de kalır. <code>BoxV1</code> dağıtıp atomik biçimde başlatacak, <code>BoxV2</code> içine yeni bir alan ekleyecek ve yükseltmeden sonra eski değerin korunduğunu kanıtlayacağız.</p>
+<h3><code>delegatecall</code> bağlamı</h3>
+<p><code>delegatecall</code> ile implementation adresindeki kod, proxy’nin yürütme bağlamında çalışır. Storage yazımları, <code>address(this)</code> ve contract bakiyesi proxy’ye aittir; <code>msg.sender</code> ve <code>msg.value</code> ilk çağrıdaki değerlerini korur. Bu nedenle implementation constructor’ı proxy’nin storage’ını başlatamaz. Solidity bu yürütme semantiğini <a href="https://docs.soliditylang.org/en/latest/introduction-to-smart-contracts.html#delegatecall-and-libraries">delegatecall belgesinde</a> açıklar.</p>
+<h3>ERC-1967 slotları</h3>
+<p>Proxy, sıradan uygulama değişkenleriyle çakışmadan hangi implementation’a çağrı yapacağını hatırlamalıdır. <a href="https://eips.ethereum.org/EIPS/eip-1967">ERC-1967</a>, implementation adresi dahil proxy üstverileri için belirli storage slotları ayırır. Proxy’nin implementation slotu, <code>BoxV1</code> ve <code>BoxV2</code> tarafından kullanılan sıralı uygulama storage’ından ayrıdır; standart, uyumsuz uygulama düzenlerini güvenli hâle getirmez.</p>
+<h3>UUPS veya Transparent seçimi</h3>
+<p>İki model de ERC-1967 implementation slotu kullanır, ancak yükseltme yetkisini farklı yerlere koyar. UUPS’ta yükseltme kodu implementation’da bulunur ve <code>ERC1967Proxy</code> ile eşleşir; Transparent proxy ise yönetici yönlendirmesini ve yükseltme davranışını kendi içinde taşır. OpenZeppelin’in <a href="https://docs.openzeppelin.com/contracts/5.x/api/proxy#transparent-vs-uups">proxy API belgesi</a> farkları açıklar ve UUPS implementation’ını Transparent proxy ile bilinçli bir güvenlik tasarımı olmadan birleştirmemek konusunda uyarır.</p>
+<h2>📋 Gereksinimler</h2>
+<ul>
+<li>Kurulu Hardhat 3 sürümünün desteklediği Node.js ve npm.</li>
+<li>Solidity 0.8.24 veya 0.8.x serisinden daha yeni bir derleyici.</li>
+<li>Solidity fonksiyonları, state değişkenleri ve contract dağıtımı hakkında temel bilgi.</li>
+<li>Yerel geliştirme ağı veya yapılandırılmış test ağı. Yükseltme betiklerini production proxy üzerinde denemeyin.</li>
+</ul>
+<p>OpenZeppelin Contracts Upgradeable, <code>@openzeppelin/contracts</code> paketinden ayrı bir pakettir; implementation mantığında upgradeable temel contract’larını kullanın. OpenZeppelin Hardhat Upgrades eklentisi dağıtım ve storage düzeni doğrulaması sağlar. Güncel Hardhat 3 kurulumu <a href="https://docs.openzeppelin.com/upgrades-plugins/hardhat-upgrades">Hardhat ile kullanım</a> belgesinde yer alır.</p>
+<h2>🛠️ Adım 1: Projeyi oluşturun ve araçları yapılandırın</h2>
+<p>Mocha ve Ethers şablonunu seçerek TypeScript tabanlı bir Hardhat 3 projesi oluşturun, ardından OpenZeppelin paketlerini ekleyin. Sonraki derlemelerde compiler veya eklenti davranışının sessizce değişmemesi için çözümlenen paket sürümlerini lockfile’da tutun.</p>
+<pre><code class="language-bash">mkdir upgradeable-box
+cd upgradeable-box
+npx hardhat --init
+npm install @openzeppelin/contracts @openzeppelin/contracts-upgradeable
+npm install --save-dev @nomicfoundation/hardhat-toolbox-mocha-ethers @openzeppelin/hardhat-upgrades
+</code></pre>
+<p>Hardhat 3 toolbox’ını ve OpenZeppelin eklentisini kaydedin. Compiler sürümü aşağıdaki kaynak kodundaki pragma ile uyumludur; eklenti ve compiler sürümleri projenin lockfile’ı ile sabitlenmelidir.</p>
+<pre><code class="language-text">import { defineConfig } from 'hardhat/config';
+import hardhatToolboxMochaEthers from '@nomicfoundation/hardhat-toolbox-mocha-ethers';
+import hardhatUpgrades from '@openzeppelin/hardhat-upgrades';
+
+export default defineConfig({
+  plugins: [hardhatToolboxMochaEthers, hardhatUpgrades],
+  solidity: { version: '0.8.24' },
+});
+</code></pre>
+<p>Başlangıçtan sonra aşağıdaki örneklerle <code>contracts/BoxV1.sol</code>, <code>contracts/BoxV2.sol</code> ve <code>test/box-upgrade.test.js</code> dosyalarını oluşturun. <code>npx hardhat compile</code>, her iki implementation’ı da upgrade-safety uyarısı vermeden derlemelidir.</p>
+<h2>🛠️ Adım 2: V1’i yazın ve proxy’yi güvenli başlatın</h2>
+<p>Uygulama kurulumu implementation constructor’ında değil, bir <code>initializer</code> içinde yapılmalıdır. Aşağıdaki constructor’ın tek amacı bağımsız implementation’ı kilitleyerek kimsenin onun kendi storage’ını sahiplenmesini önlemektir. OpenZeppelin, bu koruma için <a href="https://docs.openzeppelin.com/upgrades-plugins/writing-upgradeable#initializing-the-implementation-contract">initializer belgesinde</a> <code>_disableInitializers()</code> kullanılmasını önerir.</p>
+<pre><code class="language-solidity">// SPDX-License-Identifier: MIT
+pragma solidity ^0.8.24;
+
+import {Initializable} from "@openzeppelin/contracts-upgradeable/proxy/utils/Initializable.sol";
+import {OwnableUpgradeable} from "@openzeppelin/contracts-upgradeable/access/OwnableUpgradeable.sol";
+import {UUPSUpgradeable} from "@openzeppelin/contracts-upgradeable/proxy/utils/UUPSUpgradeable.sol";
+
+contract BoxV1 is Initializable, OwnableUpgradeable, UUPSUpgradeable {
+    uint256 public value;
+
+    /// @custom:oz-upgrades-unsafe-allow constructor
+    constructor() {
+        _disableInitializers();
+    }
+
+    function initialize(uint256 initialValue, address initialOwner) public initializer {
+        __Ownable_init(initialOwner);
+        value = initialValue;
+    }
+
+    function setValue(uint256 nextValue) external onlyOwner {
+        value = nextValue;
+    }
+
+    function _authorizeUpgrade(address) internal override onlyOwner {}
+}
+</code></pre>
+<p><code>Initializable</code>, <code>initialize</code> fonksiyonunun her storage bağlamında yalnızca bir kez çalışmasını sağlar. Proxy dağıtılırken initializer <code>delegatecall</code> ile çağrılır; böylece yazımlar ve sahip ataması proxy’ye kaydedilir. Implementation constructor’ı yalnızca implementation’ın kendi storage’ını kilitler. Hedef sahibi açıkça verin; başlatılmış bir proxy’yi yanlışlıkla dağıtıcı hesabın kontrolünde bırakmayın.</p>
+<p><code>_authorizeUpgrade</code>, UUPS erişim kontrolü kapısıdır. Bu örnekte sınırı görünür kılmak için <code>onlyOwner</code> kullanılıyor; production sahibi normalde geliştiricinin kişisel anahtarı değil, incelenmiş bir multisig veya timelock olmalıdır. OpenZeppelin 5.x UUPS arayüzü <code>upgradeToAndCall</code> kullanır; <a href="https://docs.openzeppelin.com/contracts/5.x/api/proxy#UUPSUpgradeable">UUPS API</a>, yükseltmenin uyumlu bir proxy üzerinden çağrıldığını ve yeni implementation’ın beklenen ERC-1822 UUID değerini bildirdiğini de kontrol eder.</p>
+<h2>🛠️ Adım 3: Storage ile uyumlu V2 ekleyin</h2>
+<p>V2, V1 alanlarını miras alır ve sonuna <code>revision</code> ekler. <code>value</code> alanını yeniden sıralamaz veya türünü değiştirmez; mevcut owner ve initializer’ı kullanır. Bu küçük değişiklik storage uyumluluğu kuralını görünür kılar.</p>
+<pre><code class="language-solidity">// SPDX-License-Identifier: MIT
+pragma solidity ^0.8.24;
+
+import {BoxV1} from "./BoxV1.sol";
+
+contract BoxV2 is BoxV1 {
+    uint256 public revision;
+
+    function incrementRevision() external onlyOwner {
+        revision += 1;
+    }
+}
+</code></pre>
+<p>Yeni alan uygulamanın sonraki storage slotuna yazılır; yükseltmeden sonra <code>value</code> değerinin <code>41</code>, <code>revision</code> değerinin ise <code>0</code> olması gerekir. Yeni kaynak kodu derleniyor diye mevcut değişkenlerden önce yenisini eklemeyin, miras storage’ını sıralamayın, kayıtlı bir değişkenin türünü değiştirmeyin veya bir slotu başka amaçla kullanmayın. Bu değişiklikler canlı proxy verisini farklı yorumlayıp bakiyeleri, rolleri veya diğer kritik durumu bozabilir. Gerçek bir contract’ı değiştirmeden önce OpenZeppelin’in <a href="https://docs.openzeppelin.com/upgrades-plugins/writing-upgradeable#modifying-your-contracts">storage düzeni kurallarını</a> inceleyin.</p>
+<h2>🧪 Adım 4: Başlatmayı, yetkiyi ve durumun korunmasını test edin</h2>
+<p>Bu Hardhat testi bir UUPS proxy dağıtır; implementation ve proxy’nin ikinci kez başlatılamadığını kontrol eder; proxy’yi değiştirmeden önce V2’yi doğrular ve ardından eski ve yeni durumu inceler. Ayrıca başka bir imzalayanın UUPS yükseltme fonksiyonunu çağıramadığını doğrular.</p>
+<pre><code class="language-text">import { expect } from 'chai';
+import hre from 'hardhat';
+import { upgrades } from '@openzeppelin/hardhat-upgrades';
+
+describe('Box UUPS upgrade', function () {
+  let ethers;
+  let upgradesApi;
+
+  before(async function () {
+    const connection = await hre.network.create();
+    ({ ethers } = connection);
+    upgradesApi = await upgrades(hre, connection);
+  });
+
+  it('locks initialization, preserves state, and restricts upgrades', async function () {
+    const [owner, outsider] = await ethers.getSigners();
+    const BoxV1 = await ethers.getContractFactory('BoxV1');
+    const BoxV2 = await ethers.getContractFactory('BoxV2');
+
+    const implementation = await BoxV1.deploy();
+    await implementation.waitForDeployment();
+    await expect(implementation.initialize(7n, owner.address)).to.be.reverted;
+
+    const proxy = await upgradesApi.deployProxy(BoxV1, [41n, owner.address], { kind: 'uups' });
+    const proxyAddress = await proxy.getAddress();
+
+    expect(await proxy.value()).to.equal(41n);
+    await expect(proxy.initialize(99n, owner.address)).to.be.reverted;
+
+    await upgradesApi.validateUpgrade(proxyAddress, BoxV2, { kind: 'uups' });
+    const upgraded = await upgradesApi.upgradeProxy(proxyAddress, BoxV2, { kind: 'uups' });
+
+    expect(await upgraded.value()).to.equal(41n);
+    expect(await upgraded.revision()).to.equal(0n);
+    await (await upgraded.incrementRevision()).wait();
+    expect(await upgraded.revision()).to.equal(1n);
+
+    const nextImplementation = await BoxV2.deploy();
+    await nextImplementation.waitForDeployment();
+    await expect(upgraded.connect(outsider).upgradeToAndCall(await nextImplementation.getAddress(), '0x')).to.be
+      .reverted;
+  });
+});
+</code></pre>
+<p>Derleme ve test kapılarını çalıştırın. Derleme başarılı olmalı, test sonucu <code>1 passing</code> göstermelidir; bu tek test akışı sözleşmenin genel olarak güvenli olduğunu kanıtlamaz.</p>
+<pre><code class="language-bash">npx hardhat compile
+npx hardhat test
+</code></pre>
+<h2>🧪 Adım 5: Yükseltmeyi doğrulayın ve uygulayın</h2>
+<p>Dağıtım betiği proxy oluşturulurken aynı işlem akışında başlatmayı da yapar. Yazdırılan proxy adresini deployment metadata’sı olarak kaydedin; kullanıcıların çağırdığı sabit adres budur, implementation adresi değildir.</p>
+<pre><code class="language-text">import hre from 'hardhat';
+import { upgrades } from '@openzeppelin/hardhat-upgrades';
+
+async function main() {
+  const connection = await hre.network.create();
+  const { ethers } = connection;
+  const upgradesApi = await upgrades(hre, connection);
+  const [deployer] = await ethers.getSigners();
+  const BoxV1 = await ethers.getContractFactory('BoxV1');
+
+  const box = await upgradesApi.deployProxy(BoxV1, [41n, await deployer.getAddress()], { kind: 'uups' });
+  await box.waitForDeployment();
+  console.log('Proxy address:', await box.getAddress());
+}
+
+main().catch(error => {
+  console.error(error);
+  process.exitCode = 1;
+});
+</code></pre>
+<p>Yükseltmeden önce yeni implementation’ı proxy’ye göre doğrulayın, ardından eklentiden yükseltmeyi uygulamasını isteyin. <code>upgradeProxy</code> de kendi güvenlik ve uyumluluk kontrollerini çalıştırır; açık doğrulama çağrısı ise net bir ön kontrol noktasıdır ve yetkili yükseltme işleminden önce CI’da çalıştırılabilir.</p>
+<pre><code class="language-text">import hre from 'hardhat';
+import { upgrades } from '@openzeppelin/hardhat-upgrades';
+
+async function main() {
+  const proxyAddress = process.env.BOX_PROXY_ADDRESS;
+  if (!proxyAddress) {
+    throw new Error('Set BOX_PROXY_ADDRESS to the deployed proxy address');
+  }
+
+  const connection = await hre.network.create();
+  const { ethers } = connection;
+  const upgradesApi = await upgrades(hre, connection);
+  const BoxV2 = await ethers.getContractFactory('BoxV2');
+
+  await upgradesApi.validateUpgrade(proxyAddress, BoxV2, { kind: 'uups' });
+  const box = await upgradesApi.upgradeProxy(proxyAddress, BoxV2, { kind: 'uups' });
+  await box.waitForDeployment();
+  console.log('Upgraded proxy:', await box.getAddress());
+  console.log('Preserved value:', (await box.value()).toString());
+}
+
+main().catch(error => {
+  console.error(error);
+  process.exitCode = 1;
+});
+</code></pre>
+<p>Dağıtım komutlarını çalıştırmadan önce hedef ağı ve imzalayanı Hardhat’te yapılandırın. Yükseltme aynı proxy adresini korumalı ve <code>Preserved value: 41</code> yazdırmalıdır. Storage uyumsuzluğu doğrulamayı durdurmalıdır; <code>unsafeSkipStorageCheck</code> ile uyarıyı susturmayın. Multisig veya yönetişim sahibi kullanıyorsanız, implementation’ı ayrı doğrulayıp dağıtmak için <code>prepareUpgrade</code> kullanın ve yetkili UUPS çağrısını yönetişim sistemi üzerinden gönderin. Kesin seçenekler ve davranış için <a href="https://docs.openzeppelin.com/upgrades-plugins/api-hardhat-upgrades#validateupgrade">Hardhat Upgrades API</a> belgesine bakın.</p>
+<h2>🛠️ Adım 6: Proxy farklarını karşılaştırın ve operasyonları güçlendirin</h2>
+<p>Bir dağıtım için tek yükseltme modeli seçin ve kimin yükseltme yapabileceğini belgeleyin. İki model de yükseltilebilir sistemlerdir: yükseltme anahtarının kontrolü, kullanıcıların proxy adresine duyduğu güveni belirleyen davranışı değiştirebilir.</p>
+<h3>UUPS</h3>
+<p>UUPS yükseltme giriş noktasını implementation’da tutar. Proxy daha küçüktür; ancak her implementation doğru yetkilendirmeyi ve geçerli yükseltme yolunu korumalıdır. Hatalı <code>_authorizeUpgrade</code> kuralı saldırgana kontrol verebilir; yükseltme mekanizmasını kaldıran bir sürüm proxy’yi kalıcı olarak kilitleyebilir. OpenZeppelin ERC-1822 uyumluluk denetimleri yapar, ancak bu denetimler erişim kontrolünün veya storage doğrulamasının yerini tutmaz.</p>
+<h3>Transparent</h3>
+<p>Transparent proxy’ler yükseltme mantığını proxy’ye koyar ve OpenZeppelin 5.x’te yükseltme yetkisini <code>ProxyAdmin</code> üzerinden yönlendirir. Bu, proxy’yi UUPS proxy’den daha karmaşık ve genellikle daha büyük yapar; buna karşılık admin çağrılarını implementation çağrılarından ayırarak selector çakışması kaynaklı karışıklığı önler. Admin, proxy’yi sıradan bir implementation kullanıcısı gibi çağıramaz; uygulamayla normal etkileşim için ayrı hesap kullanın. Hardhat eklentisinde bu modeli dağıtırken <code>{ kind: "transparent" }</code> seçin ve <code>ProxyAdmin</code> sahibini güvenceye alın.</p>
+<h3>Storage ve yetki kontrol listesi</h3>
+<p>Her production yükseltmesinden önce kaynak kodu ve compiler ayarlarını inceleyin, ardından şu sınırları kontrol edin:</p>
+<ul>
+<li>Mevcut her state değişkenini aynı sırada ve türde tutun. Yalnızca doğrulayıcı uyumluluğu onaylarsa yeni alan ekleyin; miras değişikliklerini, struct’ları, mapping’leri ve paketlenmiş alanları da dikkatle gözden geçirin.</li>
+<li>Yeni tek seferlik taşıma mantığı için <code>reinitializer(version)</code> kullanın. Uygun yetkilendirmeyle koruyun ve mümkünse yükseltmeyle atomik çalıştırın; ilk <code>initializer</code> fonksiyonunu yeniden çağırmayın.</li>
+<li>Proxy’yi dağıtım sırasında başlatın ve her implementation’ı <code>_disableInitializers()</code> ile kilitleyin. Sahibi veya kurtarma akışı olmayan bir proxy dağıtmayın.</li>
+<li>Yükseltme yetkisini multisig veya timelock arkasına koyun, yetkisiz yolu test edin ve aynı işlem sırasını fork ya da test ağında prova edin.</li>
+<li>Proxy ve implementation adreslerini, kaynak commit’ini, compiler sürümünü, constructor/initializer argümanlarını ve yükseltme işlemini kaydedin. İşlemden sonra ERC-1967 <code>Upgraded</code> event’ini doğrulayın ve implementation slotunu okuyun.</li>
+<li>UUPS implementation’ını Transparent proxy ile gelişigüzel birleştirmeyin. İki model aynı implementation slotunu kullandığından UUPS yükseltme fonksiyonları Transparent admin sınırını aşan bir yol oluşturabilir.</li>
+</ul>
+<p>Statik doğrulama iş mantığının, yönetişimin veya veri taşıma davranışının güvenli olduğunu kanıtlayamaz. Gerçekçi eski durum üzerinde invariant’ları test edin, oluşan bytecode ve işlemi inceleyin; anlamlı değer tutan sözleşmeler için bağımsız inceleme alın.</p>
+<hr>
+<h2>🏁 Sonuç</h2>
+<p>Bu kurulum, sabit storage için ERC-1967 proxy’yi; kilitlenmiş bir OpenZeppelin 5.x implementation’ını ve açık owner kontrolüyle korunan UUPS yükseltmesini bir araya getirir. Test ve doğrulama akışı durumun korunduğunu, başlatmanın tek seferlik olduğunu ve storage düzeninin kontrol edildiğini gösterir; production öncesinde gerçek multisig veya timelock ile yükseltmeyi fork üzerinde prova edin ve veri taşıma değişikliğini ayrı bir güvenlik incelemesinden geçirin.</p>]]></content:encoded>
+      <category><![CDATA[Solidity]]></category>
+      <category><![CDATA[OpenZeppelin]]></category>
+      <category><![CDATA[Güvenlik]]></category>
+      <media:thumbnail url="https://suaybsimsek.com/images/solidity-upgradeable-proxies-uups-transparent-thumbnail.webp" />
+    </item>
+    <item>
+      <title><![CDATA[Go ile Üretime Hazır gRPC Servisi: Protobuf, Deadline, Interceptor ve Health Check]]></title>
+      <link>https://suaybsimsek.com/tr/posts/go-grpc-production-service</link>
+      <description><![CDATA[Üretilen Protobuf kodu, aktarılan deadline, unary log interceptor’ı, standart health check, graceful shutdown ve testlerle küçük bir Go gRPC servisi kurun.]]></description>
+      <pubDate>Mon, 30 Nov 2026 00:00:00 GMT</pubDate>
+      <atom:updated>2026-12-04T00:00:00.000Z</atom:updated>
+      <guid isPermaLink="true">https://suaybsimsek.com/tr/posts/go-grpc-production-service</guid>
+      <content:encoded><![CDATA[<p>Bir gRPC sunucusunu başlatmak kolaydır; onu işletmek ise farklı sorunlar getirir: çağrılar sonsuza kadar bekleyebilir, istemcinin bağlantısı kesildikten sonra iş devam edebilir ve dağıtım sırasında devam eden istekler yarıda kalabilir. Bu yazıda üretilen Protobuf koduyla küçük bir Go servisi kurup gerçek bir servis için sağlam bir başlangıç oluşturan yaşam döngüsü kontrollerini ekleyeceğiz.</p>
+<h2>🌟 Neler Oluşturacağız?</h2>
+<p>Servis tek bir unary <code>Greet</code> RPC sunacak. Üretilen istemci bu metodu deadline ile çağıracak; sunucu interceptor’ı istek içeriğini kaydetmeden metodu, süreyi ve gRPC durum kodunu loglayacak. Sunucu ayrıca standart gRPC health API’sini sunacak, işletim sistemi kapanış sinyallerini dinleyecek ve çıkmadan önce aktif çağrıların tamamlanmasını bekleyecek. <code>bufconn</code> testi, TCP portu açmadan hem health durumunu hem iptal bilgisinin iletilmesini doğrulayacak.</p>
+<p>Örnek yalnızca yerel geliştirme için loopback adresine bağlanır ve güvensiz taşıma kimlik bilgileri kullanır. Servisi başka bir makineye veya ağa açmadan önce TLS ya da karşılıklı TLS kurun ve çağrıları doğrulayın.</p>
+<h2>📋 Gereksinimler</h2>
+<ul>
+<li>Go 1.27 veya uyumlu güncel bir Go sürümü ve <code>protoc</code> 3.</li>
+<li>Go Protobuf ve gRPC kod üretim eklentileri; kurulum dizini <code>PATH</code> içinde olmalı.</li>
+<li>Sunucu ve istemciyi çalıştırmak için iki terminal oturumu.</li>
+</ul>
+<p>Güncel derleyici ve eklenti kurulum adımları için resmi <a href="https://grpc.io/docs/languages/go/quickstart/">gRPC-Go hızlı başlangıç</a> sayfasına bakın. Aşağıdaki kod, resmi kod üretim akışını ve API’leri kullanır; tekrar üretilebilir derlemeler için derleyici ve eklenti sürümlerini build pipeline’ınızda sabitleyin.</p>
+<h2>🛠️ Adım 1: Modülü ve Servis Sözleşmesini Oluşturun</h2>
+<p>Bir Go modülüyle başlayın ve sürümlenmiş bir Protobuf paketi kullanın. <code>.proto</code> paketini sabit tutmak önemlidir; bu ad, RPC metodunun tam adının bir parçası olur.</p>
+<pre><code class="language-bash">mkdir go-grpc-production-service
+cd go-grpc-production-service
+go mod init example.com/greeter
+mkdir -p proto/greeter/v1 internal/greeter cmd/server cmd/client
+</code></pre>
+<p>Wire sözleşmesini <code>greeter.proto</code> içinde tanımlayın. Alan numaraları serileştirilmiş biçimin parçasıdır; yayımlanmış bir alan numarasını farklı bir anlam için yeniden kullanmayın.</p>
+<pre><code class="language-proto">syntax = "proto3";
+
+package greeter.v1;
+
+option go_package = "example.com/greeter/proto/greeter/v1;greeterv1";
+
+service Greeter {
+  rpc Greet(GreetRequest) returns (GreetResponse);
+}
+
+message GreetRequest {
+  string name = 1;
+}
+
+message GreetResponse {
+  string message = 1;
+}
+</code></pre>
+<p><code>go_package</code> içindeki import yolu, modül ve dizin yapısıyla eşleşir. Sürümlenmiş paket adı, ilerideki uyumsuz sözleşme değişiklikleri için <code>greeter.v1</code> adını sessizce değiştirmeden yeni bir alan sağlar.</p>
+<h2>🛠️ Adım 2: Go Stub’larını Üretin</h2>
+<p>Resmi iki Go eklentisini kurun. <code>protoc-gen-go</code> mesaj tiplerini; <code>protoc-gen-go-grpc</code> ise istemci ve sunucu arayüzlerini üretir.</p>
+<pre><code class="language-bash">go install google.golang.org/protobuf/cmd/protoc-gen-go@latest
+go install google.golang.org/grpc/cmd/protoc-gen-go-grpc@latest
+export PATH="$PATH:$(go env GOPATH)/bin"
+protoc --version
+</code></pre>
+<p>Modülün kök dizininden, kaynakla aynı konuma dosya üretecek komutu çalıştırıp runtime modüllerini ekleyin:</p>
+<pre><code class="language-bash">protoc \
+  --go_out=. --go_opt=paths=source_relative \
+  --go-grpc_out=. --go-grpc_opt=paths=source_relative \
+  proto/greeter/v1/greeter.proto
+go get google.golang.org/grpc google.golang.org/protobuf
+go mod tidy
+</code></pre>
+<p>Üretim sonucunda sözleşmenin yanında <code>greeter.pb.go</code> ve <code>greeter_grpc.pb.go</code> oluşur. İlk dosyada Protobuf mesajları, ikincide RPC istemci ve sunucu API’leri bulunur. Gerçek bir projede <code>go.mod</code> ve <code>go.sum</code> dosyalarını commit edin; CI’da aynı sabitlenmiş generator sürümlerini çalıştırın. Resmi <a href="https://grpc.io/docs/languages/go/generated-code/">Go generated-code başvurusu</a> daha fazla ayrıntı içerir.</p>
+<h2>🛠️ Adım 3: İptali İzleyen Servisi Yazın</h2>
+<p>Handler girişi doğrular, işi gelen context ile devreder ve hataları kararlı gRPC durum kodlarına dönüştürür. Lookup işlevi veritabanı veya başka bir RPC yerine geçer; iptalin işi durdurabilmesi için <code>context.Context</code> alır.</p>
+<pre><code class="language-go">package greeter
+
+import (
+	"context"
+	"strings"
+
+	greeterv1 "example.com/greeter/proto/greeter/v1"
+	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/status"
+)
+
+type LookupFunc func(context.Context, string) (string, error)
+
+type Server struct {
+	greeterv1.UnimplementedGreeterServer
+	lookup LookupFunc
+}
+
+func NewServer(lookup LookupFunc) *Server {
+	return &#x26;Server{lookup: lookup}
+}
+
+func (s *Server) Greet(ctx context.Context, req *greeterv1.GreetRequest) (*greeterv1.GreetResponse, error) {
+	name := strings.TrimSpace(req.GetName())
+	if name == "" {
+		return nil, status.Error(codes.InvalidArgument, "name is required")
+	}
+	if s.lookup == nil {
+		return nil, status.Error(codes.Unavailable, "greeting lookup is not configured")
+	}
+
+	message, err := s.lookup(ctx, name)
+	if err != nil {
+		if ctx.Err() != nil {
+			return nil, status.FromContextError(ctx.Err()).Err()
+		}
+		return nil, status.Error(codes.Internal, "greeting lookup failed")
+	}
+
+	return &#x26;greeterv1.GreetResponse{Message: message}, nil
+}
+</code></pre>
+<p>Genel bir internal hata döndürmek, veritabanı veya bağımlılık ayrıntılarının çağırana sızmasını önler; tanılama bilgilerini dahili telemetry’ye yazın. Go’da handler’dan gelen <code>ctx</code> değerini alt gRPC çağrılarına ve context destekli depolama metotlarına aktarın. gRPC-Go, giden RPC’lerde kalan deadline süresini iletir; böylece her bağımlılık yeni bir timeout yerine çağıranın gerçek kalan bütçesini alır. Ayrıntılar için <a href="https://grpc.io/docs/guides/deadlines/">deadline</a> ve <a href="https://grpc.io/docs/guides/cancellation/">iptal</a> kılavuzlarına bakın.</p>
+<h2>🛠️ Adım 4: Loglama, Health ve Graceful Shutdown Ekleyin</h2>
+<p>Unary interceptor yalnızca operasyonel alanları loglar. Health servisi hem sunucunun genel durumunu hem de tam nitelikli servis adını raporlar. <code>SIGINT</code> veya <code>SIGTERM</code> geldiğinde süreç önce <code>NOT_SERVING</code> durumuna geçer, sonra aktif RPC’lerin tamamlanması için on saniye bekler ve gerekirse sunucuyu zorla durdurur.</p>
+<pre><code class="language-go">package main
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"log"
+	"net"
+	"os"
+	"os/signal"
+	"syscall"
+	"time"
+
+	"example.com/greeter/internal/greeter"
+	greeterv1 "example.com/greeter/proto/greeter/v1"
+	"google.golang.org/grpc"
+	"google.golang.org/grpc/health"
+	healthpb "google.golang.org/grpc/health/grpc_health_v1"
+	"google.golang.org/grpc/status"
+)
+
+const serviceName = "greeter.v1.Greeter"
+
+func main() {
+	if err := run(); err != nil {
+		log.Fatal(err)
+	}
+}
+
+func run() error {
+	listener, err := net.Listen("tcp", "127.0.0.1:50051")
+	if err != nil {
+		return fmt.Errorf("listen: %w", err)
+	}
+
+	grpcServer := grpc.NewServer(grpc.UnaryInterceptor(loggingInterceptor))
+	greeterv1.RegisterGreeterServer(grpcServer, greeter.NewServer(lookupGreeting))
+
+	healthServer := health.NewServer()
+	healthpb.RegisterHealthServer(grpcServer, healthServer)
+	healthServer.SetServingStatus("", healthpb.HealthCheckResponse_SERVING)
+	healthServer.SetServingStatus(serviceName, healthpb.HealthCheckResponse_SERVING)
+
+	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+	defer stop()
+	serveErr := make(chan error, 1)
+	go func() {
+		serveErr &#x3C;- grpcServer.Serve(listener)
+	}()
+	log.Printf("gRPC server listening on %s", listener.Addr())
+
+	select {
+	case err := &#x3C;-serveErr:
+		if err != nil &#x26;&#x26; !errors.Is(err, grpc.ErrServerStopped) {
+			return fmt.Errorf("serve: %w", err)
+		}
+		return nil
+	case &#x3C;-ctx.Done():
+	}
+
+	healthServer.SetServingStatus("", healthpb.HealthCheckResponse_NOT_SERVING)
+	healthServer.SetServingStatus(serviceName, healthpb.HealthCheckResponse_NOT_SERVING)
+	log.Print("draining gRPC requests")
+
+	gracefulDone := make(chan struct{})
+	go func() {
+		grpcServer.GracefulStop()
+		close(gracefulDone)
+	}()
+
+	shutdownTimer := time.NewTimer(10 * time.Second)
+	defer shutdownTimer.Stop()
+	select {
+	case &#x3C;-gracefulDone:
+		log.Print("gRPC server stopped gracefully")
+	case &#x3C;-shutdownTimer.C:
+		log.Print("graceful shutdown timed out; forcing stop")
+		grpcServer.Stop()
+		&#x3C;-gracefulDone
+	}
+
+	return nil
+}
+
+func loggingInterceptor(ctx context.Context, req any, info *grpc.UnaryServerInfo, handler grpc.UnaryHandler) (any, error) {
+	started := time.Now()
+	response, err := handler(ctx, req)
+	log.Printf("rpc method=%s code=%s duration=%s", info.FullMethod, status.Code(err), time.Since(started))
+	return response, err
+}
+
+func lookupGreeting(ctx context.Context, name string) (string, error) {
+	// This delay stands in for context-aware I/O such as a database query.
+	timer := time.NewTimer(25 * time.Millisecond)
+	defer timer.Stop()
+
+	select {
+	case &#x3C;-ctx.Done():
+		return "", ctx.Err()
+	case &#x3C;-timer.C:
+		return "Hello, " + name, nil
+	}
+}
+</code></pre>
+<p><code>GracefulStop</code>, devam eden RPC’lerin bitmesini bekler; bu nedenle timer gereklidir. <code>Stop</code> geri dönüşü olmadan takılan bir handler sürecin kapanmasını sonsuza kadar geciktirebilir. Health durumu uygulamanın sorumluluğundadır; yalnızca listener başlatıldığında değil, gerekli bağımlılıklar kullanılamaz olduğunda da güncelleyin. Health API, <a href="https://grpc.io/docs/guides/health-checking/">health-checking kılavuzunda</a> anlatıldığı üzere unary <code>Check</code> çağrılarını ve akışlı <code>Watch</code> güncellemelerini destekler. Üretimde yerel güvensiz listener’ı TLS kimlik bilgileriyle, timer kullanan lookup’ı da <code>ctx</code> alan gerçek bir bağımlılık çağrısıyla değiştirin. <a href="https://grpc.io/docs/guides/interceptors/">Interceptor</a> ve <a href="https://grpc.io/docs/guides/server-graceful-stop/">graceful shutdown</a> kılavuzlarına da bakabilirsiniz.</p>
+<h2>🛠️ Adım 5: Deadline Sınırlı Bir İstemci Yazın</h2>
+<p><code>grpc.NewClient</code> yönetilen bir istemci bağlantısı oluşturur; RPC çağrısının kendisini senkron hale getirmez. Her RPC için gerçekçi bir deadline verin ve kaynakları serbest bırakmak üzere dönen iptal işlevini mutlaka çağırın.</p>
+<pre><code class="language-go">package main
+
+import (
+	"context"
+	"flag"
+	"fmt"
+	"log"
+	"time"
+
+	greeterv1 "example.com/greeter/proto/greeter/v1"
+	"google.golang.org/grpc"
+	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/credentials/insecure"
+	healthpb "google.golang.org/grpc/health/grpc_health_v1"
+	"google.golang.org/grpc/status"
+)
+
+func main() {
+	if err := run(); err != nil {
+		log.Fatal(err)
+	}
+}
+
+func run() error {
+	name := flag.String("name", "world", "name to greet")
+	timeout := flag.Duration("timeout", time.Second, "maximum time for the Greet RPC")
+	flag.Parse()
+
+	conn, err := grpc.NewClient(
+		"127.0.0.1:50051",
+		grpc.WithTransportCredentials(insecure.NewCredentials()),
+	)
+	if err != nil {
+		return fmt.Errorf("create gRPC client: %w", err)
+	}
+	defer conn.Close()
+
+	healthCtx, cancelHealth := context.WithTimeout(context.Background(), time.Second)
+	healthReply, err := healthpb.NewHealthClient(conn).Check(healthCtx, &#x26;healthpb.HealthCheckRequest{
+		Service: "greeter.v1.Greeter",
+	})
+	cancelHealth()
+	if err != nil {
+		return fmt.Errorf("health check: %w", err)
+	}
+	if healthReply.GetStatus() != healthpb.HealthCheckResponse_SERVING {
+		return fmt.Errorf("service is not serving: %s", healthReply.GetStatus())
+	}
+	fmt.Printf("health=%s\n", healthReply.GetStatus())
+
+	ctx, cancel := context.WithTimeout(context.Background(), *timeout)
+	defer cancel()
+	response, err := greeterv1.NewGreeterClient(conn).Greet(ctx, &#x26;greeterv1.GreetRequest{Name: *name})
+	if err != nil {
+		if status.Code(err) == codes.DeadlineExceeded {
+			return fmt.Errorf("greet RPC exceeded its deadline: %w", err)
+		}
+		return fmt.Errorf("greet RPC: %w", err)
+	}
+
+	fmt.Println(response.GetMessage())
+	return nil
+}
+</code></pre>
+<p>Güvensiz taşıma kimlik bilgileri burada yalnızca sunucu loopback’e bağlandığı için uygundur. Bunları uzaktan erişilebilen bir serviste kullanmayın. Kısa istemci deadline’ı ağ ve sunucu işi dahil RPC’nin tamamını sınırlar; işlem yan etki oluşturduktan sonra geri alınacağını garanti etmez.</p>
+<h2>🧪 Adım 6: RPC, Health ve Deadline Davranışını Test Edin</h2>
+<p><code>bufconn</code>, gerçek gRPC sunucusu ve üretilmiş istemciyle bellekte bir listener çalıştırır. Timeout testi, çağıranın deadline’ı dolmadan önce handler’ın başladığını bekler ve sonra iptal bilgisinin servis callback’ine ulaştığını doğrular.</p>
+<pre><code class="language-go">package greeter
+
+import (
+	"context"
+	"net"
+	"testing"
+	"time"
+
+	greeterv1 "example.com/greeter/proto/greeter/v1"
+	"google.golang.org/grpc"
+	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/credentials/insecure"
+	"google.golang.org/grpc/health"
+	healthpb "google.golang.org/grpc/health/grpc_health_v1"
+	"google.golang.org/grpc/status"
+	"google.golang.org/grpc/test/bufconn"
+)
+
+const testServiceName = "greeter.v1.Greeter"
+
+func startTestClients(t *testing.T, lookup LookupFunc) (greeterv1.GreeterClient, healthpb.HealthClient) {
+	t.Helper()
+
+	listener := bufconn.Listen(1024 * 1024)
+	grpcServer := grpc.NewServer()
+	greeterv1.RegisterGreeterServer(grpcServer, NewServer(lookup))
+	healthServer := health.NewServer()
+	healthServer.SetServingStatus("", healthpb.HealthCheckResponse_SERVING)
+	healthServer.SetServingStatus(testServiceName, healthpb.HealthCheckResponse_SERVING)
+	healthpb.RegisterHealthServer(grpcServer, healthServer)
+
+	go func() {
+		_ = grpcServer.Serve(listener)
+	}()
+
+	conn, err := grpc.NewClient(
+		"passthrough:///bufnet",
+		grpc.WithContextDialer(func(ctx context.Context, _ string) (net.Conn, error) {
+			return listener.DialContext(ctx)
+		}),
+		grpc.WithTransportCredentials(insecure.NewCredentials()),
+	)
+	if err != nil {
+		grpcServer.Stop()
+		_ = listener.Close()
+		t.Fatalf("create in-memory gRPC client: %v", err)
+	}
+
+	t.Cleanup(func() {
+		_ = conn.Close()
+		grpcServer.Stop()
+		_ = listener.Close()
+	})
+
+	return greeterv1.NewGreeterClient(conn), healthpb.NewHealthClient(conn)
+}
+
+func TestGreet(t *testing.T) {
+	client, _ := startTestClients(t, func(_ context.Context, name string) (string, error) {
+		return "Hello, " + name, nil
+	})
+
+	ctx, cancel := context.WithTimeout(context.Background(), time.Second)
+	defer cancel()
+	response, err := client.Greet(ctx, &#x26;greeterv1.GreetRequest{Name: "Ada"})
+	if err != nil {
+		t.Fatalf("Greet() error = %v", err)
+	}
+	if got, want := response.GetMessage(), "Hello, Ada"; got != want {
+		t.Fatalf("Greet() message = %q, want %q", got, want)
+	}
+}
+
+func TestHealthCheck(t *testing.T) {
+	_, client := startTestClients(t, func(_ context.Context, name string) (string, error) {
+		return "Hello, " + name, nil
+	})
+
+	ctx, cancel := context.WithTimeout(context.Background(), time.Second)
+	defer cancel()
+	response, err := client.Check(ctx, &#x26;healthpb.HealthCheckRequest{Service: testServiceName})
+	if err != nil {
+		t.Fatalf("Health Check() error = %v", err)
+	}
+	if got := response.GetStatus(); got != healthpb.HealthCheckResponse_SERVING {
+		t.Fatalf("health status = %s, want SERVING", got)
+	}
+}
+
+func TestDeadlineCancelsLookup(t *testing.T) {
+	started := make(chan struct{})
+	cancelled := make(chan struct{})
+	client, _ := startTestClients(t, func(ctx context.Context, _ string) (string, error) {
+		close(started)
+		&#x3C;-ctx.Done()
+		close(cancelled)
+		return "", ctx.Err()
+	})
+
+	ctx, cancel := context.WithTimeout(context.Background(), 200*time.Millisecond)
+	defer cancel()
+	result := make(chan error, 1)
+	go func() {
+		_, err := client.Greet(ctx, &#x26;greeterv1.GreetRequest{Name: "Ada"})
+		result &#x3C;- err
+	}()
+
+	select {
+	case &#x3C;-started:
+	case &#x3C;-time.After(time.Second):
+		t.Fatal("server handler did not start")
+	}
+
+	select {
+	case err := &#x3C;-result:
+		if got := status.Code(err); got != codes.DeadlineExceeded {
+			t.Fatalf("Greet() status = %s, want %s (err: %v)", got, codes.DeadlineExceeded, err)
+		}
+	case &#x3C;-time.After(time.Second):
+		t.Fatal("Greet() did not return after the deadline")
+	}
+
+	select {
+	case &#x3C;-cancelled:
+	case &#x3C;-time.After(time.Second):
+		t.Fatal("deadline cancellation did not reach the lookup")
+	}
+}
+</code></pre>
+<p>Testleri ve race detector’ı çalıştırın:</p>
+<pre><code class="language-bash">go test ./...
+go test -race ./...
+</code></pre>
+<p>Beklenen sonuç: servis ve health testleri geçer; deadline testi <code>DeadlineExceeded</code> alırken devam eden lookup <code>ctx.Done()</code> sinyalini görür. <code>bufconn</code>, kararsız port ayırma ihtiyacını ortadan kaldırır ve ağ istemcisinin kullandığı aynı üretilmiş RPC yolunu çalıştırır. Ayrıntılar için <a href="https://pkg.go.dev/google.golang.org/grpc/test/bufconn"><code>bufconn</code> paketi</a> ve <a href="https://pkg.go.dev/google.golang.org/grpc/status">gRPC status paketi</a> belgelerine bakın.</p>
+<h2>▶️ Adım 7: Servisi Uçtan Uca Çalıştırın</h2>
+<p>İlk terminalde sunucuyu başlatın. Loopback adresini loglar ve kapanış sinyali gelene kadar çalışır.</p>
+<pre><code class="language-bash">go run ./cmd/server
+</code></pre>
+<p>İkinci terminalde istemciyi çalıştırın:</p>
+<pre><code class="language-bash">go run ./cmd/client -name=Ada -timeout=1s
+</code></pre>
+<p>Beklenen çıktı:</p>
+<pre><code class="language-text">health=SERVING
+Hello, Ada
+</code></pre>
+<p>Örnek lookup, iptal edilebilir I/O’yu modellemek için 25 milisaniye bekler. Bundan kısa deadline <code>DeadlineExceeded</code> durumuyla başarısız olmalıdır:</p>
+<pre><code class="language-bash">go run ./cmd/client -name=Ada -timeout=5ms
+</code></pre>
+<p>Sunucuyu <code>Ctrl+C</code> ile durdurun. Önce health durumunu <code>NOT_SERVING</code> yapar, yeni RPC’leri kabul etmeyi bırakır ve aktif handler’ların tamamlanmasını bekler. Bir handler tamamlanmazsa on saniyelik sınır kapanışı zorlar.</p>
+<hr>
+<h2>🏁 Sonuç</h2>
+<p>Bu servis, üretilmiş Protobuf sözleşmesini açık istemci deadline’ları, context kullanan sunucu işi, sade unary interceptor, standart health raporlama, graceful shutdown ve bellek içi RPC testleriyle birleştirir. Üretime almadan önce simüle lookup’ı gerçek bir bağımlılıkla değiştirin, TLS ve çağıran doğrulamasını etkinleştirin, kod üretim araçlarını sabitleyin ve health durumunu gerçek bağımlılıklara bağlayın.</p>]]></content:encoded>
+      <category><![CDATA[Go]]></category>
+      <category><![CDATA[gRPC]]></category>
+      <category><![CDATA[Güvenilirlik]]></category>
+      <media:thumbnail url="https://suaybsimsek.com/images/go-grpc-production-service-thumbnail.webp" />
+    </item>
+    <item>
+      <title><![CDATA[Go API’de OAuth 2.0/OIDC ve JWT Doğrulama: JWKS, Issuer ve Scope]]></title>
+      <link>https://suaybsimsek.com/tr/posts/go-oidc-jwt-resource-server</link>
+      <description><![CDATA[Go API’nizi güvenilir OIDC discovery, yenilenen JWKS anahtarları, sıkı JWT claim kontrolleri ve scope tabanlı yetkilendirmeyle koruyun.]]></description>
+      <pubDate>Mon, 30 Nov 2026 00:00:00 GMT</pubDate>
+      <atom:updated>2026-12-04T00:00:00.000Z</atom:updated>
+      <guid isPermaLink="true">https://suaybsimsek.com/tr/posts/go-oidc-jwt-resource-server</guid>
+      <content:encoded><![CDATA[<p>Bir Go API yalnızca JWT olarak çözümlenebilen herhangi bir metni değil, sadece o API için verilmiş access token’ları kabul etmelidir. Bu eğitimde başlangıçta güvenilen tek bir OIDC issuer’dan anahtarları keşfeden, imzaları ve gerekli claim’leri doğrulayan, ardından korumalı yanıtı döndürmeden önce scope denetimi yapan küçük bir resource server kuracağız.</p>
+<h2>🌟 Neler Oluşturacağız?</h2>
+<p>Servis başlangıçta yapılandırılmış tek bir issuer’a güvenecek, OIDC discovery üzerinden <code>jwks_uri</code> adresini alacak ve uzaktaki imzalama anahtarlarını yenileyecek. Her istek; güvenilir imza, beklenen issuer ve audience, geçerli zaman claim’leri ve access token türü açısından denetlendikten sonra scope ile yetkilendirilecek. İmza doğrulaması başarılı olmadan hiçbir claim erişim kararı için okunmayacak.</p>
+<h2>📋 Gereksinimler</h2>
+<ul>
+<li>Go 1.27 veya üzeri ve bir terminal.</li>
+<li>OIDC discovery sunan ve <a href="https://www.rfc-editor.org/rfc/rfc9068.html">RFC 9068</a> biçiminde imzalı JWT access token’ları üreten bir OAuth 2.0 authorization server. Örnek yalnızca <code>RS256</code> algoritmasını kabul eder ve <code>at+jwt</code> veya <code>application/at+jwt</code> türünü bekler.</li>
+<li>Resource server için yapılandırılmış tam issuer URL’si ve API audience değeri. <code>OIDC_ISSUER</code>, güvenilir dağıtım yapılandırmasından gelmelidir; istekten veya doğrulanmamış bir token’dan alınmamalıdır.</li>
+<li>API için <code>reports:read</code> scope’una sahip bir token ve yetkilendirmeyi denemek için aynı audience’a sahip, bu scope’u içermeyen ikinci bir geçerli token.</li>
+</ul>
+<p>OIDC discovery ile JWT access token’lar birbiriyle ilişkili olsa da aynı şey değildir: sağlayıcılar opak access token verebilir ve ID token API yetkilendirmesi için değil, bir istemcinin oturum açma akışı için tasarlanmıştır. Sağlayıcınız RFC 9068 biçiminde JWT access token vermiyorsa bu kontrolleri gevşetmek yerine belgelenmiş doğrulama yöntemini, çoğu zaman OAuth token introspection’ı kullanın.</p>
+<h2>🛠️ Adım 1: Modülü oluşturun ve bağımlılıkları yapılandırın</h2>
+<p>Örnekte sağlayıcı metadata’sını keşfetmek ve doğrulamak için <code>go-oidc</code>, uzaktaki JWKS’i güncel tutmak için <code>keyfunc</code>, access token’ı ayrıştırıp denetlemek için <code>golang-jwt/jwt</code> kullanılıyor. <code>go get</code> komutu çözümlenen modül sürümlerini <code>go.mod</code> ve <code>go.sum</code> dosyalarına kaydeder.</p>
+<pre><code class="language-bash">mkdir go-oidc-api
+cd go-oidc-api
+go mod init example.com/go-oidc-api
+go get github.com/coreos/go-oidc/v3/oidc github.com/MicahParks/keyfunc/v3 github.com/golang-jwt/jwt/v5
+
+export OIDC_ISSUER='https://id.example.com/tenant'
+export OIDC_AUDIENCE='https://api.example.com'
+</code></pre>
+<p>Issuer metnini sağlayıcının metadata’sında yayımlandığı biçimiyle; path ve sondaki slash dahil, aynen kullanın. Audience, access token’ın <code>aud</code> claim’inde API’nin beklediği tanımlayıcı olmalıdır. Authorization server bu değeri API audience’ı olarak kullanmıyorsa OAuth istemci ID’si aynı şey değildir.</p>
+<h2>🛠️ Adım 2: Issuer’ı keşfedin ve access token’ları doğrulayın</h2>
+<p><code>auth.go</code> dosyasını oluşturun. <code>oidc.NewProvider</code>, discovery belgesini alır ve belgedeki issuer’ın yapılandırılmış URL ile eşleştiğini kontrol eder. Kod, <code>jwks_uri</code> değerini bu güvenilir metadata’dan okur, HTTPS olmasını zorunlu kılar ve URL’yi yenilenebilir bir key set’e verir. <code>Provider.Verifier</code>, ID token’lara yönelik bir doğrulayıcı döndürdüğünden bu resource server örneği yalnızca discovery metadata’sını kullanıp access token’lar için yapılandırılmış bir JWT parser’ı kullanır; ayrıntılar <a href="https://pkg.go.dev/github.com/coreos/go-oidc/v3/oidc"><code>go-oidc</code> API belgelerinde</a> yer alır.</p>
+<pre><code class="language-go">package main
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"log/slog"
+	"net/http"
+	"net/url"
+	"strings"
+	"time"
+
+	"github.com/MicahParks/keyfunc/v3"
+	"github.com/coreos/go-oidc/v3/oidc"
+	"github.com/golang-jwt/jwt/v5"
+)
+
+type discoveryMetadata struct {
+	Issuer  string `json:"issuer"`
+	JWKSURI string `json:"jwks_uri"`
+}
+
+type accessClaims struct {
+	ClientID string `json:"client_id"`
+	Scope    string `json:"scope"`
+	jwt.RegisteredClaims
+}
+
+type claimsContextKey struct{}
+
+type authenticator struct {
+	keys     keyfunc.Keyfunc
+	issuer   string
+	audience string
+}
+
+func newAuthenticator(ctx context.Context, issuer, audience string) (*authenticator, error) {
+	issuerURL, err := url.Parse(issuer)
+	if err != nil || issuerURL.Scheme != "https" || issuerURL.Host == "" || issuerURL.User != nil || issuerURL.RawQuery != "" || issuerURL.Fragment != "" {
+		return nil, errors.New("OIDC_ISSUER must be an HTTPS issuer URL without user info, query, or fragment")
+	}
+	if audience == "" {
+		return nil, errors.New("OIDC_AUDIENCE is required")
+	}
+
+	discoveryCtx, cancelDiscovery := context.WithTimeout(ctx, 10*time.Second)
+	defer cancelDiscovery()
+	provider, err := oidc.NewProvider(oidc.ClientContext(discoveryCtx, &#x26;http.Client{Timeout: 5 * time.Second}), issuer)
+	if err != nil {
+		return nil, fmt.Errorf("discover OIDC issuer: %w", err)
+	}
+
+	var metadata discoveryMetadata
+	if err := provider.Claims(&#x26;metadata); err != nil {
+		return nil, fmt.Errorf("read OIDC discovery metadata: %w", err)
+	}
+	if metadata.Issuer != issuer {
+		return nil, errors.New("discovery issuer does not match OIDC_ISSUER")
+	}
+
+	jwksURL, err := url.Parse(metadata.JWKSURI)
+	if err != nil || jwksURL.Scheme != "https" || jwksURL.Host == "" || jwksURL.User != nil {
+		return nil, errors.New("discovery jwks_uri must be an HTTPS URL")
+	}
+
+	ignoreFirstFetchError := false
+	keys, err := keyfunc.NewDefaultOverrideCtx(ctx, []string{jwksURL.String()}, keyfunc.Override{
+		HTTPTimeout:               5 * time.Second,
+		NoErrorReturnFirstHTTPReq: &#x26;ignoreFirstFetchError,
+		RefreshInterval:           15 * time.Minute,
+		RefreshErrorHandlerFunc: func(jwksURL string) func(context.Context, error) {
+			return func(ctx context.Context, err error) {
+				slog.ErrorContext(ctx, "issuer JWKS refresh failed", "url", jwksURL, "error", err)
+			}
+		},
+	})
+	if err != nil {
+		return nil, fmt.Errorf("initialize issuer JWKS: %w", err)
+	}
+
+	return &#x26;authenticator{keys: keys, issuer: issuer, audience: audience}, nil
+}
+
+func (a *authenticator) verify(raw string) (*accessClaims, error) {
+	claims := &#x26;accessClaims{}
+	token, err := jwt.ParseWithClaims(
+		raw,
+		claims,
+		a.keys.Keyfunc,
+		jwt.WithValidMethods([]string{"RS256"}),
+		jwt.WithIssuer(a.issuer),
+		jwt.WithAudience(a.audience),
+		jwt.WithExpirationRequired(),
+		jwt.WithIssuedAt(),
+		jwt.WithLeeway(30*time.Second),
+	)
+	if err != nil {
+		return nil, err
+	}
+	if token == nil || !token.Valid {
+		return nil, errors.New("token is not valid")
+	}
+
+	tokenType, _ := token.Header["typ"].(string)
+	if tokenType != "at+jwt" &#x26;&#x26; tokenType != "application/at+jwt" {
+		return nil, errors.New("token is not an RFC 9068 access token")
+	}
+	verifiedClaims, ok := token.Claims.(*accessClaims)
+	if !ok || verifiedClaims.Subject == "" || verifiedClaims.ClientID == "" || verifiedClaims.ID == "" || verifiedClaims.IssuedAt == nil {
+		return nil, errors.New("required access-token claims are missing")
+	}
+
+	return verifiedClaims, nil
+}
+
+func (a *authenticator) middleware(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		parts := strings.Fields(r.Header.Get("Authorization"))
+		if len(parts) == 0 {
+			w.Header().Set("WWW-Authenticate", `Bearer realm="reports"`)
+			http.Error(w, "authentication required", http.StatusUnauthorized)
+			return
+		}
+		if len(parts) != 2 || !strings.EqualFold(parts[0], "Bearer") {
+			w.Header().Set("WWW-Authenticate", `Bearer error="invalid_request"`)
+			http.Error(w, "expected one Bearer token", http.StatusBadRequest)
+			return
+		}
+
+		claims, err := a.verify(parts[1])
+		if err != nil {
+			w.Header().Set("WWW-Authenticate", `Bearer error="invalid_token"`)
+			http.Error(w, "invalid access token", http.StatusUnauthorized)
+			return
+		}
+
+		ctx := context.WithValue(r.Context(), claimsContextKey{}, claims)
+		next.ServeHTTP(w, r.WithContext(ctx))
+	})
+}
+
+func requireScopes(required ...string) func(http.Handler) http.Handler {
+	return func(next http.Handler) http.Handler {
+		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			claims, ok := r.Context().Value(claimsContextKey{}).(*accessClaims)
+			if !ok {
+				http.Error(w, "authentication required", http.StatusUnauthorized)
+				return
+			}
+			if !hasAllScopes(claims.Scope, required) {
+				challenge := fmt.Sprintf(`Bearer error="insufficient_scope", scope=%q`, strings.Join(required, " "))
+				w.Header().Set("WWW-Authenticate", challenge)
+				http.Error(w, "insufficient scope", http.StatusForbidden)
+				return
+			}
+			next.ServeHTTP(w, r)
+		})
+	}
+}
+
+func hasAllScopes(scopeClaim string, required []string) bool {
+	granted := make(map[string]struct{})
+	for _, scope := range strings.Fields(scopeClaim) {
+		granted[scope] = struct{}{}
+	}
+	for _, scope := range required {
+		if _, ok := granted[scope]; !ok {
+			return false
+		}
+	}
+	return true
+}
+</code></pre>
+<p><code>jwt.ParseWithClaims</code>, imzayı <code>kid</code> ile seçilen anahtarla doğrular; ardından yapılandırılmış algoritmayı, issuer’ı, audience’ı ve zaman claim’lerini denetler. <code>exp</code> zorunludur; varsa <code>nbf</code> kontrol edilir; <code>iat</code> gelecekte olamaz ve ayrıca açık claim kontrolüyle zorunlu tutulur. RFC 9068’in <code>sub</code>, <code>client_id</code> ve <code>jti</code> claim’leri de doğrulanmış claim’ler doğrulayıcıdan çıkmadan önce zorunlu tutulur. Bu seçenekler <a href="https://pkg.go.dev/github.com/golang-jwt/jwt/v5"><code>golang-jwt/jwt/v5</code> belgelerinde</a> açıklanıyor.</p>
+<p><code>scope</code> metni, <code>ParseWithClaims</code> geçerli bir token döndürmeden kullanılmaz. <a href="https://pkg.go.dev/github.com/MicahParks/keyfunc/v3">keyfunc paketi</a> uzak JWKS verisini, token bilinmeyen bir <code>kid</code> taşıdığında da yeniler; bağlamı sunucu kapanırken yenileme goroutine’ini durdurur. Başlangıçtaki ilk JWKS isteğinin hatası burada gizlenmez; servis, elinde kullanılabilir ve güvenilir bir anahtar kümesi olmadan istek kabul etmek yerine açılışta hata verir.</p>
+<h2>🛠️ Adım 3: Bir rotayı koruyun ve sunucuyu başlatın</h2>
+<p><code>main.go</code> dosyasını oluşturun. Rota önce kimlik doğrulamayı, ardından yetkilendirmeyi uygular. Handler’a yalnızca doğrulamadan geçmiş claim’lerdeki subject ve client tanımlayıcısı ulaşır.</p>
+<pre><code class="language-go">package main
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"log/slog"
+	"net/http"
+	"os"
+	"os/signal"
+	"syscall"
+	"time"
+)
+
+type reportsResponse struct {
+	Subject  string   `json:"subject"`
+	ClientID string   `json:"client_id"`
+	Reports  []string `json:"reports"`
+}
+
+func main() {
+	if err := run(); err != nil {
+		slog.Error("server stopped", "error", err)
+		os.Exit(1)
+	}
+}
+
+func run() error {
+	issuer := os.Getenv("OIDC_ISSUER")
+	audience := os.Getenv("OIDC_AUDIENCE")
+	if issuer == "" || audience == "" {
+		return errors.New("OIDC_ISSUER and OIDC_AUDIENCE are required")
+	}
+
+	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+	defer stop()
+
+	auth, err := newAuthenticator(ctx, issuer, audience)
+	if err != nil {
+		return err
+	}
+
+	mux := http.NewServeMux()
+	mux.HandleFunc("GET /healthz", func(w http.ResponseWriter, r *http.Request) {
+		w.WriteHeader(http.StatusNoContent)
+	})
+
+	reports := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		claims, ok := r.Context().Value(claimsContextKey{}).(*accessClaims)
+		if !ok {
+			http.Error(w, "authentication required", http.StatusUnauthorized)
+			return
+		}
+		w.Header().Set("Content-Type", "application/json; charset=utf-8")
+		response := reportsResponse{
+			Subject:  claims.Subject,
+			ClientID: claims.ClientID,
+			Reports:  []string{"monthly"},
+		}
+		if err := json.NewEncoder(w).Encode(response); err != nil {
+			slog.ErrorContext(r.Context(), "write reports response", "error", err)
+		}
+	})
+	mux.Handle("GET /v1/reports", auth.middleware(requireScopes("reports:read")(reports)))
+
+	server := &#x26;http.Server{
+		Addr:              ":8080",
+		Handler:           mux,
+		ReadHeaderTimeout: 5 * time.Second,
+		IdleTimeout:       60 * time.Second,
+	}
+	serveErr := make(chan error, 1)
+	go func() {
+		serveErr &#x3C;- server.ListenAndServe()
+	}()
+
+	select {
+	case err := &#x3C;-serveErr:
+		if errors.Is(err, http.ErrServerClosed) {
+			return nil
+		}
+		return err
+	case &#x3C;-ctx.Done():
+	}
+
+	shutdownCtx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer cancel()
+	return server.Shutdown(shutdownCtx)
+}
+</code></pre>
+<p>Middleware sırası önce kimlik doğrulamadır. Hatalı bearer isteğine <code>400</code>, eksik ya da geçersiz token’a <code>401</code>, geçerli olduğu halde gereken scope’u taşımayan token’a <code>403</code> döner. Bu ayrım <a href="https://www.rfc-editor.org/rfc/rfc6750.html">RFC 6750</a> ile uyumludur. Yanıt gövdeleri genel tutulur; parser hatalarını, anahtar ayrıntılarını veya token içeriğini istemciye göndermeyin.</p>
+<h2>▶️ Adım 4: API’yi çalıştırın</h2>
+<p>Süreç <code>8080</code> portunda dinlemeye başlamadan önce discovery yapar ve ilk JWKS’i alır. Discovery veya ilk anahtar isteği başarısız olursa açılış tamamlanmaz. Sonraki yenileme hataları loglanır; doğrulama yalnızca yapılandırılmış issuer’dan daha önce alınmış anahtarlarla sürer.</p>
+<pre><code class="language-bash">go run .
+</code></pre>
+<p>Başka bir terminalde çalışan servis, herkese açık sağlık rotasından <code>204 No Content</code> döndürür:</p>
+<pre><code class="language-bash">curl -i http://localhost:8080/healthz
+</code></pre>
+<p>Beklenen durum:</p>
+<pre><code class="language-text">HTTP/1.1 204 No Content
+</code></pre>
+<h2>🧪 Adım 5: Kimlik doğrulama ve scope davranışını denetleyin</h2>
+<p>Authorization server’ınızın belgelenmiş akışını kullanarak <code>ACCESS_TOKEN</code> ve <code>LIMITED_TOKEN</code> alın. Her iki token da <code>OIDC_AUDIENCE</code> için imzalanmış access token olmalıdır. İlk token <code>reports:read</code> scope’unu içermeli, ikincisi içermemelidir. Üretim token’larını kaynak dosyalarına veya shell geçmişine yapıştırmayın.</p>
+<pre><code class="language-bash">export ACCESS_TOKEN='paste-a-short-lived-token-with-reports-read'
+export LIMITED_TOKEN='paste-a-valid-token-without-reports-read'
+
+curl -i -H "Authorization: Bearer ${ACCESS_TOKEN}" http://localhost:8080/v1/reports
+curl -i -H "Authorization: Bearer ${LIMITED_TOKEN}" http://localhost:8080/v1/reports
+curl -i http://localhost:8080/v1/reports
+curl -i -H "Authorization: Bearer not-a-jwt" http://localhost:8080/v1/reports
+</code></pre>
+<p>İlk istek, doğrulanmış subject ve client ID ile <code>200</code> döndürür. Kısıtlı token <code>error="insufficient_scope"</code> ile <code>403</code> alır. Token gönderilmemesi ve geçersiz token kullanılması <code>401</code> döndürür; ikincisinde geçersiz token challenge’ı bulunur. Subject ve client değerleri sağlayıcınıza bağlıdır.</p>
+<pre><code class="language-text">HTTP/1.1 200 OK
+Content-Type: application/json; charset=utf-8
+
+{"subject":"user-123","client_id":"web-client","reports":["monthly"]}
+
+HTTP/1.1 403 Forbidden
+WWW-Authenticate: Bearer error="insufficient_scope", scope="reports:read"
+
+HTTP/1.1 401 Unauthorized
+WWW-Authenticate: Bearer realm="reports"
+
+HTTP/1.1 401 Unauthorized
+WWW-Authenticate: Bearer error="invalid_token"
+</code></pre>
+<p>Yerel derleme ve statik kontrolleri de çalıştırın:</p>
+<pre><code class="language-bash">go test ./...
+go vet ./...
+</code></pre>
+<p>İki komut da başarıyla çıkmalıdır. Örnekte ayrı test dosyası bulunmadığından <code>go test</code>, modülün ve handler’ların derlendiğini doğrular; <code>curl</code> istekleri yapılandırılmış issuer’ın gerçek token sözleşmesini sınar.</p>
+<h2>🛠️ Adım 6: Anahtar rotasyonunu, kesintileri ve dağıtım sınırlarını yönetin</h2>
+<p>Key set her 15 dakikada bir yenilenir ve token bilinmeyen <code>kid</code> taşıdığında da yenilemeyi dener; kütüphane bu tür anlık yenilemeleri hız sınırına tabi tutar. Anahtar rotasyonunda yeni public key’i imzalamaya başlamadan önce yayımlayın; eski anahtarla imzalanmış token’ların süresi dolana kadar anahtarı tutmaya devam edin. Farklı key material için aynı <code>kid</code> değerini yeniden kullanmayın. Uzak JWKS yenilemesinin davranışı <a href="https://pkg.go.dev/github.com/MicahParks/keyfunc/v3"><code>keyfunc</code> belgelerinde</a> anlatılıyor.</p>
+<p>Discovery, bir istekte issuer seçme yöntemi değil, güveni başlatma adımıdır. Issuer ve audience değerlerini dağıtım yapılandırmasında tutun, TLS kullanın ve <code>jku</code> adresini ya da doğrulanmamış token içine gömülü bir URL’yi izlemeyin. İzin verilen imzalama algoritmalarını kodda veya güvenilir yapılandırmada sabitleyin; token’ın <code>alg</code> başlığına göre seçim yapmayın. Bu kontroller, <a href="https://www.rfc-editor.org/rfc/rfc9068.html">RFC 9068</a> access token doğrulama rehberi ve <a href="https://www.rfc-editor.org/rfc/rfc8725.html">RFC 8725</a> JWT güvenlik uygulamalarıyla uyumludur.</p>
+<p>JWT doğrulaması yerel yapıldığı için süresi dolmamış token, issuer’da iptal edilse bile <code>exp</code> zamanına dek kullanılabilir. Kısa ömürlü access token’lar tercih edin; anında iptal gereken işlemlerde introspection veya çevrimiçi başka bir politika denetimi kullanın. Birden fazla issuer destekliyorsanız katı bir issuer allowlist’i kullanıp her issuer’ı kendi audience ve key set’ine bağlayın. Sırf discovery endpoint’i yanıt verdi diye bir issuer’a güvenmeyin.</p>
+<hr>
+<h2>🏁 Sonuç</h2>
+<p>Bu resource server yalnızca yapılandırılmış OIDC issuer’ından gelen imzalı, doğru audience’a yönelik ve geçerli zaman/kimlik claim’leri taşıyan access token’ları kabul eder; scope yetkilendirmesi bu kontrollerden sonra yapılır. Üretime geçişte sıradaki adım, hatalı imza, yanlış issuer/audience, süre aşımı, eksik scope ve anahtar rotasyonu için yerel JWKS fixture’ı kullanan otomatik testler eklemek; yenileme hatalarını bearer token’ları loglamadan izlemektir.</p>]]></content:encoded>
+      <category><![CDATA[Go]]></category>
+      <category><![CDATA[Güvenlik]]></category>
+      <category><![CDATA[JWT]]></category>
+      <media:thumbnail url="https://suaybsimsek.com/images/go-oidc-jwt-resource-server-thumbnail.webp" />
+    </item>
     <item>
       <title><![CDATA[Blockchain ve EVM’e Giriş: Akıllı Sözleşmeler Nasıl Çalışır?]]></title>
       <link>https://suaybsimsek.com/tr/posts/blockchain-evm-smart-contracts-introduction</link>
@@ -15279,6 +18185,7 @@ public class HelloController {
 
 import io.github.susimsek.springbootgraphqljwedemo.dto.GreetDTO
 import io.github.susimsek.springbootgraphqljwedemo.dto.GreetInput
+import io.github.susimsek.springbootgraphqljwedemo.security.SecurityUtils
 import org.springframework.graphql.data.method.annotation.Argument
 import org.springframework.graphql.data.method.annotation.MutationMapping
 import org.springframework.graphql.data.method.annotation.QueryMapping
@@ -15292,7 +18199,6 @@ import java.time.Duration
 import java.time.Instant
 
 @Controller
-@RequiredArgsConstructor
 @PreAuthorize("isAuthenticated()")
 class HelloController {
 

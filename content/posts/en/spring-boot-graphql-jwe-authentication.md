@@ -3593,8 +3593,71 @@ public class HelloController {
 
 @tab Kotlin [icon=kotlin]
 
-```kotlin filename="Application.kt"
+```kotlin filename="HelloController.kt"
+package io.github.susimsek.springbootgraphqljwedemo.controller
 
+import io.github.susimsek.springbootgraphqljwedemo.dto.GreetDTO
+import io.github.susimsek.springbootgraphqljwedemo.dto.GreetInput
+import io.github.susimsek.springbootgraphqljwedemo.security.SecurityUtils
+import org.springframework.graphql.data.method.annotation.Argument
+import org.springframework.graphql.data.method.annotation.MutationMapping
+import org.springframework.graphql.data.method.annotation.QueryMapping
+import org.springframework.graphql.data.method.annotation.SubscriptionMapping
+import org.springframework.security.access.prepost.PreAuthorize
+import org.springframework.security.core.annotation.AuthenticationPrincipal
+import org.springframework.security.oauth2.jwt.Jwt
+import org.springframework.stereotype.Controller
+import reactor.core.publisher.Flux
+import java.time.Duration
+import java.time.Instant
+
+@Controller
+@PreAuthorize("isAuthenticated()")
+class HelloController {
+
+  @QueryMapping
+  fun helloAll(@AuthenticationPrincipal jwt: Jwt): String {
+    val roles = jwt.getClaimAsStringList(SecurityUtils.AUTHORITIES_KEY)
+    return "Hello, ${jwt.subject}! Your roles: $roles"
+  }
+
+  @PreAuthorize("hasAuthority('ROLE_ADMIN')")
+  @QueryMapping
+  fun helloAdmin(@AuthenticationPrincipal jwt: Jwt): String =
+    "Hello Admin, ${jwt.subject}!"
+
+  @MutationMapping
+  fun greet(
+    @Argument input: GreetInput,
+    @AuthenticationPrincipal jwt: Jwt
+  ): GreetDTO {
+    val msg = "Hello ${jwt.subject}, you said: ${input.message}"
+    return GreetDTO(msg, Instant.now())
+  }
+
+  @SubscriptionMapping("greetStream")
+  fun greetStream(
+    @Argument input: GreetInput,
+    @AuthenticationPrincipal jwt: Jwt
+  ): Flux<GreetDTO> =
+    Flux.interval(Duration.ofSeconds(1))
+      .map { i ->
+        val msg = "Hello ${jwt.subject}, you said: ${input.message} (event ${i + 1})"
+        GreetDTO(msg, Instant.now())
+      }
+
+  @PreAuthorize("hasAuthority('ROLE_ADMIN')")
+  @SubscriptionMapping("greetStreamAdmin")
+  fun greetStreamAdmin(
+    @Argument input: GreetInput,
+    @AuthenticationPrincipal jwt: Jwt
+  ): Flux<GreetDTO> =
+    Flux.interval(Duration.ofSeconds(2))
+      .map { i ->
+        val msg = "Hello Admin ${jwt.subject}, you said: ${input.message} (admin event ${i + 1})"
+        GreetDTO(msg, Instant.now())
+      }
+}
 ```
 
 :::

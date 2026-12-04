@@ -78,5 +78,9 @@
   { "id": "remix", "name": "Remix", "color": "orange" },
   { "id": "foundry", "name": "Foundry", "color": "cyan" },
   { "id": "openzeppelin", "name": "OpenZeppelin", "color": "green" },
-  { "id": "erc-20", "name": "ERC-20", "color": "cyan" }
+  { "id": "erc-20", "name": "ERC-20", "color": "cyan" },
+  { "id": "argocd", "name": "Argo CD", "color": "orange" },
+  { "id": "gitops", "name": "GitOps", "color": "purple" },
+  { "id": "nextjs", "name": "Next.js", "color": "red" },
+  { "id": "react", "name": "React", "color": "cyan" }
 ]

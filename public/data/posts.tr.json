@@ -1,5 +1,374 @@
 [
   {
+    "id": "nextjs-proxy-authentication-route-protection",
+    "title": "Next.js 16’da Kimlik Doğrulama: Proxy Matcher ve Sunucu Tarafı Yetkilendirme",
+    "summary": "Next.js 16 rotalarını Auth.js ve proxy.ts ile koruyun; kimliği ve sahiplik kontrollerini Server Component’lerde, veri erişim katmanında, Route Handler’larda ve Server Action’larda tekrarlayın.",
+    "thumbnail": "/images/nextjs-proxy-authentication-route-protection-thumbnail.webp",
+    "topics": [
+      {
+        "id": "nextjs",
+        "name": "Next.js",
+        "color": "red"
+      },
+      {
+        "id": "security",
+        "name": "Güvenlik",
+        "color": "yellow"
+      }
+    ],
+    "updatedDate": "2026-12-04",
+    "publishedDate": "2026-12-03",
+    "source": "blog",
+    "category": {
+      "id": "programming",
+      "name": "Programlama",
+      "color": "blue",
+      "icon": "code"
+    },
+    "readingTimeMin": 5,
+    "searchText": "next js 16 da kimlik dogrulama proxy matcher ve sunucu tarafi yetkilendirme next js 16 rotalarini auth js ve proxy ts ile koruyun kimligi ve sahiplik kontrollerini server component lerde veri erisim katmaninda route handler larda ve server action larda tekrarlayin next js guvenlik"
+  },
+  {
+    "id": "nextjs-static-export-production-deployment",
+    "title": "Next.js Static Export Dağıtımı: Dynamic Route’lar, basePath ve Asset’ler",
+    "summary": "Next.js 16.4.5 statik çıktısını önceden üretilen dynamic route’lar, doğru alt yol asset URL’leri, tutarlı trailing slash çıktısı ve dağıtım kontrolleriyle yayınlayın.",
+    "thumbnail": "/images/nextjs-static-export-production-deployment-thumbnail.webp",
+    "topics": [
+      {
+        "id": "nextjs",
+        "name": "Next.js",
+        "color": "red"
+      },
+      {
+        "id": "configuration",
+        "name": "Yapılandırma",
+        "color": "cyan"
+      },
+      {
+        "id": "performance",
+        "name": "Performans",
+        "color": "purple"
+      }
+    ],
+    "updatedDate": "2026-12-04",
+    "publishedDate": "2026-12-03",
+    "source": "blog",
+    "category": {
+      "id": "programming",
+      "name": "Programlama",
+      "color": "blue",
+      "icon": "code"
+    },
+    "readingTimeMin": 5,
+    "searchText": "next js static export dagitimi dynamic route lar basepath ve asset ler next js 16 4 5 statik ciktisini onceden uretilen dynamic route lar dogru alt yol asset url leri tutarli trailing slash ciktisi ve dagitim kontrolleriyle yayinlayin next js yapilandirma performans"
+  },
+  {
+    "id": "nextjs-app-router-layouts-dynamic-routes",
+    "title": "Next.js App Router Temelleri: Layout, İç İçe Route ve Dynamic Segment’ler",
+    "summary": "Next.js 16.4.5 App Router ile küçük bir blog kurun; layout, route group, dynamic params, yüklenme arayüzü ve hata sınırlarının çalışan örnekte nasıl birleştiğini öğrenin.",
+    "thumbnail": "/images/nextjs-app-router-layouts-dynamic-routes-thumbnail.webp",
+    "topics": [
+      {
+        "id": "nextjs",
+        "name": "Next.js",
+        "color": "red"
+      },
+      {
+        "id": "react",
+        "name": "React",
+        "color": "cyan"
+      },
+      {
+        "id": "beginner-guide",
+        "name": "Başlangıç Rehberi",
+        "color": "pink"
+      }
+    ],
+    "updatedDate": "2026-12-04",
+    "publishedDate": "2026-12-02",
+    "source": "blog",
+    "category": {
+      "id": "programming",
+      "name": "Programlama",
+      "color": "blue",
+      "icon": "code"
+    },
+    "readingTimeMin": 4,
+    "searchText": "next js app router temelleri layout ic ice route ve dynamic segment ler next js 16 4 5 app router ile kucuk bir blog kurun layout route group dynamic params yuklenme arayuzu ve hata sinirlarinin calisan ornekte nasil birlestigini ogrenin next js react baslangic rehberi"
+  },
+  {
+    "id": "nextjs-data-fetching-cache-revalidation",
+    "title": "Next.js 16’da Veri Çekme ve Cache Revalidation",
+    "summary": "Next.js 16 Cache Components ile sunucuda render edilen bir yazı listesi kurun; cache süresini, etiketleri ve korumalı on-demand revalidation webhook’unu yönetin.",
+    "thumbnail": "/images/nextjs-data-fetching-cache-revalidation-thumbnail.webp",
+    "topics": [
+      {
+        "id": "nextjs",
+        "name": "Next.js",
+        "color": "red"
+      },
+      {
+        "id": "caching",
+        "name": "Önbellekleme",
+        "color": "brown"
+      },
+      {
+        "id": "configuration",
+        "name": "Yapılandırma",
+        "color": "cyan"
+      }
+    ],
+    "updatedDate": "2026-12-04",
+    "publishedDate": "2026-12-02",
+    "source": "blog",
+    "category": {
+      "id": "programming",
+      "name": "Programlama",
+      "color": "blue",
+      "icon": "code"
+    },
+    "readingTimeMin": 5,
+    "searchText": "next js 16 da veri cekme ve cache revalidation next js 16 cache components ile sunucuda render edilen bir yazi listesi kurun cache suresini etiketleri ve korumali on demand revalidation webhook unu yonetin next js onbellekleme yapilandirma"
+  },
+  {
+    "id": "nextjs-server-actions-form-validation",
+    "title": "Next.js Server Actions ile Formlar: Doğrulama, Pending UI ve Güvenli Mutation’lar",
+    "summary": "Sunucu tarafında Zod doğrulaması, erişilebilir useActionState geri bildirimi ve sahipliği oturumdan türeten güvenli bir App Router formu oluşturun.",
+    "thumbnail": "/images/nextjs-server-actions-form-validation-thumbnail.webp",
+    "topics": [
+      {
+        "id": "nextjs",
+        "name": "Next.js",
+        "color": "red"
+      },
+      {
+        "id": "react",
+        "name": "React",
+        "color": "cyan"
+      },
+      {
+        "id": "validation",
+        "name": "Doğrulama",
+        "color": "orange"
+      }
+    ],
+    "updatedDate": "2026-12-04",
+    "publishedDate": "2026-12-02",
+    "source": "blog",
+    "category": {
+      "id": "programming",
+      "name": "Programlama",
+      "color": "blue",
+      "icon": "code"
+    },
+    "readingTimeMin": 4,
+    "searchText": "next js server actions ile formlar dogrulama pending ui ve guvenli mutation lar sunucu tarafinda zod dogrulamasi erisilebilir useactionstate geri bildirimi ve sahipligi oturumdan tureten guvenli bir app router formu olusturun next js react dogrulama"
+  },
+  {
+    "id": "spring-graphql-dataloader-n-plus-one",
+    "title": "Spring for GraphQL’de N+1 Sorununu Çözme: BatchLoaderRegistry ve DataLoader",
+    "summary": "Spring for GraphQL BatchLoaderRegistry ve DataLoader ile kitap başına yazar sorgularını tek parametreli SQL grubuna indirin; sorgu sayısını GraphQlTester ile doğrulayın.",
+    "thumbnail": "/images/spring-graphql-dataloader-n-plus-one-thumbnail.webp",
+    "topics": [
+      {
+        "id": "spring-boot",
+        "name": "Spring Boot",
+        "color": "green"
+      },
+      {
+        "id": "graphql",
+        "name": "GraphQL",
+        "color": "pink"
+      },
+      {
+        "id": "database",
+        "name": "Veritabanı",
+        "color": "cyan"
+      }
+    ],
+    "updatedDate": "2026-12-04",
+    "publishedDate": "2026-12-01",
+    "source": "blog",
+    "category": {
+      "id": "programming",
+      "name": "Programlama",
+      "color": "blue",
+      "icon": "code"
+    },
+    "readingTimeMin": 4,
+    "searchText": "spring for graphql de n 1 sorununu cozme batchloaderregistry ve dataloader spring for graphql batchloaderregistry ve dataloader ile kitap basina yazar sorgularini tek parametreli sql grubuna indirin sorgu sayisini graphqltester ile dogrulayin spring boot graphql veritabani"
+  },
+  {
+    "id": "kubernetes-gitops-argocd",
+    "title": "Kubernetes’te GitOps: Argo CD ile Declarative Deploy, Sync ve Drift Yönetimi",
+    "summary": "Argo CD ile Git tabanlı Kubernetes dağıtımı kurun; manuel ve otomatik sync’i karşılaştırın, prune ve self-heal davranışlarını sınayın, secret değerlerini Git dışında tutun.",
+    "thumbnail": "/images/kubernetes-gitops-argocd-thumbnail.webp",
+    "topics": [
+      {
+        "id": "kubernetes",
+        "name": "Kubernetes",
+        "color": "blue"
+      },
+      {
+        "id": "argocd",
+        "name": "Argo CD",
+        "color": "orange"
+      },
+      {
+        "id": "gitops",
+        "name": "GitOps",
+        "color": "purple"
+      }
+    ],
+    "updatedDate": "2026-12-04",
+    "publishedDate": "2026-12-01",
+    "source": "blog",
+    "category": {
+      "id": "programming",
+      "name": "Programlama",
+      "color": "blue",
+      "icon": "code"
+    },
+    "readingTimeMin": 6,
+    "searchText": "kubernetes te gitops argo cd ile declarative deploy sync ve drift yonetimi argo cd ile git tabanli kubernetes dagitimi kurun manuel ve otomatik sync i karsilastirin prune ve self heal davranislarini sinayin secret degerlerini git disinda tutun kubernetes argo cd gitops"
+  },
+  {
+    "id": "helm-chart-provenance-signing",
+    "title": "Helm Chart İmzalama ve Doğrulama: Provenance ile Güvenilir Sürümleme",
+    "summary": "OpenPGP imzalı Helm chart arşivleri oluşturup doğrulayın; provenance kayıtlarını klasik ve OCI depolarında yayımlayın, kurulumda doğrulamayı zorunlu tutun ve anahtarları güvenle yenileyin.",
+    "thumbnail": "/images/helm-chart-provenance-signing-thumbnail.webp",
+    "topics": [
+      {
+        "id": "helm",
+        "name": "Helm",
+        "color": "purple"
+      },
+      {
+        "id": "security",
+        "name": "Güvenlik",
+        "color": "yellow"
+      },
+      {
+        "id": "containerization",
+        "name": "Konteynerizasyon",
+        "color": "orange"
+      }
+    ],
+    "updatedDate": "2026-12-04",
+    "publishedDate": "2026-12-01",
+    "source": "blog",
+    "category": {
+      "id": "programming",
+      "name": "Programlama",
+      "color": "blue",
+      "icon": "code"
+    },
+    "readingTimeMin": 6,
+    "searchText": "helm chart imzalama ve dogrulama provenance ile guvenilir surumleme openpgp imzali helm chart arsivleri olusturup dogrulayin provenance kayitlarini klasik ve oci depolarinda yayimlayin kurulumda dogrulamayi zorunlu tutun ve anahtarlari guvenle yenileyin helm guvenlik konteynerizasyon"
+  },
+  {
+    "id": "solidity-upgradeable-proxies-uups-transparent",
+    "title": "Solidity’de Upgradeable Contract’lar: UUPS ve Transparent Proxy’leri Güvenli Kurmak",
+    "summary": "Solidity 0.8.x ve OpenZeppelin 5.x ile UUPS proxy kurun; yükseltmede durumu koruyun, storage uyumluluğunu doğrulayın ve Transparent proxy farklarını öğrenin.",
+    "thumbnail": "/images/solidity-upgradeable-proxies-uups-transparent-thumbnail.webp",
+    "topics": [
+      {
+        "id": "solidity",
+        "name": "Solidity",
+        "color": "purple"
+      },
+      {
+        "id": "openzeppelin",
+        "name": "OpenZeppelin",
+        "color": "green"
+      },
+      {
+        "id": "security",
+        "name": "Güvenlik",
+        "color": "yellow"
+      }
+    ],
+    "updatedDate": "2026-12-04",
+    "publishedDate": "2026-11-30",
+    "source": "blog",
+    "category": {
+      "id": "programming",
+      "name": "Programlama",
+      "color": "blue",
+      "icon": "code"
+    },
+    "readingTimeMin": 5,
+    "searchText": "solidity de upgradeable contract lar uups ve transparent proxy leri guvenli kurmak solidity 0 8 x ve openzeppelin 5 x ile uups proxy kurun yukseltmede durumu koruyun storage uyumlulugunu dogrulayin ve transparent proxy farklarini ogrenin solidity openzeppelin guvenlik"
+  },
+  {
+    "id": "go-grpc-production-service",
+    "title": "Go ile Üretime Hazır gRPC Servisi: Protobuf, Deadline, Interceptor ve Health Check",
+    "summary": "Üretilen Protobuf kodu, aktarılan deadline, unary log interceptor’ı, standart health check, graceful shutdown ve testlerle küçük bir Go gRPC servisi kurun.",
+    "thumbnail": "/images/go-grpc-production-service-thumbnail.webp",
+    "topics": [
+      {
+        "id": "go",
+        "name": "Go",
+        "color": "brown"
+      },
+      {
+        "id": "grpc",
+        "name": "gRPC",
+        "color": "cyan"
+      },
+      {
+        "id": "reliability",
+        "name": "Güvenilirlik",
+        "color": "green"
+      }
+    ],
+    "updatedDate": "2026-12-04",
+    "publishedDate": "2026-11-30",
+    "source": "blog",
+    "category": {
+      "id": "programming",
+      "name": "Programlama",
+      "color": "blue",
+      "icon": "code"
+    },
+    "readingTimeMin": 4,
+    "searchText": "go ile uretime hazir grpc servisi protobuf deadline interceptor ve health check uretilen protobuf kodu aktarilan deadline unary log interceptor i standart health check graceful shutdown ve testlerle kucuk bir go grpc servisi kurun go grpc guvenilirlik"
+  },
+  {
+    "id": "go-oidc-jwt-resource-server",
+    "title": "Go API’de OAuth 2.0/OIDC ve JWT Doğrulama: JWKS, Issuer ve Scope",
+    "summary": "Go API’nizi güvenilir OIDC discovery, yenilenen JWKS anahtarları, sıkı JWT claim kontrolleri ve scope tabanlı yetkilendirmeyle koruyun.",
+    "thumbnail": "/images/go-oidc-jwt-resource-server-thumbnail.webp",
+    "topics": [
+      {
+        "id": "go",
+        "name": "Go",
+        "color": "brown"
+      },
+      {
+        "id": "security",
+        "name": "Güvenlik",
+        "color": "yellow"
+      },
+      {
+        "id": "jwt",
+        "name": "JWT",
+        "color": "pink"
+      }
+    ],
+    "updatedDate": "2026-12-04",
+    "publishedDate": "2026-11-30",
+    "source": "blog",
+    "category": {
+      "id": "programming",
+      "name": "Programlama",
+      "color": "blue",
+      "icon": "code"
+    },
+    "readingTimeMin": 4,
+    "searchText": "go api de oauth 2 0 oidc ve jwt dogrulama jwks issuer ve scope go api nizi guvenilir oidc discovery yenilenen jwks anahtarlari siki jwt claim kontrolleri ve scope tabanli yetkilendirmeyle koruyun go guvenlik jwt"
+  },
+  {
     "id": "blockchain-evm-smart-contracts-introduction",
     "title": "Blockchain ve EVM’e Giriş: Akıllı Sözleşmeler Nasıl Çalışır?",
     "summary": "Blok, işlem, hesap, EVM, bytecode, ABI ve gas kavramlarının ilişkisini öğrenin; ardından küçük bir Solidity sözleşmesini Remix’te güvenle derleyip çalıştırın.",

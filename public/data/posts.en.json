@@ -1,5 +1,374 @@
 [
   {
+    "id": "nextjs-proxy-authentication-route-protection",
+    "title": "Authentication in Next.js 16: Proxy Matching and Server-Side Authorization",
+    "summary": "Protect Next.js 16 routes with Auth.js and proxy.ts, then repeat identity and ownership checks in Server Components, a data-access layer, Route Handlers, and Server Actions.",
+    "thumbnail": "/images/nextjs-proxy-authentication-route-protection-thumbnail.webp",
+    "topics": [
+      {
+        "id": "nextjs",
+        "name": "Next.js",
+        "color": "red"
+      },
+      {
+        "id": "security",
+        "name": "Security",
+        "color": "yellow"
+      }
+    ],
+    "updatedDate": "2026-12-04",
+    "publishedDate": "2026-12-03",
+    "source": "blog",
+    "category": {
+      "id": "programming",
+      "name": "Programming",
+      "color": "blue",
+      "icon": "code"
+    },
+    "readingTimeMin": 6,
+    "searchText": "authentication in next js 16 proxy matching and server side authorization protect next js 16 routes with auth js and proxy ts then repeat identity and ownership checks in server components a data access layer route handlers and server actions next js security"
+  },
+  {
+    "id": "nextjs-static-export-production-deployment",
+    "title": "Deploying a Next.js Static Export: Dynamic Routes, basePath, and Assets",
+    "summary": "Build and deploy a Next.js 16.4.5 static export with generated dynamic routes, correct subpath asset URLs, predictable trailing-slash output, and production checks.",
+    "thumbnail": "/images/nextjs-static-export-production-deployment-thumbnail.webp",
+    "topics": [
+      {
+        "id": "nextjs",
+        "name": "Next.js",
+        "color": "red"
+      },
+      {
+        "id": "configuration",
+        "name": "Configuration",
+        "color": "cyan"
+      },
+      {
+        "id": "performance",
+        "name": "Performance",
+        "color": "purple"
+      }
+    ],
+    "updatedDate": "2026-12-04",
+    "publishedDate": "2026-12-03",
+    "source": "blog",
+    "category": {
+      "id": "programming",
+      "name": "Programming",
+      "color": "blue",
+      "icon": "code"
+    },
+    "readingTimeMin": 5,
+    "searchText": "deploying a next js static export dynamic routes basepath and assets build and deploy a next js 16 4 5 static export with generated dynamic routes correct subpath asset urls predictable trailing slash output and production checks next js configuration performance"
+  },
+  {
+    "id": "nextjs-app-router-layouts-dynamic-routes",
+    "title": "Next.js App Router Fundamentals: Layouts, Nested Routes, and Dynamic Segments",
+    "summary": "Build a small blog with Next.js 16.4.5 App Router and learn how layouts, route groups, dynamic params, loading UI, and error boundaries fit together.",
+    "thumbnail": "/images/nextjs-app-router-layouts-dynamic-routes-thumbnail.webp",
+    "topics": [
+      {
+        "id": "nextjs",
+        "name": "Next.js",
+        "color": "red"
+      },
+      {
+        "id": "react",
+        "name": "React",
+        "color": "cyan"
+      },
+      {
+        "id": "beginner-guide",
+        "name": "Beginner Guide",
+        "color": "pink"
+      }
+    ],
+    "updatedDate": "2026-12-04",
+    "publishedDate": "2026-12-02",
+    "source": "blog",
+    "category": {
+      "id": "programming",
+      "name": "Programming",
+      "color": "blue",
+      "icon": "code"
+    },
+    "readingTimeMin": 5,
+    "searchText": "next js app router fundamentals layouts nested routes and dynamic segments build a small blog with next js 16 4 5 app router and learn how layouts route groups dynamic params loading ui and error boundaries fit together next js react beginner guide"
+  },
+  {
+    "id": "nextjs-data-fetching-cache-revalidation",
+    "title": "Data Fetching and Cache Revalidation in Next.js 16",
+    "summary": "Build a server-rendered post list with Next.js 16 Cache Components, explicit cache lifetimes, tags, and a protected on-demand revalidation webhook.",
+    "thumbnail": "/images/nextjs-data-fetching-cache-revalidation-thumbnail.webp",
+    "topics": [
+      {
+        "id": "nextjs",
+        "name": "Next.js",
+        "color": "red"
+      },
+      {
+        "id": "caching",
+        "name": "Caching",
+        "color": "brown"
+      },
+      {
+        "id": "configuration",
+        "name": "Configuration",
+        "color": "cyan"
+      }
+    ],
+    "updatedDate": "2026-12-04",
+    "publishedDate": "2026-12-02",
+    "source": "blog",
+    "category": {
+      "id": "programming",
+      "name": "Programming",
+      "color": "blue",
+      "icon": "code"
+    },
+    "readingTimeMin": 6,
+    "searchText": "data fetching and cache revalidation in next js 16 build a server rendered post list with next js 16 cache components explicit cache lifetimes tags and a protected on demand revalidation webhook next js caching configuration"
+  },
+  {
+    "id": "nextjs-server-actions-form-validation",
+    "title": "Next.js Server Actions for Forms: Validation, Pending UI, and Safe Mutations",
+    "summary": "Build an authenticated App Router form with server-side Zod validation, accessible useActionState feedback, progressive enhancement, and ownership derived only from the session.",
+    "thumbnail": "/images/nextjs-server-actions-form-validation-thumbnail.webp",
+    "topics": [
+      {
+        "id": "nextjs",
+        "name": "Next.js",
+        "color": "red"
+      },
+      {
+        "id": "react",
+        "name": "React",
+        "color": "cyan"
+      },
+      {
+        "id": "validation",
+        "name": "Validation",
+        "color": "orange"
+      }
+    ],
+    "updatedDate": "2026-12-04",
+    "publishedDate": "2026-12-02",
+    "source": "blog",
+    "category": {
+      "id": "programming",
+      "name": "Programming",
+      "color": "blue",
+      "icon": "code"
+    },
+    "readingTimeMin": 5,
+    "searchText": "next js server actions for forms validation pending ui and safe mutations build an authenticated app router form with server side zod validation accessible useactionstate feedback progressive enhancement and ownership derived only from the session next js react validation"
+  },
+  {
+    "id": "spring-graphql-dataloader-n-plus-one",
+    "title": "Fixing GraphQL N+1 Queries with Spring for GraphQL: BatchLoaderRegistry and DataLoader",
+    "summary": "Use Spring for GraphQL BatchLoaderRegistry and DataLoader to replace per-book author lookups with one parameterized SQL batch, then verify query counts with GraphQlTester.",
+    "thumbnail": "/images/spring-graphql-dataloader-n-plus-one-thumbnail.webp",
+    "topics": [
+      {
+        "id": "spring-boot",
+        "name": "Spring Boot",
+        "color": "green"
+      },
+      {
+        "id": "graphql",
+        "name": "GraphQL",
+        "color": "pink"
+      },
+      {
+        "id": "database",
+        "name": "Database",
+        "color": "cyan"
+      }
+    ],
+    "updatedDate": "2026-12-04",
+    "publishedDate": "2026-12-01",
+    "source": "blog",
+    "category": {
+      "id": "programming",
+      "name": "Programming",
+      "color": "blue",
+      "icon": "code"
+    },
+    "readingTimeMin": 5,
+    "searchText": "fixing graphql n 1 queries with spring for graphql batchloaderregistry and dataloader use spring for graphql batchloaderregistry and dataloader to replace per book author lookups with one parameterized sql batch then verify query counts with graphqltester spring boot graphql database"
+  },
+  {
+    "id": "kubernetes-gitops-argocd",
+    "title": "GitOps on Kubernetes: Declarative Deployments, Sync, and Drift Management with Argo CD",
+    "summary": "Build a Git-backed Kubernetes deployment with Argo CD, compare manual and automated sync, test pruning and self-healing, and keep secret values out of Git.",
+    "thumbnail": "/images/kubernetes-gitops-argocd-thumbnail.webp",
+    "topics": [
+      {
+        "id": "kubernetes",
+        "name": "Kubernetes",
+        "color": "blue"
+      },
+      {
+        "id": "argocd",
+        "name": "Argo CD",
+        "color": "orange"
+      },
+      {
+        "id": "gitops",
+        "name": "GitOps",
+        "color": "purple"
+      }
+    ],
+    "updatedDate": "2026-12-04",
+    "publishedDate": "2026-12-01",
+    "source": "blog",
+    "category": {
+      "id": "programming",
+      "name": "Programming",
+      "color": "blue",
+      "icon": "code"
+    },
+    "readingTimeMin": 7,
+    "searchText": "gitops on kubernetes declarative deployments sync and drift management with argo cd build a git backed kubernetes deployment with argo cd compare manual and automated sync test pruning and self healing and keep secret values out of git kubernetes argo cd gitops"
+  },
+  {
+    "id": "helm-chart-provenance-signing",
+    "title": "Signing and Verifying Helm Charts: Provenance for Trusted Releases",
+    "summary": "Build and verify OpenPGP-signed Helm chart archives, publish provenance to classic and OCI registries, enforce verification during installs, and rotate trusted keys safely.",
+    "thumbnail": "/images/helm-chart-provenance-signing-thumbnail.webp",
+    "topics": [
+      {
+        "id": "helm",
+        "name": "Helm",
+        "color": "purple"
+      },
+      {
+        "id": "security",
+        "name": "Security",
+        "color": "yellow"
+      },
+      {
+        "id": "containerization",
+        "name": "Containerization",
+        "color": "orange"
+      }
+    ],
+    "updatedDate": "2026-12-04",
+    "publishedDate": "2026-12-01",
+    "source": "blog",
+    "category": {
+      "id": "programming",
+      "name": "Programming",
+      "color": "blue",
+      "icon": "code"
+    },
+    "readingTimeMin": 7,
+    "searchText": "signing and verifying helm charts provenance for trusted releases build and verify openpgp signed helm chart archives publish provenance to classic and oci registries enforce verification during installs and rotate trusted keys safely helm security containerization"
+  },
+  {
+    "id": "solidity-upgradeable-proxies-uups-transparent",
+    "title": "Upgradeable Solidity Contracts: Secure UUPS and Transparent Proxies",
+    "summary": "Build a UUPS proxy with Solidity 0.8.x and OpenZeppelin 5.x, preserve state across an upgrade, validate storage compatibility, and compare its controls with Transparent proxies.",
+    "thumbnail": "/images/solidity-upgradeable-proxies-uups-transparent-thumbnail.webp",
+    "topics": [
+      {
+        "id": "solidity",
+        "name": "Solidity",
+        "color": "purple"
+      },
+      {
+        "id": "openzeppelin",
+        "name": "OpenZeppelin",
+        "color": "green"
+      },
+      {
+        "id": "security",
+        "name": "Security",
+        "color": "yellow"
+      }
+    ],
+    "updatedDate": "2026-12-04",
+    "publishedDate": "2026-11-30",
+    "source": "blog",
+    "category": {
+      "id": "programming",
+      "name": "Programming",
+      "color": "blue",
+      "icon": "code"
+    },
+    "readingTimeMin": 6,
+    "searchText": "upgradeable solidity contracts secure uups and transparent proxies build a uups proxy with solidity 0 8 x and openzeppelin 5 x preserve state across an upgrade validate storage compatibility and compare its controls with transparent proxies solidity openzeppelin security"
+  },
+  {
+    "id": "go-grpc-production-service",
+    "title": "Build a Production-Ready gRPC Service in Go: Protobuf, Deadlines, Interceptors, and Health Checks",
+    "summary": "Build and test a small Go gRPC service with generated Protobuf code, propagated deadlines, structured unary logging, standard health checks, and graceful shutdown.",
+    "thumbnail": "/images/go-grpc-production-service-thumbnail.webp",
+    "topics": [
+      {
+        "id": "go",
+        "name": "Go",
+        "color": "brown"
+      },
+      {
+        "id": "grpc",
+        "name": "gRPC",
+        "color": "cyan"
+      },
+      {
+        "id": "reliability",
+        "name": "Reliability",
+        "color": "green"
+      }
+    ],
+    "updatedDate": "2026-12-04",
+    "publishedDate": "2026-11-30",
+    "source": "blog",
+    "category": {
+      "id": "programming",
+      "name": "Programming",
+      "color": "blue",
+      "icon": "code"
+    },
+    "readingTimeMin": 4,
+    "searchText": "build a production ready grpc service in go protobuf deadlines interceptors and health checks build and test a small go grpc service with generated protobuf code propagated deadlines structured unary logging standard health checks and graceful shutdown go grpc reliability"
+  },
+  {
+    "id": "go-oidc-jwt-resource-server",
+    "title": "OAuth 2.0/OIDC and JWT Validation in Go APIs: JWKS, Issuers, and Scopes",
+    "summary": "Protect a Go API with trusted OIDC discovery, rotating JWKS keys, strict JWT claim checks, and scope-based authorization without parsing unverified claims.",
+    "thumbnail": "/images/go-oidc-jwt-resource-server-thumbnail.webp",
+    "topics": [
+      {
+        "id": "go",
+        "name": "Go",
+        "color": "brown"
+      },
+      {
+        "id": "security",
+        "name": "Security",
+        "color": "yellow"
+      },
+      {
+        "id": "jwt",
+        "name": "JWT",
+        "color": "pink"
+      }
+    ],
+    "updatedDate": "2026-12-04",
+    "publishedDate": "2026-11-30",
+    "source": "blog",
+    "category": {
+      "id": "programming",
+      "name": "Programming",
+      "color": "blue",
+      "icon": "code"
+    },
+    "readingTimeMin": 5,
+    "searchText": "oauth 2 0 oidc and jwt validation in go apis jwks issuers and scopes protect a go api with trusted oidc discovery rotating jwks keys strict jwt claim checks and scope based authorization without parsing unverified claims go security jwt"
+  },
+  {
     "id": "blockchain-evm-smart-contracts-introduction",
     "title": "Blockchain and the EVM: How Smart Contracts Work",
     "summary": "Learn how blocks, transactions, accounts, the EVM, bytecode, ABI, and gas fit together, then compile and run a small Solidity contract safely in Remix.",

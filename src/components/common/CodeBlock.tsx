@@ -72,6 +72,8 @@ const loadSyntaxAssets = async (): Promise<SyntaxAssets> => {
     import('react-syntax-highlighter/dist/cjs/languages/prism/solidity'),
     import('react-syntax-highlighter/dist/cjs/languages/prism/sql'),
     import('react-syntax-highlighter/dist/cjs/languages/prism/toml'),
+    import('react-syntax-highlighter/dist/cjs/languages/prism/typescript'),
+    import('react-syntax-highlighter/dist/cjs/languages/prism/tsx'),
     import('react-syntax-highlighter/dist/cjs/languages/prism/xml-doc'),
     import('react-syntax-highlighter/dist/cjs/languages/prism/yaml'),
   ]).then(
@@ -95,6 +97,8 @@ const loadSyntaxAssets = async (): Promise<SyntaxAssets> => {
       solidityLang,
       sqlLang,
       tomlLang,
+      typescriptLang,
+      tsxLang,
       xmlLang,
       yamlLang,
     ]) => {
@@ -122,6 +126,8 @@ const loadSyntaxAssets = async (): Promise<SyntaxAssets> => {
       registerLanguage('solidity', solidityLang);
       registerLanguage('sql', sqlLang);
       registerLanguage('toml', tomlLang);
+      registerLanguage('typescript', typescriptLang);
+      registerLanguage('tsx', tsxLang);
       registerLanguage('xml', xmlLang);
       registerLanguage('yaml', yamlLang);
 
