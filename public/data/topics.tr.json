@@ -15,6 +15,7 @@
   { "id": "validation", "name": "Doğrulama", "color": "orange" },
   { "id": "actuator", "name": "Actuator", "color": "orange" },
   { "id": "monitoring", "name": "İzleme", "color": "cyan" },
+  { "id": "opentelemetry", "name": "OpenTelemetry", "color": "purple" },
   { "id": "aop", "name": "AOP", "color": "orange" },
   { "id": "clean-coding", "name": "Temiz Kodlama", "color": "orange" },
   { "id": "devtools", "name": "Geliştirme Araçları", "color": "orange" },
@@ -45,6 +46,7 @@
   { "id": "auditing", "name": "Auditing", "color": "orange" },
   { "id": "ai", "name": "Yapay Zeka", "color": "pink" },
   { "id": "spring-ai", "name": "Spring AI", "color": "orange" },
+  { "id": "mcp", "name": "MCP", "color": "cyan" },
   { "id": "virtual-thread", "name": "Sanal Thread", "color": "orange" },
   { "id": "rest-client", "name": "Rest Client", "color": "orange" },
   { "id": "security", "name": "Güvenlik", "color": "yellow" },
@@ -58,6 +60,7 @@
   { "id": "persistent-storage", "name": "Kalıcı Depolama", "color": "green" },
   { "id": "kubernetes-networking", "name": "Kubernetes Ağ İletişimi", "color": "cyan" },
   { "id": "kubernetes-autoscaling", "name": "Kubernetes Otomatik Ölçekleme", "color": "green" },
+  { "id": "opencost", "name": "OpenCost", "color": "red" },
   { "id": "kubernetes-batch-jobs", "name": "Kubernetes Toplu İşler", "color": "purple" },
   { "id": "kubernetes-scheduling", "name": "Kubernetes Zamanlama", "color": "brown" },
   { "id": "terraform", "name": "Terraform", "color": "green" },
@@ -82,5 +85,6 @@
   { "id": "argocd", "name": "Argo CD", "color": "orange" },
   { "id": "gitops", "name": "GitOps", "color": "purple" },
   { "id": "nextjs", "name": "Next.js", "color": "red" },
-  { "id": "react", "name": "React", "color": "cyan" }
+  { "id": "react", "name": "React", "color": "cyan" },
+  { "id": "typescript", "name": "TypeScript", "color": "yellow" }
 ]

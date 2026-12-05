@@ -1408,6 +1408,2055 @@ forge test -vv
       <media:thumbnail url="https://suaybsimsek.com/images/openzeppelin-erc721-nft-thumbnail.webp" />
     </item>
     <item>
+      <title><![CDATA[Docker İmaj Güvenliği: SBOM, İmzalama ve CI’da Doğrulama]]></title>
+      <link>https://suaybsimsek.com/tr/posts/docker-image-security-sbom-signing</link>
+      <description><![CDATA[Docker imajı için SPDX SBOM ve provenance üretin, değişmez digest’i GitHub OIDC ile imzalayın ve dağıtımdan önce beklenen iş akışı kimliğini doğrulayın.]]></description>
+      <pubDate>Sat, 05 Dec 2026 00:00:00 GMT</pubDate>
+      <atom:updated>2026-12-05T00:00:00.000Z</atom:updated>
+      <guid isPermaLink="true">https://suaybsimsek.com/tr/posts/docker-image-security-sbom-signing</guid>
+      <content:encoded><![CDATA[<p>Bir konteyner etiketi imajın nerede bulunacağını söyler; içine nelerin girdiğini veya onu kimin yayımladığını söylemez. Kullanışlı bir CI güvenlik kapısı imaj envanterini kaydeder, tam artifact’i imzalar ve dağıtımdan önce imzalayanı denetler. Bu rehberde Docker Buildx, GitHub Actions ve Sigstore Cosign ile bu kontrolleri tek bir değişmez digest’e bağlayacağız.</p>
+<h2>🌟 İncelenebilir ve Kimliği Doğrulanabilir Bir İmaj Oluşturun</h2>
+<p>SBOM (yazılım malzeme listesi), yazılım bileşenlerinin envanteridir. BuildKit, SPDX SBOM’ını ve build provenance bilgisini imaja ekleyebilir; Cosign ise GitHub’ın OIDC kimliğiyle imaj digest’ini imzalayabilir. Bu kontroller farklı soruları yanıtlar: SBOM içeriği, provenance build sürecini açıklar, doğrulanmış imza da güvenilen bir iş akışının bu digest’i imzaladığını kanıtlar. Bunların hiçbiri yazılımın güvenlik açığı içermediğini kanıtlamaz. Ayrıntılar için Docker’ın <a href="https://docs.docker.com/build/metadata/attestations/sbom/">SBOM attestation rehberine</a> ve Sigstore’un <a href="https://docs.sigstore.dev/cosign/signing/signing_with_containers/">konteyner imzalama rehberine</a> bakın.</p>
+<p>Aşağıdaki akış imajı bir kez build eder, GitHub Container Registry’ye (GHCR) gönderir, build eyleminin döndürdüğü digest’i imzalar ve ardından bu digest’i tam iş akışı kimliğiyle ve issuer değeriyle doğrular. Dağıtım sistemi etiketi yeniden çözmek yerine aynı digest’i kullanmalıdır.</p>
+<h2>📋 Gereksinimler</h2>
+<ul>
+<li>Dağıtmayı planladığınız imajı üreten bir Dockerfile ve build bağlamı. Otomasyona geçmeden önce temel imaj referanslarını, paket kurulumlarını ve build aşamalarını gözden geçirin.</li>
+<li>Actions’ın etkin olduğu bir GitHub deposu ve deponun <code>GITHUB_TOKEN</code> ile yayımlayabildiği bir GHCR paketi. Örnekteki <code>ghcr.io/acme/payments-api</code> değerini küçük harfli paket adınızla değiştirin.</li>
+<li>Yalnızca korumalı <code>main</code> dalındaki gönderimlerle tetiklenen <code>.github/workflows/image-security.yml</code> adlı bir iş akışı. Depo için uygun dal koruması ve inceleme kuralları kullanın.</li>
+<li>Yerel SBOM kontrolü için Docker Buildx ve <code>jq</code> içeren bir runner. İş akışı Cosign’i resmi Sigstore installer eylemiyle kurar; production’da üçüncü taraf eylemleri gözden geçirilmiş tam commit SHA değerlerine sabitleyin.</li>
+<li>Yayımlama job’ı için <code>contents: read</code>, <code>packages: write</code> ve <code>id-token: write</code> izinlerini ayarlama yetkisi. OIDC izni token isteklerini sağlar; tek başına registry veya bulut yetkisi vermez.</li>
+</ul>
+<h2>🛠️ Adım 1: SBOM Üretin ve Doğrulayın</h2>
+<p>BuildKit, imaj build edilirken attestation üretir. Yerel doğrulama için local exporter kullanın: imaj dosya sistemini ve SBOM’ı Docker’ın varsayılan imaj deposuna yüklemek yerine bir dizine yazar. Docker bu yöntemi belgeler ve varsayılan imaj deposunun attestation’ları korumadığını belirtir; imajla birlikte saklamak için registry’ye gönderin veya containerd imaj deposunu kullanın. Bkz. <a href="https://docs.docker.com/build/metadata/attestations/sbom/">BuildKit SBOM attestation belgeleri</a> ve <a href="https://docs.docker.com/reference/cli/docker/buildx/build/"><code>buildx build</code> başvuru sayfası</a>.</p>
+<p>Bu komutu Dockerfile’ın bulunduğu dizinde çalıştırın. Kontrol, belgenin oluşmasını ve SPDX paket verisi içermesini bekler. Bilerek paketsiz, minimal bir imaj üretiyorsanız paket kontrolünü politikanıza göre uyarlayın.</p>
+<pre><code class="language-bash">SBOM_DIR="$(mktemp -d)"
+docker buildx build \
+  --sbom=true \
+  --output "type=local,dest=${SBOM_DIR}" \
+  .
+
+test -s "${SBOM_DIR}/sbom.spdx.json"
+jq -e '.spdxVersion != null and (.packages | type == "array" and length > 0)' \
+  "${SBOM_DIR}/sbom.spdx.json" >/dev/null
+</code></pre>
+<p>Build başarılı biçimde tamamlanmalı, <code>sbom.spdx.json</code> dosyasını oluşturmalı ve <code>jq</code> sıfır durum koduyla bitmelidir. Dosya yoksa etkin builder’ın BuildKit attestation desteğini ve local exporter kullandığınızı kontrol edin. Üretilen dosyayı doğrulama artifact’i olarak saklayabilirsiniz; ancak kimin ürettiğini doğrulamadan imzalı bir iddia olarak değerlendirmeyin.</p>
+<h2>🛠️ Adım 2: Attestation’larla İmajı Yayımlayın</h2>
+<p>Aşağıdaki iş akışı yalnızca <code>main</code> dalına gönderimlerde yayımlar. Buildx imajı doğrudan GHCR’ye iter ve manifest digest’ini adım çıktısı olarak döndürür. <code>sbom: true</code> SBOM attestation’ını, <code>provenance: mode=max</code> ise ayrıntılı build provenance üretimini etkinleştirir. Docker’ın <a href="https://docs.docker.com/build/ci/github-actions/attestations/">GitHub Actions attestation rehberi</a> bu eylem girdilerini ve registry gereksinimini açıklar.</p>
+<p>Bunu <code>.github/workflows/image-security.yml</code> olarak kaydedin. <code>IMAGE</code> değerini paketinize göre ayarlayın, paketin depo tarafından yazılabildiğinden emin olun ve iş akışı dosya adıyla dalın doğrulama adımındaki kimlikle eşleşmesini sağlayın. Gösterilen eylem ana sürümleri bu rehber için kontrol edilen sürüm çizgileridir (<a href="https://github.com/actions/checkout/releases">Checkout</a>, <a href="https://github.com/docker/setup-buildx-action/releases">Buildx</a>, <a href="https://github.com/docker/login-action/releases">login</a>, <a href="https://github.com/docker/build-push-action/releases">build-push</a>, <a href="https://github.com/sigstore/cosign-installer/releases">Cosign installer</a>); etiketler değişebilir, production iş akışlarında gözden geçirilmiş tam commit SHA değerlerini kullanın.</p>
+<pre><code class="language-yaml">name: image-security
+on:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+      id-token: write
+    env:
+      IMAGE: ghcr.io/acme/payments-api
+    steps:
+      - uses: actions/checkout@v7
+      - uses: docker/setup-buildx-action@v4
+      - uses: docker/login-action@v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - id: build
+        uses: docker/build-push-action@v7
+        with:
+          context: .
+          push: true
+          tags: ${{ env.IMAGE }}:${{ github.sha }}
+          sbom: true
+          provenance: mode=max
+      - uses: sigstore/cosign-installer@v4
+      - name: Sign image digest
+        env:
+          DIGEST: ${{ steps.build.outputs.digest }}
+        run: cosign sign --yes "${IMAGE}@${DIGEST}"
+      - name: Verify image signature
+        env:
+          DIGEST: ${{ steps.build.outputs.digest }}
+          CERTIFICATE_IDENTITY: https://github.com/${{ github.repository }}/.github/workflows/image-security.yml@refs/heads/main
+        run: |
+          cosign verify "${IMAGE}@${DIGEST}" \
+            --certificate-identity="${CERTIFICATE_IDENTITY}" \
+            --certificate-oidc-issuer="https://token.actions.githubusercontent.com"
+</code></pre>
+<p>Cosign’in anahtarsız imzalama için GitHub OIDC token’ı istemesi gerektiğinden job’da <code>id-token: write</code> bulunur; GitHub’ın <a href="https://docs.github.com/en/actions/reference/security/oidc">OIDC başvuru sayfası</a> bu izni ve token claim’lerini açıklar. Doğrulamadaki issuer ve kimlik, kabulü bu deponun <code>main</code> dalındaki belirtilen iş akışına ait sertifikalarla sınırlar. Başarılı bir çalıştırma, Cosign’in tam digest için imzayı doğruladığı ve bu kimlik koşullarını eşleştirdiği anlamına gelir; kaynak kodun bir kişi tarafından incelendiğini veya tüm bağımlılıkların güvenli olduğunu göstermez. Güvenilmeyen kodun imzalama kimliği isteyememesi için pull request kontrollerini imzalama izni olmayan ayrı bir akışta çalıştırın.</p>
+<h2>🧪 Adım 3: SBOM’ı İnceleyin ve Kapsamını Anlayın</h2>
+<p>İş akışı başarılı olduktan sonra registry imajını, sonradan başka bir yere yönlendirilebilecek etiket yerine digest ile inceleyin. Docker Scout’un <a href="https://docs.docker.com/reference/cli/docker/scout/sbom/"><code>docker scout sbom</code> komutuyla</a> imaj SBOM’ını görüntüleyebilirsiniz. Scout, varsa iliştirilmiş SBOM’ı kullanır; yoksa imajı inceleyerek SBOM üretebilir. Bu kontrolü kullanacaksanız Docker Scout CLI’ını kurup kimlik doğrulayın.</p>
+<pre><code class="language-bash">IMAGE_REF="ghcr.io/acme/payments-api@sha256:REPLACE_WITH_BUILD_DIGEST"
+docker scout sbom "$IMAGE_REF"
+</code></pre>
+<p>Beklenen çıktı, güvenlik açığı geçer/kalır sonucu değil, tespit edilen bileşenlerin envanteridir. Bunu bağımlılık kilit dosyalarınızla ve bilerek kurduğunuz paketlerle karşılaştırın. Çok aşamalı Dockerfile’da BuildKit’in varsayılan taraması son aşamaya odaklanır; yalnızca build sırasında kullanılan bağımlılıklar son imajın SBOM’ında yer almayabilir. Bu aşamalar politikanız için önemliyse Docker’ın <a href="https://docs.docker.com/build/metadata/attestations/sbom/">SBOM kapsamı belgelerinde</a> açıklandığı üzere <code>BUILDKIT_SBOM_SCAN_STAGE</code> veya <code>BUILDKIT_SBOM_SCAN_CONTEXT</code> ayarlarını kullanın. Tarayıcıların her dil ekosistemini, kopyalanmış ikili dosyayı veya çalışma anında indirilen bileşeni tanıyamayabileceğini de hesaba katın.</p>
+<p>Yayımlamayı bilinen güvenlik açıklarına göre engellemeniz gerekiyorsa ayrı bir tarayıcı ve açık bir önem politikası kullanın. SBOM bu karar için envanter sağlar; tarayıcının, istisna sürecinin veya yeni açıklanan güvenlik açıklarının incelenmesinin yerini tutmaz.</p>
+<h2>🧪 Adım 4: İmzayı Build Adımının Dışında Doğrulayın</h2>
+<p>Dağıtım kapısında veya temiz bir doğrulama ortamında build job’ının kaydettiği digest’i kullanın. Yer tutucuyu <code>sha256:</code> değeriyle değiştirin ve kimliği tam biçimde koruyun: GitHub sahibi, depo, iş akışı yolu ve dalı içerir. GitHub Actions için beklenen OIDC issuer değeri <code>https://token.actions.githubusercontent.com</code> şeklindedir. Cosign, anahtarsız doğrulamada kimlik ve issuer kısıtlarını zorunlu tutar; ayrıntılar için Sigstore’un <a href="https://docs.sigstore.dev/cosign/verifying/verify/">doğrulama rehberine</a> bakın.</p>
+<pre><code class="language-bash">IMAGE_REF="ghcr.io/acme/payments-api@sha256:REPLACE_WITH_BUILD_DIGEST"
+cosign verify "$IMAGE_REF" \
+  --certificate-identity="https://github.com/OWNER/REPOSITORY/.github/workflows/image-security.yml@refs/heads/main" \
+  --certificate-oidc-issuer="https://token.actions.githubusercontent.com"
+</code></pre>
+<p>Başarı durumunda Cosign doğrulanmış imza yüklerini yazdırır ve sıfır durum koduyla çıkar. İmzanın olmaması, digest’in değişmesi, issuer’ın yanlış olması veya sertifika kimliğinin beklenen iş akışıyla eşleşmemesi doğrulamayı başarısız kılmalıdır. Bu kısıtları <code>.*</code> ile değiştirmeyin; bu, yayın politikanızın güvendiğinden daha geniş kimliklerin imzalarını kabul eder. Bir imajda birden fazla platform manifest’i varsa build, registry, doğrulayıcı ve dağıtımın hangi digest’in imzalanacağı ve kullanılacağı konusunda aynı fikirde olduğundan emin olun.</p>
+<p>GitHub OIDC claim’leri deponun oluşturulma tarihine ve yapılandırmasına göre değişebilir. Sertifika kimliği örnekle eşleşmiyorsa sertifikayı ve token claim’lerini inceleyip beklenen kimliği bilinçli biçimde güncelleyin; eşleşmeyi genişletmeyin. GitHub güncel <a href="https://docs.github.com/en/actions/reference/security/oidc">OIDC claim’lerini ve subject biçimlerini</a> belgeliyor.</p>
+<h2>🧪 Adım 5: Doğrulamayı Yayın Koşulu Yapın</h2>
+<p>Doğrulanan digest’i dağıtım sistemine değişmez referans olarak aktarın; örneğin <code>ghcr.io/acme/payments-api@sha256:...</code>. <code>:main</code> etiketini doğrulayıp daha sonraki bir adımda yine <code>:main</code> dağıtmayın; bu iki işlem arasında etiket başka bir imaja yönlenebilir. Çalışma anındaki imaj, kimlik denetiminden geçen imaj olmalıdır.</p>
+<p>Production dışı bir iş akışında kapıyı hem geçerli bir digest hem de bilerek yanlış bir kimlikle sınayın. İlki geçmeli, ikincisi sıfırdan farklı kodla çıkıp dağıtımı durdurmalıdır. İmzasız imaj durumunu da test edin. Operatörlerin çalışan imajı yayımlama çalıştırmasına bağlayabilmesi için build digest’ini ve iş akışı çalıştırma URL’sini yayın metadata’sında tutun. Paket özelse, dağıtım doğrulayıcısına yayımlayıcının yazma token’ını yeniden kullanmak yerine okuma erişimi verin.</p>
+<hr>
+<h2>🏁 Sonuç</h2>
+<p>BuildKit’in SBOM ve provenance verileri, gönderilmiş digest üzerinde Cosign imzası ve kimlik kısıtlı doğrulama izlenebilir bir yayın kontrolü oluşturur. Production’da kullanmadan önce Actions eylemlerini SHA ile sabitleyin, yayımlama dalını koruyun, hata durumlarını sınayın, ayrı bir güvenlik açığı politikası belirleyin ve dağıtımın yalnızca doğrulamadan geçen digest’i kullandığını garanti edin.</p>]]></content:encoded>
+      <category><![CDATA[Docker]]></category>
+      <category><![CDATA[Konteynerizasyon]]></category>
+      <category><![CDATA[Güvenlik]]></category>
+      <media:thumbnail url="https://suaybsimsek.com/images/docker-image-security-sbom-signing-thumbnail.webp" />
+    </item>
+    <item>
+      <title><![CDATA[Next.js 16 Cache Components: use cache, cacheLife ve cacheTag]]></title>
+      <link>https://suaybsimsek.com/tr/posts/nextjs-16-cache-components</link>
+      <description><![CDATA[Next.js 16 makale sayfasında ortak veriyi use cache ile önbelleğe alın; cacheLife ile tazelik süresini seçin, aramayı istek dışında tutun ve etikete göre yenileyin.]]></description>
+      <pubDate>Sat, 05 Dec 2026 00:00:00 GMT</pubDate>
+      <atom:updated>2026-12-05T00:00:00.000Z</atom:updated>
+      <guid isPermaLink="true">https://suaybsimsek.com/tr/posts/nextjs-16-cache-components</guid>
+      <content:encoded><![CDATA[<p>Bir sayfa aynı herkese açık veriyi tekrar tekrar okuduğunda önbellekleme işe yarar; ancak tazelik ve geçersiz kılma kuralları açık olmalıdır. Bu tutorial’da Next.js 16 Cache Components ile küçük bir makale akışı kuracak, ardından ortak önbelleğin dışında kalan bir arama sorgusu ekleyeceğiz.</p>
+<h2>🌟 Genel Bakış</h2>
+<p>Örnek, herkese açık Next.js örnek blog uç noktasından veri okur ve ilk sekiz başlığı render eder. Önbelleğe alınan fonksiyon ağ isteğini ve anlık görüntü zamanını yönetir; <code>cacheLife</code> tazelik profilini seçer, <code>cacheTag</code> ise girdiye sonradan geçersiz kılınabilen sabit bir etiket verir. Arama ortak sonuç okunduktan sonra çalışır; böylece her ziyaretçinin sorgusu önbelleğe alınan yanıta karışmaz.</p>
+<p>Bu API’lerin görevleri ayrıdır. <code>use cache</code>, bir fonksiyonun veya bileşenin önbelleğe alınacağını belirtir. <code>cacheLife</code>, çıktısının ne kadar süre kullanılabileceğini tanımlar. <code>cacheTag</code>, sunucu eylemi veya route handler’ın daha sonra eski olarak işaretleyebilmesi için çıktıyı etiketler. Etiket, önbellek anahtarı veya yetkilendirme kontrolü değildir. Bu sınırlar için <a href="https://nextjs.org/docs/app/api-reference/config/next-config-js/cacheComponents">Cache Components yapılandırmasına</a>, <a href="https://nextjs.org/docs/app/api-reference/directives/use-cache"><code>use cache</code></a>, <a href="https://nextjs.org/docs/app/api-reference/functions/cacheLife"><code>cacheLife</code></a> ve <a href="https://nextjs.org/docs/app/api-reference/functions/cacheTag"><code>cacheTag</code></a> belgelerine bakın.</p>
+<h2>📋 Gereksinimler</h2>
+<ul>
+<li>Node.js ve pnpm kurulu olmalı; App Router kullanan bir Next.js 16.4.5 projesi gerekir.</li>
+<li>Build veya sunucu render’ı sırasında <code>https://api.vercel.app/blog</code> adresine dış istek gönderebilen bir proje gerekir.</li>
+<li>Node.js sunucusunda dağıtım gerekir. Örnek Server Action ve çalışma zamanında önbellek geçersizleştirmesi kullandığından statik export öğreticisi değildir.</li>
+<li>TypeScript, Server Components ve HTML formları hakkında temel bilgi gerekir.</li>
+</ul>
+<p>Örnekler Next.js 16.4.5’i hedefler. Veritabanı, API anahtarı veya client-side state kütüphanesi gerekmez. Örnek uç nokta resmi <a href="https://nextjs.org/docs/app/api-reference/functions/fetch">Next.js <code>fetch</code> belgesinde</a> de kullanılır.</p>
+<h2>🛠️ Adım 1: Cache Components’i Etkinleştirin</h2>
+<p>Mevcut bir App Router projesinde üst düzey <code>cacheComponents</code> seçeneğini <code>next.config.ts</code> dosyasına ekleyin. Açık <code>partialPrefetching</code> değeri, bu Next.js 16.4.5 kurulumunda ilişkili davranışın belirsiz kalmasını önler. Uygulamanızın ihtiyaç duyduğu diğer ayarları koruyun; yapılandırma dosyasını bütünüyle bununla değiştirmeyin.</p>
+<pre><code class="language-typescript">import type { NextConfig } from 'next';
+
+const nextConfig: NextConfig = {
+  cacheComponents: true,
+  partialPrefetching: true,
+};
+
+export default nextConfig;
+</code></pre>
+<p>Yapılandırmayı değiştirdikten sonra geliştirme sunucusunu yeniden başlatın. Cache Components isteğe bağlı bir modeldir; seçenek yoksa aşağıdaki <code>use cache</code> yönergesi beklenen şekilde çalışmaz. Projeniz <code>output: 'export'</code> kullanıyorsa bu örneği sunucu dağıtımında çalıştırın; statik export, Server Action’ı veya isteğe bağlı önbellek yenilemeyi çalıştıramaz. Resmi <a href="https://nextjs.org/docs/app/guides/static-exports">static export rehberine</a> bakın.</p>
+<h2>🛠️ Adım 2: Ortak Bir Veri Anlık Görüntüsünü Önbelleğe Alın</h2>
+<p><code>lib/posts.ts</code> dosyasını oluşturun. Önbellek kapsamı herkese açık veriyi alır, yanıtın yapısını çalışma zamanında denetler ve yalnızca sayfanın ihtiyaç duyduğu alanları döndürür. Oluşturulma zamanı da önbelleğe alınan çıktının parçasıdır; dolayısıyla önbellek isabetinde aynı zaman görünür. Bu değer ziyaretçinin sayfayı açtığı zamanı değil, önbellek çıktısının üretildiği zamanı gösterir.</p>
+<pre><code class="language-typescript">import { cacheLife, cacheTag } from 'next/cache';
+
+export type BlogPost = {
+  id: string | number;
+  title: string;
+};
+
+export type PostSnapshot = {
+  posts: BlogPost[];
+  generatedAt: string;
+};
+
+function isBlogPost(value: unknown): value is BlogPost {
+  if (typeof value !== 'object' || value === null) {
+    return false;
+  }
+
+  return (
+    'id' in value &#x26;&#x26;
+    (typeof value.id === 'string' || typeof value.id === 'number') &#x26;&#x26;
+    'title' in value &#x26;&#x26;
+    typeof value.title === 'string'
+  );
+}
+
+export async function getPostSnapshot(): Promise&#x3C;PostSnapshot> {
+  'use cache';
+
+  cacheLife('minutes');
+  cacheTag('sample-blog-posts');
+
+  const response = await fetch('https://api.vercel.app/blog');
+  if (!response.ok) {
+    throw new Error(`Blog API returned ${response.status}`);
+  }
+
+  const body: unknown = await response.json();
+  if (!Array.isArray(body) || !body.every(isBlogPost)) {
+    throw new Error('Blog API returned an unexpected response');
+  }
+
+  return {
+    posts: body.filter(isBlogPost).slice(0, 8),
+    generatedAt: new Date().toISOString(),
+  };
+}
+</code></pre>
+<p><code>cacheLife('minutes')</code>, sık güncellenen içerikler için sunulan hazır profillerden biridir. Profil; istemci tarafındaki eskilik süresini, sunucu tarafındaki yenilemeyi ve sona erme davranışını tanımlar. Her isteğin tam bir dakika sonra kaynağa gideceği anlamına gelmez. Proje profilleri yeniden tanımlayabildiği için veri kaynağının değişme hızına uygun politika seçin. <code>cacheLife</code>, modül seviyesinde değil, <code>use cache</code> ile aynı fonksiyonun içinde çağrılır.</p>
+<p>Uç nokta herkese açık ve ortak veri içeriyor; fonksiyonun kullanıcıya özel girdisi yok. Bu nedenle paylaşılan önbellek uygundur. Dönen değer tenant, dil veya başka güvenli bir ayrıştırma değerine bağlıysa bu değeri önbelleğe alınan fonksiyona parametre olarak verin; böylece önbellek anahtarına katılır. Özel kullanıcı verilerini birbirinden ayırmak için etikete güvenmeyin.</p>
+<h2>🛠️ Adım 3: Aramayı Önbelleğin Dışında Tutun</h2>
+<p><code>app/page.tsx</code> dosyasını oluşturun. Sayfa <code>searchParams</code> promise’ini React <code>Suspense</code> altında render edilen alt bileşene geçirir. Alt bileşen, istek zamanındaki sorguyu önbelleğe alınan fonksiyonun dışında bekler; ortak anlık görüntüyü okur ve küçük listeyi bu yanıtta filtreler. Next.js 16’da <code>searchParams</code> promise olarak modellenir; önbelleğe alınan kapsam istek zamanı API’lerini doğrudan okuyamaz. <a href="https://nextjs.org/docs/app/api-reference/directives/use-cache"><code>use cache</code> kısıtları</a>, istek verisinin neden kapsam dışında okunup, gerçekten önbellek anahtarına ait olduğu durumda neden açıkça parametre olarak geçirileceğini açıklar.</p>
+<pre><code class="language-tsx">import { Suspense } from 'react';
+import { refreshPosts } from './actions';
+import { getPostSnapshot } from '@/lib/posts';
+
+type PageProps = {
+  searchParams: Promise&#x3C;{ q?: string | string[] }>;
+};
+
+export default function HomePage({ searchParams }: PageProps) {
+  return (
+    &#x3C;main>
+      &#x3C;h1>Önbellekli makale akışı&#x3C;/h1>
+      &#x3C;p>Liste ortaktır; başlık filtresi bu istek için uygulanır.&#x3C;/p>
+      &#x3C;form action={refreshPosts}>
+        &#x3C;button type="submit">Önbellekli veriyi yenile&#x3C;/button>
+      &#x3C;/form>
+      &#x3C;Suspense fallback={&#x3C;p>Makaleler yükleniyor...&#x3C;/p>}>
+        &#x3C;FilteredPosts searchParams={searchParams} />
+      &#x3C;/Suspense>
+    &#x3C;/main>
+  );
+}
+
+async function FilteredPosts({ searchParams }: PageProps) {
+  const rawQuery = (await searchParams).q;
+  const queryValue = Array.isArray(rawQuery) ? (rawQuery[0] ?? '') : (rawQuery ?? '');
+  const query = queryValue.trim().toLowerCase();
+  const snapshot = await getPostSnapshot();
+  const posts = snapshot.posts.filter(post => post.title.toLowerCase().includes(query));
+
+  return (
+    &#x3C;section>
+      &#x3C;form method="get">
+        &#x3C;label htmlFor="q">Başlıkları filtrele&#x3C;/label>
+        &#x3C;input id="q" name="q" defaultValue={Array.isArray(rawQuery) ? rawQuery[0] : rawQuery} />
+        &#x3C;button type="submit">Ara&#x3C;/button>
+      &#x3C;/form>
+      &#x3C;p>
+        Önbellek anlık görüntüsü şu zamanda oluşturuldu:{' '}
+        &#x3C;time dateTime={snapshot.generatedAt}>{snapshot.generatedAt}&#x3C;/time>
+      &#x3C;/p>
+      {posts.length === 0 ? (
+        &#x3C;p>Bu aramayla eşleşen başlık yok.&#x3C;/p>
+      ) : (
+        &#x3C;ul>
+          {posts.map(post => (
+            &#x3C;li key={post.id}>{post.title}&#x3C;/li>
+          ))}
+        &#x3C;/ul>
+      )}
+    &#x3C;/section>
+  );
+}
+</code></pre>
+<p>Bu ayrım, filtreleme ucuz olduğu ve aynı sekiz kayıtla çalıştığı için serbest arama metnini önbellek anahtarının dışında tutar. Arama terimi pahalı bir veritabanı sorgusunu veya uzak isteği değiştiriyorsa, bu değeri ayrı bir önbellekli fonksiyona açık parametre olarak geçirin; aksi durumda farklı girdiler yanlışlıkla aynı sonucu paylaşabilir. <code>Suspense</code> fallback’i, istek zamanındaki arama çözülürken Next.js’in çevresindeki kabuğu önceden oluşturmasına imkân verir.</p>
+<h2>🛠️ Adım 4: Etikete Göre Geçersiz Kılın</h2>
+<p><code>app/actions.ts</code> dosyasını oluşturun. Editoryal bir güncelleme veya operatörün yenileme isteği sonrasında ortak girdiyi eski olarak işaretlemek için Server Action kullanabilirsiniz. Bu demo herkese açık örnek API’yi değiştirmez; yalnızca geçersiz kılma sinyalini gösterir. Gerçek uygulamada bu çağrıyı kaynak veriyi başarıyla yazdıktan sonra yapın.</p>
+<pre><code class="language-typescript">'use server';
+
+import { revalidateTag } from 'next/cache';
+
+export async function refreshPosts() {
+  revalidateTag('sample-blog-posts', 'max');
+}
+</code></pre>
+<p>Etiket metni <code>cacheTag</code> çağrısındaki değerle aynı olmalıdır. Önerilen <code>'max'</code> profili stale-while-revalidate davranışı kullanır: sonraki istek yenileme sürerken eski anlık görüntüyü alabilir; daha sonraki istek yeni veriyi görebilir. Böylece her ziyaretçinin uzak kaynağı beklemesi gerekmez. Güncel Next.js rehberinde ikinci argüman gereklidir; tek argümanlı eski kullanım kullanımdan kaldırılmıştır. Bu davranış için <a href="https://nextjs.org/docs/app/api-reference/functions/revalidateTag"><code>revalidateTag</code></a> kullanın. Server Action’ın yazdığı veriyi kullanıcıya hemen göstermesi gerekiyorsa Next.js, read-your-own-writes amacıyla <code>updateTag</code> API’sini belgeliyor.</p>
+<p>Etiketler önbellek girdilerini geçersiz kılmak üzere gruplar; önbellek anahtarını değiştirmez. Bir etiket bilerek akış ve kategori sayfaları gibi birden fazla önbellekli fonksiyonu kapsayabilir. İlgisiz verileri yenilememek için kararlı ve yeterince belirgin etiket adları kullanın. Bu akış herkese açık ve tek bir ortak sonuca sahip olduğundan koleksiyon için tek etiket yeterlidir.</p>
+<h2>🧪 Adım 5: Önbelleği ve Aramayı Doğrulayın</h2>
+<p>Server Action’ı çalıştıran sunucu davranışını görmek için production yolunu deneyin:</p>
+<pre><code class="language-bash">pnpm build
+pnpm start
+</code></pre>
+<p>Beklenen: build tamamlanır, sunucu yerel adresini yazar ve <code>/</code> sayfasında en fazla sekiz makale başlığıyla bir anlık görüntü zamanı görünür. <code>/?q=next</code> adresinde arama yapın; liste başlığında “next” geçen kayıtlarla daralırken anlık görüntü zamanı aynı kalmalıdır. Bu, sorgunun ayrı bir uzak istek oluşturmak yerine önbellekli ortak sonucu filtrelediğini gösterir.</p>
+<p>“Önbellekli veriyi yenile” düğmesine basın. Eylem <code>sample-blog-posts</code> etiketini eski olarak işaretler. <code>'max'</code> ile stale-while-revalidate kullanıldığından, yenileme arka planda sürerken ilk render eski zamanı gösterebilir. Yenileme tamamlandıktan sonra sayfayı tekrar ziyaret edin; zamanın ilerlemesi beklenir. Uzak kaynak değişmemişse makale başlıkları aynı kalabilir. Başarılı geçersiz kılma, önbellekli fonksiyonun yeniden çalışmaya uygun hâle gelmesidir; kaynak veriyi değiştirmez.</p>
+<p>Daha ayrıntılı kontrol için test sırasında <code>getPostSnapshot</code> içine geçici bir log ekleyip sunucu çıktısını inceleyin: fonksiyon ilk dolumda ve geçersiz kılma sonrasında çalışmalı; her arama sorgusunda veya sıradan önbellek isabetinde çalışmamalıdır. Dağıtımdan önce tanılama logunu kaldırın. Build örnek uç noktaya erişemiyorsa dış ağ bağlantısını kontrol edin; örnek, kaynak bağımlılığını sahte bir yanıtın arkasına gizlemek yerine görünür kılar.</p>
+<hr>
+<h2>🏁 Sonuç</h2>
+<p>Bu sayfada politika okunaklıdır: <code>use cache</code> yeniden kullanılabilir sınırı belirler, <code>cacheLife</code> tazeliği seçer, <code>cacheTag</code> ise sunucu koduna hedefli bir geçersiz kılma olanağı verir. Arama, ortak veri anlık görüntüsünün dışında ve <code>Suspense</code> altında istek kapsamına özgü kalır. Production öncesinde örnek uç noktayı değiştirin, profilleri gerçek güncellik ihtiyacına göre seçin ve geçersiz kılmayı dağıtımda kullanacağınız Node.js çalışma zamanı ile önbellek topolojisinde doğrulayın.</p>]]></content:encoded>
+      <category><![CDATA[Next.js]]></category>
+      <category><![CDATA[Önbellekleme]]></category>
+      <category><![CDATA[React]]></category>
+      <media:thumbnail url="https://suaybsimsek.com/images/nextjs-16-cache-components-thumbnail.webp" />
+    </item>
+    <item>
+      <title><![CDATA[Next.js ile SEO: Metadata, Open Graph, Sitemap ve Robots.txt]]></title>
+      <link>https://suaybsimsek.com/tr/posts/nextjs-seo-metadata-sitemap</link>
+      <description><![CDATA[Sayfaya özel metadata ve sosyal paylaşım önizlemeleri oluşturun; statik Next.js çıktısıyla uyumlu sitemap ve robots.txt üretin.]]></description>
+      <pubDate>Sat, 05 Dec 2026 00:00:00 GMT</pubDate>
+      <atom:updated>2026-12-05T00:00:00.000Z</atom:updated>
+      <guid isPermaLink="true">https://suaybsimsek.com/tr/posts/nextjs-seo-metadata-sitemap</guid>
+      <content:encoded><![CDATA[<p>Arama motorlarının ve sosyal platformların bir sayfayı doğru sunabilmesi için önce o sayfayı tanımlayan bilgilere ihtiyacı vardır. Bu rehberde Next.js App Router projesinde sayfa metadata’sı, canonical URL, Open Graph önizlemesi, sitemap ve tarayıcı kurallarını ayarlayacağız. Örnekler build sırasında üretilecek şekilde tasarlandığından statik export ile de çalışır.</p>
+<h2>🌟 Genel Bakış</h2>
+<p>SEO tek bir ayardan ibaret değildir. Sayfa başlığı ve açıklaması içeriği tanımlar; canonical metadata tercih edilen URL’yi bildirir; Open Graph alanları bağlantı önizlemelerini düzenler; sitemap ise tarayıcıların keşfedebileceği public URL’leri listeler. <code>robots.txt</code> tarama tercihlerini iletir, ancak erişim kontrolü sağlamaz. Bu dosyaların hiçbiri bir sayfanın dizine ekleneceğini veya daha üst sırada gösterileceğini garanti etmez. Yararlı içerik, çalışan URL’ler, site içi bağlantılar ve tarayıcı erişimi de önemlidir. Google, sitemap’in sınırlarını <a href="https://developers.google.com/search/docs/crawling-indexing/sitemaps/overview">sitemap genel bakışında</a>, tarayıcı erişiminin rolünü ise <a href="https://developers.google.com/search/docs/essentials/technical">teknik gereksinimlerinde</a> açıklar.</p>
+<p>Next.js, tür güvenli bir Metadata API ve App Router dosya kuralları sunar. Sayfa metadata’sıyla sitemap girdilerinin aynı route’larla eşleşmesi için küçük bir rehber kaynağı kullanacağız, ardından crawler dosyalarını build sırasında üreteceğiz. Böylece public URL listesi açık kalır ve statik host’un çalıştıramayacağı istek zamanı kodlarına ihtiyaç duyulmaz. Desteklenen API’ler için <a href="https://nextjs.org/docs/app/getting-started/metadata-and-og-images">Next.js metadata rehberine</a> bakın.</p>
+<h2>📋 Gereksinimler</h2>
+<ul>
+<li>Next.js 16.4.5 veya uyumlu bir Next.js 16 App Router projesi, TypeScript ve Node.js 26.13 ya da üzeri.</li>
+<li><code>output: 'export'</code> ile yapılandırılmış statik export ve <code>https://www.example.com</code> gibi kök alan adı production URL’si.</li>
+<li><code>src/app</code> dizini ve build-time verisini <code>src/lib</code> altına ekleme izni.</li>
+<li><code>public/images/site-share.png</code> yolunda public 1200 × 630 paylaşım görseli ve aşağıda başvurulan route görselleri.</li>
+</ul>
+<p>Aşağıdaki dosya adları taban adlarıdır. Sırasıyla <code>src/app/layout.tsx</code>, <code>src/lib/seo-pages.ts</code>, <code>src/app/guides/[slug]/page.tsx</code>, <code>src/app/sitemap.ts</code> ve <code>src/app/robots.ts</code> yollarına yerleştirin. Örneklerde bu repodaki gibi export dizininin <code>build</code> olduğu varsayılıyor; standart bir Next.js projesinde varsayılan dizin genellikle <code>out</code> olur.</p>
+<h2>🛠️ Adım 1: Site genelindeki metadata’yı ayarlayın</h2>
+<p>Bir Server Component layout veya page dosyasından <code>Metadata</code> nesnesi dışa aktarın. Başlık şablonunu, anlaşılır bir varsayılan açıklamayı ve production canonical origin’ini <code>metadataBase</code> alanında belirleyin. Next.js, göreli metadata URL’lerini bu temel adresle tamamlar. Root layout içinde canonical URL’yi <code>/</code> olarak ayarlamayın; alt sayfalar ana sayfanın canonical değerini devralabilir. Bir sonraki adımda her route için kendi canonical URL’sini tanımlayacağız. Bu dışa aktarımlar Server Component API’leridir; layout dosyasına <code>'use client'</code> eklemeyin. Ayrıntılar için <a href="https://nextjs.org/docs/app/api-reference/functions/generate-metadata">Metadata API başvurusuna</a> bakın.</p>
+<pre><code class="language-typescript">import type { Metadata } from 'next';
+
+export const metadata: Metadata = {
+  metadataBase: new URL('https://www.example.com'),
+  title: {
+    default: 'Field Notes',
+    template: '%s | Field Notes',
+  },
+  description: 'Practical guides for building and operating web applications.',
+  openGraph: {
+    type: 'website',
+    siteName: 'Field Notes',
+    title: 'Field Notes',
+    description: 'Practical guides for building and operating web applications.',
+    url: '/',
+    images: [{ url: '/images/site-share.png', width: 1200, height: 630, alt: 'Field Notes' }],
+  },
+  twitter: {
+    card: 'summary_large_image',
+    title: 'Field Notes',
+    description: 'Practical guides for building and operating web applications.',
+    images: ['/images/site-share.png'],
+  },
+};
+</code></pre>
+<p>Örnek alan adını ve açıklamaları kendi sitenize göre değiştirin. <code>metadataBase</code>, dağıtım zamanında tahmin edilecek bir değer değildir: build, kullanıcıların ve crawler’ların erişeceği origin ile alınmalıdır. Önizleme ve production farklı alan adları kullanıyorsa değeri doğrulanmış bir build ortam değişkeninden alın. Her açıklamayı ilgili sayfaya özgü tutun; site genelindeki varsayılan değer bir yedektir, route metadata’sının yerine geçmez.</p>
+<h2>🛠️ Adım 2: Her route için canonical metadata üretin</h2>
+<p>Bilinen public rehber sayfaları için içerik bilgilerini tek bir küçük modülde tutun. Ortak kaynak, sayfa render’ının, metadata’nın ve sitemap’in hangi route’ların var olduğu konusunda anlaşmasını sağlar. Daha büyük bir uygulamada ayrı listeleri elle güncellemek yerine doğrulanmış içerikleri aynı build-time kaynağından yükleyin.</p>
+<pre><code class="language-typescript">export const seoPages = [
+  {
+    slug: 'metadata-basics',
+    title: 'Metadata basics in Next.js',
+    description: 'Set page titles, descriptions, and canonical URLs in the App Router.',
+    image: '/images/metadata-basics.png',
+    imageAlt: 'A metadata checklist beside a web page preview',
+    lastModified: '2026-11-18',
+  },
+  {
+    slug: 'sitemaps-and-robots',
+    title: 'Sitemaps and robots.txt',
+    description: 'Publish a sitemap and crawler rules for a static website.',
+    image: '/images/sitemaps-and-robots.png',
+    imageAlt: 'A sitemap and crawler rules for a website',
+    lastModified: '2026-11-24',
+  },
+] as const;
+</code></pre>
+<p>Next.js 16’da route parametreleri promise olarak gelir. <code>generateStaticParams</code>, statik export’a hangi slug sayfalarını üretmesi gerektiğini söyler; <code>generateMetadata</code> ise sayfanın kullandığı aynı kayıttan metadata döndürür. Canonical değeri önizleme host’u veya query-string varyantı değil, son public URL olarak ayarlayın. Çok dilli bir sitede her locale için ayrı canonical kullanın; dil alternatiflerini yalnızca gerçekten eşdeğer sayfalar için ekleyin.</p>
+<pre><code class="language-tsx">import type { Metadata } from 'next';
+import { notFound } from 'next/navigation';
+import { seoPages } from '../../../lib/seo-pages';
+
+type Props = { params: Promise&#x3C;{ slug: string }> };
+
+const findPage = (slug: string) => seoPages.find(page => page.slug === slug);
+
+export function generateStaticParams() {
+  return seoPages.map(page => ({ slug: page.slug }));
+}
+
+export async function generateMetadata({ params }: Props): Promise&#x3C;Metadata> {
+  const { slug } = await params;
+  const page = findPage(slug);
+  if (!page) notFound();
+
+  const url = `/guides/${page.slug}`;
+  return {
+    title: page.title,
+    description: page.description,
+    alternates: { canonical: url },
+    openGraph: {
+      type: 'article',
+      siteName: 'Field Notes',
+      title: page.title,
+      description: page.description,
+      url,
+      images: [{ url: page.image, width: 1200, height: 630, alt: page.imageAlt }],
+    },
+    twitter: {
+      card: 'summary_large_image',
+      title: page.title,
+      description: page.description,
+      images: [page.image],
+    },
+  };
+}
+
+export default async function GuidePage({ params }: Props) {
+  const { slug } = await params;
+  const page = findPage(slug);
+  if (!page) notFound();
+
+  return (
+    &#x3C;main>
+      &#x3C;h1>{page.title}&#x3C;/h1>
+      &#x3C;p>{page.description}&#x3C;/p>
+    &#x3C;/main>
+  );
+}
+</code></pre>
+<p>Örnek yerel veri kullandığından build, canlı bir içerik servisine bağlı değildir. Kayıtlar API’den geliyorsa build sırasında alın ve slug ya da gerekli bir alan eksik olduğunda açıkça hata verin. <code>output: 'export'</code> ile <code>generateStaticParams</code> listesinde olmayan sayfalar çalışan bir Next.js sunucusu tarafından sonradan oluşturulamaz. Bu build-time sınırını <a href="https://nextjs.org/docs/app/guides/static-exports">static export rehberi</a> açıklar.</p>
+<h2>🛠️ Adım 3: Open Graph önizlemelerini kullanışlı hale getirin</h2>
+<p>Route metadata’sı yukarıda Open Graph ve Twitter card alanlarını ayarlar; ancak başvurulan görselin de var olması ve public olarak erişilebilmesi gerekir. Sayfayı temsil eden bir görsel kullanın, doğru alternatif metin yazın ve URL’nin production sitesinde erişilebilir olduğundan emin olun. Paylaşılan veya route’a özel bir görsel için <code>src/app/opengraph-image.png</code> gibi statik dosya kuralını kullanabilirsiniz; Next.js bu görseli ilgili route ile eşleştirebilir. İçeriği yoğun sitelerde kayıt başına açık görsel URL’leri belirlemek, her yazıya farklı bir önizleme seçmeyi kolaylaştırır. Ayrıntılar <a href="https://nextjs.org/docs/app/api-reference/file-conventions/metadata/opengraph-image">Open Graph görseli kuralında</a> yer alır.</p>
+<p>Tarayıcıdaki görünümün önizlemenin doğru olduğunu kanıtladığını varsaymayın. Dışa aktarılan ham HTML’i inceleyin ve görsel URL’sine doğrudan istek gönderin. <code>title</code> şablonu sayfa başlığına uygulanır; route sonucundaki sosyal başlık ve açıklamalar açıkça belirlenir. Alt route kendi <code>openGraph</code> nesnesini tanımlıyorsa, kısmi iç içe alanların otomatik birleştirilmesini beklemek yerine ihtiyaç duyduğu tüm Open Graph alanlarını ekleyin. Arama sonuçlarında görünmemesi gereken bir sayfada <code>noindex</code> robots meta yönergesi kullanın ve sonucu kontrol edin; <code>robots.txt</code> içinde taramayı engellemek crawler’ın bu yönergeyi görmesini önleyebilir.</p>
+<h2>🛠️ Adım 4: Aynı kayıtlardan sitemap üretin</h2>
+<p>App Router’a <code>sitemap.ts</code> ekleyin. Her girdinin gerçek bir sayfa döndüren public ve canonical bir URL olması gerekir. <code>lastModified</code> değerini içeriğin gerçek güncelleme tarihine bağlayın: her release’te geçerli tarihi vermek, gerçekleşmemiş bir değişikliği bildirir. İsteğe bağlı tarama sıklığı ve öncelik değerleri birer ipucudur; tarama zamanına dair söz vermez. Google, sitemap’i tarama veya dizine ekleme garantisi değil, keşif aracı olarak tanımlar.</p>
+<pre><code class="language-typescript">import type { MetadataRoute } from 'next';
+import { seoPages } from '../lib/seo-pages';
+
+const siteUrl = 'https://www.example.com';
+export const dynamic = 'force-static';
+
+export default function sitemap(): MetadataRoute.Sitemap {
+  return [
+    {
+      url: new URL('/', siteUrl).toString(),
+      lastModified: '2026-11-28',
+      changeFrequency: 'weekly',
+      priority: 1,
+    },
+    ...seoPages.map(page => ({
+      url: new URL(`/guides/${page.slug}`, siteUrl).toString(),
+      lastModified: page.lastModified,
+      changeFrequency: 'monthly' as const,
+      priority: 0.7,
+    })),
+  ];
+}
+</code></pre>
+<p>Açık statik ayar, route handler’ı <code>output: 'export'</code> ile uyumlu hale getirir; veriler crawler isteği sırasında değil <code>next build</code> sırasında çözülür. Bu örnek sitenin alan adının kökünde yayınlandığını varsayar. <code>basePath</code> altında yayınlanıyorsa her public URL’ye bu prefix’i ekleyin. Next.js sonucu <code>/sitemap.xml</code> olarak yazar. Dönüş türü ve desteklenen alanlar için <a href="https://nextjs.org/docs/app/api-reference/file-conventions/metadata/sitemap">sitemap dosya kuralına</a> bakın.</p>
+<h2>🛠️ Adım 5: Güvenlik gibi davranmadan crawler kurallarını yayınlayın</h2>
+<p>Tarama politikasını ve sitemap konumunu duyurmak için <code>robots.ts</code> kullanın. Önce public sayfalara izin verin. <code>disallow</code> kuralını yalnızca belirli bir yolun taranmasını gerçekten istemiyorsanız ekleyin; bu kural URL’yi internetten kaldırmaz veya içeriğini korumaz. Robots dosyası public ve gönüllü olarak uygulanır; özel verileri crawler kurallarıyla değil kimlik doğrulama ve yetkilendirmeyle koruyun. Google bu farkı <a href="https://developers.google.com/search/docs/crawling-indexing/robots/intro">robots.txt tanıtımında</a> açıklar.</p>
+<pre><code class="language-typescript">import type { MetadataRoute } from 'next';
+
+const siteUrl = 'https://www.example.com';
+export const dynamic = 'force-static';
+
+export default function robots(): MetadataRoute.Robots {
+  return {
+    rules: {
+      userAgent: '*',
+      allow: '/',
+    },
+    sitemap: `${siteUrl}/sitemap.xml`,
+  };
+}
+</code></pre>
+<p>Bir sayfayı arama sonuçlarından çıkarmak gerekiyorsa sayfada <code>noindex</code> yönergesi kullanın ve crawler’ın bu yönergeyi okuyabilmesi için sayfaya erişmesine izin verin. Dizinde olmasını istediğiniz URL’leri <code>disallow</code> kurallarının dışında tutun. <a href="https://nextjs.org/docs/app/api-reference/file-conventions/metadata/robots">Next.js robots dosya kuralı</a>, tür güvenli bir nesneyi veya statik metin dosyasını destekler; her iki durumda da kaynak dosyanın yayınlandığını varsaymak yerine dağıtım yanıtını doğrulayın.</p>
+<h2>🧪 Adım 6: Build alın ve dışa aktarılan sonucu inceleyin</h2>
+<p>Production build’i alın ve gerçek dosyaları kontrol edin. Bu repodaki <code>distDir: 'build'</code> ve <code>trailingSlash: false</code> ayarlarıyla örnek route bir <code>.html</code> dosyası olarak üretilir. Sitemap ve robots dosyaları export’un kökünde olmalıdır.</p>
+<pre><code class="language-bash">pnpm build
+test -f build/guides/metadata-basics.html
+test -f build/sitemap.xml
+test -f build/robots.txt
+rg -n 'rel="canonical"|property="og:title"|property="og:image"|name="twitter:card"' build/guides/metadata-basics.html
+rg -o '&#x3C;loc>[^&#x3C;]+' build/sitemap.xml
+sed -n '1,20p' build/robots.txt
+</code></pre>
+<p>Beklenen sonuç: üç <code>test</code> komutu da başarılı olur; HTML’de sayfanın mutlak canonical URL’si, route’a özel sosyal başlığı, görsel URL’si ve büyük görselli kartı bulunur; sitemap ana sayfayı ve iki rehber URL’sini <code>https://www.example.com</code> altında listeler; <code>robots.txt</code> ise <code>User-Agent: *</code>, <code>Allow: /</code> ve sitemap URL’sini içerir. Etiketler yoksa dosya export’larının Server Component içinde olduğunu ve route’un <code>generateStaticParams</code> listesine girdiğini kontrol edin.</p>
+<p>Son olarak export’u yerel olarak sunun veya bir önizleme host’una dağıtın. <code>/sitemap.xml</code>, <code>/robots.txt</code>, <code>.html</code> route’una (ya da yapılandırılmış temiz URL’sine) ve her paylaşım görseline istek gönderin; beklenen içerik türüyle <code>200</code> dönmelidir. Yalnızca hydrate edilmiş DOM’u değil, sayfa kaynağını açın ve örnek bir URL’yi sosyal platformunuzun önizleme aracında deneyin. Dağıtımdan sonra sitemap’i Search Console’a gönderin ve tarama ya da dizine eklenme raporlarını izleyin. Geçerli sitemap ve metadata niyetinizi daha açık hale getirir, ancak neyin taranacağına, gösterileceğine ve dizine ekleneceğine arama motorları karar verir.</p>
+<hr>
+<h2>🏁 Sonuç</h2>
+<p>Metadata’yı, canonical URL’leri, sosyal görselleri, sitemap girdilerini ve crawler kurallarını aynı public route verisiyle uyumlu tutun. Statik export’ta bu uyum build sırasında kurulur; dolayısıyla yerel build’in başarılı olması ilk kontrolden ibarettir. Production öncesinde dağıtılmış HTML’i ve crawler dosyalarını son hostname ve mount path altında doğrulayın, ardından dizine eklenme sorunları için Search Console izleme ekleyin.</p>]]></content:encoded>
+      <category><![CDATA[Next.js]]></category>
+      <category><![CDATA[Dokümantasyon]]></category>
+      <category><![CDATA[Başlangıç Rehberi]]></category>
+      <media:thumbnail url="https://suaybsimsek.com/images/nextjs-seo-metadata-sitemap-thumbnail.webp" />
+    </item>
+    <item>
+      <title><![CDATA[Yerel Geliştirme için Docker Compose: Uygulama, PostgreSQL ve Redis]]></title>
+      <link>https://suaybsimsek.com/tr/posts/docker-compose-local-dev-stack</link>
+      <description><![CDATA[Compose sağlık kontrolleri, kalıcı birimler ve özel servis ağıyla uygulama, PostgreSQL ve Redis içeren yerel bir geliştirme ortamı kurun.]]></description>
+      <pubDate>Sat, 05 Dec 2026 00:00:00 GMT</pubDate>
+      <atom:updated>2026-12-05T00:00:00.000Z</atom:updated>
+      <guid isPermaLink="true">https://suaybsimsek.com/tr/posts/docker-compose-local-dev-stack</guid>
+      <content:encoded><![CDATA[<p>Yerel bir uygulamanın çalışması için çoğu zaman kendi çalışma ortamından fazlası gerekir; istekleri karşılamadan önce ilişkisel bir veritabanına ve hızlı bir anahtar-değer deposuna ihtiyaç duyabilir. Docker Compose bu parçaları tek bir tekrarlanabilir yapılandırmada toplar; yeni ekip üyeleri PostgreSQL veya Redis'i bilgisayarlarına kurmadan sistemi başlatabilir. Bu rehber küçük bir HTTP uygulaması kurar ve iki servise de ulaşabildiğini doğrular.</p>
+<h2>🌟 Genel Bakış</h2>
+<p>Tamamlanan yapıda üç Compose servisi bulunur: Node.js uygulaması, PostgreSQL ve Redis. Compose bunları özel bir ağa alır, veritabanı ve Redis verilerini adlandırılmış birimlerde saklar ve bağımlılıkların sağlık kontrolleri geçmeden uygulamayı başlatmaz. Ana makineye yalnızca uygulamanın HTTP portu açılır.</p>
+<p>Örnek, güncel resmi imajların <code>node:26-alpine</code>, <code>postgres:19-alpine</code> ve <code>redis:8-alpine</code> ana sürüm etiketlerini kullanır. Yalnızca ana sürümü belirten etiketler yama sürümleriyle değişebilir; makineler arasında aynı derlemeyi üretmeniz gerekiyorsa imaj digest'lerini sabitleyin. <a href="https://hub.docker.com/_/node">Resmi Node imaj etiketleri</a>, <a href="https://hub.docker.com/_/postgres">PostgreSQL imaj etiketleri</a> ve <a href="https://hub.docker.com/_/redis">Redis imaj etiketleri</a> zaman içinde değişir; farklı bir ana sürüm seçmeden önce ekip politikasını kontrol edin.</p>
+<h2>📋 Gereksinimler</h2>
+<ul>
+<li>Docker Compose v2 eklentisi bulunan, çalışan ve imajları indirebilen Docker Desktop veya Docker Engine.</li>
+<li>Uygulamanın bağımlılık kilit dosyasını ana makinede oluşturmak için Node.js 22 veya üzeri ve npm. Aşağıdaki çalışma imajı Node 26 kullanır.</li>
+<li>Adım 6'daki kontroller için terminal, tarayıcı ve <code>curl</code>.</li>
+<li>Kullanılabilir <code>3000</code> ana makine portu. Compose servisleri birbirine servis adıyla ulaşabildiğinden PostgreSQL ve Redis için ana makine portu gerekmez.</li>
+</ul>
+<h2>🛠️ Adım 1: Uygulama İskeletini Oluşturun</h2>
+<p>Bir proje dizini açın, iki istemci kütüphanesini kurun ve normal çalışma ile izleme modunu başlatacak komutları ekleyin. <code>npm install</code>, çözümlenen bağımlılık sürümlerini <code>package-lock.json</code> dosyasına yazar; imaj kurulumu bu kilit dosyasından <code>npm ci</code> ile yapılır. Node'un yerleşik <a href="https://nodejs.org/api/cli.html#--watch">izleme modu</a>, kaynak dosyaları değiştiğinde süreci yeniden başlatır.</p>
+<pre><code class="language-bash">mkdir -p local-dev-stack/src
+cd local-dev-stack
+npm init -y
+npm install pg redis
+npm pkg set type=module scripts.dev="node --watch src/server.js" scripts.start="node src/server.js"
+</code></pre>
+<p><code>src/server.js</code> dosyasını oluşturun. PostgreSQL havuzu bağlantıları yeniden kullanır; Redis istemcisi ise bir URL üzerinden bağlanır. <code>GET /</code> gerçek bir SQL sorgusu çalıştırıp Redis sayacını artırır; <code>GET /health</code> iki bağımlılığı da denetler ve ikisinden birine ulaşılamıyorsa başarılı olmayan bir durum kodu döndürür. <a href="https://node-postgres.com/features/pooling">node-postgres havuz kılavuzu</a>, sık sorgu gönderen uygulamalarda havuz kullanılmasını önerir; Redis de <a href="https://redis.io/docs/latest/develop/clients/nodejs/">node-redis bağlantı akışını</a> belgeliyor.</p>
+<pre><code class="language-typescript">import { createServer } from 'node:http';
+import pg from 'pg';
+import { createClient } from 'redis';
+
+const { Pool } = pg;
+const pool = new Pool({
+  host: process.env.DB_HOST,
+  port: Number(process.env.DB_PORT),
+  database: process.env.DB_NAME,
+  user: process.env.DB_USER,
+  password: process.env.DB_PASSWORD,
+});
+
+const redis = createClient({ url: process.env.REDIS_URL });
+redis.on('error', error => console.error('Redis client error', error));
+
+function sendJson(response, statusCode, body) {
+  response.writeHead(statusCode, { 'content-type': 'application/json' });
+  response.end(JSON.stringify(body));
+}
+
+const server = createServer(async (request, response) => {
+  if (request.url === '/health') {
+    try {
+      await pool.query('SELECT 1');
+      await redis.ping();
+      sendJson(response, 200, { status: 'ok' });
+    } catch (error) {
+      console.error('Dependency health check failed', error);
+      sendJson(response, 503, { status: 'unavailable' });
+    }
+    return;
+  }
+
+  if (request.url !== '/') {
+    sendJson(response, 404, { error: 'not found' });
+    return;
+  }
+
+  try {
+    const result = await pool.query('SELECT current_database() AS database_name, now() AS database_time');
+    const visits = await redis.incr('demo:visits');
+    sendJson(response, 200, {
+      database: result.rows[0].database_name,
+      databaseTime: result.rows[0].database_time,
+      visits,
+    });
+  } catch (error) {
+    console.error('Request failed', error);
+    sendJson(response, 503, { error: 'dependency unavailable' });
+  }
+});
+
+async function start() {
+  await redis.connect();
+  const port = Number(process.env.PORT || 3000);
+  server.listen(port, '0.0.0.0', () => {
+    console.log(`App listening on port ${port}`);
+  });
+}
+
+start().catch(error => {
+  console.error('Unable to start app', error);
+  process.exitCode = 1;
+});
+</code></pre>
+<p>Süreç, konteyner ağından erişilebilmesi için <code>0.0.0.0</code> adresini dinler. Bu ayar tek başına portu ana makineye açmaz; ana makine erişimini Compose içindeki <code>ports</code> eşlemesi belirler. İstemcide <code>error</code> dinleyicisi önemlidir; aksi durumda işlenmeyen bir Redis hatası Node sürecini sonlandırabilir.</p>
+<h2>🛠️ Adım 2: Uygulamayı Geliştirme için Paketleyin</h2>
+<p>Kısa bir Dockerfile ekleyin. Yalnızca <code>src/server.js</code> değiştiğinde bağımlılık kurulumunun önbellekten yararlanması için uygulama kaynak kodundan önce paket manifestini ve kilit dosyasını kopyalayın. Örnekte uygulama root olmayan <code>node</code> kullanıcısıyla çalışır; Compose kaynak kodunu <code>/app/src</code> üzerine bağlayarak her değişiklikte imajı yeniden oluşturma ihtiyacını kaldırır.</p>
+<pre><code class="language-text">FROM node:26-alpine
+
+WORKDIR /app
+COPY --chown=node:node package*.json ./
+RUN npm ci
+COPY --chown=node:node src ./src
+
+USER node
+EXPOSE 3000
+CMD ["npm", "run", "dev"]
+</code></pre>
+<p>Yerel bağımlılıkları, Git metaverisini ve kimlik bilgilerini imaj derleme bağlamının dışında tutun:</p>
+<pre><code class="language-text">node_modules
+npm-debug.log*
+.git
+.env
+.env.*
+!.env.example
+</code></pre>
+<p><code>.env.example</code> gizli değildir ve yeni geliştiricilere örnek olarak kalır. Gerçek <code>.env</code> dosyası veritabanı başlatma değerlerini içerir; henüz yoksa projenizin <code>.gitignore</code> dosyasına da ekleyin.</p>
+<h2>🛠️ Adım 3: Yerel Ayarları Tanımlayın</h2>
+<p><code>.env.example</code> dosyasını oluşturup <code>.env</code> adıyla kopyalayın. Örnek parola yalnızca yalıtılmış bir bilgisayarda kullanılmalıdır. PostgreSQL imajı <code>POSTGRES_PASSWORD</code> ister; <code>POSTGRES_USER</code> değeri de ilk yönetici kullanıcıdır. Bu küçük örneği kısa tutar, ancak üretimde uygulama hesabı olarak kullanılmamalıdır. <a href="https://hub.docker.com/_/postgres">Resmi imaj başvurusu</a> bu başlatma değişkenlerini ve yalnızca boş veri dizininde ilk kurulum yaptıklarını açıklar.</p>
+<pre><code class="language-properties">POSTGRES_DB=appdb
+POSTGRES_USER=app
+POSTGRES_PASSWORD=local-dev-only-change-me
+</code></pre>
+<pre><code class="language-bash">cp .env.example .env
+</code></pre>
+<p>Compose, <code>compose.yaml</code> içindeki <code>${...}</code> değişkenlerini değiştirmek için <code>.env</code> dosyasını okur; <code>env_file</code> özelliği ise ayarları ayrıca PostgreSQL konteynerine aktarır. Zorunlu değer sözdizimi, bağlantı kuramayan bir uygulama başlatmak yerine eksik ayarı yapılandırma sırasında hata olarak gösterir. Docker'ın <a href="https://docs.docker.com/compose/how-tos/environment-variables/variable-interpolation/">Compose değişken araya ekleme kılavuzu</a> bu ayrımı ve zorunlu değişken biçimini açıklar.</p>
+<h2>🛠️ Adım 4: Üç Servisi Birbirine Bağlayın</h2>
+<p><code>compose.yaml</code> dosyasını oluşturun. Uygulama, Compose servis adları oldukları için <code>db</code> ve <code>redis</code> ana bilgisayar adlarını kullanır; uygulama konteynerinin içindeki <code>localhost</code> uygulamanın kendisini gösterir. PostgreSQL 19 resmi imajı <code>/var/lib/postgresql</code> yolunu birim hedefi olarak kullanır ve verileri ana sürüme göre adlandırılmış bir alt dizinde saklar. PostgreSQL 17 ve önceki sürümler ise <code>/var/lib/postgresql/data</code> gerektirir; <a href="https://hub.docker.com/_/postgres">imajın PGDATA notlarını</a> kontrol etmeden birim yolunu başka ana sürüme taşımayın.</p>
+<pre><code class="language-yaml">services:
+  app:
+    build: .
+    init: true
+    environment:
+      PORT: '3000'
+      DB_HOST: db
+      DB_PORT: '5432'
+      DB_NAME: '${POSTGRES_DB:?Copy .env.example to .env first}'
+      DB_USER: '${POSTGRES_USER:?Copy .env.example to .env first}'
+      DB_PASSWORD: '${POSTGRES_PASSWORD:?Copy .env.example to .env first}'
+      REDIS_URL: redis://redis:6379
+    ports:
+      - '127.0.0.1:3000:3000'
+    volumes:
+      - ./src:/app/src
+      - /app/node_modules
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
+  db:
+    image: postgres:19-alpine
+    env_file:
+      - .env
+    volumes:
+      - postgres_data:/var/lib/postgresql
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}']
+      interval: 5s
+      timeout: 3s
+      retries: 10
+      start_period: 10s
+
+  redis:
+    image: redis:8-alpine
+    command: ['redis-server', '--appendonly', 'yes']
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ['CMD', 'redis-cli', 'ping']
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+volumes:
+  postgres_data:
+  redis_data:
+</code></pre>
+<p>PostgreSQL sağlık kontrolündeki çift dolar işaretleri, değişkenlerin Compose tarafından değil konteyner kabuğu tarafından açılmasını sağlar. <code>pg_isready</code> sunucunun bağlantı kabul edip etmediğini ölçer; uygulamanın <code>/health</code> rotası gerçek kimlik bilgilerinin çalışıp çalışmadığını ayrıca sınar. Compose'un <a href="https://docs.docker.com/compose/how-tos/startup-order/">başlangıç sırası belgeleri</a>, <code>depends_on</code> özelliğinin tek başına konteynerin başlamasını beklediğini; <code>condition: service_healthy</code> seçeneğinin ise tanımlanan sağlık kontrolünü de beklediğini açıklar.</p>
+<p>İki veritabanının portları ana makineye açılmaz. Böylece kazara erişim riski ve bilgisayardaki başka servislerle port çakışması azalır. Uygulama portu yalnızca <code>127.0.0.1</code> adresine bağlanır; bilgisayarınızdan erişilir ama ağdaki başka makinelerden erişilemez. Redis imajının <a href="https://hub.docker.com/_/redis">resmi rehberi</a>, parolasız Redis sunucusunu güvenilir ortam dışına açmama uyarısı yapar.</p>
+<p>Bağlamaların görevleri farklıdır: <code>./src:/app/src</code> ana makinedeki düzenlemeleri uygulama konteynerine yansıtır; anonim <code>/app/node_modules</code> birimi ise ana makinedeki bağımlılıkların imajda kurulu Linux bağımlılıklarını gölgelemesini önler. <code>postgres_data</code> ve <code>redis_data</code>, Compose konteynerleri değiştirip yeniden oluştursa da servis verilerini saklar. Kaynak kodu düzenlemek imajı yeniden kurmayı gerektirmez; bağımlılık manifestini değiştirmek gerektirir.</p>
+<h2>🧪 Adım 5: Yapılandırmayı Doğrulayıp Sistemi Başlatın</h2>
+<p>Önce Compose'tan dosyayı ve ortam değerlerini çözmesini isteyin. <code>config --quiet</code> genişletilmiş yapılandırmayı, dolayısıyla yerel parolanızı yazdırmadan başarı durumunu bildirir. Ardından uygulama imajını oluşturup üç servisi arka planda çalıştırın:</p>
+<pre><code class="language-bash">docker compose config --quiet
+docker compose up --build -d
+docker compose ps
+</code></pre>
+<p>İlk çalıştırmada Compose imaj etiketlerini indirir, <code>package-lock.json</code> dosyasını kullanarak Node imajını oluşturur, adlandırılmış birimleri açar ve PostgreSQL'i başlatır. İki sağlık kontrolü de geçtikten sonra uygulama başlar. <code>docker compose ps</code> çıktısında <code>db</code> ve <code>redis</code> servisleri <code>healthy</code>, uygulama ise <code>running</code> görünmelidir. Compose bu sağlık kontrollü başlangıcı <a href="https://docs.docker.com/compose/how-tos/startup-order/">servis bağımlılığı rehberinde</a> açıklar.</p>
+<p>Doğrulama eksik değişken bildirirse <code>.env</code> dosyasının <code>compose.yaml</code> ile aynı dizinde olduğunu kontrol edin. Uygulama kapanırsa <code>docker compose logs app</code>; veritabanı sağlık kontrolü başarısız olursa <code>docker compose logs db</code> veya <code>docker compose logs redis</code> çalıştırın. Bağımlılık manifestini değiştirdiğinizde <code>docker compose up --build -d</code> ile imajı yeniden oluşturun; <code>src/</code> içindeki değişiklikler ise derleme olmadan Node izleme modunu tetiklemelidir.</p>
+<h2>🧪 Adım 6: HTTP, PostgreSQL ve Redis'i Doğrulayın</h2>
+<p>Önce uygulama sağlık rotasını kontrol edin:</p>
+<pre><code class="language-bash">curl -i http://localhost:3000/health
+</code></pre>
+<p>Beklenen yanıt HTTP <code>200</code> ve <code>{"status":"ok"}</code> içeriğidir. Bir bağımlılık erişilemezse HTTP <code>503</code> döner; bu, veri depolarını kullanamayan bir rotanın sağlıklı görünmesinden daha yararlıdır.</p>
+<p>Şimdi kök yola iki kez istek gönderin:</p>
+<pre><code class="language-bash">curl -sS http://localhost:3000/
+curl -sS http://localhost:3000/
+</code></pre>
+<p>Her yanıt <code>"database":"appdb"</code> ve bir veritabanı zaman damgası içermelidir. <code>visits</code> değeri ilk istekte <code>1</code>, ikincide <code>2</code> olmalıdır; çünkü artışı Redis yapar. Zaman damgası ve JSON alanlarının sırası değişebilir.</p>
+<p>Her bağımlılığı kendi konteynerinden ayrıca doğrulayın:</p>
+<pre><code class="language-bash">docker compose exec -T db sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -c "SELECT current_database();"'
+docker compose exec redis redis-cli PING
+docker compose exec redis redis-cli GET demo:visits
+</code></pre>
+<p>PostgreSQL <code>appdb</code> göstermeli, Redis <code>PONG</code> yanıtı vermeli ve son komut iki kök yol isteğinden sonra <code>2</code> döndürmelidir. Redis belgeleri <code>PING</code> komutunu basit bağlantı kontrolü olarak tanımlar ve <a href="https://redis.io/docs/latest/commands/ping/">komut başvurusunda</a> beklenen yanıtın <code>PONG</code> olduğunu belirtir. Uygulama, veritabanlarına Compose'un iç ağından erişir; ikisi için de ana makine port eşlemesi gerekmez.</p>
+<h2>🛠️ Adım 7: Verileri Koruyun ve Bilinçli Sıfırlayın</h2>
+<p><code>src/</code> altındaki kaynak değişiklikleri bağlanan dizinden okunur; Node izleme modu uygulamayı yeniden başlatır. <code>package.json</code> veya <code>package-lock.json</code> değişikliklerinde <code>npm ci</code> yeniden çalışsın diye imajı derlemek gerekir. Uygulama çıktısını izlemek için <code>docker compose logs -f app</code> komutunu kullanın; <code>docker compose down</code>, konteynerleri durdurup kaldırırken iki adlandırılmış birimi korur.</p>
+<p><code>.env</code> içindeki <code>POSTGRES_USER</code>, <code>POSTGRES_PASSWORD</code> veya <code>POSTGRES_DB</code> değerlerini değiştirmek zaten başlatılmış PostgreSQL veritabanını değiştirmez. İmajın ilk kurulum adımı yalnızca veri dizini boşken çalışır. Bu rehberdeki yerel verileri bilinçli olarak silip baştan kurmak için <code>docker compose down -v</code>, ardından <code>docker compose up --build -d</code> çalıştırın. <code>-v</code> adlandırılmış birimleri siler; veriye ihtiyacınız varsa bunu rutin durdurma komutuna eklemeyin.</p>
+<hr>
+<h2>🏁 Sonuç</h2>
+<p>Artık kaynak değişikliklerini izleyen bir uygulama, özel servis ağı, başlangıç sağlık kontrolleri ve PostgreSQL ile Redis için kalıcı birimler içeren tekrarlanabilir bir yerel sisteminiz var. Bunu ekipler arası veya üretim ortamına uyarlamadan önce demo süper kullanıcısını kısıtlı bir veritabanı rolüyle değiştirin, kimlik bilgilerini uygun bir gizli bilgi deposuna taşıyın ve incelenmiş imaj digest'lerini sabitleyin.</p>]]></content:encoded>
+      <category><![CDATA[Docker]]></category>
+      <category><![CDATA[Veritabanı]]></category>
+      <category><![CDATA[Konteynerizasyon]]></category>
+      <category><![CDATA[Başlangıç Rehberi]]></category>
+      <media:thumbnail url="https://suaybsimsek.com/images/docker-compose-local-dev-stack-thumbnail.webp" />
+    </item>
+    <item>
+      <title><![CDATA[TypeScript Temelleri: Union Type, Narrowing ve Generics]]></title>
+      <link>https://suaybsimsek.com/tr/posts/typescript-union-types-narrowing-generics</link>
+      <description><![CDATA[İlgili değerleri union type ile modelleyin, çalışma zamanında güvenle daraltın ve tekrar kullanılabilir fonksiyonlarda tür ilişkilerini generics ile koruyun.]]></description>
+      <pubDate>Sat, 05 Dec 2026 00:00:00 GMT</pubDate>
+      <atom:updated>2026-12-05T00:00:00.000Z</atom:updated>
+      <guid isPermaLink="true">https://suaybsimsek.com/tr/posts/typescript-union-types-narrowing-generics</guid>
+      <content:encoded><![CDATA[<p>Bir değer, güvenliğini kaybetmeden birden fazla geçerli biçimde bulunabildiğinde TypeScript çok daha kullanışlı olur. Bu rehberde küçük bir arama sonucu akışı kurarak union type’ların bu biçimleri nasıl tanımladığını, narrowing’in doğru biçimi nasıl seçtiğini ve generics’in tekrar kullanılabilir yardımcı fonksiyonlardaki tür ilişkilerini nasıl koruduğunu göreceğiz.</p>
+<h2>🌟 Gerçek alternatifleri tür güvenliğini kaybetmeden tanımlayın</h2>
+<p>Union type, bir değerin kitap sonucu veya yazar sonucu gibi bilinen bir kümenin üyelerinden biri olduğunu söyler. Narrowing, belirli bir üyenin varlığını anlamak için çalışma zamanında kontroller yapar; böylece yalnızca o üyeye ait alanlara erişilebilir. Generics ise fonksiyonun farklı türlerle çalışmasını sağlarken girdiler ve çıktılar arasındaki bağlantıyı korur.</p>
+<p>Bir arama yanıtını modelleyecek, tüm varyantları ele alacak, bilinmeyen girdiyi doğrulayacak ve generic koleksiyon/API sonucu yardımcıları ekleyeceğiz. Aynı fikirler React prop’larında, component durumlarında ve servislerden gelen verilerde işe yarar: geçerli durumları görünür kılar, hatalı varsayımların geliştirme sırasında fark edilmesini sağlar. Tür açıklamaları gelen JSON’u çalışma zamanında doğrulamaz; bu nedenle örnekte veri sınırında küçük bir ayrıştırıcı da bulunuyor.</p>
+<h2>📋 Gereksinimler</h2>
+<ul>
+<li>Terminalde kullanılabilir Node.js ve TypeScript derleyicisi. <code>node --version</code> ve <code>tsc --version</code> komutları yüklü sürümleri yazdırmalıdır.</li>
+<li><code>src</code> klasörü oluşturup aşağıdaki dosyaları kaydedebileceğiniz bir çalışma dizini.</li>
+<li>JavaScript nesneleri, fonksiyonları ve <code>if</code> ifadeleri hakkında temel bilgi. Örnekler sade TypeScript’tir ve React kodunda da kullanılabilir; React paketine gerek yoktur.</li>
+</ul>
+<p>Kod parçaları TypeScript Handbook’daki <a href="https://www.typescriptlang.org/docs/handbook/2/everyday-types.html#union-types">union type</a>, <a href="https://www.typescriptlang.org/docs/handbook/2/narrowing.html">narrowing</a> ve <a href="https://www.typescriptlang.org/docs/handbook/2/generics.html">generics</a> açıklamalarını temel alır.</p>
+<h2>🛠️ Adım 1: Arama sonuçlarını union type olarak modelleyin</h2>
+<p><code>src/search.ts</code> dosyasını oluşturun. Her nesnede string literal değer taşıyan bir <code>kind</code> alanı bulunur. Bu alan discriminant’tır: varyantı tanımlar ve TypeScript’in yalnızca o varyanta ait alanları sunmasını sağlar. Sonuç, bazı alanları isteğe bağlı olan bir nesneden daha açıklayıcıdır; böyle bir nesnede kitap sonucunun başlığı yanlışlıkla eksik olabilir veya yazarla ilgisiz kitap verileri aynı yerde tutulabilir.</p>
+<pre><code class="language-typescript">export type SearchResult =
+  | { kind: 'book'; id: string; title: string; isbn: string }
+  | { kind: 'author'; id: string; name: string; bookCount: number };
+
+export function formatResult(result: SearchResult): string {
+  if (result.kind === 'book') {
+    return `${result.title} (ISBN ${result.isbn})`;
+  }
+
+  return `${result.name}: ${result.bookCount} books`;
+}
+</code></pre>
+<p><code>if</code> bloğunun dışında derleyici <code>result</code> değerinin hâlâ <code>SearchResult</code> olduğunu bilir. Bu nedenle <code>result.title</code> okumak hata verir: yazar sonuçlarında bu alan yoktur. Kitap dalındaki literal karşılaştırması türü kitap biçimine daraltır. Bu aynı zamanda yararlı bir tasarım işaretidir. İki değerin alanları ve davranışları farklıysa her alanı isteğe bağlı yapmak yerine onları ayrı alternatifler olarak tanımlayın.</p>
+<h2>🛠️ Adım 2: Varyantları daraltın ve switch’i eksiksiz hale getirin</h2>
+<p>Union genişledikçe <code>switch</code> her desteklenen durumu görünür kılar. <code>assertNever</code> yardımcısını ekleyin ve <code>src/search.ts</code> içindeki <code>formatResult</code> fonksiyonunu aşağıdaki sürümle değiştirin. Varsayılan dal yalnızca mümkün değeri olmayan <code>never</code> türünü kabul eder. <code>SearchResult</code> türüne yeni bir üye ekleyip karşılığını unutursanız derleyici bu dalda hata verir.</p>
+<pre><code class="language-typescript">export type SearchResult =
+  | { kind: 'book'; id: string; title: string; isbn: string }
+  | { kind: 'author'; id: string; name: string; bookCount: number };
+
+function assertNever(value: never): never {
+  throw new Error(`Unexpected search result: ${JSON.stringify(value)}`);
+}
+
+export function formatResult(result: SearchResult): string {
+  switch (result.kind) {
+    case 'book':
+      return `${result.title} (ISBN ${result.isbn})`;
+    case 'author':
+      return `${result.name}: ${result.bookCount} books`;
+    default:
+      return assertNever(result);
+  }
+}
+</code></pre>
+<p>Çalışma zamanı kontrolü ile tür kontrolünün görevi farklıdır. <code>switch</code> gerçekten gelen değerleri işler; eksiksizlik kontrolü ise tanımlı union’daki değişikliklerin gözden kaçmasını zorlaştırır. TypeScript’in <a href="https://www.typescriptlang.org/docs/handbook/2/narrowing.html#discriminated-unions">narrowing rehberi</a>, literal discriminant’ların union üyelerini nasıl daralttığını açıklar. İki varyantlı bir union için <code>if</code>/<code>else</code> yeterli olabilir; eksik bir durumun yanıltıcı sonuç üretmesi mümkünse <code>never</code> kontrolünü ekleyin.</p>
+<h2>🧪 Adım 3: Bilinmeyen veriyi union olarak kullanmadan önce doğrulayın</h2>
+<p>Statik türler, ağ yanıtının <code>SearchResult</code> biçiminde olduğunu kanıtlayamaz. Dış girdiyi <code>unknown</code> olarak alın, şeklini kontrol edin ve her gerekli alan doğrulandıktan sonra türü belirli bir değer oluşturun. <code>src/parse-search-result.ts</code> dosyasını ekleyin:</p>
+<pre><code class="language-typescript">import type { SearchResult } from './search';
+
+export function parseSearchResult(value: unknown): SearchResult | null {
+  if (typeof value !== 'object' || value === null) {
+    return null;
+  }
+
+  const record = value as Record&#x3C;string, unknown>;
+
+  if (
+    record.kind === 'book' &#x26;&#x26;
+    typeof record.id === 'string' &#x26;&#x26;
+    typeof record.title === 'string' &#x26;&#x26;
+    typeof record.isbn === 'string'
+  ) {
+    return {
+      kind: 'book',
+      id: record.id,
+      title: record.title,
+      isbn: record.isbn,
+    };
+  }
+
+  if (
+    record.kind === 'author' &#x26;&#x26;
+    typeof record.id === 'string' &#x26;&#x26;
+    typeof record.name === 'string' &#x26;&#x26;
+    typeof record.bookCount === 'number' &#x26;&#x26;
+    Number.isInteger(record.bookCount) &#x26;&#x26;
+    record.bookCount >= 0
+  ) {
+    return {
+      kind: 'author',
+      id: record.id,
+      name: record.name,
+      bookCount: record.bookCount,
+    };
+  }
+
+  return null;
+}
+</code></pre>
+<p><code>Record&#x3C;string, unknown></code> türüne dönüşüm, yalnızca girdinin null olmayan bir nesne olduğu doğrulandıktan sonra güvenli alan erişimi sağlar. Her alanın kontrolü tamamlanana kadar türü <code>unknown</code> kalır; tüm payload’ı <code>SearchResult</code> olarak dönüştürmek yerine dönüş nesnesi doğrulanmış değerlerden oluşturulur. Hatalı kayıt, desteklenmeyen <code>kind</code> veya negatif/tamsayı olmayan yazar kitap sayısı <code>null</code> döndürür. Daha büyük şemalarda çalışma zamanı doğrulama kütüphanesi tekrarlanan kontrolleri azaltabilir, ancak veri sınırında doğrulama yine gereklidir.</p>
+<h2>🛠️ Adım 4: Girdi ve çıktı türlerini generics ile koruyun</h2>
+<p><code>src/collections.ts</code> dosyasını oluşturun. Generic fonksiyon, değerleri <code>any</code> türüne düşürmeden veya bilgiyi kaybetmeden herhangi bir eleman türüyle çalışıp aynı türü döndürebilir. <code>getProperty</code> üzerindeki <code>keyof</code> kısıtı, anahtarı verilen nesnede bulunan bir alanla sınırlar; <code>T[K]</code> ise karşılık gelen değerin türünü tanımlar.</p>
+<pre><code class="language-typescript">export function first&#x3C;T>(values: readonly T[]): T | undefined {
+  return values[0];
+}
+
+export function getProperty&#x3C;T, K extends keyof T>(value: T, key: K): T[K] {
+  return value[key];
+}
+</code></pre>
+<p>Derleyici <code>T</code> türünü argümandan çıkardığı için çağrılarda genellikle tür parametresi yazmanız gerekmez. Boş dizinin ilk elemanı olmadığından <code>first</code>, <code>T | undefined</code> döndürür. <code>getProperty</code> geçerli bir alan adını kabul edip o alanın gerçek türünü verir: kitabın <code>title</code> alanını istemek <code>string</code>, <code>bookCount</code> alanını istemek <code>number</code> üretir. Nesnede bulunmayan <code>publisher</code> gibi bir anahtar reddedilir. Handbook’daki <a href="https://www.typescriptlang.org/docs/handbook/2/generics.html#generic-functions">generic fonksiyonlar</a> ve <a href="https://www.typescriptlang.org/docs/handbook/2/keyof-types.html">keyof tür operatörü</a> bölümlerine bakın.</p>
+<h2>🛠️ Adım 5: Generic ile discriminated union’ı birlikte kullanın</h2>
+<p>Bir API sonucunun veriyi taşıyan başarı durumu ve mesaj taşıyan hata durumu vardır. Başarı verisinin türü değişebilir; sonucu generic yaparken duruma özgü alanları açık bırakın. <code>src/api-result.ts</code> dosyasını ekleyin:</p>
+<pre><code class="language-typescript">export type ApiResult&#x3C;T> = { ok: true; data: T } | { ok: false; error: string };
+
+export function unwrap&#x3C;T>(result: ApiResult&#x3C;T>): T {
+  if (result.ok) {
+    return result.data;
+  }
+
+  throw new Error(result.error);
+}
+</code></pre>
+<p><code>ok</code> değeri <code>true</code> olduğunda narrowing, <code>data</code> alanına erişim sağlar ve <code>T</code> türünü korur. Diğer dalda TypeScript sonucun <code>error</code> metni taşıdığını bilir. Böylece <code>ApiResult&#x3C;SearchResult[]></code> hem durum bilgisini hem de başarılı yanıtın tam türünü fonksiyon boyunca korur. Bu yaklaşım, <code>data</code> ve <code>error</code> alanlarını isteğe bağlı bırakan generic bir sonuçtan daha kolay anlaşılır; isteğe bağlı alanlar ikisinin de eksik veya aynı anda mevcut olduğu durumlara izin verir.</p>
+<h2>▶️ Adım 6: Örneği çalıştırın ve derleyiciyi kontrol edin</h2>
+<p>Yardımcıları bir araya getirmek için <code>src/demo.ts</code> dosyasını oluşturun. Ham payload bilerek <code>unknown</code> türündedir. Demo, ayrıştırma başarısız olursa durur; ardından sonucu generic API türüne sarar. Son alan erişimi, sonuç kitap olarak daraltıldıktan sonra yapılır.</p>
+<pre><code class="language-typescript">import { formatResult, type SearchResult } from './search';
+import { parseSearchResult } from './parse-search-result';
+import { first, getProperty } from './collections';
+import { unwrap, type ApiResult } from './api-result';
+
+const payload: unknown = {
+  kind: 'book',
+  id: 'b-1',
+  title: 'Refactoring',
+  isbn: '9780201485677',
+};
+
+const parsed = parseSearchResult(payload);
+if (!parsed) {
+  throw new Error('Invalid search payload');
+}
+
+const results: SearchResult[] = [parsed, { kind: 'author', id: 'a-1', name: 'Martin Fowler', bookCount: 12 }];
+const response: ApiResult&#x3C;SearchResult[]> = { ok: true, data: results };
+const firstResult = first(unwrap(response));
+
+if (firstResult) {
+  console.log(formatResult(firstResult));
+}
+
+const book = results.find(result => result.kind === 'book');
+if (book?.kind === 'book') {
+  console.log(getProperty(book, 'title'));
+}
+</code></pre>
+<p>Proje kökünden tüm örneği tür denetiminden geçirin:</p>
+<pre><code class="language-bash">tsc --ignoreConfig --strict --noEmit src/demo.ts
+</code></pre>
+<p>Derleyici <code>0</code> çıkış koduyla bitmeli ve tanı mesajı yazmamalıdır. <code>demo.ts</code> diğer dosyaları import ettiği için bu komut beş modülün tümünü kontrol eder. TypeScript 6, <code>tsconfig.json</code> bulunan bir dizinde açık dosya argümanlarıyla çalıştırıldığında hata verir; <code>--ignoreConfig</code> burada gösterilen seçeneklerle yalıtılmış bir denetim yapar. Ayrıntı için resmi <a href="https://www.typescriptlang.org/docs/handbook/release-notes/typescript-6-0.html#specifying-command-line-files-when-tsconfigjson-exists-is-now-an-error">TypeScript 6.0 sürüm notlarına</a> bakın. Daha eski derleyici sürümlerinde bu seçeneği kaldırın veya örneği <code>tsconfig.json</code> içermeyen bir dizinde çalıştırın. Oluşan JavaScript’i projeye yazmadan çalıştırmak için geçici bir dizine derleyin:</p>
+<pre><code class="language-bash">out_dir="$(mktemp -d)"
+tsc --ignoreConfig --strict --target ES2022 --module commonjs --outDir "$out_dir" src/demo.ts
+node "$out_dir/demo.js"
+</code></pre>
+<p>Çıktı önce <code>Refactoring (ISBN 9780201485677)</code>, ardından <code>Refactoring</code> olmalıdır. <code>SearchResult</code> türüne yeni bir <code>kind</code> ekleyip karşılık gelen case’i eklemezseniz strict kontrol <code>assertNever(result)</code> satırını göstermelidir. Bu kontrolden sonra union’ı yeniden ele alınmış hâline getirin. Bu doğrulamalar örneklerde tanımlanan davranışı kontrol eder; gerçek servis yanıtı veya uygulama davranışı için testlerin yerini tutmaz.</p>
+<hr>
+<h2>🏁 Sonuç</h2>
+<p>Union type’lar izin verilen alternatifleri açık eder, narrowing çalışma zamanı kontrollerini güvenli alan erişimine bağlar, generics ise tekrar kullanılabilir kodda tür ilişkilerini korur. Arama akışı, dış verinin girdiği yerde çalışma zamanı ayrıştırması yapar ve bu güvenceleri yardımcı fonksiyonlar boyunca sürdürür. Bu yaklaşımı üretimde kullanmadan önce hatalı payload’lar ve her union varyantı için test ekleyin, gerçek API sözleşmesini veri sınırında doğrulayın.</p>]]></content:encoded>
+      <category><![CDATA[TypeScript]]></category>
+      <category><![CDATA[React]]></category>
+      <category><![CDATA[Başlangıç Rehberi]]></category>
+      <media:thumbnail url="https://suaybsimsek.com/images/typescript-union-types-narrowing-generics-thumbnail.webp" />
+    </item>
+    <item>
+      <title><![CDATA[Spring Boot 4.2’ye Geçiş: 3.x’ten Uygulamalı Migration]]></title>
+      <link>https://suaybsimsek.com/tr/posts/spring-boot-4-2-migration</link>
+      <description><![CDATA[3.x’ten 4.2’ye aşamalı geçiş: 4.0 modül değişiklikleri, yapılandırma güncellemeleri, uyumluluk kontrolleri ve sürüm doğrulaması.]]></description>
+      <pubDate>Sat, 05 Dec 2026 00:00:00 GMT</pubDate>
+      <atom:updated>2026-12-05T00:00:00.000Z</atom:updated>
+      <guid isPermaLink="true">https://suaybsimsek.com/tr/posts/spring-boot-4-2-migration</guid>
+      <content:encoded><![CDATA[<p>Üretimde çalışan bir uygulamayı Spring Boot 3.x’ten 4.2’ye taşımak yalnızca sürüm numarasını değiştirmekten ibaret değil. Ana sürüm modülleri ve starter’ları yeniden düzenliyor; 4.2 ise yapılandırma değişiklikleri getirip 4.0’da kullanımdan kaldırılmış API’leri kaldırıyor. Bu rehber, hataların hangi değişiklikten kaynaklandığını ayırt edebilmek için geçişi küçük ve doğrulanabilir adımlara böler.</p>
+<h2>🌟 Genel Bakış</h2>
+<p>Geçişi kontrol noktalarıyla yürütün: önce en güncel 3.5 sürümünde kararlı hale gelin, ardından 4.0 sınırını geçin, 4.1 testlerini tamamlayın ve son olarak 4.2.0’a yükseltin. Sonraki sürüme geçmeden önce her aşama derlenip test edilebilmeli. Bu sıra, Spring’in 4.0’a geçmeden önce 3.5’e yükselme ve arada atlanan sürümlerin notlarını inceleme önerisini izler. Büyük modül değişiklikleri için <a href="https://github.com/spring-projects/spring-boot/wiki/Spring-Boot-4.0-Migration-Guide">Spring Boot 4.0 Geçiş Kılavuzu</a>, son adım için <a href="https://github.com/spring-projects/spring-boot/wiki/Spring-Boot-4.2-Release-Notes">4.2 sürüm notları</a> kullanılabilir.</p>
+<p>Örnekler Maven, Spring MVC ve JPA kullanıyor; aynı kontrol noktaları Gradle ve diğer starter’lar için de geçerlidir. Hedef, snapshot değil yayımlanmış Spring Boot 4.2.0 sürümüdür.</p>
+<h2>📋 Gereksinimler</h2>
+<ul>
+<li>Kontrol edilen Maven veya Gradle wrapper’ıyla derlenebilen bir Spring Boot 3.x uygulaması.</li>
+<li>En az Java 17 araç zinciri. Spring Boot 4.2.0 ayrıca Spring Framework 7.1 veya üstünü gerektirir; Boot’un bağımlılık yönetimini kullanırsanız uyumlu sürümler yönetilir.</li>
+<li>Maven 3.6.3 veya üstü ya da 8.x serisinde Gradle 8.14+ veya Gradle 9.x. CI imajınızın ve yerel wrapper’ınızın <a href="https://docs.spring.io/spring-boot/4.2/system-requirements.html">resmi sistem gereksinimlerini</a> karşıladığını doğrulayın.</li>
+<li>Veritabanı, mesaj aracısı, kimlik sağlayıcı ve ters proxy ayarları gibi entegrasyon testlerinin ihtiyaç duyduğu servisler.</li>
+</ul>
+<h2>🛠️ Adım 1: 3.x Tabanını Kararlı Hale Getirin</h2>
+<p>Uygulamanız 3.5’ten eskiyse önce en güncel 3.5.x düzeltme sürümüne geçin. Spring’in 4.0 geçiş kılavuzu bu adımı özellikle önerir; güncel 3.5 hattı daha temiz bir başlangıç sağlar ve ana sürüm yükseltmesinden önce kullanımdan kaldırılmış API’leri görünür kılar. Bu işi ilgisiz framework veya Java değişiklikleriyle birleştirmeyin.</p>
+<p>Mevcut Java sürümünü, etkin profilleri, bağımlılık sürüm sabitlemelerini, başlangıç süresini ve test sonuçlarını kaydedin. Kullandığınız derleme aracının tam doğrulama komutunu çalıştırıp çıktıyı saklayın. Ayrıca Spring Framework, Jackson, Hibernate, Spring Cloud ve üretici SDK’ları için doğrudan bağımlılıkları veya sürüm sabitlemelerini arayın; Boot’un bağımlılık yönetimi, bağımsız olarak sabitlenmiş bir sürümün uyumlu olmasını garanti edemez.</p>
+<pre><code class="language-bash">./mvnw clean verify
+./gradlew clean check
+</code></pre>
+<p>Projenizin kullandığı wrapper’a ait komutu çalıştırmanız yeterlidir. Referans sonuçları ancak başarılıysa ve üretim profilini temsil ediyorsa anlamlıdır. Önceden var olan hataları kaydedin; böylece geçiş regresyonlarıyla karıştırılmazlar.</p>
+<h2>🛠️ Adım 2: 4.0 Sınırını Planlı Geçin</h2>
+<p>Sürümü değiştirmeden önce 3.5’ten 4.0’a geçiş kılavuzunu okuyun. Boot 4’ün modülleri daha küçük ve amaca yönelik; starter adları da daha belirgindir. 3.x’teki bir web uygulamasında <code>spring-boot-starter-web</code>, <code>spring-boot-starter-webmvc</code> olur. Test desteği de teknolojiye göre ayrılır; MVC ve JPA testleri için <code>spring-boot-starter-webmvc-test</code> ve <code>spring-boot-starter-data-jpa-test</code> kullanılabilir.</p>
+<p>Büyük bir uygulamada, geçiş kılavuzunda import’ları düzeltip davranışı doğrularken geçici köprü olarak klasik starter’lar kullanma yöntemi anlatılır. Bunları son bağımlılık tasarımı değil, geçiş iskelesi olarak değerlendirin. Küçük bir serviste odaklı starter’lara doğrudan geçip her bağımlılık grubundan sonra derleyebilirsiniz. Uygulamanızın kullandığı her teknoloji için kılavuzdaki tabloları inceleyin; Flyway gibi üçüncü taraf kütüphaneler için artık ilgili Boot starter’ı gerekebilir. Başka HTTP servislerini çağıran uygulamalara <code>spring-boot-starter-restclient</code> ve testler için <code>spring-boot-starter-restclient-test</code> ekleyin.</p>
+<p>4.0 derlemesi temizlendikten sonra 4.1 sürüm notlarını inceleyin ve yükseltmeyi doğrulayın; ardından 4.2’ye geçin. Boot sürümünün tek kaynağı parent veya plugin olsun. Aşağıdaki örnek son Maven koordinatlarını gösteriyor. Aşamalı ilerlerken <code>4.2.0</code> değerini kontrol noktası sürümüyle değiştirin, testleri çalıştırın ve sonraki sürüme ayrı bir değişiklikle geçin.</p>
+<pre><code class="language-xml">&#x3C;parent>
+  &#x3C;groupId>org.springframework.boot&#x3C;/groupId>
+  &#x3C;artifactId>spring-boot-starter-parent&#x3C;/artifactId>
+  &#x3C;version>4.2.0&#x3C;/version>
+  &#x3C;relativePath/>
+&#x3C;/parent>
+
+&#x3C;properties>
+  &#x3C;java.version>17&#x3C;/java.version>
+&#x3C;/properties>
+
+&#x3C;dependencies>
+  &#x3C;dependency>
+    &#x3C;groupId>org.springframework.boot&#x3C;/groupId>
+    &#x3C;artifactId>spring-boot-starter-webmvc&#x3C;/artifactId>
+  &#x3C;/dependency>
+  &#x3C;dependency>
+    &#x3C;groupId>org.springframework.boot&#x3C;/groupId>
+    &#x3C;artifactId>spring-boot-starter-data-jpa&#x3C;/artifactId>
+  &#x3C;/dependency>
+  &#x3C;dependency>
+    &#x3C;groupId>org.springframework.boot&#x3C;/groupId>
+    &#x3C;artifactId>spring-boot-starter-restclient&#x3C;/artifactId>
+  &#x3C;/dependency>
+  &#x3C;dependency>
+    &#x3C;groupId>org.springframework.boot&#x3C;/groupId>
+    &#x3C;artifactId>spring-boot-starter-webmvc-test&#x3C;/artifactId>
+    &#x3C;scope>test&#x3C;/scope>
+  &#x3C;/dependency>
+  &#x3C;dependency>
+    &#x3C;groupId>org.springframework.boot&#x3C;/groupId>
+    &#x3C;artifactId>spring-boot-starter-data-jpa-test&#x3C;/artifactId>
+    &#x3C;scope>test&#x3C;/scope>
+  &#x3C;/dependency>
+  &#x3C;dependency>
+    &#x3C;groupId>org.springframework.boot&#x3C;/groupId>
+    &#x3C;artifactId>spring-boot-starter-restclient-test&#x3C;/artifactId>
+    &#x3C;scope>test&#x3C;/scope>
+  &#x3C;/dependency>
+  &#x3C;dependency>
+    &#x3C;groupId>org.springframework.boot&#x3C;/groupId>
+    &#x3C;artifactId>spring-boot-properties-migrator&#x3C;/artifactId>
+    &#x3C;scope>runtime&#x3C;/scope>
+  &#x3C;/dependency>
+&#x3C;/dependencies>
+</code></pre>
+<p>Son bağımlılık 3. adımda geçici olarak kaldırılacak. Teknolojiye özel test starter’ları ortak Boot test altyapısını geçişli olarak getirir; geçiş kılavuzunu kontrol etmeden <code>spring-boot-starter-test</code> bağımlılığını otomatik olarak eklemeyin.</p>
+<h2>🛠️ Adım 3: Import’ları ve Yapılandırma Bağlamasını Düzeltin</h2>
+<p>4.0 modül değişikliği yalnızca Maven artifact adlarını değil, paketlerin sahipliğini de değiştirir. Derleyici hatalarını artık ilgili API’yi içeren modülün paketini izleyerek giderin; eski sınıfları projenize kopyalamayın veya bakımı yapılmayan geniş uyumluluk bağımlılıkları eklemeyin. Özel Jackson yapılandırmanız varsa Jackson 3 ile doğrulayın: Boot 4 JSON varsayılanlarını ve mapper kurulumunu değiştirir. Belgelenen uyumluluk anahtarını yalnızca geçici geçiş çözümü olarak kullanın ve serileştirilmiş yanıtları gerçek istemcilerle sınayın.</p>
+<p>Örnekteki properties migrator, başlangıçta yeniden adlandırılmış veya kaldırılmış özellikleri bildirir ve desteklenen değerleri geçici olarak uyarlayabilir. Uygulamayı gerçek profillerle başlatın, her tanı mesajını kaydedin, kaynak yapılandırmayı düzeltin ve yeniden başlatın. Araç, her mekanizmayla ortama geç eklenen değerleri inceleyemez; çözümlenmiş yapılandırmayı ve dağıtım ortamını da karşılaştırın. Uyarılar giderildikten sonra migrator’ı kaldırın; kalıcı üretim bağımlılığı değil, tanı aracıdır. Sınırlar ve davranış için <a href="https://docs.spring.io/spring-boot/4.2/upgrading.html">Spring Boot yükseltme kılavuzuna</a> bakın.</p>
+<p>Her kontrol noktasında <code>clean verify</code> veya <code>clean check</code> çalıştırın. Yalnızca derlemenin başarılı olması yeterli değildir: yapılandırma bağlaması ve JSON çıktısı, Java derleyicisi hata vermeden de değişebilir.</p>
+<h2>🛠️ Adım 4: 4.2 Yapılandırma Değişikliklerini Uygulayın</h2>
+<p>Yapılandırmanızı 4.2 sürüm notları ve yapılandırma değişiklikleriyle karşılaştırın. Etkisi yüksek bir örnek, forwarded header yönetimidir. 4.2’de <code>server.forward-headers-strategy</code> kullanımdan kaldırılır ve yerine <code>server.request.header.forwarded.strategy</code> gelir. Eski <code>native</code> değeri <code>web-server</code> olur; <code>framework</code> ve <code>none</code> adlarını korur. İki özelliği birlikte bırakmayın; ikisi de ayarlanırsa uygulama başlangıçta hata verir.</p>
+<p>Daha önce framework stratejisini kullanan bir uygulama için yeni yapılandırma şöyledir:</p>
+<pre><code class="language-yaml">server:
+  request:
+    header:
+      forwarded:
+        strategy: framework
+</code></pre>
+<p>4.2’de <code>X-Forwarded-Prefix</code> varsayılan olarak yok sayılır. Gateway’iniz bu başlığı kullanıyorsa <code>server.request.header.forwarded.use-prefix</code> ayarını yalnızca sunucunuzun desteklediğini doğruladıktan sonra açın; Tomcat bu seçeneği desteklemez. İstekleri yalnızca localhost üzerinden değil gerçek proxy üzerinden de sınayın ve uç proxy’nin güvenilmeyen forwarded başlıklarını ezdiğinden emin olun.</p>
+<p>Servlet’e özel Tomcat ayarlarını da <code>server.tomcat.servlet</code> altına taşıyın. Örneğin <code>server.tomcat.use-relative-redirects</code>, <code>server.tomcat.servlet.use-relative-redirects</code> olur; yeni varsayılanı <code>true</code> değeridir. Yönlendirmeleriniz eski varsayılana bağlıysa önceki davranışı açıkça ayarlayın. Bu değişiklikler <a href="https://github.com/spring-projects/spring-boot/wiki/Spring-Boot-4.2-Release-Notes">4.2 yükseltme notlarında</a> listelenmiştir.</p>
+<h2>🧪 Adım 5: API’leri ve Entegrasyon Davranışını Doğrulayın</h2>
+<p>Boot 4.2, 4.0’da kullanımdan kaldırılan API’leri kaldırır. Bu nedenle uyarıları son sürüm numarası değişikliğine bırakmak yerine önceden giderin. Uygulama ve test kodunda <code>RestTemplate</code>, <code>TestRestTemplate</code> ve Boot builder’larını arayın. 4.2’de Boot’un <code>RestTemplate</code> desteği <code>RestClient</code> lehine kullanımdan kaldırılmak üzere işaretlenmiştir; <code>TestRestTemplate</code> için de benzer bir uyarı vardır ve <code>RestTestClient</code> pratik bir test alternatifi olarak belgelenir. Çağrıları küçük gruplar halinde taşıyın; zaman aşımı, kimlik doğrulama, hata eşleme ve gözlemlenebilirlik davranışını koruyun. Etkilenen destek sınıfları <a href="https://github.com/spring-projects/spring-boot/wiki/Spring-Boot-4.2-Release-Notes">4.2 sürüm notlarında</a> yer alır.</p>
+<p>Veritabanı geçişlerini, transaction sınırlarını, serileştirmeyi, güvenlik filtrelerini, zamanlanmış işleri ve mesajlaşmayı çalıştıran testleri yürütün. Her dış entegrasyonda yalnızca uygulama bağlamının başladığını değil, gözlemlenebilir bir sözleşmeyi doğrulayın. Özellikle güvenlik veya MVC test desteği kullandığınız dilimlerde test starter’larının bulunduğunu kontrol edin.</p>
+<pre><code class="language-bash">./mvnw clean verify
+./gradlew clean check
+rg -n 'RestTemplate|TestRestTemplate' src
+</code></pre>
+<p>Yine projenizle eşleşen derleme komutunu seçin. Arama hiç sonuç vermeyebilir veya yalnızca takip işi tanımlanmış, bilinçli olarak bırakılmış adaptörleri gösterebilir. Tam test paketi başarılı olmalı ve 4.2’de kaldırılan API’lerle ilgili yeni kullanımdan kaldırma uyarıları kalmamalıdır.</p>
+<h2>▶️ Adım 6: Üretim Yayınını Prova Edin</h2>
+<p>Dağıtılacak artifact’i oluşturup başlatın. Hazır olma durumunu, kimlik doğrulamalı bir isteği, veritabanına yazma ve okuma işlemini ve gerçek ingress veya proxy üzerinden geçen bir isteği kontrol edin. Actuator kurulu ve health endpoint’i açıksa yapılandırılmış health URL’sini doğrulayın; sırf bu kontrolü yapabilmek için yönetim endpoint’lerini dışarı açmayın.</p>
+<p>Spring Boot buildpacks ile OCI imajı oluşturuyorsanız 4.2 sürüm notlarındaki varsayılan builder ve run image değişikliğini inceleyin. Tekrarlanabilir derleme önemliyse builder ve run image sürümlerini sabitleyin, ardından imajı üretimle aynı çalışma ortamında test edin. Kaydettiğiniz referans değerleriyle kaynak kullanımını ve açılış davranışını karşılaştırın; aşamalı dağıtım ve hazır bir geri dönüş artifact’i planlayın.</p>
+<hr>
+<h2>🏁 Sonuç</h2>
+<p>3.x’ten 4.2’ye güvenilir geçiş, 4.0 modül ve API değişikliklerini sonraki yapılandırma güncellemelerinden ayırır; sonucu üretime benzeyen testlerle ve dağıtım provasıyla doğrular. İlk adım olarak 3.5 tabanını yeşil hale getirin ve hedef sürümü değiştirmeden önce 4.0 geçiş kılavuzundan servisinize özel bir kontrol listesi çıkarın.</p>]]></content:encoded>
+      <category><![CDATA[Spring Boot]]></category>
+      <category><![CDATA[Java]]></category>
+      <category><![CDATA[Yapılandırma]]></category>
+      <media:thumbnail url="https://suaybsimsek.com/images/spring-boot-4-2-migration-thumbnail.webp" />
+    </item>
+    <item>
+      <title><![CDATA[Spring Boot’ta OpenTelemetry ile Dağıtık Trace]]></title>
+      <link>https://suaybsimsek.com/tr/posts/spring-boot-opentelemetry-tracing</link>
+      <description><![CDATA[İki Spring Boot servisini OpenTelemetry ile izleyin, HTTP çağrısında trace bağlamını aktarın, OTLP ile dışa verin ve span ağacını Jaeger’da doğrulayın.]]></description>
+      <pubDate>Sat, 05 Dec 2026 00:00:00 GMT</pubDate>
+      <atom:updated>2026-12-05T00:00:00.000Z</atom:updated>
+      <guid isPermaLink="true">https://suaybsimsek.com/tr/posts/spring-boot-opentelemetry-tracing</guid>
+      <content:encoded><![CDATA[<p>Servis sınırlarını aşan bir isteği, her servisin yalnızca kendi logları ve süreleri varsa hata ayıklamak zordur. Bu yazıda Spring Boot ile küçük bir checkout-inventory akışı kuracak, tek bir dağıtık trace dışa aktaracak ve iki servisin aynı trace kimliği altında göründüğünü doğrulayacağız.</p>
+<h2>🌟 Genel Bakış</h2>
+<p>Trace, tek bir işlemin uçtan uca kaydıdır. Span’ler her sınırdaki işi gösterir: <code>checkout-api</code> servisine gelen istek, onun yaptığı HTTP çağrısı ve <code>inventory-api</code> tarafından alınan istek. Ortak trace bağlamı bu span’leri birbirine bağlar; böylece zaman damgalarından tahmin yürütmeden yavaşlayan veya hata veren bölümü bulabilirsiniz.</p>
+<p>Örnek, Spring Boot 4.2.0’ın OpenTelemetry starter’ını ve OTLP/HTTP’yi kullanıyor. Spring gelen HTTP istekleri için gözlemler oluşturuyor ve trace aktarımını otomatik yapılandırılmış <code>RestClient.Builder</code> üzerinden sağlıyor; uygulama elle span oluşturmuyor veya <code>traceparent</code> başlığını kopyalamıyor. Bu davranış resmi <a href="https://docs.spring.io/spring-boot/reference/actuator/tracing.html">Spring Boot tracing başvurusunda</a> ve <a href="https://docs.spring.io/spring-boot/reference/actuator/observability.html">OpenTelemetry yapılandırma başvurusunda</a> açıklanıyor. Buradaki örnek Spring Boot 4.2.0’a göre hazırlandı; başka bir Boot sürümünde starter adlarını ve tracing özelliklerini o sürümün belgelerinden doğrulayın.</p>
+<h2>📋 Gereksinimler</h2>
+<ul>
+<li>Java 17 veya üzeri ve Maven 3.6.3 veya üzeri.</li>
+<li>Yerel portları yayımlama izni olan Docker.</li>
+<li>Spring Boot 4.2.0 Maven projesi veya aşağıdaki projeyi oluşturabilme.</li>
+<li>Spring MVC, HTTP ve ortam değişkenleri hakkında temel bilgi.</li>
+</ul>
+<p>Demo, tek uygulamanın farklı roller ve servis adlarıyla iki örneğini çalıştırır. Yerel trace arka ucu olarak Jaeger 2.23.0 kullanılır; all-in-one imajı veriyi bellekte tutar, bu nedenle kalıcı üretim depolaması yerine geliştirme ve doğrulama içindir.</p>
+<h2>🛠️ Adım 1: Spring Boot ve OpenTelemetry Bağımlılıklarını Ekleyin</h2>
+<p>Bağımlılık sürümlerini yönetmesi için Spring Boot parent’ını kullanın. <code>spring-boot-starter-opentelemetry</code>, Spring tracing desteğini OpenTelemetry ve OTLP’ye bağlar; <code>spring-boot-starter-webmvc</code> servlet tabanlı HTTP uç noktalarını sağlar. Resmi <a href="https://spring.io/blog/2026/11/19/spring-boot-4-2-0-available-now">Spring Boot 4.2.0 sürüm notları</a> ve <a href="https://docs.spring.io/spring-boot/reference/actuator/tracing.html">tracing kılavuzu</a> bu kurulumu açıklar.</p>
+<pre><code class="language-xml">&#x3C;project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+  &#x3C;modelVersion>4.0.0&#x3C;/modelVersion>
+  &#x3C;parent>
+    &#x3C;groupId>org.springframework.boot&#x3C;/groupId>
+    &#x3C;artifactId>spring-boot-starter-parent&#x3C;/artifactId>
+    &#x3C;version>4.2.0&#x3C;/version>
+    &#x3C;relativePath/>
+  &#x3C;/parent>
+  &#x3C;groupId>dev.example&#x3C;/groupId>
+  &#x3C;artifactId>trace-demo&#x3C;/artifactId>
+  &#x3C;version>0.0.1-SNAPSHOT&#x3C;/version>
+  &#x3C;properties>
+    &#x3C;java.version>17&#x3C;/java.version>
+  &#x3C;/properties>
+  &#x3C;dependencies>
+    &#x3C;dependency>
+      &#x3C;groupId>org.springframework.boot&#x3C;/groupId>
+      &#x3C;artifactId>spring-boot-starter-webmvc&#x3C;/artifactId>
+    &#x3C;/dependency>
+    &#x3C;dependency>
+      &#x3C;groupId>org.springframework.boot&#x3C;/groupId>
+      &#x3C;artifactId>spring-boot-starter-opentelemetry&#x3C;/artifactId>
+    &#x3C;/dependency>
+  &#x3C;/dependencies>
+  &#x3C;build>
+    &#x3C;plugins>
+      &#x3C;plugin>
+        &#x3C;groupId>org.springframework.boot&#x3C;/groupId>
+        &#x3C;artifactId>spring-boot-maven-plugin&#x3C;/artifactId>
+      &#x3C;/plugin>
+    &#x3C;/plugins>
+  &#x3C;/build>
+&#x3C;/project>
+</code></pre>
+<h2>🛠️ Adım 2: İki Servis Rolü Oluşturun</h2>
+<p>Her iki örnek de aynı çalıştırılabilir dosyayı kullanır. <code>APP_ROLE</code> hangi controller’ın kaydedileceğini belirler; checkout rolü inventory adresine çağrı yapar. Böylece örnek küçük kalırken aynı süreçteki iki span’in dağıtık aktarımı kanıtladığı izlenimi verilmez.</p>
+<pre><code class="language-java">package dev.example.tracing;
+
+import org.springframework.boot.SpringApplication;
+import org.springframework.boot.autoconfigure.SpringBootApplication;
+
+@SpringBootApplication
+public class TraceDemoApplication {
+
+    public static void main(String[] args) {
+        SpringApplication.run(TraceDemoApplication.class, args);
+    }
+}
+</code></pre>
+<p>İstemciyi Spring’in sağladığı builder ile oluşturun. Bu ayrıntı önemli: Spring Boot, trace aktarımı için otomatik yapılandırılmış builder’ı enstrümante eder. <code>RestClient.create()</code> ile ayrı bir istemci oluşturmak bu kurulumu atlar. Resmi <a href="https://docs.spring.io/spring-boot/reference/actuator/tracing.html#actuator.micrometer-tracing.propagating-traces">tracing kılavuzu</a> bu gereksinimi vurgular.</p>
+<pre><code class="language-java">package dev.example.tracing;
+
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+import org.springframework.web.client.RestClient;
+
+@Configuration(proxyBeanMethods = false)
+@ConditionalOnProperty(name = "app.role", havingValue = "checkout")
+class CheckoutClientConfiguration {
+
+    @Bean
+    RestClient inventoryClient(
+            RestClient.Builder builder,
+            @Value("${inventory.base-url}") String inventoryBaseUrl) {
+        return builder.baseUrl(inventoryBaseUrl).build();
+    }
+}
+</code></pre>
+<p>Checkout controller tek bir alt servis çağrısı yapar ve yanıtını döndürür. <code>RestClient</code> senkron çalıştığı için bu odaklı örnekte üst-alt çağrı sırasını izlemek kolaydır.</p>
+<pre><code class="language-java">package dev.example.tracing;
+
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.client.RestClient;
+
+@RestController
+@ConditionalOnProperty(name = "app.role", havingValue = "checkout")
+class CheckoutController {
+
+    private final RestClient inventoryClient;
+
+    CheckoutController(RestClient inventoryClient) {
+        this.inventoryClient = inventoryClient;
+    }
+
+    @GetMapping("/checkout/{sku}")
+    String checkout(@PathVariable String sku) {
+        String stock = inventoryClient.get()
+                .uri("/stock/{sku}", sku)
+                .retrieve()
+                .body(String.class);
+        return "checkout=" + sku + ", " + stock;
+    }
+}
+</code></pre>
+<p>Inventory rolü gelen isteği işler. Aktarılan bağlam bu uç noktaya ulaştığında onun server span’i checkout trace’inin bir çocuğu olur.</p>
+<pre><code class="language-java">package dev.example.tracing;
+
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.RestController;
+
+@RestController
+@ConditionalOnProperty(name = "app.role", havingValue = "inventory")
+class InventoryController {
+
+    @GetMapping("/stock/{sku}")
+    String stock(@PathVariable String sku) {
+        return "available:" + sku;
+    }
+}
+</code></pre>
+<h2>🛠️ Adım 3: Servis Adlarını ve OTLP Uç Noktasını Ayarlayın</h2>
+<p>Her sürece sabit bir <code>service.name</code> verin; aksi durumda iki rolün trace’lerini arka uçta ayırt etmek zorlaşır. Örnek, bu kaynak niteliğini Spring Boot üzerinden belirler ve trace’e özel bir OTLP/HTTP uç noktası kullanır. Bu sinyale özel uç noktanın <code>/v1/traces</code> yolu adresin parçasıdır.</p>
+<pre><code class="language-yaml">app:
+  role: ${APP_ROLE:checkout}
+server:
+  port: ${SERVER_PORT:8080}
+inventory:
+  base-url: ${INVENTORY_BASE_URL:http://localhost:8081}
+management:
+  tracing:
+    sampling:
+      probability: 1.0
+  opentelemetry:
+    resource-attributes:
+      service.name: ${SERVICE_NAME:trace-demo}
+    tracing:
+      export:
+        otlp:
+          endpoint: ${OTEL_EXPORTER_OTLP_TRACES_ENDPOINT:http://localhost:4318/v1/traces}
+</code></pre>
+<p><code>1.0</code> örnekleme olasılığı, demo doğrulanırken her isteğin görünmesini sağlar; üretim varsayılanı değildir. Spring Boot tracing kılavuzu örnekleme özelliğini, <a href="https://docs.spring.io/spring-boot/reference/actuator/observability.html#actuator.micrometer-observation.opentelemetry">OpenTelemetry ortam değişkeni eşlemesi</a> ise OTLP uç noktalarının Boot özelliklerine nasıl bağlandığını açıklar. Aynı servisin kopyalarında trace ve servis adlarını tutarlı, farklı servislerde ise farklı kullanın.</p>
+<h2>▶️ Adım 4: Jaeger’ı ve Uygulamaları Başlatın</h2>
+<p>Önce bir terminalde Jaeger’ı başlatın. Resmi <a href="https://www.jaegertracing.io/docs/2.23/getting-started/">2.23 başlangıç kılavuzu</a> burada kullanılan OTLP ve arayüz portlarını listeler.</p>
+<pre><code class="language-bash">docker run --rm --name jaeger \
+  -p 16686:16686 \
+  -p 4317:4317 \
+  -p 4318:4318 \
+  cr.jaegertracing.io/jaegertracing/jaeger:2.23.0
+</code></pre>
+<p>Çalıştırılabilir JAR’ı derleyin:</p>
+<pre><code class="language-bash">mvn clean package
+</code></pre>
+<p>İkinci terminalde inventory örneğini, üçüncü terminalde checkout örneğini başlatın. Açıkça verilen uç noktayı başka bir yerel collector için değiştirebilirsiniz; bu sinyale özel özelliği kullanırken HTTP <code>/v1/traces</code> son ekini koruyun.</p>
+<pre><code class="language-bash">APP_ROLE=inventory SERVICE_NAME=inventory-api SERVER_PORT=8081 \
+OTEL_EXPORTER_OTLP_TRACES_ENDPOINT=http://localhost:4318/v1/traces \
+java -jar target/trace-demo-0.0.1-SNAPSHOT.jar
+</code></pre>
+<pre><code class="language-bash">APP_ROLE=checkout SERVICE_NAME=checkout-api SERVER_PORT=8080 \
+INVENTORY_BASE_URL=http://localhost:8081 \
+OTEL_EXPORTER_OTLP_TRACES_ENDPOINT=http://localhost:4318/v1/traces \
+java -jar target/trace-demo-0.0.1-SNAPSHOT.jar
+</code></pre>
+<p>İstek göndermeden önce iki süreçten de başlangıç mesajlarını bekleyin. Bu aşamadaki bağlantı reddi genellikle inventory sürecinin henüz dinlememesi veya temel URL’nin yanlış porta bakması demektir.</p>
+<h2>🧪 Adım 5: İstek Gönderin ve Trace’i Kontrol Edin</h2>
+<p>Checkout uç noktasını çağırın:</p>
+<pre><code class="language-bash">curl -i http://localhost:8080/checkout/SKU-42
+</code></pre>
+<p>Yanıtın HTTP 200 ve aşağıdaki gövde olması gerekir:</p>
+<pre><code class="language-text">checkout=SKU-42, available:SKU-42
+</code></pre>
+<p><a href="http://localhost:16686">Jaeger yerel arayüzünü</a> açın, servis olarak <code>checkout-api</code> seçin ve son trace’leri arayın. Dışa aktarım asenkron olduğundan ilk arama boşsa birkaç saniye bekleyip yenileyin. <code>GET /checkout/{sku}</code> işleminin trace’ini açın. Tam işlem etiketi enstrümantasyon sürümüne göre değişebilir; ancak trace’te checkout server span’i, inventory çağrısı için bir HTTP client span’i ve inventory server span’i bulunmalıdır. Üçü de aynı trace kimliğini paylaşmalı, inventory server span’i client çağrısının altında görünmelidir.</p>
+<p>Bu kontrol yalnızca HTTP yanıtlarının başarılı olduğunu değil, arka ucun span’leri aldığını ve ağ üzerinden aktarımın işleri birleştirdiğini de doğrular. <a href="https://www.w3.org/TR/trace-context/">W3C Trace Context belirtimi</a>, <code>traceparent</code> gibi başlıklarla taşınan birlikte çalışabilir bağlamı tanımlar; burada bu aktarımı Boot’un yapılandırdığı istemci üstlenir.</p>
+<h2>🛠️ Adım 6: Eksik veya Ayrışmış Trace’leri Tanılayın</h2>
+<p>Jaeger sonuç göstermiyorsa önce uç noktayı kontrol edin. Uygulama <code>4318</code> portuna erişmeli ve trace’e özel URL <code>/v1/traces</code> ile bitmelidir. Jaeger’ın sorunsuz başladığını, iki Java sürecinin de dışa aktarıcı bağlantı hatası vermediğini ve isteğin uygulamaya ulaştığını doğrulayın. Uygulama bir container içindeyse <code>localhost</code> o container’ı gösterir, Jaeger container’ını değil; bunun yerine collector servisinin DNS adını kullanın.</p>
+<p>Checkout ve inventory span’leri farklı trace kimlikleri altındaysa istemci yapılandırmasını inceleyin. Bean, Spring’in <code>RestClient.Builder</code> nesnesini almalıdır; elle oluşturulan bir istemci veya enstrümantasyonsuz ayrı süreç, geçerli bağlamı taşımaz. Ayrıca inventory isteğinin sorguladığınız uygulama örneğine ulaştığını doğrulayın.</p>
+<p>Trace’ler aralıklı görünüyorsa örneklemeyi kontrol edin. Demo olasılığı <code>1.0</code> olarak ayarlar; üretimdeki örnekleme kök isteklerin çoğunu bilerek elemiş olabilir. Üretime geçerken bilinçli bir üst-bağlam tabanlı örnekleme politikası seçin ve alt servislerin örneklenme kararına uyduğunu doğrulayın. Eksik telemetriyi çözmek için her isteği süresiz olarak örneklemeyin.</p>
+<hr>
+<h2>🏁 Sonuç</h2>
+<p>OpenTelemetry starter’ı Spring’in gelen isteklerini kaydeder; otomatik yapılandırılmış <code>RestClient.Builder</code> trace bağlamını inventory servisine taşır ve OTLP bağlantılı span’leri Jaeger’a ulaştırır. Üretime geçişte sonraki adım, OTLP’yi yönetilen bir Collector üzerinden yönlendirmek, her zaman açık örneklemeyi iş yüküne uygun bir politikayla değiştirmek ve span niteliklerinde sır, kişisel veri ya da sınırsız sayıda değer üretip üretmediğini incelemektir.</p>]]></content:encoded>
+      <category><![CDATA[Spring Boot]]></category>
+      <category><![CDATA[İzleme]]></category>
+      <category><![CDATA[OpenTelemetry]]></category>
+      <media:thumbnail url="https://suaybsimsek.com/images/spring-boot-opentelemetry-tracing-thumbnail.webp" />
+    </item>
+    <item>
+      <title><![CDATA[Güvenilir Spring Kafka Consumer’ları: Retry, Dead Letter Topic ve Idempotency]]></title>
+      <link>https://suaybsimsek.com/tr/posts/spring-kafka-retry-dlt-idempotency</link>
+      <description><![CDATA[Sınırlı retry, izlenen bir dead-letter topic ve tekrar teslimatı güvenli kılan veritabanı inbox’ı ile Spring Kafka consumer’ı kurun.]]></description>
+      <pubDate>Sat, 05 Dec 2026 00:00:00 GMT</pubDate>
+      <atom:updated>2026-12-05T00:00:00.000Z</atom:updated>
+      <guid isPermaLink="true">https://suaybsimsek.com/tr/posts/spring-kafka-retry-dlt-idempotency</guid>
+      <content:encoded><![CDATA[<p>Bir consumer kaydı aldıktan sonra hata verebilir; consumer yeniden başladığında veya offset commit edilmediğinde Kafka aynı kaydı tekrar teslim edebilir. Güvenilir bir tasarım hangi hataların yeniden deneneceğine, denemeleri tükenen kayıtların nereye gönderileceğine ve yinelenen teslimatın iş etkilerini nasıl tekrarlamayacağına karar verir. Bu eğitimde bu parçaları Spring Kafka record listener’ı etrafında kuracağız.</p>
+<h2>🌟 Genel Bakış</h2>
+<p>JSON sipariş olaylarını tüketecek, geçici hataları iki kez yeniden deneyecek ve hâlâ başarısız olan kayıtları <code>orders.events-dlt</code> topic’ine yayımlayacağız. PostgreSQL inbox tablosu, her olayın kimliğini faturalandırma yazımıyla aynı veritabanı transaction’ında saklayacak. Böylece veritabanı commit edildikten sonra consumer Kafka offset’ini commit edemeden dursa bile tekrar teslimat zararsız kalacak.</p>
+<p>Örnekte blocking retry kullanılıyor: consumer thread’i bekleme sırasında durur; bu yüzden başarısız kaydın partition’ındaki sonraki kayıtlar ilerleyemez. Aynı thread’e atanmış diğer partition’lar da gecikebilir. Uzun gecikmelerde Spring Kafka, <code>@RetryableTopic</code> ile non-blocking retry topic’lerini destekler; bu topic’ler aynı key’e ait olayların işlenme sırasını değiştirebilir. Bkz. <a href="https://docs.spring.io/spring-kafka/reference/retrytopic.html">Spring Kafka retry topic referansı</a>.</p>
+<h2>📋 Gereksinimler</h2>
+<ul>
+<li><code>spring-kafka</code>, Spring JDBC, PostgreSQL sürücüsü ve Jackson içeren bir Spring Boot uygulaması. Uyumlu kütüphane sürümlerini ayrıca sabitlemek yerine Spring Boot dependency management kullanın.</li>
+<li><code>localhost:9092</code> adresinden erişilebilen Kafka ve veritabanı ile uygulama kimlik bilgilerine sahip PostgreSQL.</li>
+<li><code>orders.events</code> ve <code>orders.events-dlt</code> topic’leri. Varsayılan dead-letter hedefinde Spring kaynak partition’ını koruduğu için DLT, kaynak topic kadar partition’a sahip olmalıdır.</li>
+<li>Java record’ları, SQL transaction’ları, Kafka consumer group’ları ve projenizin standart test komutunu kullanma bilgisi.</li>
+</ul>
+<p>Spring Boot, Kafka ayarlarını <code>spring.kafka.*</code> altında bağlar ve bir <code>CommonErrorHandler</code> bean’ini otomatik yapılandırdığı listener factory’ye ekler. <a href="https://docs.spring.io/spring-boot/reference/messaging/kafka.html">Spring Boot Kafka referansı</a> bu davranışları açıklar.</p>
+<h2>🛠️ Adım 1: Consumer ve Producer Temellerini Ayarlayın</h2>
+<p>Bu küçük örnekte hem JSON payload hem de key için string kullanın. Kafka client’ının otomatik offset commit etmesini kapatın; zamanlayıcıya bağlı client yerine offset commit’lerini listener container yönetsin. Listener içindeki veritabanı transaction’ı, listener dönmeden önce tamamlanmalıdır.</p>
+<pre><code class="language-properties">spring.kafka.bootstrap-servers=localhost:9092
+spring.kafka.consumer.group-id=billing-v1
+spring.kafka.consumer.enable-auto-commit=false
+spring.kafka.consumer.key-deserializer=org.apache.kafka.common.serialization.StringDeserializer
+spring.kafka.consumer.value-deserializer=org.apache.kafka.common.serialization.StringDeserializer
+spring.kafka.producer.key-serializer=org.apache.kafka.common.serialization.StringSerializer
+spring.kafka.producer.value-serializer=org.apache.kafka.common.serialization.StringSerializer
+</code></pre>
+<p>Üretim broker adreslerini ve kimlik bilgilerini dağıtım yapılandırması veya secret manager üzerinden verin. Tutarlı yönlendirme için key olarak sipariş ya da aggregate kimliğini kullanın; key tek başına işlemeyi idempotent yapmaz.</p>
+<h2>🛠️ Adım 2: Retry Sayısını Sınırlandırın ve Recovery Yapılandırın</h2>
+<p><code>DefaultErrorHandler</code> bean’ini Boot tarafından yönetilen listener container’a bağlayın. <code>FixedBackOff(1_000L, 2L)</code>, ilk teslimattan sonra iki retry, yani toplam üç listener denemesi demektir. Burada <code>IllegalArgumentException</code> ile gösterilen geçersiz payload yeniden denenmez; aynı byte’ları tekrar işlemek sorunu düzeltemez.</p>
+<pre><code class="language-java">import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+import org.springframework.kafka.core.KafkaTemplate;
+import org.springframework.kafka.listener.DeadLetterPublishingRecoverer;
+import org.springframework.kafka.listener.DefaultErrorHandler;
+import org.springframework.util.backoff.FixedBackOff;
+
+@Configuration
+public class KafkaErrorConfiguration {
+    @Bean
+    DefaultErrorHandler kafkaErrorHandler(KafkaTemplate&#x3C;Object, Object> template) {
+        DeadLetterPublishingRecoverer recoverer =
+                new DeadLetterPublishingRecoverer(template);
+        recoverer.setFailIfSendResultIsError(true);
+
+        DefaultErrorHandler handler =
+                new DefaultErrorHandler(recoverer, new FixedBackOff(1_000L, 2L));
+        handler.addNotRetryableExceptions(IllegalArgumentException.class);
+        return handler;
+    }
+}
+</code></pre>
+<p>Recoverer, <code>&#x3C;kaynak-topic>-dlt</code> hedefine yayımlar ve varsayılan olarak özgün partition’ı kullanır. Gönderim sonucunun başarılı olmasını zorunlu kılmak önemlidir: DLT’ye gönderim başarısız olursa recovery de başarısız sayılmalı; kaynak kayıt sessizce ilerlemek yerine yeniden teslim edilmeye uygun kalmalıdır. Spring Kafka, özgün kaydın header’larını ve hata ayrıntılarını dead-letter kaydına ekler. Bu header’ları inceleyin ve hassas payload’ları herkese açık log’lara yazmaktan kaçının. <a href="https://docs.spring.io/spring-kafka/reference/kafka/annotation-error-handling.html">Hata işleme referansı</a> retry sınıflandırmasını ve DLT gönderimini açıklar. Buradaki gönderim sonucu kontrolü Spring Kafka 2.7’den beri kullanılabilir; daha eski ve Boot tarafından yönetilen bir sürümde eşdeğer davranışı doğrulayın.</p>
+<p>Geçici veritabanı kesintisi gibi hatalar yapılandırılmış retry’ları kullanabilir. Kalıcı iş reddini, bozuk girdiyi veya eksik zorunlu alanı yeniden denemeyin. Her istisnayı geçici olarak sınıflandırmak yerine bu durumlar için ayrı exception sınıfları tanımlayın. Blocking bekleme uzarsa aynı partition’daki başarısız kaydın arkasındaki kayıtlar da bekler.</p>
+<h2>🛠️ Adım 3: Inbox ile İş Etkisini Aynı Transaction’da Commit Edin</h2>
+<p>Producer tarafından üretilen ve olay yeniden yayımlandığında ya da replay edildiğinde korunan kararlı bir <code>eventId</code> kullanın. Inbox satırı ve iş yazımı tek bir PostgreSQL transaction’ında olmalıdır. Yazımlardan biri başarısız olursa ikisi de rollback edilir ve Kafka kaydı güvenle tekrar teslim edebilir.</p>
+<pre><code class="language-sql">CREATE TABLE processed_event (
+  event_id UUID PRIMARY KEY,
+  processed_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+CREATE TABLE billing_entry (
+  event_id UUID PRIMARY KEY REFERENCES processed_event(event_id),
+  order_id UUID NOT NULL,
+  amount_cents BIGINT NOT NULL,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+</code></pre>
+<p>Aşağıdaki listener önce olay kimliğini ekler. PostgreSQL’de <code>ON CONFLICT DO NOTHING</code>, tekrar teslimatta update count olarak sıfır döndürür; bu durumda faturalandırma yazımını atlayın. Bu örnekte transaction sınırını açıkça göstermek için <code>TransactionTemplate</code> kullanılıyor.</p>
+<pre><code class="language-java">import java.util.UUID;
+
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.kafka.annotation.KafkaListener;
+import org.springframework.stereotype.Component;
+import org.springframework.transaction.support.TransactionTemplate;
+
+@Component
+public class OrderEventListener {
+    private final ObjectMapper objectMapper;
+    private final JdbcTemplate jdbc;
+    private final TransactionTemplate transactionTemplate;
+
+    public OrderEventListener(ObjectMapper objectMapper, JdbcTemplate jdbc,
+                              TransactionTemplate transactionTemplate) {
+        this.objectMapper = objectMapper;
+        this.jdbc = jdbc;
+        this.transactionTemplate = transactionTemplate;
+    }
+
+    @KafkaListener(topics = "orders.events")
+    public void onMessage(String payload) {
+        OrderCreated event;
+        try {
+            event = objectMapper.readValue(payload, OrderCreated.class);
+        } catch (JsonProcessingException exception) {
+            throw new IllegalArgumentException("Invalid OrderCreated payload", exception);
+        }
+
+        transactionTemplate.executeWithoutResult(status -> {
+            int inserted = jdbc.update("""
+                INSERT INTO processed_event(event_id) VALUES (?)
+                ON CONFLICT DO NOTHING
+                """, event.eventId());
+            if (inserted == 1) {
+                jdbc.update("""
+                    INSERT INTO billing_entry(event_id, order_id, amount_cents)
+                    VALUES (?, ?, ?)
+                    """, event.eventId(), event.orderId(), event.amountCents());
+            }
+        });
+    }
+
+    public record OrderCreated(UUID eventId, UUID orderId, long amountCents) {}
+}
+</code></pre>
+<p>SQL, JSON property adları ve record alanları producer’ın olay sözleşmesiyle aynı olmalıdır. Birden çok servis olaya bağımlı hâle gelmeden önce şema doğrulaması ve sürümlü bir envelope ekleyin. Bu transaction yalnızca aynı PostgreSQL veritabanındaki yazımları korur. İşleme harici bir ödeme ya da HTTP servisini çağırmak zorundaysa kararlı olay kimliğini o servise idempotency key olarak gönderin veya aynı transaction’da başka bir outbox kaydı yazın.</p>
+<h2>🧪 Adım 4: Hata Durumlarını Doğrulayın</h2>
+<p>Listener’ı container üzerinden veya gerçek Kafka broker’ı kullanan bir entegrasyon testiyle doğrulayın. <code>onMessage</code> için doğrudan birim testi inbox davranışını sınar; ancak container retry sayısını, DLT yönlendirmesini ya da offset işleyişini kanıtlamaz.</p>
+<ul>
+<li>Geçici bir veritabanı işlemini iki kez başarısız, sonra başarılı yapın. Üç teslimat, bir <code>processed_event</code> satırı, bir <code>billing_entry</code> satırı ve DLT kaydı olmamasını bekleyin.</li>
+<li>Her denemede retry edilebilir bir runtime exception fırlatın. Üç teslimattan sonra <code>orders.events-dlt</code> üzerinde özgün event ID, key, payload ve tanılama header’larını içeren tek kayıt bekleyin.</li>
+<li>Bozuk JSON gönderin. <code>IllegalArgumentException</code> hâline geldiği için retry gecikmesini atlamasını ve ardından DLT’ye ulaşmasını bekleyin.</li>
+<li>Veritabanı transaction’ı commit edildikten sonra, Kafka offset’i commit edilmeden consumer’ı durdurun. Yeniden başlatınca tekrar teslimat olmalı, fakat ikinci bir billing kaydı oluşmamalıdır.</li>
+<li>DLT gönderimini başarısız kılın. Recovery başarılı sayılmamalı; kaynak kaydın sessizce onaylanmadığını doğrulayın.</li>
+</ul>
+<p>Yalnızca uygulama log’larını değil, veritabanını ve DLT’yi de inceleyin. Idempotency ancak yinelenen teslimat iş satırı sayısını değiştirmiyorsa doğrulanmış olur. Ayrıca ikinci SQL ifadesi başarısız olduğunda inbox eklemesinin rollback edildiğini kontrol edin; aksi durumda sonraki teslimat yanlış biçimde elenebilir.</p>
+<h2>🧪 Adım 5: DLT’yi Bilinçli İşletin ve Replay Edin</h2>
+<p>DLT’ye gelen kayıtlar, en eski DLT kaydı, retry sayıları, consumer lag ve başarısız recovery gönderimleri için alarm kurun. DLT bir karantina ve inceleme kuyruğudur; iş olayının işlendiğinin kanıtı değildir. Her DLT’nin sahibini, saklama süresini ve hangi verilerin replay edilebileceğini belirleyin.</p>
+<p>Replay öncesinde özgün topic, partition, offset, key, event ID, payload ve exception header’larını inceleyin. Temel nedeni giderin ve ardından denetim kaydı tutan bir operatör veya replay job’ı üzerinden yeniden yayımlayın. Amaç aynı iş olayını yeniden yürütmekse event ID’yi koruyun; inbox böylece commit edilmiş etkileri bastırır. Payload’ın düzeltilmesi gerekiyorsa yeni bir ID ile yeni olay oluşturun ve başarısız olaya açık bir bağlantı ekleyin. Hatalı bir kaydı retry sınırı olmadan kaynak topic ile DLT arasında tekrar tekrar taşımayın.</p>
+<p>Blocking retry, kayıt tekrar denenirken kaynak partition’ını beklettiği için o partition’daki işleme sırasını korur; ancak throughput’u düşürür. Recovery insan müdahalesi veya uzun bekleme gerektiriyorsa retry topic’leri kullanın ve sıralama davranışını belgeleyin ya da açık sıra denetimleri olan ayrı bir workflow kurun. Tek veritabanı transaction’ının ötesinde teslimat garantileri için outbox veya başka bir kalıcı devir mekanizması kullanın; Kafka teslimat ayarları veritabanı ile uzak servisin atomik commit etmesini sağlayamaz. Apache Kafka’nın <a href="https://kafka.apache.org/documentation/#semantics">teslimat semantiği kılavuzu</a>, broker seviyesindeki garantileri ve sınırlarını açıklar.</p>
+<hr>
+<h2>🏁 Sonuç</h2>
+<p>Sınırlı retry geçici hatalara düzelme fırsatı verir, DLT müdahale gerektiren kayıtları korur ve transaction’lı inbox yerel veritabanı etkileri için Kafka tekrar teslimatını güvenli kılar. Üretime geçmeden önce DLT gönderim hatasını ve veritabanı commit’i sonrasındaki consumer çökmesini test edin; ardından sahipliği, alarmları, saklama süresini ve incelemeli replay prosedürünü belgeleyin.</p>]]></content:encoded>
+      <category><![CDATA[Spring Boot]]></category>
+      <category><![CDATA[Kafka]]></category>
+      <category><![CDATA[Mesajlaşma]]></category>
+      <media:thumbnail url="https://suaybsimsek.com/images/spring-kafka-retry-dlt-idempotency-thumbnail.webp" />
+    </item>
+    <item>
+      <title><![CDATA[Go ile MCP Server Geliştirme: Tool, Resource ve Streamable HTTP]]></title>
+      <link>https://suaybsimsek.com/tr/posts/go-mcp-server-tools-resources</link>
+      <description><![CDATA[Tipli bir Go MCP sunucusu kurun; doğrulanan bir tool, okunabilir bir resource ve Streamable HTTP uç noktasını MCP Inspector ile sınayın.]]></description>
+      <pubDate>Sat, 05 Dec 2026 00:00:00 GMT</pubDate>
+      <atom:updated>2026-12-05T00:00:00.000Z</atom:updated>
+      <guid isPermaLink="true">https://suaybsimsek.com/tr/posts/go-mcp-server-tools-resources</guid>
+      <content:encoded><![CDATA[<p>Bir MCP sunucusu, uygulamanın seçilmiş yeteneklerini ortak bir protokol üzerinden uyumlu yapay zekâ istemcilerine açar. Go’nun resmi SDK’sı, tipli fonksiyonlardan tool şemaları üretebilir; çağrılabilir tool’ları ve okunabilir resource’ları Streamable HTTP üzerinden sunabilir. Bu rehberde küçük bir destek masası sunucusu geliştirecek ve davranışını baştan sona inceleyeceğiz.</p>
+<h2>🌟 Bu Sunucunun Sunduğu Yetenekler</h2>
+<p>Örnekte birbirinden farklı iki arayüz bulunuyor. <code>lookup_status</code> tool’u bir bilet kimliğini kullanarak sorgu yapar ve yapılandırılmış veri döndürür. <code>docs://support-desk/runbook</code> resource’u ise istemcinin okuyabileceği, sabit bir referans metni sunar. Tool bir işlemin yapılmasını ister; resource, URI ile adreslenen bir bağlam parçasıdır. <a href="https://modelcontextprotocol.io/docs/learn/server-concepts">MCP kavramları rehberi</a> bu rolleri, <a href="https://github.com/modelcontextprotocol/go-sdk/blob/main/docs/server.md">resmi Go SDK sunucu rehberi</a> ise sunucu API’lerini açıklar.</p>
+<p>Sunucu resmi Go SDK’sını ve durumsuz bir Streamable HTTP handler’ını kullanır. Sunucu tarafında saklanan oturum durumuna bağlı olmayan çağrılar için iyi bir başlangıçtır. Taşıma katmanı yine MCP’nin istek ve yanıt kurallarına uyar; JSON döndüren sıradan bir REST uç noktası değildir. HTTP davranışının temel başvuru kaynağı <a href="https://modelcontextprotocol.io/specification/2026-07-28/basic/transports">Streamable HTTP belirtimidir</a>.</p>
+<h2>📋 Gereksinimler</h2>
+<ul>
+<li>Go 1.26 veya üzeri. Resmi Go SDK’nın güncel modülü Go 1.26.0 gerektiriyor; kullandığınız SDK sürümü değişirse <a href="https://github.com/modelcontextprotocol/go-sdk/blob/main/go.mod"><code>go.mod</code></a> dosyasını yeniden kontrol edin.</li>
+<li>SDK’yı indirmek ve MCP Inspector’ı <code>npx</code> ile çalıştırmak için ağ erişimi olan bir terminal.</li>
+<li>Go struct’ları, fonksiyonlar, JSON ve HTTP handler’ları hakkında temel bilgi.</li>
+<li>API kimlik bilgisi gerekmiyor; tool küçük bir bellek içi örnek veri kümesinden okuma yapıyor.</li>
+</ul>
+<p>Go sürümü aralığı önemlidir. Daha eski bir araç zinciri kullanıyorsanız eski SDK sürümlerinden biri gerekebilir; <code>@latest</code> sürümünün her Go kurulumu ile uyumlu olduğunu varsaymayın. Tekrarlanabilir derlemeler için kendi projenizde seçilen sürümü inceleyin ve oluşan <code>go.mod</code> ile <code>go.sum</code> dosyalarını sürüm kontrolüne alın.</p>
+<h2>🛠️ Adım 1: Go modülünü başlatın ve SDK’yı ekleyin</h2>
+<p>Bir dizin oluşturun, modülü başlatın ve resmi SDK’nın MCP paketini ekleyin. <code>@latest</code> komutu çalıştırdığınız andaki en güncel sürümü seçer; Go da seçilen sürümü modül dosyalarına yazar. Ekip derlemelerinde çözümlemenin makineler arasında değişmemesi için belirli bir sürümü inceleyip kullanın.</p>
+<pre><code class="language-bash">mkdir go-mcp-server
+cd go-mcp-server
+go mod init example.com/go-mcp-server
+go get github.com/modelcontextprotocol/go-sdk/mcp@latest
+</code></pre>
+<p>Beklenen sonuç: dizinde <code>go.mod</code> ve <code>go.sum</code> bulunur; <code>go get</code> araç zinciri hatası vermeden tamamlanır. Modül yolu örnektir; sunucuyu yayımlayacaksanız kontrol ettiğiniz depo yoluyla değiştirin. SDK <a href="https://github.com/modelcontextprotocol/go-sdk">modelcontextprotocol/go-sdk</a> deposunda geliştiriliyor. Başka bir SDK ya da eski bir sürüm için yazılmış örnekleri kopyalamak yerine sunucu API’lerini bu depodaki <a href="https://github.com/modelcontextprotocol/go-sdk/blob/main/docs/server.md">rehberden</a> doğrulayın.</p>
+<h2>🛠️ Adım 2: Tipli bir tool ve bir resource kaydedin</h2>
+<p>Aşağıdaki kodu <code>main.go</code> adıyla kaydedin. <code>mcp.AddTool</code>, giriş ve çıkış struct’larından JSON şemaları çıkarır; argümanları çözümler ve doğrular, dönen çıktıyı da kodlar. Handler bilinmeyen bilet için normal bir Go hatası döndürür; SDK bunu MCP tool hata yanıtına dönüştürür. Böylece protokol kodlamasını iş mantığından ayrı tutabilirsiniz.</p>
+<p>Örnek kayıtlar sabittir; bu, test sonuçlarının tekrarlanabilmesini sağlar. Gerçek bir serviste map aramasını repository veya servis çağrısıyla değiştirin, istek bağlamı üzerinden zaman aşımı uygulayın ve müşteri verisini açmadan önce çağıranı yetkilendirin. Şema girdinin biçimini doğrular; bir çağıranın belirli bir bileti okuma izni olup olmadığını doğrulamaz.</p>
+<pre><code class="language-go">package main
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"log"
+	"net/http"
+	"time"
+
+	"github.com/modelcontextprotocol/go-sdk/mcp"
+)
+
+const runbookURI = "docs://support-desk/runbook"
+
+const runbookText = `# Support desk runbook
+
+1. Confirm the ticket ID with the requester.
+2. Check the current status before changing a ticket.
+3. Escalate access or billing issues to the on-call team.
+`
+
+type statusInput struct {
+	TicketID string `json:"ticket_id"`
+}
+
+type statusOutput struct {
+	TicketID string `json:"ticket_id"`
+	Status   string `json:"status"`
+	Updated  string `json:"updated_at"`
+}
+
+func lookupStatus(_ context.Context, _ *mcp.CallToolRequest, input statusInput) (*mcp.CallToolResult, statusOutput, error) {
+	statuses := map[string]statusOutput{
+		"TCK-1042": {TicketID: "TCK-1042", Status: "in_progress", Updated: "2026-12-05T10:30:00Z"},
+		"TCK-1043": {TicketID: "TCK-1043", Status: "waiting_for_customer", Updated: "2026-12-05T09:15:00Z"},
+	}
+
+	result, ok := statuses[input.TicketID]
+	if !ok {
+		return nil, statusOutput{}, fmt.Errorf("ticket %q was not found", input.TicketID)
+	}
+	return nil, result, nil
+}
+
+func readRunbook(_ context.Context, request *mcp.ReadResourceRequest) (*mcp.ReadResourceResult, error) {
+	if request.Params.URI != runbookURI {
+		return nil, mcp.ResourceNotFoundError(request.Params.URI)
+	}
+	return &#x26;mcp.ReadResourceResult{
+		Contents: []*mcp.ResourceContents{{URI: runbookURI, Text: runbookText}},
+	}, nil
+}
+
+func newServer() *mcp.Server {
+	server := mcp.NewServer(&#x26;mcp.Implementation{
+		Name:    "support-desk",
+		Version: "1.0.0",
+	}, nil)
+
+	mcp.AddTool(server, &#x26;mcp.Tool{
+		Name:        "lookup_status",
+		Description: "Look up the status of a support ticket by its ID.",
+	}, lookupStatus)
+
+	server.AddResource(&#x26;mcp.Resource{
+		URI:  runbookURI,
+		Name: "Support desk runbook",
+	}, readRunbook)
+
+	return server
+}
+
+func main() {
+	server := newServer()
+	mux := http.NewServeMux()
+	mux.Handle("/mcp", mcp.NewStreamableHTTPHandler(
+		func(*http.Request) *mcp.Server { return server },
+		&#x26;mcp.StreamableHTTPOptions{
+			Stateless:    true,
+			JSONResponse: true,
+		},
+	))
+
+	httpServer := &#x26;http.Server{
+		Addr:              "127.0.0.1:8080",
+		Handler:           mux,
+		ReadHeaderTimeout: 5 * time.Second,
+	}
+	log.Printf("MCP server listening at http://%s/mcp", httpServer.Addr)
+	if err := httpServer.ListenAndServe(); err != nil &#x26;&#x26; !errors.Is(err, http.ErrServerClosed) {
+		log.Fatal(err)
+	}
+}
+</code></pre>
+<p>Resource handler’ı, URI’si kayıtlı resource ile eşleşen bir <code>ResourceContents</code> değeri döndürür. Handler ileride bir URI şablonuyla ortak kullanılacaksa başka URI için <code>ResourceNotFoundError</code> döndürmek, yanlışlıkla ilgisiz içerik vermeyi önler. İstemci bağlanmadan önce yapılan kayıtlar SDK’nın <code>tools</code> ve <code>resources</code> yeteneklerini keşfetmesini sağlar. Ayrıntılar için SDK rehberindeki <a href="https://github.com/modelcontextprotocol/go-sdk/blob/main/docs/server.md#tools">tool ve resource bölümlerine</a> bakın.</p>
+<h2>🛠️ Adım 3: MCP’yi Streamable HTTP üzerinden sunun</h2>
+<p>HTTP handler’ı tam olarak <code>/mcp</code> yoluna bağlanır. <code>Stateless: true</code>, sunucuda saklanan oturum durumuna ihtiyaç duymayan bağımsız istekleri bu örnek için uygun hâle getirir. <code>JSONResponse: true</code>, protokolün izin verdiği durumlarda SDK’dan sunucu tarafından gönderilen olaylar yerine JSON yanıtı kullanmasını ister. Handler MCP başlatma ve mesaj doğrulama kurallarını uygulamaya devam eder; elle yazılmış bir JSON-RPC uç noktasıyla değiştirmeyin.</p>
+<p>Örnek yalnızca yerel inceleme için uygun olan <code>127.0.0.1</code> adresine bağlanır. SDK’nın yerel makine korumasını açık tutun. Uzak bir dağıtımda kimlik doğrulama ve yetkilendirme sınırı, sunum katmanında TLS, uygun origin denetimi, istek sınırları ve operasyonel loglama gerekir. Veriyi değiştirebilen bir tool, her argümanı iş mantığı sınırında da doğrulamalı; JSON Schema’dan geçmiş bir model isteğine tek başına güvenmemelidir. <a href="https://modelcontextprotocol.io/specification/2026-07-28/basic/security_best_practices">MCP güvenlik önerileri</a>, yetkinin yanlış temsil edilmesi ve güvenli olmayan tool çalıştırma gibi riskleri ele alır.</p>
+<h2>▶️ Adım 4: Sunucuyu çalıştırın ve başladığını doğrulayın</h2>
+<p>Modül dizininden çalıştırın:</p>
+<pre><code class="language-bash">go run .
+</code></pre>
+<p>Beklenen log satırı:</p>
+<pre><code class="language-text">MCP server listening at http://127.0.0.1:8080/mcp
+</code></pre>
+<p>HTTP sunulduğu için süreç terminalde çalışmaya devam eder. Test ederken bu terminali açık bırakın. Başlangıçta <code>address already in use</code> hatası alırsanız <code>httpServer.Addr</code> içindeki yerel portu değiştirin ve Inspector’ı da aynı portla çalıştırın. Sürecin çalışıyor olması tek başına başarılı bir MCP testi değildir; sonraki adım, protokol istemcisi üzerinden yetenekleri keşfeder ve çağırır.</p>
+<h2>🧪 Adım 5: MCP Inspector ile yetenekleri listeleyip çağırın</h2>
+<p>İkinci bir terminalde tool’ları listelemek, örnek tool’u çağırmak ve resource’ları görmek için resmi <a href="https://modelcontextprotocol.io/docs/2026-07-28/tools/inspector">MCP Inspector</a> CLI’ını kullanın. URL Streamable HTTP uç noktasını seçer; <code>--transport http</code> seçimi açıkça belirtir.</p>
+<pre><code class="language-bash">npx -y @modelcontextprotocol/inspector --cli --transport http http://127.0.0.1:8080/mcp --method tools/list
+npx -y @modelcontextprotocol/inspector --cli --transport http http://127.0.0.1:8080/mcp --method tools/call --tool-name lookup_status --tool-arg ticket_id=TCK-1042
+npx -y @modelcontextprotocol/inspector --cli --transport http http://127.0.0.1:8080/mcp --method resources/list
+</code></pre>
+<p>İlk komut <code>lookup_status</code> adını ve <code>ticket_id</code> girdisini göstermelidir. İkinci komut <code>TCK-1042</code>, <code>in_progress</code> durumu ve sabit güncelleme zamanını yapılandırılmış çıktı olarak döndürmelidir. Resource listesinde <code>docs://support-desk/runbook</code> görünmelidir. Inspector’ın web arayüzünde bu URI’yi okuyup üç runbook adımının metin olarak geldiğini doğrulayın. Tool görünmüyorsa kaydın sunucu HTTP handler’ına verilmeden önce yapıldığını kontrol edin; bağlantı kurulamıyorsa sürecin açık ve iki komuttaki portun aynı olduğundan emin olun.</p>
+<p>İkinci bileti ve ardından <code>TCK-9999</code> gibi bulunmayan bir kimliği deneyin. İlk çağrı <code>waiting_for_customer</code> döndürmeli; bulunmayan kimlik ise HTTP sunucusunu çökertmek yerine tool düzeyinde hata olarak görünmelidir. Bu ayrım önemlidir: iş alanındaki arama hatası tool yanıtının parçasıdır; erişilemeyen uç nokta veya geçersiz HTTP isteği taşıma katmanı sorunudur. Inspector’ın farklı sürümlerde aynı sarmalayıcı çıktıyı üreteceğini varsaymayın; dönen yapılandırılmış alanları ve MCP hata durumunu inceleyin.</p>
+<hr>
+<h2>🏁 Sonuç</h2>
+<p>Bu sunucuda iş mantığı tipli Go fonksiyonlarında kalır, sorgu bir tool olarak, sabit rehber ise resource olarak yayımlanır; protokol işlemlerini de resmi Streamable HTTP taşıması yürütür. Üretime geçmeden önce örnek map’i yetkilendirilmiş bir servis çağrısıyla değiştirin, başarılı ve reddedilen çağrılar için entegrasyon testleri ekleyin ve localhost dışına açmadan önce incelediğiniz bir SDK sürümünü sabitleyin.</p>]]></content:encoded>
+      <category><![CDATA[Go]]></category>
+      <category><![CDATA[MCP]]></category>
+      <category><![CDATA[Başlangıç Rehberi]]></category>
+      <media:thumbnail url="https://suaybsimsek.com/images/go-mcp-server-tools-resources-thumbnail.webp" />
+    </item>
+    <item>
+      <title><![CDATA[Spring AI’ı MCP Server’lara Bağlama: Uygulamalı MCP Client]]></title>
+      <link>https://suaybsimsek.com/tr/posts/spring-ai-mcp-client</link>
+      <description><![CDATA[Spring AI uygulamasını Streamable HTTP üzerinden bir MCP server’a bağlayın, araçlarını ChatClient’a açın ve gerçek bir araç çağrısını uçtan uca doğrulayın.]]></description>
+      <pubDate>Sat, 05 Dec 2026 00:00:00 GMT</pubDate>
+      <atom:updated>2026-12-05T00:00:00.000Z</atom:updated>
+      <guid isPermaLink="true">https://suaybsimsek.com/tr/posts/spring-ai-mcp-client</guid>
+      <content:encoded><![CDATA[<p>Bir MCP server, araçlarını belirli bir model sağlayıcısına bağlamadan sunabilir. Bu rehber ayrı çalışan bir MCP server’ı Spring AI uygulamasına bağlar, modelin uzak bir aracı kullanmasını sağlar ve isteğin gerçekten protokol sınırını geçtiğini doğrular.</p>
+<h2>🌟 Genel Bakış</h2>
+<p>İki küçük Spring Boot uygulaması çalıştıracağız. Server, Streamable HTTP üzerinden <code>add-numbers</code> aracını yayımlar; client aracı keşfeder ve <code>ChatClient</code> üzerinden kullanılabilir kılar. <code>19 + 23</code> hesabı isteyen bir istek, server metodunu çalıştırıp model yanıtında <code>42</code> döndürmelidir.</p>
+<p>MCP, bir host’un araç ve diğer yetenekleri sunan server’lara client’lar üzerinden nasıl bağlanacağını standartlaştırır. <a href="https://modelcontextprotocol.io/specification/2026-07-28">MCP belirtimi</a> protokolü tanımlar; Spring AI ise Boot starter’ları ve <code>ToolCallback</code> entegrasyonunu sağlar. Aşağıdaki örnekler, yazım tarihi itibarıyla erişilebilen Spring AI 2.1.0 başvurusunu hedefler. <a href="https://docs.spring.io/spring-ai/reference/api/mcp/mcp-client-boot-starter-docs.html">MCP client kılavuzu</a> starter’ı ve güncel bağlantı özelliklerini listeler.</p>
+<h2>📋 Gereksinimler</h2>
+<ul>
+<li>Spring AI 2.1.x için Java 17+, Maven ve Spring Boot 4.2.x; ayrıca her projede Maven Wrapper (<a href="https://docs.spring.io/spring-ai/reference/2.1-SNAPSHOT/get-started/project-setup.html">proje kurulum kılavuzu</a>).</li>
+<li>Mevcut bir Spring Boot projesi veya iki yeni proje: biri MCP server, diğeri client için.</li>
+<li>Bu örnekte model çağrısı için OpenAI API anahtarı. Spring AI başka model sağlayıcılarını da destekler; MCP bağlantısını koruyup yalnızca model starter’ını ve ayarlarını değiştirin.</li>
+<li>Yerelde boş iki port: client için <code>8080</code>, örnek server için <code>8081</code>.</li>
+</ul>
+<p>Spring AI BOM’u Spring AI bileşenlerinin sürümünü yönetir; Spring Boot sürümünü yönetmez. Aşağıdaki POM parçaları BOM’u <code>2.1.0</code> sürümüne sabitler. Boot parent sürümünün seçtiğiniz Spring AI sürümüyle uyumlu olduğundan emin olun. <a href="https://docs.spring.io/spring-ai/reference/2.1-SNAPSHOT/get-started/project-setup.html">Spring AI bağımlılık kılavuzu</a> bu ayrımı açıklar.</p>
+<h2>🛠️ Adım 1: Client Bağımlılıklarını Ekleyin</h2>
+<p>Client projesinin oluşturulmuş <code>pom.xml</code> dosyasına Spring AI BOM’unu ekleyip web, model ve MCP client starter’larını tanımlayın. Projede web ve model bağımlılıkları zaten varsa onları koruyup yalnızca MCP client starter’ını ekleyin. Burada kullanılan model starter’ı <a href="https://docs.spring.io/spring-ai/reference/api/chat/openai-chat.html">OpenAI Chat başvuru kılavuzunda</a> açıklanır.</p>
+<pre><code class="language-xml">&#x3C;dependencyManagement>
+  &#x3C;dependencies>
+    &#x3C;dependency>
+      &#x3C;groupId>org.springframework.ai&#x3C;/groupId>
+      &#x3C;artifactId>spring-ai-bom&#x3C;/artifactId>
+      &#x3C;version>2.1.0&#x3C;/version>
+      &#x3C;type>pom&#x3C;/type>
+      &#x3C;scope>import&#x3C;/scope>
+    &#x3C;/dependency>
+  &#x3C;/dependencies>
+&#x3C;/dependencyManagement>
+
+&#x3C;dependencies>
+  &#x3C;dependency>
+    &#x3C;groupId>org.springframework.boot&#x3C;/groupId>
+    &#x3C;artifactId>spring-boot-starter-webmvc&#x3C;/artifactId>
+  &#x3C;/dependency>
+  &#x3C;dependency>
+    &#x3C;groupId>org.springframework.ai&#x3C;/groupId>
+    &#x3C;artifactId>spring-ai-starter-model-openai&#x3C;/artifactId>
+  &#x3C;/dependency>
+  &#x3C;dependency>
+    &#x3C;groupId>org.springframework.ai&#x3C;/groupId>
+    &#x3C;artifactId>spring-ai-starter-mcp-client&#x3C;/artifactId>
+  &#x3C;/dependency>
+&#x3C;/dependencies>
+</code></pre>
+<p>Model starter’ı <code>ChatModel</code> ile otomatik yapılandırılan <code>ChatClient.Builder</code> bileşenini sağlar; MCP starter’ı aşağıda tanımlanan taşıma özelliklerinden client’ları kurar. BOM’un sürümleri aynı hizada tutması için tek tek Spring AI bağımlılıklarına sürüm yazmayın. Spring AI, üretim HTTP iş yükleri için WebFlux client starter’ını önerir; bu rehber kısa bir örnek olması için standart senkron starter’ı kullanır.</p>
+<h2>🛠️ Adım 2: Küçük Bir MCP Server Başlatın</h2>
+<p>Tekrarlanabilir bir yerel test için ikinci bir Spring Boot uygulaması oluşturun. POM’una aynı Spring AI BOM’unu ekleyip aşağıdaki server starter’ını kullanın; starter, açıklama eklenmiş Spring bean’lerini bulup araç olarak yayımlar. Gerçek entegrasyonda bu uygulama, güvendiğiniz ve erişebildiğiniz herhangi bir MCP server olabilir.</p>
+<pre><code class="language-xml">&#x3C;dependencyManagement>
+  &#x3C;dependencies>
+    &#x3C;dependency>
+      &#x3C;groupId>org.springframework.ai&#x3C;/groupId>
+      &#x3C;artifactId>spring-ai-bom&#x3C;/artifactId>
+      &#x3C;version>2.1.0&#x3C;/version>
+      &#x3C;type>pom&#x3C;/type>
+      &#x3C;scope>import&#x3C;/scope>
+    &#x3C;/dependency>
+  &#x3C;/dependencies>
+&#x3C;/dependencyManagement>
+
+&#x3C;dependencies>
+  &#x3C;dependency>
+    &#x3C;groupId>org.springframework.ai&#x3C;/groupId>
+    &#x3C;artifactId>spring-ai-starter-mcp-server-webmvc&#x3C;/artifactId>
+  &#x3C;/dependency>
+&#x3C;/dependencies>
+</code></pre>
+<p>Metot, harici bir servise ihtiyaç duymayan belirleyici bir toplam döndürür. Log satırı aracın çalıştığına dair bağımsız kanıt sağlar. Spring AI <a href="https://docs.spring.io/spring-ai/reference/api/mcp/mcp-server-boot-starter-docs.html">MCP server kılavuzu</a>, <code>@McpTool</code> keşfini ve <code>STREAMABLE</code> server ayarını açıklar.</p>
+<pre><code class="language-java">package com.example.mcpserver;
+
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.ai.mcp.annotation.McpTool;
+import org.springframework.ai.mcp.annotation.McpToolParam;
+import org.springframework.stereotype.Component;
+
+@Component
+public class CalculatorTools {
+  private static final Logger log = LoggerFactory.getLogger(CalculatorTools.class);
+
+  @McpTool(name = "add-numbers", description = "Add two integers and return the sum.")
+  public int add(
+      @McpToolParam(description = "First integer", required = true) int left,
+      @McpToolParam(description = "Second integer", required = true) int right) {
+    log.info("MCP add-numbers called with left={} right={}", left, right);
+    return left + right;
+  }
+}
+</code></pre>
+<p>Server’ın portunu ve taşıma biçimini ayarlayın. Spring AI Streamable HTTP endpoint’i varsayılan olarak <code>/mcp</code> yolunu kullanır; bu nedenle client tam yol yerine temel URL’yi kullanabilir.</p>
+<pre><code class="language-yaml">server:
+  port: 8081
+spring:
+  ai:
+    mcp:
+      server:
+        protocol: STREAMABLE
+</code></pre>
+<p>Server’ı kendi proje dizininden başlatın. Client’ı çalıştırmadan önce Spring’in uygulamanın başladığını bildirmesini bekleyin.</p>
+<pre><code class="language-bash">./mvnw spring-boot:run
+</code></pre>
+<h2>🛠️ Adım 3: Client Bağlantısını Yapılandırın</h2>
+<p>Client projesinin <code>application.yml</code> dosyasında modeli ve isimlendirilmiş Streamable HTTP bağlantısını tanımlayın. <code>calculator</code> adı yapılandırmadaki bağlantıyı belirtir, araç adını değil. Spring AI client başvuru kılavuzundaki örnek de <code>url</code> ile isteğe bağlı endpoint biçimini kullanır; varsayılan endpoint eki <code>/mcp</code> olur.</p>
+<pre><code class="language-yaml">server:
+  port: 8080
+spring:
+  ai:
+    openai:
+      api-key: ${OPENAI_API_KEY}
+      chat:
+        model: gpt-4o-mini
+    mcp:
+      client:
+        type: SYNC
+        streamable-http:
+          connections:
+            calculator:
+              url: http://localhost:8081
+</code></pre>
+<p>Kimlik bilgilerini kaynak koduna değil, ortam değişkenlerine veya bir secret yöneticisine koyun. Aşağıdaki normal istek/yanıt controller’ıyla uyumlu olması için senkron client kullanıyoruz. Spring AI, bir uygulamadaki tüm MCP client’ların aynı türde olmasını ister; <code>SYNC</code> ve <code>ASYNC</code> bağlantıları karıştırmayın.</p>
+<p><code>protocol</code> belirtilmediği için Spring AI, 2025 dönemi server’larını hedefleyen <code>LEGACY</code> modunu kullanır. MCP 2026-07-28 server’ı için <code>protocol: MODERN</code> ayarını yalnızca server destekliyorsa ve Spring AI yığınınız MCP Java SDK 2.2.0 veya üstünü çözümlüyorsa kullanın; ayrıntılar <a href="https://docs.spring.io/spring-ai/reference/api/mcp/mcp-client-boot-starter-docs.html">client başvurusunda</a> yer alır.</p>
+<h2>🛠️ Adım 4: MCP Araçlarını ChatClient’a Verin</h2>
+<p>Spring AI <code>SyncMcpToolCallbackProvider</code> bileşenini enjekte edip builder’a açıkça iletin. MCP araçlarının her <code>ChatClient</code> üzerinde kendiliğinden görüneceğini varsaymayın. Spring AI, client kurulurken her MCP server’a ağ isteği gönderilmesini önlemek için araç listesini önceden yüklemez. <a href="https://docs.spring.io/spring-ai/reference/api/tools.html">Araç entegrasyonu kılavuzunda</a> anlatıldığı üzere provider, callback’leri gerektiğinde keşfeder.</p>
+<pre><code class="language-java">package com.example.client;
+
+import org.springframework.ai.chat.client.ChatClient;
+import org.springframework.ai.mcp.SyncMcpToolCallbackProvider;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
+
+@RestController
+@RequestMapping("/api/assistant")
+public class AssistantController {
+  private final ChatClient chatClient;
+
+  public AssistantController(
+      ChatClient.Builder builder, SyncMcpToolCallbackProvider mcpTools) {
+    this.chatClient = builder.defaultTools(mcpTools).build();
+  }
+
+  @PostMapping
+  public Answer ask(@RequestBody Question request) {
+    String answer = chatClient.prompt()
+        .user(request.question())
+        .call()
+        .content();
+    return new Answer(answer);
+  }
+
+  public record Question(String question) {}
+
+  public record Answer(String answer) {}
+}
+</code></pre>
+<p>Bu controller, keyfi bir araç endpoint’i açmak yerine bir soru kabul eder. Model kayıtlı callback’lerden birini seçebilir; sunucu ise girdileri doğrulamaktan ve kendi yetkilendirme kurallarını uygulamaktan sorumludur. Farklı rotaların farklı yeteneklere ihtiyacı varsa araçları tüm istekler için varsayılan yapmak yerine tek bir prompt’a <code>.tools(mcpTools)</code> ile verin.</p>
+<h2>🧪 Adım 5: Aracı Çalıştırıp Doğrulayın</h2>
+<p>Client’ı başlatmadan önce API anahtarını terminal oturumunda ayarlayın. Callback’i kullanan ilk prompt, araç keşfini ve model isteğini tetikler; böylece yalnızca başlangıçta çalışan ayrı bir kontrol gerekmez.</p>
+<pre><code class="language-bash">export OPENAI_API_KEY="your-api-key"
+./mvnw spring-boot:run
+</code></pre>
+<p>Modelden aracı açıkça kullanmasını isteyen bir istek gönderin:</p>
+<pre><code class="language-bash">curl -s http://localhost:8080/api/assistant \
+  -H 'Content-Type: application/json' \
+  -d '{"question":"Use the add-numbers tool to calculate 19 plus 23. Return the result."}'
+</code></pre>
+<p>Yanıtın sözcükleri değişebilir, ancak <code>answer</code> alanında <code>42</code> bulunmalıdır. Daha önemlisi, server konsolunda <code>MCP add-numbers called with left=19 right=23</code> satırı görünmelidir. Client hata döndürürse server’ın <code>8081</code> portunda çalıştığını, endpoint’in <code>/mcp</code> olduğunu ve model kimlik bilgilerinin ve araç çağırma desteğinin geçerli olduğunu kontrol edin. Model kullanılabilir bir aracı seçmeyebilir; istekte açıkça belirtmek testi iyileştirir ama bir yetkilendirme kontrolü değildir.</p>
+<h2>🛠️ Adım 6: Entegrasyonu Güçlendirin</h2>
+<p>Her uzak aracı zararsız bir prompt metni değil, bir yetenek olarak değerlendirin. MCP araçları verilere erişebilir veya işlem yapabilir; <a href="https://modelcontextprotocol.io/specification/2026-07-28">resmi belirtimin güvenlik bölümü</a> kullanıcı onayının, erişim denetiminin ve araç davranışının dikkatle ele alınmasının önemini vurgular. Yalnızca uygulamanın ihtiyaç duyduğu araçları açın, girdileri server tarafında doğrulayın ve silme ya da finansal işlem gibi etkili eylemlerden önce açık onay isteyin.</p>
+<p>Örnek endpoint kimlik doğrulaması yapmaz ve yalnızca yerel test için uygundur. Spring AI HTTP MCP server starter’ı da tek başına kimlik doğrulama sağlamaz; ağdan erişilebilen bir server’ın önüne kimliği doğrulanmış bir güvenlik katmanı veya güvenilir bir ağ geçidi koyun. Ürünün açıkça ihtiyaç duymadığı ve kullanıcının paylaşmaya yetkili olmadığı sırları MCP server’a ya da modele göndermeyin.</p>
+<p>Paylaşılan bir client oturumunun kimlik modelinize uyup uymadığını da kararlaştırın. Spring AI tarafından otomatik yapılandırılan senkron client, istekler arasında paylaşılan uygulama kapsamlı bir bean’dir; protokol oturumu kullanıcı veya tenant sınırı değildir. Çok kullanıcılı bir server’da bağlantının çağıranları birbirinden ayırdığını varsaymak yerine kimlik ve yetkilendirme tasarımını açıkça kurun. İstek zaman aşımı belirleyin, hataları izleyin ve server’ın sunduğu yetenekler gerekenden fazlaysa keşfedilen araçları gözden geçirilmiş bir izin listesiyle filtreleyin.</p>
+<hr>
+<h2>🏁 Sonuç</h2>
+<p>MCP starter’ı taşıma ve keşfi yönetirken <code>SyncMcpToolCallbackProvider</code>, uzak araçları Spring AI <code>ChatClient</code>’ına bağlar. İki süreçli örnek, server tarafında görülebilen çağrıyla tüm yolu doğrular. Üretime geçmeden önce yerel örneği kimlik doğrulamalı bir server’la değiştirin; kullandığınız Spring AI ve MCP sürümlerinde araç izinlerini, kullanıcı kimliğini, zaman aşımlarını ve hata davranışını sınayın.</p>]]></content:encoded>
+      <category><![CDATA[Spring Boot]]></category>
+      <category><![CDATA[Spring AI]]></category>
+      <category><![CDATA[MCP]]></category>
+      <media:thumbnail url="https://suaybsimsek.com/images/spring-ai-mcp-client-thumbnail.webp" />
+    </item>
+    <item>
+      <title><![CDATA[OpenCost ile Kubernetes Maliyet İzleme: Namespace ve Workload Analizi]]></title>
+      <link>https://suaybsimsek.com/tr/posts/kubernetes-opencost-cost-monitoring</link>
+      <description><![CDATA[OpenCost ve Prometheus kurulumu yapın; Kubernetes namespace ve controller maliyetlerini karşılaştırıp boşta kaynak varsayımlarını doğrulayın.]]></description>
+      <pubDate>Sat, 05 Dec 2026 00:00:00 GMT</pubDate>
+      <atom:updated>2026-12-05T00:00:00.000Z</atom:updated>
+      <guid isPermaLink="true">https://suaybsimsek.com/tr/posts/kubernetes-opencost-cost-monitoring</guid>
+      <content:encoded><![CDATA[<p>Kubernetes CPU ve bellek kullanımını gösterir; ancak bu metrikler tek başına hangi namespace’in ya da uygulamanın küme bütçesini tükettiğini açıklamaz. OpenCost, küme kaynak tahsisini ve yapılandırılmış fiyatları namespace ve workload düzeyinde inceleyebileceğiniz maliyet görünümlerine dönüştürür. Bu rehberde OpenCost’u mevcut bir Prometheus örneğine bağlayıp API verisini doğrulayacağız.</p>
+<h2>🌟 Küme Harcamasından Takım Bazlı Tahsise</h2>
+<p>OpenCost, Kubernetes ve node metriklerini Prometheus üzerinden toplar, fiyatlandırma bilgisini uygular ve maliyeti Kubernetes tahsislerine bağlar. Namespace bazında toplama; takımları veya ortamları karşılaştırmayı, controller ve workload bazında toplama ise değişikliğe neden olan Deployment gibi kaynakları bulmayı kolaylaştırır. API, geçmiş zaman aralıklarını ve birden çok gruplama boyutunu desteklediğinden aynı veriler bir dashboard’a ya da zamanlanmış rapora aktarılabilir. Resmî <a href="https://opencost.io/docs/installation/helm/">OpenCost Helm rehberi</a> ve <a href="https://opencost.io/docs/integrations/api/">Allocation API başvurusu</a> kurulum ve sorgu ayrıntılarını açıklar.</p>
+<p>Bir allocation sonucunu doğrudan fatura olarak değil, operasyonel tahmin olarak değerlendirin. Sonuç; fiyatlandırma modeline, toplanan metriklere, kaynak isteklerine ve boşta ya da ortak maliyetlerin nasıl ele alındığına bağlıdır. OpenCost sağlayıcı fiyatlarını ve bulut maliyet entegrasyonlarını kullanabilir; ancak faturayla mutabakat için uygun sağlayıcı yapılandırması ve aynı kapsam gerekir. <a href="https://opencost.io/docs/specification/">OpenCost belirtimi</a> workload, idle ve overhead maliyetlerinin ilişkisini açıklar.</p>
+<h2>📋 Gereksinimler</h2>
+<ul>
+<li>Erişilebilir bir Kubernetes kümesi ve ayrı bir namespace içinde kaynak oluşturma yetkisine sahip çalışan bir <code>kubectl</code> context’i.</li>
+<li>Aşağıdaki komutların çalıştırılacağı makinede Helm 3, <code>curl</code> ve <code>jq</code>.</li>
+<li>Kubernetes ve node metriklerini scrape eden, erişilebilir bir Prometheus. Namespace ve Service adlarını bilin; OpenCost Helm chart’ı mevcut bir Prometheus kurulumunu varsayar.</li>
+<li>Ortamınıza uygun küme fiyatlandırma yapılandırması. Yönetilen bulut fiyatları veya faturayla karşılaştırma gerekiyorsa sonuçları showback ya da chargeback verisi saymadan önce sağlayıcıya özgü OpenCost ayarlarını tamamlayın.</li>
+</ul>
+<h2>🛠️ Adım 1: Prometheus’u Bulun ve OpenCost Değerlerini Hazırlayın</h2>
+<p>Prometheus Service’ini tahmin etmek yerine kümede bulun. Chart release adları çoğu zaman <code>prometheus</code> değerinden daha uzun olur; namespace ve tam Service adı gerekir. Prometheus ServiceMonitor tabanlıysa OpenCost chart’ının metrik ServiceMonitor’ının etkin olduğunu ve Prometheus release etiketleriyle seçildiğini de doğrulayın. Resmî chart rehberi, mevcut Prometheus varsayımını ve <code>opencost.prometheus.internal</code> ayarlarını açıklar.</p>
+<p>Aşağıdaki içeriği <code>opencost-values.yaml</code> adıyla kaydedin ve örnek iki değeri kümenizdeki Service bilgileriyle değiştirin. Bu ayar OpenCost cost model’ini Prometheus’a bağlar; Prometheus’u kurmaz veya yeniden yapılandırmaz.</p>
+<pre><code class="language-yaml">opencost:
+  prometheus:
+    internal:
+      namespaceName: monitoring
+      serviceName: prometheus-kube-prometheus-prometheus
+</code></pre>
+<p>Kurulumdan önce <code>kubectl get service -n monitoring prometheus-kube-prometheus-prometheus</code> komutuyla hedefi doğrulayın. Başarılı sonuç, Kubernetes’in endpoint adını bulabildiğini gösterir; fakat Prometheus’ta OpenCost’un ihtiyaç duyduğu metriklerin bulunduğunu kanıtlamaz. Farklı bir Prometheus dağıtımı kullanıyorsanız gerçek namespace ve Service adını girin, Service portunun Prometheus HTTP endpoint’i olduğunu kontrol edin.</p>
+<h2>🛠️ Adım 2: OpenCost’u Helm ile Kurun</h2>
+<p>Chart deposunu ekleyin ve OpenCost’u kendi namespace’ine kurun. Buradaki chart adı, <code>helm repo add</code> komutuna verdiğimiz takma adla eşleşir. <code>--upgrade --install</code>, values dosyasını değiştirdiğinizde komutun yeniden çalıştırılmasını sağlar.</p>
+<pre><code class="language-bash">helm repo add opencost-charts https://opencost.github.io/opencost-helm-chart
+helm repo update
+helm upgrade --install opencost opencost-charts/opencost \
+  --namespace opencost \
+  --create-namespace \
+  --values opencost-values.yaml
+</code></pre>
+<p>Komutun sonunda release durumu deployed olmalıdır. Devam etmeden önce kontrol edin:</p>
+<pre><code class="language-bash">helm status opencost --namespace opencost
+kubectl get deployments,services,pods --namespace opencost
+kubectl rollout status deployment/opencost --namespace opencost --timeout=180s
+</code></pre>
+<p>Beklenen sonuç, Helm’in <code>opencost</code> release’ini deployed göstermesi ve OpenCost deployment’ının kullanılabilir duruma gelmesidir. Bu olmazsa aynı namespace’te <code>kubectl describe pod</code> ve pod loglarını inceleyin. Prometheus bağlantı hatası genellikle Service adı, namespace veya ağ politikasına işaret eder; metrik yokluğu belirtisi ise Prometheus target’larını ve scrape yapılandırmasını kontrol etmeyi gerektirir.</p>
+<h2>🧪 Adım 3: Arayüzü Açın ve API’yi Denetleyin</h2>
+<p>OpenCost Service portlarını makinenize yönlendirin. Komutu bir terminalde çalışır durumda bırakıp arayüzü <code>http://localhost:9090</code> adresinden açın. API yerel makinede <code>9003</code> portunu kullanır; OpenCost’un <a href="https://opencost.io/docs/installation/install/">kurulum rehberi</a> bu erişim portlarını belgeliyor.</p>
+<pre><code class="language-bash">kubectl port-forward --namespace opencost service/opencost 9003 9090
+</code></pre>
+<p>İkinci bir terminalde önce kısa zaman aralığı sorgulayın. Başarılı yanıt, geçerli JSON içinde başarılı bir durum kodu ve allocation veri kümesi içermelidir. Kısa aralık bağlantıyı doğrulamaya yarar; ancak her workload’u göstermeye veya kısa süreli etkinliği dengelemeye yetmeyebilir.</p>
+<pre><code class="language-bash">curl -fsS -G 'http://localhost:9003/allocation' \
+  --data-urlencode 'window=60m' \
+  --data-urlencode 'aggregate=namespace' \
+  --data-urlencode 'resolution=1m' \
+  | jq '{code, allocationGroups: (.data[0] | keys)}'
+</code></pre>
+<p>Metrikler ve fiyatlandırma varsa <code>code</code> değeri <code>200</code>, <code>allocationGroups</code> ise namespace anahtarlarını içermelidir. Boş veya tamamen sıfır sonuç API’nin bozuk olduğunu kanıtlamaz: Prometheus’un node ve Kubernetes metriklerini scrape edip etmediğini, seçilen zaman aralığında workload çalışıp çalışmadığını ve fiyatların yapılandırıldığını kontrol edin. OpenCost’un <a href="https://opencost.io/docs/integrations/api-examples/">API örnekleri</a> aynı <code>window</code>, <code>aggregate</code> ve <code>resolution</code> parametrelerini kullanıyor.</p>
+<h2>🛠️ Adım 4: Namespace Maliyetlerini Karşılaştırın</h2>
+<p>Takım veya ortam bazlı showback için yedi gün gibi daha uzun bir zaman aralığı seçip namespace düzeyinde gruplama yapın. Bu ilk görünümde idle allocation’ı da ekleyin; böylece küme maliyetinin etkin workload’lara henüz dağıtılmamış kısmını görebilirsiniz. <code>includeIdle=true</code> idle allocation’ı ayrı döndürür, namespace’lere paylaştırmaz.</p>
+<pre><code class="language-bash">curl -fsS -G 'http://localhost:9003/allocation' \
+  --data-urlencode 'window=7d' \
+  --data-urlencode 'aggregate=namespace' \
+  --data-urlencode 'resolution=1m' \
+  --data-urlencode 'includeIdle=true' \
+  | jq '.data[0]'
+</code></pre>
+<p>Sonuçları yalnızca sıralama olarak değil, karşılaştırma olarak okuyun. Daha yüksek allocation; daha fazla replica, daha büyük CPU veya bellek isteği, persistent volume maliyeti ya da daha yüksek idle kaynak payından kaynaklanabilir. Namespace’leri aynı zaman aralığında karşılaştırın; API yanıtında varsa <code>totalCost</code> yanında CPU ve bellek maliyet alanlarına da bakın. Idle maliyetleri etkin workload’lara dağıtmak isterseniz bunun yerine <code>shareIdle=true</code> sorgulayın; OpenCost bu maliyetleri orantılı dağıtır. Idle zaten paylaştırılmışsa ayrıca dönen idle allocation’ı toplamın üzerine eklemeyin; aynı maliyeti iki kez saymış olursunuz. API başvurusu iki seçeneği ve varsayılanlarını açıklar.</p>
+<h2>🛠️ Adım 5: Controller ve Workload Düzeyine İnin</h2>
+<p>Bir namespace öne çıktığında namespace, controller türü ve controller bazında gruplama yapın. Bu yöntem, sahip olunan pod’ları Deployment veya StatefulSet gibi controller’ların altında toplar ve allocation değişimini dağıtılabilir bir Kubernetes kaynağıyla ilişkilendirmeyi kolaylaştırır. Resmî API virgülle ayrılmış gruplama alanlarını destekler; <a href="https://opencost.io/docs/integrations/api-examples/">örneklerde</a> namespace sorguları ve geçmiş zaman aralıkları gösterilir.</p>
+<pre><code class="language-bash">curl -fsS -G 'http://localhost:9003/allocation' \
+  --data-urlencode 'window=7d' \
+  --data-urlencode 'aggregate=namespace,controllerKind,controller' \
+  --data-urlencode 'resolution=1m' \
+  --data-urlencode 'includeIdle=true' \
+  | jq '.data[0]'
+</code></pre>
+<p>Sonuçta namespace ve controller’ı ayırt eden allocation anahtarları görmelisiniz. Bağımsız bir pod controller altında görünmüyorsa <code>aggregate=namespace,pod</code> ile sorguyu tekrarlayıp pod düzeyindeki dağılıma bakın. Değişiklik yapmadan önce workload maliyetini replica sayısı ve kaynak istekleriyle karşılaştırın. CPU kullanımı düşük olsa bile daha yüksek kaynak isteği allocation’ı etkileyebilir; <code>totalCost</code> alanını doğrudan kullanım metriği gibi yorumlamayın, kullanım ve allocation alanlarını birlikte değerlendirin.</p>
+<p>Ani artışı araştırırken tarih aralığını ve çözünürlüğü tutarlı tutun, ardından bitişik dönemleri <code>step=1d</code> ile karşılaştırın. Daha küçük Prometheus çözünürlüğü kısa süreli workload’larda doğruluğu artırabilir, ancak sorgu yükünü de yükseltir; API başvurusu bu doğruluk ve performans ödünleşimini not eder. İnce çözünürlükte uzun aralıklar maliyetli olabilir. Önce uygun ölçekte bir aralık seçin, yalnızca belirli bir değişikliği incelerken daraltın.</p>
+<h2>🧪 Adım 6: Paylaşmadan Önce Rakamları Doğrulayın</h2>
+<p>Raporu dışa aktarmadan önce üç noktayı kontrol edin. İlk olarak allocation gruplarının ve zaman aralığının istediğiniz değerler olduğundan emin olun; kısa süre çalışmış bir pod, kaba çözünürlükteki haftalık görünümde yer almayabilir. İkinci olarak idle ve ortak maliyetlerin ayrı mı yoksa dağıtılmış mı olduğunu doğrulayın ve bu tercihi showback raporunda belirtin. Üçüncü olarak küme toplamlarını yapılandırılmış fiyat kaynağı ve kaynağın kapsadığı kapsamla karşılaştırın. OpenCost’un Kubernetes allocation görünümü ile bulut sağlayıcısı faturası kendiliğinden aynı değildir: indirimler, vergiler, destek ve tahsis edilmemiş bulut hizmetleri allocation sorgusunun dışında kalabilir.</p>
+<p>API HTTP hatası döndürürse port-forward’ın hâlâ çalıştığını doğrulayın ve OpenCost loglarını inceleyin. Endpoint başarılı yanıt veriyor ama değerler sıfır kalıyorsa Prometheus target’larını, OpenCost Prometheus ayarlarını, node fiyatlarını ve workload’ların sorgu zaman aralığında mevcut olup olmadığını denetleyin. Her seferinde tek değişiklik yapıp aynı sorguyu yeniden çalıştırın; başka bir operatörün karşılaştırmayı tekrarlayabilmesi için parametreleri sonuçla birlikte saklayın.</p>
+<hr>
+<h2>🏁 Sonuç</h2>
+<p>Prometheus bağlantısı kurulduğunda OpenCost, namespace toplamlarından controller düzeyindeki allocation’lara kadar tekrarlanabilir bir inceleme sunar; idle maliyet tercihini açıkça belirtmek karşılaştırmaları anlaşılır kılar. Bu rakamları production chargeback için kullanmadan önce chart sürümünü sabitleyip gözden geçirin, sağlayıcı fiyatlarını bilinen bir fatura dönemiyle doğrulayın ve ortak/idle maliyetlerin nasıl dağıtıldığını belgeleyin.</p>]]></content:encoded>
+      <category><![CDATA[Kubernetes]]></category>
+      <category><![CDATA[OpenCost]]></category>
+      <category><![CDATA[İzleme]]></category>
+      <media:thumbnail url="https://suaybsimsek.com/images/kubernetes-opencost-cost-monitoring-thumbnail.webp" />
+    </item>
+    <item>
+      <title><![CDATA[Solidity Gas Optimizasyonu: Storage, Calldata ve Custom Error]]></title>
+      <link>https://suaybsimsek.com/tr/posts/solidity-gas-optimization</link>
+      <description><![CDATA[Bilinçli storage yerleşimi, salt okunur girdilerde calldata, custom error ve tekrarlanabilir Foundry ölçümleriyle önlenebilir Solidity maliyetlerini azaltın.]]></description>
+      <pubDate>Sat, 05 Dec 2026 00:00:00 GMT</pubDate>
+      <atom:updated>2026-12-05T00:00:00.000Z</atom:updated>
+      <guid isPermaLink="true">https://suaybsimsek.com/tr/posts/solidity-gas-optimization</guid>
+      <content:encoded><![CDATA[<p>Kaynak koddaki kısa bir ifade, otomatik olarak daha az gas harcandığı anlamına gelmez. Storage yazımları, girdi çözümleme, compiler ayarları ve işlemin başlangıç durumu maliyeti birlikte belirler. Bu rehberde küçük bir Ether vault oluşturup üç hedefli tercih uygulayacak, evrensel bir sayı uydurmadan davranışı doğrulayıp gas karşılaştırmasını tekrarlanabilir biçimde yapacaksınız.</p>
+<h2>🌟 Genel Bakış</h2>
+<p>Birbiriyle ilişkili state değerlerini aynı storage slot’unu paylaşabilecek biçimde düzenleyecek, salt okunur adres listesini <code>calldata</code> ile alacak ve revert string’lerini custom error’larla değiştireceksiniz. Foundry testleri yatırma, çekme, hata verisi ve toplu okumaları doğrulayacak. Kod öğretici bir vault örneğidir; denetlenmiş bir saklama sözleşmesi değildir. Herhangi bir optimizasyonu kendi iş yükünüzde ölçmeden kullanmayın.</p>
+<p>Persistent yazımlar genellikle araştırılacak ilk alandır, ancak packing her durumda daha ucuz değildir. Solidity dokümantasyonu, slot kurallarının yanı sıra kısmi slot güncellemesinin gerektirebileceği ek okuma/değiştirme işlemlerini de <a href="https://docs.soliditylang.org/en/latest/internals/layout_in_storage.html">storage yerleşimi kılavuzunda</a> açıklar. Karar noktası, compiler’ınız ve hedef chain’inizle aldığınız ölçümler olmalıdır.</p>
+<h2>📋 Gereksinimler</h2>
+<ul>
+<li>Foundry kurulu olmalı; <code>forge --version</code> komutunu çalıştırarak doğrulayın. Gerekirse <a href="https://www.getfoundry.sh/introduction/installation">resmî kurulum kılavuzunu</a> izleyin.</li>
+<li>Örnek proje için terminal ve yeni, geçici bir dizin.</li>
+<li>Solidity fonksiyonları, mapping’ler ve payable çağrılar hakkında temel bilgi.</li>
+<li>Wallet, RPC adresi veya gerçek Ether gerekmez. Testler Foundry’nin yerel test EVM’sinde çalışır.</li>
+</ul>
+<h2>🛠️ Adım 1: Karşılaştırabileceğiniz Bir Başlangıç Oluşturun</h2>
+<p>Örneği ilgisiz bağımlılıklardan ayırmak için temiz bir projeyle başlayın. <code>forge init</code>, standart kaynak ve test dizinlerini oluşturur; assertion’lar ve test cheatcode’ları için Forge Standard Library’yi de içerir.</p>
+<pre><code class="language-bash">forge init gas-optimization-lab
+cd gas-optimization-lab
+</code></pre>
+<p>Düzenleme yapmadan önce oluşturulan projeyi bir kez build edip test edin. Alıştırmanın geri kalanında <code>foundry.toml</code> içindeki compiler ve optimizer ayarlarını koruyun. Compiler sürümü, optimizer ayarları, EVM hedefi, test girdileri ve transaction durumu aynı kalmadıkça gas karşılaştırması anlamlı değildir. <a href="https://docs.soliditylang.org/en/latest/using-the-compiler.html#optimizer-options">Solidity compiler dokümantasyonu</a> optimizer seçeneklerini, <a href="https://www.getfoundry.sh/projects">Foundry proje kılavuzu</a> ise proje yapılandırmasını açıklar.</p>
+<p>Anlamlı bir önce/sonra sonucu için başlangıç uygulamasını kaydedin ve aynı testleri her sürümde çalıştırın. Her seferinde tek bir etkeni değiştirin: örneğin önce dinamik <code>memory</code> girdisini <code>calldata</code> ile, sonra revert string’ini custom error ile karşılaştırın. İki farklı fonksiyon iş yükünü karşılaştırıp aradaki farkı tek bir keyword’e bağlamayın.</p>
+<h2>🛠️ Adım 2: Birlikte Kullanılan State Değerlerini Paketleyin</h2>
+<p>Solidity, value-type state değişkenlerini bildirim sırasına göre yerleştirir. 32 byte’tan küçük ve bitişik değerler sığmaları hâlinde aynı slot’u paylaşabilir. Aşağıdaki son sözleşmede <code>owner</code> (20 byte), <code>paused</code> (1 byte) ve <code>lastDepositAt</code> (8 byte) tek bir 32 byte slot’a sığar. Mapping’in kendine ait bir başlangıç slot’u vardır; kayıtları hashing ile adreslendiğinden bu bildirimlerle birlikte paketlenmez.</p>
+<p>Timestamp bilinçli olarak <code>uint64</code> sınırında tutulur; Unix timestamp’leri için pratikteki tüm deployment sürelerini karşılayacak genişliktedir. Daraltan tür dönüşümleri kontrol etmek yerine değeri keser. Bu invariant’ı kabul etmiyorsanız veya sözleşmenin tam aralığı koruması gerekiyorsa <code>uint256</code> kullanın. Daha önemlisi, yalnızca görünümü sıkıştırmak için türü küçültmeyin. Komşu alanları koruyarak tek bir packed alan güncellendiğinde compiler ek maskeleme veya read/modify/write işlemi üretebilir. Packing, alanlar birlikte kullanılıyorsa ya da ayrı bir slot’u ortadan kaldırıyorsa daha çok işe yarayabilir; derlenmiş yerleşimi ve gas raporunu inceleyin.</p>
+<p>Birlikte değişen state’i yakın tutun; ürün gerektirmedikçe yinelenen sayaçlar veya önbelleklenmiş değerler eklemeyin. Her ek persistent değer, korunması gereken başka bir invariant oluşturur. Upgrade edilebilir sözleşmelerde bildirim sırasını veya türleri değiştirmek storage yerleşimini değiştirip uyumluluğu bozabilir; bu örneği uygulamadan önce proxy’nin storage kurallarını inceleyin.</p>
+<p>Bildirim sırasının etkisini düşünmek için <code>uint128, uint128, uint256</code> düzenini ele alın: ilk iki değer tek slota sığarken üçüncü değer yeni bir slot kullanır. Araya <code>uint256</code> koyarsanız iki dar değer aynı slota gelemez ve toplamda üç slot gerekebilir. Bu, storage yerleşiminin derleme zamanında hesaplandığını gösterir; gerçek fonksiyon maliyetini ise yalnızca layout çıktısı değil, okuma ve yazmaların birlikte gerçekleşip gerçekleşmemesi belirler. Ayrıntılı kurallar ve uyarılar için <a href="https://docs.soliditylang.org/en/latest/internals/layout_in_storage.html">resmî storage layout dokümantasyonuna</a> bakın.</p>
+<h2>🛠️ Adım 3: Salt Okunur Dinamik Girdileri Calldata ile Alın</h2>
+<p>Toplu bakiye sorgusu bir adres dizisi alır ancak bu girdiyi değiştirmez veya saklamaz. <code>external</code> fonksiyonda dizi <code>address[] calldata</code> olarak tanımlanabilir; böylece Solidity tüm girdiyi baştan memory’ye kopyalamak yerine elemanları kullanıldıkça çözümleyebilir. Resmî <a href="https://docs.soliditylang.org/en/latest/types.html#data-location">data location başvurusu</a>, kopyaları önleyip veriyi değiştirilemez kıldığı için uygun durumlarda <code>calldata</code> kullanılmasını önerir.</p>
+<p>Çıktı dizisi farklıdır: fonksiyon yeni değerler oluşturup döndürdüğü için dönüş türü <code>memory</code> olur. <code>calldata</code>, <code>memory</code> için her durumda kullanılabilecek bir alternatif değildir. Fonksiyonun memory dizisi oluşturması ya da değiştirmesi gerekiyorsa veya arayüz başka bir konum gerektiriyorsa <code>memory</code> kullanın. Kazanç fonksiyon gövdesine, girdi uzunluğuna ve compiler’a bağlıdır. ABI ile kodlanmış transaction verisinin de kendi intrinsic maliyeti vardır; bu tercih uzun bir adres listesini bedava yapmaz.</p>
+<h2>🛠️ Adım 4: Custom Error Kullanın ve Vault’u Birleştirin</h2>
+<p>Tam sözleşmeyi <code>src/GasAwareVault.sol</code> dosyasına ekleyin. Error’lar yapılandırılmış hata verisi sunar; kontrollü withdrawal ise checks-effects-interactions sırasını izler: Ether gönderilmeden önce çağıranın bakiyesi güncellenir. Alıcı transferi reddederse revert state değişikliklerini de geri alır. <a href="https://docs.soliditylang.org/en/latest/contracts.html#custom-errors">Solidity custom error kılavuzu</a>, bunların <code>revert</code> ve <code>require</code> ile kullanımını açıklar.</p>
+<pre><code class="language-solidity">// SPDX-License-Identifier: MIT
+pragma solidity ^0.8.20;
+
+error Unauthorized();
+error VaultPaused();
+error ZeroAmount();
+error InsufficientBalance(uint256 available, uint256 requested);
+error EtherTransferFailed();
+
+contract GasAwareVault {
+    address public owner;
+    bool public paused;
+    uint64 public lastDepositAt;
+    mapping(address => uint256) public balances;
+
+    constructor() {
+        owner = msg.sender;
+    }
+
+    function setPaused(bool value) external {
+        if (msg.sender != owner) revert Unauthorized();
+        paused = value;
+    }
+
+    function deposit() external payable {
+        if (paused) revert VaultPaused();
+        if (msg.value == 0) revert ZeroAmount();
+
+        balances[msg.sender] += msg.value;
+        lastDepositAt = uint64(block.timestamp);
+    }
+
+    function balanceOfMany(address[] calldata accounts)
+        external
+        view
+        returns (uint256[] memory amounts)
+    {
+        amounts = new uint256[](accounts.length);
+        for (uint256 i = 0; i &#x3C; accounts.length; ++i) {
+            amounts[i] = balances[accounts[i]];
+        }
+    }
+
+    function withdraw(uint256 amount) external {
+        if (paused) revert VaultPaused();
+        if (amount == 0) revert ZeroAmount();
+
+        uint256 available = balances[msg.sender];
+        if (amount > available) {
+            revert InsufficientBalance(available, amount);
+        }
+
+        balances[msg.sender] = available - amount;
+        (bool sent, ) = payable(msg.sender).call{value: amount}("");
+        if (!sent) revert EtherTransferFailed();
+    }
+}
+</code></pre>
+<p>Custom error’lar genellikle açıklayıcı string’lerden daha kompakt revert verisi üretir ve istemcilerin kullanılabilir/yetkili miktar gibi parametreleri çözmesine izin verir. Başarısız bir transaction’ı ücretsiz hâle getirmezler; revert yine gas harcar. Hata verisi başka bir çağrıdan da aktarılabileceği için istemci, çözümlenen error’ın hangi sözleşmeden çıktığını kanıtladığını varsaymamalıdır. Revert parametrelerine sır koymayın; bu veriler çağıran tarafından görülebilir.</p>
+<h2>🧪 Adım 5: State Değişikliklerini ve Revert Verisini Test Edin</h2>
+<p><code>test/GasAwareVault.t.sol</code> dosyasını bu odaklı testlerle değiştirin. Testler başarılı bir yatırma ve kısmi çekmeyi, fazla çekimdeki tam custom error verisini ve hem bakiyesi olan hem boş adresler için toplu okuma sonucunu kontrol eder.</p>
+<pre><code class="language-solidity">// SPDX-License-Identifier: MIT
+pragma solidity ^0.8.20;
+
+import {Test} from "forge-std/Test.sol";
+import {GasAwareVault, InsufficientBalance} from "../src/GasAwareVault.sol";
+
+contract GasAwareVaultTest is Test {
+    GasAwareVault internal vault;
+    address internal alice = address(0xA11CE);
+
+    function setUp() public {
+        vault = new GasAwareVault();
+        vm.deal(alice, 10 ether);
+    }
+
+    function test_DepositAndWithdrawUpdatesState() public {
+        vm.warp(1_700_000_000);
+        vm.prank(alice);
+        vault.deposit{value: 2 ether}();
+
+        assertEq(vault.balances(alice), 2 ether);
+        assertEq(vault.lastDepositAt(), 1_700_000_000);
+
+        vm.prank(alice);
+        vault.withdraw(1 ether);
+        assertEq(vault.balances(alice), 1 ether);
+    }
+
+    function test_RejectsOversizedWithdrawalWithCustomError() public {
+        vm.prank(alice);
+        vault.deposit{value: 1 ether}();
+
+        vm.expectRevert(
+            abi.encodeWithSelector(InsufficientBalance.selector, 1 ether, 2 ether)
+        );
+        vm.prank(alice);
+        vault.withdraw(2 ether);
+    }
+
+    function test_BalanceOfManyReturnsEachBalance() public {
+        vm.prank(alice);
+        vault.deposit{value: 1 ether}();
+
+        address[] memory accounts = new address[](2);
+        accounts[0] = alice;
+        accounts[1] = address(0xB0B);
+        uint256[] memory amounts = vault.balanceOfMany(accounts);
+
+        assertEq(amounts[0], 1 ether);
+        assertEq(amounts[1], 0);
+    }
+}
+</code></pre>
+<h2>🧪 Adım 6: Aynı İş Yükünü Karşılaştırın</h2>
+<p>Proje dizininde build’i, testleri ve gas raporunu çalıştırın:</p>
+<pre><code class="language-bash">forge build
+forge test --gas-report
+</code></pre>
+<p>Build başarıyla bitmelidir. Forge üç testin geçtiğini göstermeli; error testi <code>InsufficientBalance(1 ether, 2 ether)</code> verisini doğrulamalı, toplu sorgu testi ise <code>1 ether</code> ve <code>0</code> döndürmelidir. Gas raporu bu compiler yapılandırmasındaki fonksiyon ölçümlerini kaydeder. Bu seçenek için Foundry’nin <a href="https://www.getfoundry.sh/forge/reference/test">test başvurusuna</a> bakın.</p>
+<p>Şimdi kaydettiğiniz başlangıç sürümünde aynı testleri ve girdileri çalıştırın, ardından karşılık gelen fonksiyon satırlarını karşılaştırın. Compiler ve optimizer yapılandırmasını sabit tutun; her ölçümde tek bir değişiklik yapın. Farklı toplu girdi uzunlukları ve gerçekçi storage durumlarıyla tekrarlayın: ilk yatırma bir slot’u başlatırken sonraki yatırmalar onu günceller; bu çağrıların maliyeti aynı değildir. Sonuçla birlikte compiler sürümünü, optimizer ayarlarını, EVM hedefini ve test kurulumunu kaydedin. Tek bir yerel raporu her chain ve transaction için geçerli bir tasarruf yüzdesi gibi sunmayın.</p>
+<p>Rapor gas birimlerini karşılaştırır; Ether cinsinden gerçek ücret ayrıca ağın ücret koşullarına bağlıdır. Bu yüzden iki kod sürümünün gas raporu uygulama maliyetini karşılaştırmak içindir, kullanıcıya kesilecek nihai tutarı tahmin etmez. Ölçümleri sürüm kontrolündeki bir baseline ile saklamak, sonraki compiler güncellemelerinde değişimin hangi koddan geldiğini ayırt etmeyi de kolaylaştırır.</p>
+<hr>
+<h2>🏁 Sonuç</h2>
+<p>Vault üç sınırlı tekniği gösteriyor: uyumlu state alanlarını bilinçli düzenlemek, gereksiz girdi kopyasını <code>calldata</code> ile önlemek ve hataları custom error’larla kodlamak. Bunların değeri gerçek erişim biçimine ve build ayarlarına bağlıdır; bu nedenle testleri ve önce/sonra gas raporlarını kodla birlikte tutun. Üretime geçmeden önce reentrancy ve invariant testleri ekleyin, deployment modeline göre storage yerleşimini inceleyin ve bağımsız güvenlik denetimi alın.</p>]]></content:encoded>
+      <category><![CDATA[Solidity]]></category>
+      <category><![CDATA[Ethereum]]></category>
+      <category><![CDATA[EVM]]></category>
+      <media:thumbnail url="https://suaybsimsek.com/images/solidity-gas-optimization-thumbnail.webp" />
+    </item>
+    <item>
+      <title><![CDATA[Kotlin Coroutines ve Flow: Structured Concurrency Temelleri]]></title>
+      <link>https://suaybsimsek.com/tr/posts/kotlin-coroutines-flow</link>
+      <description><![CDATA[Kotlin/JVM ile suspend fonksiyonları, structured concurrency ve soğuk Flow kullanan bir sıcaklık panosu kurun; çıktıyı ve iptal davranışını doğrulayın.]]></description>
+      <pubDate>Sat, 05 Dec 2026 00:00:00 GMT</pubDate>
+      <atom:updated>2026-12-05T00:00:00.000Z</atom:updated>
+      <guid isPermaLink="true">https://suaybsimsek.com/tr/posts/kotlin-coroutines-flow</guid>
+      <content:encoded><![CDATA[<p>Bir ekranın birden fazla sonucu aynı anda yüklemesi veya zaman içinde güncellenen bir kaynağı dinlemesi gerekebilir. Böyle bir kodda işin kime ait olduğunu da bilmek önemlidir: çalışma ne zaman başlar, ne tamamlanmasını bekler ve nasıl durur? Bu yazıda küçük bir sıcaklık panosu kurarak bu kuralları somutlaştıracağız.</p>
+<h2>🌟 Ne Oluşturacağız?</h2>
+<p>Tamamlandığında Kotlin/JVM programımız iki odanın ölçümünü eşzamanlı yükleyecek, sonucu doğrulayacak ve ardından yeni ölçümler içeren bir akışı toplayacak. Eşzamanlı istekleri bir coroutine scope yönetecek; böylece bu istekler onları başlatan işlemden uzun yaşamayacak. Soğuk bir <code>Flow</code>, çalışmasını toplama başlayana kadar erteler ve toplayıcı yalnızca istediği değerleri aldığında üst akışı durdurur.</p>
+<p>Gerçek bir sensör veya ağ servisi yerine sabit değerler ve belirlenebilir gecikmeler kullanacağız. Böylece örnek çalıştırılabilir kalırken askıya alınabilir I/O işlemlerinin nereye konduğunu da gösterecek. Temel ayrım şu: coroutine, yaşam döngüsü olan bir iş birimidir; flow ise bir toplayıcı coroutine içinde çalışan değer dizisini tarif eder.</p>
+<h2>📋 Gereksinimler</h2>
+<ul>
+<li>JDK 17 veya üzeri ve Gradle wrapper'ı bulunan bir Kotlin/JVM Gradle projesi.</li>
+<li>Fonksiyonlar, data class'lar, listeler ve lambda'lar hakkında temel Kotlin bilgisi.</li>
+<li>Örneklerde Kotlin Gradle plugin <code>2.2.20</code> ve <code>kotlinx-coroutines-core</code> <code>1.11.0</code> kullanılıyor. Sürüm ve bağımlılık tanımı <a href="https://github.com/Kotlin/kotlinx.coroutines#using-in-your-projects">resmî kotlinx.coroutines proje kurulumuna</a> dayanıyor; sistemdeki Gradle sürümünü varsaymak yerine projenizin wrapper'ını kullanın.</li>
+</ul>
+<h2>🛠️ Adım 1: Coroutines Bağımlılığını Ekleme</h2>
+<p>Core artifact, bu örnekte kullandığımız coroutine builder'larını ve <code>Flow</code> API'lerini içerir. Bu yapılandırmayı proje kökündeki <code>build.gradle.kts</code> dosyasına ekleyin. Application plugin wrapper için <code>run</code> görevi sağlar; <code>MainKt</code>, <code>Main.kt</code> içindeki en üst düzey <code>main</code> fonksiyonunun JVM giriş noktasıdır.</p>
+<pre><code class="language-kotlin">plugins {
+    kotlin("jvm") version "2.2.20"
+    application
+}
+
+repositories {
+    mavenCentral()
+}
+
+dependencies {
+    implementation("org.jetbrains.kotlinx:kotlinx-coroutines-core:1.11.0")
+}
+
+kotlin {
+    jvmToolchain(17)
+}
+
+application {
+    mainClass.set("MainKt")
+}
+</code></pre>
+<p>Sonraki adımlardaki Kotlin kaynak dosyalarını <code>src/main/kotlin/</code> altına yerleştirin. Gradle projeyi çalıştırırken bu bağımlılığı indirir; örnek için ayrıca bir Flow artifact'i gerekmez. Zaten bir Kotlin/JVM projeniz varsa uyumlu mevcut plugin ve toolchain ayarlarınızı koruyup yalnızca coroutines bağımlılığını ekleyebilirsiniz.</p>
+<h2>🛠️ Adım 2: Askıya Alınabilir Bir İşlem Yazma</h2>
+<p>Bir <code>suspend</code> fonksiyon, işlem beklerken thread'i bloke etmeden askıya alınabilir. Tek başına coroutine oluşturmaz; onu bir coroutine builder'ı veya başka bir suspend fonksiyonu çağırmalıdır. Burada <code>delay</code>, uzak I/O işleminin yerini tutuyor; <code>Thread.sleep</code> gibi thread'i durdurmak yerine işbirlikçi biçimde askıya alınıyor. Dil ve builder modeli için <a href="https://kotlinlang.org/docs/coroutines-basics.html">Kotlin coroutines temelleri rehberine</a> bakabilirsiniz.</p>
+<p><code>Sensors.kt</code> dosyasını oluşturun. Sabit değerler doğrulamayı tekrarlanabilir kılar; bilinmeyen oda için açıkça hata vermek de yanlış bir ölçüm döndürülmesini önler.</p>
+<pre><code class="language-kotlin">import kotlinx.coroutines.delay
+
+data class Reading(val room: String, val celsius: Double)
+
+suspend fun readTemperature(room: String): Reading {
+    delay(80)
+    val celsius = when (room) {
+        "kitchen" -> 21.5
+        "office" -> 20.0
+        else -> error("Unknown room: $room")
+    }
+    return Reading(room, celsius)
+}
+</code></pre>
+<p>İlk çağrı için <code>runBlocking</code>'i yalnızca komut satırı sınırında kullanın. Bir coroutine başlatır ve coroutine ile çocukları tamamlanana kadar ana thread'i bloke eder. Uygulama kodunda genellikle yaşam döngüsüne bağlı bir scope'tan veya mevcut bir suspend çağrısından başlanmalıdır; istek ya da arayüz kodunun içine <code>runBlocking</code> yerleştirilmemelidir.</p>
+<pre><code class="language-kotlin">import kotlinx.coroutines.runBlocking
+
+fun main() = runBlocking {
+    val reading = readTemperature("kitchen")
+    println("Single reading: $reading")
+}
+</code></pre>
+<h2>🛠️ Adım 3: Eşzamanlı İşleri Tek Bir Scope'ta Tutma</h2>
+<p>Birbirinden bağımsız iki istek eşzamanlı çalışabilir; yine de yaşam süreleri onları başlatan üst işleme bağlı olmalıdır. <code>coroutineScope</code> çocuklarının tamamlanmasını bekler ve iptali iletir; bir çocuk başarısız olursa kardeşleri de iptal edilir. <code>async</code> builder'ı bir <code>Deferred</code> döndürür, <code>await()</code> ise sonucu alır. Bu, başıboş arka plan işi değil, structured concurrency yaklaşımıdır.</p>
+<p><code>Dashboard.kt</code> dosyasını ekleyin. Her iki okuma da sonuçlardan biri beklenmeden önce başlatılır. İkinci işlem önce tamamlansa bile sonuç listesi mutfak-sonra-ofis sırasını korur.</p>
+<pre><code class="language-kotlin">import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
+
+suspend fun loadDashboard(): List&#x3C;Reading> = coroutineScope {
+    val kitchen = async { readTemperature("kitchen") }
+    val office = async { readTemperature("office") }
+    listOf(kitchen.await(), office.await())
+}
+</code></pre>
+<p>İhtiyaç duyduğunuz en dar scope'u tercih edin. <code>coroutineScope</code> yerine <code>GlobalScope</code> kullanmayın: ayrılmış işler çağıranın iptal ve tamamlanma sınırını kaybeder. Ayrıca sonuçları birbirine bağlı iki işlemi ayrı coroutine'lerde çalıştırmayın; böyle bir durumda işleri sıralı tutmak bağımlılığı görünür kılar.</p>
+<h2>🛠️ Adım 4: Güncellemeleri Soğuk Bir Flow Olarak Modelleme</h2>
+<p><code>Flow</code>, oluşturulduğu anda başlayan bir arka plan kuyruğu değil, asenkron değerlerin tanımıdır. <code>flow</code> builder'ı her toplamada bloğunu çalıştırır; <code>emit</code> de aşağı akışa tek bir değer gönderir. Soğuk akış modelini, operatörleri ve iptali <a href="https://kotlinlang.org/docs/flow.html">resmî Flow rehberinde</a> bulabilirsiniz.</p>
+<p><code>TemperatureFlow.kt</code> dosyasını oluşturun. <code>finally</code> bloğu üst akışın yaşam döngüsünü görünür kılar. Aşağı akıştaki bir operatör toplamayı erken bitirdiğinde flow iptal edilir ve temizlik kodu yine çalışır.</p>
+<pre><code class="language-kotlin">import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.flow
+
+fun temperatureUpdates(room: String): Flow&#x3C;Reading> = flow {
+    try {
+        for (celsius in listOf(20.0, 20.5, 21.0, 21.5)) {
+            delay(100)
+            println("source: $room=$celsius")
+            emit(Reading(room, celsius))
+        }
+    } finally {
+        println("source closed")
+    }
+}
+</code></pre>
+<p>Üretici sıralı çalışır; her <code>emit</code> için ayrıca coroutine başlatmaya gerek yoktur. <code>filter</code> gibi operatörler değerleri dönüştürürken sahiplik kuralını değiştirmez. Toplayıcı kendi üst scope'u tarafından da iptal edilebilir; iptal, işbirliğine açık üreticinin durup kaynaklarını bırakabilmesi için yukarı taşınır. Temizlik için <code>finally</code> kullanın; her <code>Throwable</code> değerini yakalayıp devam ederek iptali yutmayın.</p>
+<h2>🧪 Adım 5: Toplama, Doğrulama ve İptali Gözlemleme</h2>
+<p>Önceki <code>Main.kt</code> dosyasını aşağıdaki tam sürümle değiştirin. Kod, eşzamanlı iki sonucu doğrular; henüz toplanmayan bir flow oluşturur, <code>20.5</code> altındaki ölçümleri eler ve iki eşleşme sonrasında <code>take(2)</code> ile durur. <code>take</code>, sınırına ulaştığında toplamayı bitirir ve üst akışı iptal eder. Bu nedenle kaynak temizleme mesajı son kontrolden önce görünür.</p>
+<pre><code class="language-kotlin">import kotlinx.coroutines.flow.filter
+import kotlinx.coroutines.flow.collect
+import kotlinx.coroutines.flow.take
+import kotlinx.coroutines.runBlocking
+
+fun main() = runBlocking {
+    val dashboard = loadDashboard()
+    val expected = listOf(
+        Reading("kitchen", 21.5),
+        Reading("office", 20.0),
+    )
+    check(dashboard == expected) { "Dashboard readings did not match" }
+    println("Dashboard validated: $dashboard")
+
+    val updates = temperatureUpdates("kitchen")
+    println("Flow created; collection has not started")
+    updates
+        .filter { it.celsius >= 20.5 }
+        .take(2)
+        .collect { reading ->
+            println("collector: ${reading.room}=${reading.celsius} C")
+        }
+
+    println("All checks passed.")
+}
+</code></pre>
+<p>Projeyi kök dizininden çalıştırın. Ölçümler ve sıralama belirlenebilirdir; doğruluk kontrolüne scheduler veya makine hızını dahil etmemek için geçen süreyi doğrulamıyoruz.</p>
+<pre><code class="language-bash">./gradlew run
+</code></pre>
+<p>Beklenen çıktı:</p>
+<pre><code class="language-text">Dashboard validated: [Reading(room=kitchen, celsius=21.5), Reading(room=office, celsius=20.0)]
+Flow created; collection has not started
+source: kitchen=20.0
+source: kitchen=20.5
+collector: kitchen=20.5 C
+source: kitchen=21.0
+collector: kitchen=21.0 C
+source closed
+All checks passed.
+</code></pre>
+<p>İlk kaynak satırı ancak <code>collect</code> başladıktan sonra görünür. <code>20.0</code> değeri üst akışta yayınlanır ama <code>filter</code> tarafından elenir; sonraki iki değer toplayıcıya ulaşır ve <code>take(2)</code>, <code>21.5</code> değerinden önce toplamayı bitirir. Pano kontrolü başarısızsa oda eşlemesini ve <code>Dashboard.kt</code> ile <code>Sensors.kt</code> dosyalarının aynı source set içinde olduğunu doğrulayın. Derleyici coroutine referanslarını bulamıyorsa Gradle'ın bağımlılığı indirdiğini kontrol edin ve Gradle projesini yenileyin.</p>
+<hr>
+<h2>🏁 Sonuç</h2>
+<p>Pano, istek işlerini <code>coroutineScope</code> içinde tutar, bağımsız sonuçları <code>async</code>/<code>await</code> ile sunar ve güncellemeleri çalışmayı ve iptali toplayıcının yönettiği soğuk bir <code>Flow</code> olarak modeller. Sonraki adımda belirlenebilir üreticiyi gerçek repository veya sensör API'nizle değiştirin; akışı uzun ömürlü bir uygulama yaşam döngüsüne bağlamadan önce hata, iptal ve boş akış senaryoları için testler ekleyin.</p>]]></content:encoded>
+      <category><![CDATA[Kotlin]]></category>
+      <category><![CDATA[Reaktif Programlama]]></category>
+      <category><![CDATA[Başlangıç Rehberi]]></category>
+      <media:thumbnail url="https://suaybsimsek.com/images/kotlin-coroutines-flow-thumbnail.webp" />
+    </item>
+    <item>
       <title><![CDATA[Next.js 16’da Kimlik Doğrulama: Proxy Matcher ve Sunucu Tarafı Yetkilendirme]]></title>
       <link>https://suaybsimsek.com/tr/posts/nextjs-proxy-authentication-route-protection</link>
       <description><![CDATA[Next.js 16 rotalarını Auth.js ve proxy.ts ile koruyun; kimliği ve sahiplik kontrollerini Server Component’lerde, veri erişim katmanında, Route Handler’larda ve Server Action’larda tekrarlayın.]]></description>

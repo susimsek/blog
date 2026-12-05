@@ -1408,6 +1408,2052 @@ forge test -vv
       <media:thumbnail url="https://suaybsimsek.com/images/openzeppelin-erc721-nft-thumbnail.webp" />
     </item>
     <item>
+      <title><![CDATA[Docker Image Security: SBOMs, Signing, and Verification in CI]]></title>
+      <link>https://suaybsimsek.com/posts/docker-image-security-sbom-signing</link>
+      <description><![CDATA[Generate an SPDX SBOM and provenance for a Docker image, sign its immutable digest with GitHub OIDC, and verify the expected workflow identity before deployment.]]></description>
+      <pubDate>Sat, 05 Dec 2026 00:00:00 GMT</pubDate>
+      <atom:updated>2026-12-05T00:00:00.000Z</atom:updated>
+      <guid isPermaLink="true">https://suaybsimsek.com/posts/docker-image-security-sbom-signing</guid>
+      <content:encoded><![CDATA[<p>A container tag tells you where an image can be found, but not what went into it or who published it. A useful CI security gate records the image inventory, signs the exact artifact, and checks the signer before deployment. This tutorial uses Docker Buildx, GitHub Actions, and Sigstore Cosign to connect those checks to one immutable digest.</p>
+<h2>🌟 Build an Image You Can Inspect and Authenticate</h2>
+<p>An SBOM (software bill of materials) is an inventory of software components. BuildKit can attach an SPDX SBOM and build provenance to an image; Cosign can sign the image digest with GitHub's OIDC identity. These controls answer different questions: the SBOM describes contents, provenance describes the build, and a verified signature establishes that a trusted workflow signed this particular digest. None proves that the software is vulnerability-free. See Docker's <a href="https://docs.docker.com/build/metadata/attestations/sbom/">SBOM attestation guide</a> and Sigstore's <a href="https://docs.sigstore.dev/cosign/signing/signing_with_containers/">container signing guide</a>.</p>
+<p>The flow below builds once, pushes to GitHub Container Registry (GHCR), signs the digest returned by the build action, then verifies that digest against an exact workflow identity and issuer. Deployment systems should consume that same digest rather than resolving a tag again.</p>
+<h2>📋 Prerequisites</h2>
+<ul>
+<li>A Dockerfile and build context that produce the image you intend to publish. Review its base-image references, package installation, and build stages before automating the release.</li>
+<li>A GitHub repository with Actions enabled, and a GHCR package that the repository's <code>GITHUB_TOKEN</code> can publish to. Replace <code>ghcr.io/acme/payments-api</code> in the example with your lowercase package name.</li>
+<li>A workflow saved as <code>.github/workflows/image-security.yml</code>, triggered only from the protected <code>main</code> branch. Use branch protection and review rules appropriate to your repository.</li>
+<li>A runner with Docker Buildx and <code>jq</code> for the local SBOM check. The workflow installs Cosign with the official Sigstore installer action; pin every third-party action to a reviewed full commit SHA in production.</li>
+<li>Permission to configure <code>contents: read</code>, <code>packages: write</code>, and <code>id-token: write</code> for this publishing job. The OIDC permission enables token requests; it is not itself a registry or cloud permission.</li>
+</ul>
+<h2>🛠️ Step 1: Generate and Validate an SBOM</h2>
+<p>BuildKit creates attestations during the image build. For a local validation, use the local exporter: it writes the image filesystem and SBOM to a directory instead of loading the image into Docker's default image store. Docker documents this workflow and notes that the default image store does not preserve attestations; a registry push or containerd image store is needed when you want to retain them with an image. See <a href="https://docs.docker.com/build/metadata/attestations/sbom/">BuildKit SBOM attestations</a> and the <a href="https://docs.docker.com/reference/cli/docker/buildx/build/"><code>buildx build</code> reference</a>.</p>
+<p>Run this from the directory containing your Dockerfile. The check expects the generated document to be present and to have SPDX package data; adapt the package assertion if you intentionally build a minimal image with no packages.</p>
+<pre><code class="language-bash">SBOM_DIR="$(mktemp -d)"
+docker buildx build \
+  --sbom=true \
+  --output "type=local,dest=${SBOM_DIR}" \
+  .
+
+test -s "${SBOM_DIR}/sbom.spdx.json"
+jq -e '.spdxVersion != null and (.packages | type == "array" and length > 0)' \
+  "${SBOM_DIR}/sbom.spdx.json" >/dev/null
+</code></pre>
+<p>The build should exit successfully, create <code>sbom.spdx.json</code>, and let <code>jq</code> return status zero. If the file is missing, check that the active builder supports BuildKit attestations and that the local exporter is being used. Keep the generated file as a validation artifact if useful, but do not treat it as a signed claim until you verify who produced it.</p>
+<h2>🛠️ Step 2: Publish the Image with Attestations</h2>
+<p>The workflow below publishes only on pushes to <code>main</code>. Buildx pushes the image directly to GHCR and returns the manifest digest as a step output. <code>sbom: true</code> enables the SBOM attestation, while <code>provenance: mode=max</code> requests detailed build provenance. Docker's <a href="https://docs.docker.com/build/ci/github-actions/attestations/">GitHub Actions attestation guide</a> documents these action inputs and the registry requirement.</p>
+<p>Save this as <code>.github/workflows/image-security.yml</code>. Set <code>IMAGE</code> to your package, make sure that package permits writes from the repository, and keep the workflow filename and branch aligned with the identity used in the verification step. The action major versions shown are the release lines checked for this tutorial (<a href="https://github.com/actions/checkout/releases">Checkout</a>, <a href="https://github.com/docker/setup-buildx-action/releases">Buildx</a>, <a href="https://github.com/docker/login-action/releases">login</a>, <a href="https://github.com/docker/build-push-action/releases">build-push</a>, <a href="https://github.com/sigstore/cosign-installer/releases">Cosign installer</a>); tags can move, so production workflows should pin reviewed full commit SHAs.</p>
+<pre><code class="language-yaml">name: image-security
+on:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+      id-token: write
+    env:
+      IMAGE: ghcr.io/acme/payments-api
+    steps:
+      - uses: actions/checkout@v7
+      - uses: docker/setup-buildx-action@v4
+      - uses: docker/login-action@v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - id: build
+        uses: docker/build-push-action@v7
+        with:
+          context: .
+          push: true
+          tags: ${{ env.IMAGE }}:${{ github.sha }}
+          sbom: true
+          provenance: mode=max
+      - uses: sigstore/cosign-installer@v4
+      - name: Sign image digest
+        env:
+          DIGEST: ${{ steps.build.outputs.digest }}
+        run: cosign sign --yes "${IMAGE}@${DIGEST}"
+      - name: Verify image signature
+        env:
+          DIGEST: ${{ steps.build.outputs.digest }}
+          CERTIFICATE_IDENTITY: https://github.com/${{ github.repository }}/.github/workflows/image-security.yml@refs/heads/main
+        run: |
+          cosign verify "${IMAGE}@${DIGEST}" \
+            --certificate-identity="${CERTIFICATE_IDENTITY}" \
+            --certificate-oidc-issuer="https://token.actions.githubusercontent.com"
+</code></pre>
+<p>The job needs <code>id-token: write</code> because Cosign requests a GitHub OIDC token for keyless signing; GitHub's <a href="https://docs.github.com/en/actions/reference/security/oidc">OIDC reference</a> documents this permission and the token claims. The issuer and identity passed to verification limit acceptance to certificates issued for this repository's named workflow on <code>main</code>. A successful run means Cosign verified a signature for the exact digest and matched those identity constraints; it does not mean a human reviewed the source or that every dependency is safe. Keep pull-request validation separate and without signing permissions, so untrusted code cannot request a signing identity.</p>
+<h2>🧪 Step 3: Inspect the SBOM and Understand Its Scope</h2>
+<p>After the workflow succeeds, inspect the registry image by digest rather than by a tag that could later point elsewhere. Docker Scout can display an image SBOM with <a href="https://docs.docker.com/reference/cli/docker/scout/sbom/"><code>docker scout sbom</code></a>; Scout uses an attached SBOM when available or can generate one by analyzing the image. Install and authenticate the Docker Scout CLI if you use this check.</p>
+<pre><code class="language-bash">IMAGE_REF="ghcr.io/acme/payments-api@sha256:REPLACE_WITH_BUILD_DIGEST"
+docker scout sbom "$IMAGE_REF"
+</code></pre>
+<p>Expect an inventory of detected components, not a pass/fail vulnerability verdict. Compare it with your dependency lockfiles and the packages you knowingly install. In a multi-stage Dockerfile, BuildKit's default scan focuses on the final stage; build-only dependencies can be absent from that final SBOM. If those stages matter to your policy, configure <code>BUILDKIT_SBOM_SCAN_STAGE</code> or <code>BUILDKIT_SBOM_SCAN_CONTEXT</code> as described in Docker's <a href="https://docs.docker.com/build/metadata/attestations/sbom/">SBOM scope documentation</a>. Also remember that scanners may not identify every language ecosystem, copied binary, or dynamically downloaded component.</p>
+<p>Use a separate vulnerability scanner and an explicit severity policy if the release must be blocked on known issues. The SBOM makes the inventory available for that decision; it is not a substitute for the scanner, an exception process, or review of newly disclosed vulnerabilities.</p>
+<h2>🧪 Step 4: Verify the Signature Outside the Build Step</h2>
+<p>For a deployment gate or a clean verification environment, use the digest recorded by the build job. Replace the placeholder with its <code>sha256:</code> value, and keep the identity exact: it includes the GitHub owner, repository, workflow path, and branch. The expected OIDC issuer for GitHub Actions is <code>https://token.actions.githubusercontent.com</code>. Sigstore requires identity and issuer constraints for keyless verification; consult its <a href="https://docs.sigstore.dev/cosign/verifying/verify/">verification guide</a>.</p>
+<pre><code class="language-bash">IMAGE_REF="ghcr.io/acme/payments-api@sha256:REPLACE_WITH_BUILD_DIGEST"
+cosign verify "$IMAGE_REF" \
+  --certificate-identity="https://github.com/OWNER/REPOSITORY/.github/workflows/image-security.yml@refs/heads/main" \
+  --certificate-oidc-issuer="https://token.actions.githubusercontent.com"
+</code></pre>
+<p>On success, Cosign prints verified signature payloads and exits zero. A missing signature, altered digest, wrong issuer, or certificate identity that does not match the expected workflow should fail verification. Do not replace these constraints with <code>.*</code>: that would accept signatures from identities broader than the one your release policy trusts. For an image with multiple platform manifests, make sure your build, registry, verifier, and deployment agree on which digest is being signed and consumed.</p>
+<p>GitHub's OIDC claims can vary with repository creation date and configuration. If the certificate identity does not match the example, inspect the certificate and token claims, then update the expected identity deliberately rather than broadening the match; GitHub documents the current <a href="https://docs.github.com/en/actions/reference/security/oidc">OIDC claims and subject formats</a>.</p>
+<h2>🧪 Step 5: Make Verification a Release Requirement</h2>
+<p>Pass the verified digest to the deployment system as an immutable reference, for example <code>ghcr.io/acme/payments-api@sha256:...</code>. Do not verify <code>:main</code> and then deploy <code>:main</code> in a later step; a tag can move between those operations. The image used by the runtime must be the one whose signature passed the identity check.</p>
+<p>Test the gate with both a valid digest and a deliberately incorrect identity in a non-production workflow. The first should pass, and the second should return nonzero and block deployment. Also test the unsigned-image case. Preserve the build digest and workflow run URL in release metadata so an operator can trace a running image back to its publishing run. If the package is private, grant the deployment verifier read access without reusing the publisher's write token.</p>
+<hr>
+<h2>🏁 Conclusion</h2>
+<p>BuildKit's SBOM and provenance, a Cosign signature over the pushed digest, and identity-constrained verification form a traceable release check. Before relying on it in production, pin Actions by SHA, protect the publishing branch, test failure cases, define a separate vulnerability policy, and ensure deployment consumes only the digest that passed verification.</p>]]></content:encoded>
+      <category><![CDATA[Docker]]></category>
+      <category><![CDATA[Containerization]]></category>
+      <category><![CDATA[Security]]></category>
+      <media:thumbnail url="https://suaybsimsek.com/images/docker-image-security-sbom-signing-thumbnail.webp" />
+    </item>
+    <item>
+      <title><![CDATA[Next.js 16 Cache Components: use cache, cacheLife, and cacheTag]]></title>
+      <link>https://suaybsimsek.com/posts/nextjs-16-cache-components</link>
+      <description><![CDATA[Build a Next.js 16 article page that caches shared data with use cache, controls freshness with cacheLife, keeps search request-specific, and revalidates by tag.]]></description>
+      <pubDate>Sat, 05 Dec 2026 00:00:00 GMT</pubDate>
+      <atom:updated>2026-12-05T00:00:00.000Z</atom:updated>
+      <guid isPermaLink="true">https://suaybsimsek.com/posts/nextjs-16-cache-components</guid>
+      <content:encoded><![CDATA[<p>Caching is useful when a page repeatedly reads the same public data, but a cache policy should make freshness and invalidation explicit. This tutorial builds a small article feed with Next.js 16 Cache Components, then adds a search query that stays outside the shared cache.</p>
+<h2>🌟 Overview</h2>
+<p>The example reads the public Next.js sample blog endpoint and renders its first eight titles. A cached function owns the network request and snapshot timestamp; <code>cacheLife</code> selects its freshness profile, and <code>cacheTag</code> gives the entry a stable invalidation label. Search runs after the shared result is read, so each visitor's query is not mixed into the cached response.</p>
+<p>These APIs have separate jobs. <code>use cache</code> marks a function or component as cacheable. <code>cacheLife</code> defines how long its output can be reused. <code>cacheTag</code> labels the output so a server action or route handler can mark it stale later. A tag is not a cache key or an authorization check. The <a href="https://nextjs.org/docs/app/api-reference/config/next-config-js/cacheComponents">Cache Components configuration</a>, <a href="https://nextjs.org/docs/app/api-reference/directives/use-cache"><code>use cache</code></a>, <a href="https://nextjs.org/docs/app/api-reference/functions/cacheLife"><code>cacheLife</code></a>, and <a href="https://nextjs.org/docs/app/api-reference/functions/cacheTag"><code>cacheTag</code></a> references describe these boundaries in more detail.</p>
+<h2>📋 Prerequisites</h2>
+<ul>
+<li>Node.js and pnpm installed, with a Next.js 16.4.5 App Router project.</li>
+<li>A project that can make an outbound request to <code>https://api.vercel.app/blog</code> during its build or server render.</li>
+<li>A Node.js server deployment. This example uses a Server Action and runtime cache invalidation, so it is not a static-export tutorial.</li>
+<li>Basic familiarity with TypeScript, Server Components, and HTML forms.</li>
+</ul>
+<p>The examples target Next.js 16.4.5. They do not require a database, API key, or client-side state library. The sample endpoint is also used in the official <a href="https://nextjs.org/docs/app/api-reference/functions/fetch">Next.js <code>fetch</code> reference</a>.</p>
+<h2>🛠️ Step 1: Enable Cache Components</h2>
+<p>In an existing App Router project, add the top-level <code>cacheComponents</code> option in <code>next.config.ts</code>. The explicit <code>partialPrefetching</code> value avoids leaving that related behavior implicit in this Next.js 16.4.5 setup. Preserve any other settings your application already needs; do not replace its config wholesale.</p>
+<pre><code class="language-typescript">import type { NextConfig } from 'next';
+
+const nextConfig: NextConfig = {
+  cacheComponents: true,
+  partialPrefetching: true,
+};
+
+export default nextConfig;
+</code></pre>
+<p>Restart the development server after changing configuration. Cache Components is an opt-in model: the <code>use cache</code> directive below will not work as intended if the option is absent. If your project uses <code>output: 'export'</code>, use a server deployment for this example instead; the static export cannot execute its Server Action or on-demand revalidation endpoint. See the official <a href="https://nextjs.org/docs/app/guides/static-exports">static export guide</a>.</p>
+<h2>🛠️ Step 2: Cache a Shared Data Snapshot</h2>
+<p>Create <code>lib/posts.ts</code>. The cached scope fetches public data, checks the shape at runtime, and returns only the fields this page needs. The generation timestamp is part of the cached output, so a cache hit keeps the same timestamp; it is a useful observation point, not a claim about when the visitor loaded the page.</p>
+<pre><code class="language-typescript">import { cacheLife, cacheTag } from 'next/cache';
+
+export type BlogPost = {
+  id: string | number;
+  title: string;
+};
+
+export type PostSnapshot = {
+  posts: BlogPost[];
+  generatedAt: string;
+};
+
+function isBlogPost(value: unknown): value is BlogPost {
+  if (typeof value !== 'object' || value === null) {
+    return false;
+  }
+
+  return (
+    'id' in value &#x26;&#x26;
+    (typeof value.id === 'string' || typeof value.id === 'number') &#x26;&#x26;
+    'title' in value &#x26;&#x26;
+    typeof value.title === 'string'
+  );
+}
+
+export async function getPostSnapshot(): Promise&#x3C;PostSnapshot> {
+  'use cache';
+
+  cacheLife('minutes');
+  cacheTag('sample-blog-posts');
+
+  const response = await fetch('https://api.vercel.app/blog');
+  if (!response.ok) {
+    throw new Error(`Blog API returned ${response.status}`);
+  }
+
+  const body: unknown = await response.json();
+  if (!Array.isArray(body) || !body.every(isBlogPost)) {
+    throw new Error('Blog API returned an unexpected response');
+  }
+
+  return {
+    posts: body.filter(isBlogPost).slice(0, 8),
+    generatedAt: new Date().toISOString(),
+  };
+}
+</code></pre>
+<p><code>cacheLife('minutes')</code> is a built-in profile for frequently updated content. Its profile defines client staleness, server revalidation, and expiration behavior; it is not a promise that every request checks the origin after exactly one minute. A project can also redefine profiles, so choose a policy that reflects the source's update rate. <code>cacheLife</code> belongs inside the same function as <code>use cache</code>, not at module scope.</p>
+<p>The endpoint contains public, shared data, and this function has no user-specific input. That makes a shared cache appropriate. If the returned value depends on a tenant, locale, or other safe partition, pass that value into the cached function so it contributes to the cache key. Never rely on a tag to separate private users.</p>
+<h2>🛠️ Step 3: Keep Search Outside the Cache</h2>
+<p>Create <code>app/page.tsx</code>. The page passes the <code>searchParams</code> promise to a child rendered under React <code>Suspense</code>. The child awaits the request-time query outside the cached function, reads the shared snapshot, then filters the small list for this response. Next.js 16 models <code>searchParams</code> as a promise; cached scopes cannot read request-time APIs directly. The <a href="https://nextjs.org/docs/app/api-reference/directives/use-cache"><code>use cache</code> constraints</a> explain why request data should be read outside and passed as deliberate inputs when it truly belongs in the cache key.</p>
+<pre><code class="language-tsx">import { Suspense } from 'react';
+import { refreshPosts } from './actions';
+import { getPostSnapshot } from '@/lib/posts';
+
+type PageProps = {
+  searchParams: Promise&#x3C;{ q?: string | string[] }>;
+};
+
+export default function HomePage({ searchParams }: PageProps) {
+  return (
+    &#x3C;main>
+      &#x3C;h1>Cached article feed&#x3C;/h1>
+      &#x3C;p>The list is shared; the title filter is evaluated for this request.&#x3C;/p>
+      &#x3C;form action={refreshPosts}>
+        &#x3C;button type="submit">Refresh cached data&#x3C;/button>
+      &#x3C;/form>
+      &#x3C;Suspense fallback={&#x3C;p>Loading articles...&#x3C;/p>}>
+        &#x3C;FilteredPosts searchParams={searchParams} />
+      &#x3C;/Suspense>
+    &#x3C;/main>
+  );
+}
+
+async function FilteredPosts({ searchParams }: PageProps) {
+  const rawQuery = (await searchParams).q;
+  const queryValue = Array.isArray(rawQuery) ? (rawQuery[0] ?? '') : (rawQuery ?? '');
+  const query = queryValue.trim().toLowerCase();
+  const snapshot = await getPostSnapshot();
+  const posts = snapshot.posts.filter(post => post.title.toLowerCase().includes(query));
+
+  return (
+    &#x3C;section>
+      &#x3C;form method="get">
+        &#x3C;label htmlFor="q">Filter titles&#x3C;/label>
+        &#x3C;input id="q" name="q" defaultValue={Array.isArray(rawQuery) ? rawQuery[0] : rawQuery} />
+        &#x3C;button type="submit">Search&#x3C;/button>
+      &#x3C;/form>
+      &#x3C;p>
+        Cached snapshot generated at &#x3C;time dateTime={snapshot.generatedAt}>{snapshot.generatedAt}&#x3C;/time>
+      &#x3C;/p>
+      {posts.length === 0 ? (
+        &#x3C;p>No titles match this search.&#x3C;/p>
+      ) : (
+        &#x3C;ul>
+          {posts.map(post => (
+            &#x3C;li key={post.id}>{post.title}&#x3C;/li>
+          ))}
+        &#x3C;/ul>
+      )}
+    &#x3C;/section>
+  );
+}
+</code></pre>
+<p>This split keeps arbitrary search text out of the cache key because filtering is cheap and uses the same eight cached records. If a search term changes an expensive database query or remote request, make that value an explicit argument to a separately cached function instead; otherwise distinct inputs could incorrectly share one result. The <code>Suspense</code> fallback lets Next.js prerender the surrounding shell while request-time search data resolves.</p>
+<h2>🛠️ Step 4: Invalidate by Tag</h2>
+<p>Create <code>app/actions.ts</code>. A Server Action is a useful place to mark the shared entry stale after an editorial update or when an operator requests a refresh. This demo does not mutate the public sample API; it shows the invalidation signal only. In a real app, call it after the source write succeeds, not before.</p>
+<pre><code class="language-typescript">'use server';
+
+import { revalidateTag } from 'next/cache';
+
+export async function refreshPosts() {
+  revalidateTag('sample-blog-posts', 'max');
+}
+</code></pre>
+<p>The tag string must match the value passed to <code>cacheTag</code>. The recommended <code>'max'</code> profile uses stale-while-revalidate: the next request can receive the old snapshot while Next.js refreshes it, and a later request can see the new one. This avoids making every reader wait for the upstream source. The second argument is required in current Next.js guidance; the old one-argument call is deprecated. Use <a href="https://nextjs.org/docs/app/api-reference/functions/revalidateTag"><code>revalidateTag</code></a> for this behavior. For a Server Action that must show a user's own write immediately, Next.js documents <code>updateTag</code> as the read-your-own-writes option.</p>
+<p>Tags group cache entries for invalidation; they do not change the cache key. A tag may intentionally cover several cached functions, such as a feed and its category pages. Keep tag names stable and specific enough that an update does not refresh unrelated data. Since this feed is public and has one shared result, a single collection tag is sufficient.</p>
+<h2>🧪 Step 5: Verify the Cache and Search Behavior</h2>
+<p>Run the production path so you can inspect the same server behavior that handles a Server Action:</p>
+<pre><code class="language-bash">pnpm build
+pnpm start
+</code></pre>
+<p>Expected: the build completes, the server prints its local URL, and <code>/</code> shows up to eight article titles plus a snapshot timestamp. Search with <code>/?q=next</code>; the list should narrow to titles containing “next”, while the snapshot timestamp stays the same. This demonstrates that the query filters a cached shared result instead of producing a separate remote fetch.</p>
+<p>Select “Refresh cached data”. The action marks <code>sample-blog-posts</code> stale. With <code>'max'</code>, the first render can still show the existing timestamp because refresh runs on demand in the background. Visit the page again after that refresh completes; the timestamp should advance. The article titles may remain unchanged because the public source may not have changed. A successful invalidation means the cached function becomes eligible to run again, not that it edits upstream data.</p>
+<p>For more confidence, temporarily log inside <code>getPostSnapshot</code> while testing and inspect the server output: the function should run for the initial fill and after revalidation, not for each search query or ordinary cache hit. Remove diagnostic logging before deploying. If the build cannot reach the sample endpoint, check outbound network access; the example deliberately makes the source dependency visible rather than hiding it behind a mock.</p>
+<hr>
+<h2>🏁 Conclusion</h2>
+<p>This page keeps its policy readable: <code>use cache</code> defines the reusable boundary, <code>cacheLife</code> chooses freshness, and <code>cacheTag</code> gives server code a precise invalidation handle. Search remains request-specific under <code>Suspense</code>, outside the shared data snapshot. Before production, replace the sample endpoint, choose cache profiles from real freshness requirements, and verify invalidation on the same Node.js runtime and cache topology you will deploy.</p>]]></content:encoded>
+      <category><![CDATA[Next.js]]></category>
+      <category><![CDATA[Caching]]></category>
+      <category><![CDATA[React]]></category>
+      <media:thumbnail url="https://suaybsimsek.com/images/nextjs-16-cache-components-thumbnail.webp" />
+    </item>
+    <item>
+      <title><![CDATA[SEO in Next.js: Metadata, Open Graph, Sitemap, and Robots.txt]]></title>
+      <link>https://suaybsimsek.com/posts/nextjs-seo-metadata-sitemap</link>
+      <description><![CDATA[Set page-specific metadata and social previews, then generate a sitemap and robots.txt that match a statically exported Next.js site.]]></description>
+      <pubDate>Sat, 05 Dec 2026 00:00:00 GMT</pubDate>
+      <atom:updated>2026-12-05T00:00:00.000Z</atom:updated>
+      <guid isPermaLink="true">https://suaybsimsek.com/posts/nextjs-seo-metadata-sitemap</guid>
+      <content:encoded><![CDATA[<p>Search engines and social apps need a useful description of each page before they can show it well. In this tutorial, we will set up page metadata, canonical URLs, Open Graph previews, a sitemap, and crawler rules in a Next.js App Router project. The examples are designed to be generated at build time, so they also work with a static export.</p>
+<h2>🌟 Overview</h2>
+<p>SEO is not a single setting. A page title and description describe the page; canonical metadata identifies its preferred URL; Open Graph fields shape link previews; and a sitemap lists public URLs for crawlers to discover. <code>robots.txt</code> communicates crawl preferences, but it is not an access-control mechanism. None of these files guarantees that a search engine will index a page or rank it higher. Useful content, working URLs, internal links, and crawl access still matter. Google explains the limits of sitemaps in its <a href="https://developers.google.com/search/docs/crawling-indexing/sitemaps/overview">sitemap overview</a> and the role of crawler access in its <a href="https://developers.google.com/search/docs/essentials/technical">technical requirements</a>.</p>
+<p>Next.js provides a typed Metadata API and special App Router file conventions. We will keep a small set of guide records as the source for page metadata and sitemap entries, then have the build emit the crawler files. This keeps the public URL list explicit and avoids request-time code that a static host cannot run. The <a href="https://nextjs.org/docs/app/getting-started/metadata-and-og-images">Next.js metadata guide</a> covers the supported metadata APIs.</p>
+<h2>📋 Prerequisites</h2>
+<ul>
+<li>Next.js 16.4.5 or a compatible Next.js 16 App Router project, TypeScript, and Node.js 26.13 or newer.</li>
+<li>A root-domain production URL, such as <code>https://www.example.com</code>, and a static export configured with <code>output: 'export'</code>.</li>
+<li>A <code>src/app</code> directory and permission to add build-time data under <code>src/lib</code>.</li>
+<li>A public 1200 × 630 share image at <code>public/images/site-share.png</code>, plus any route-specific images referenced below.</li>
+</ul>
+<p>The filenames below are basenames. Place them at <code>src/app/layout.tsx</code>, <code>src/lib/seo-pages.ts</code>, <code>src/app/guides/[slug]/page.tsx</code>, <code>src/app/sitemap.ts</code>, and <code>src/app/robots.ts</code> respectively. The examples assume the export directory is <code>build</code>, as in this repository; a default Next.js project commonly uses <code>out</code> instead.</p>
+<h2>🛠️ Step 1: Set site-wide metadata</h2>
+<p>Export a <code>Metadata</code> object from a Server Component layout or page. Start with a title template, a clear default description, and the canonical production origin in <code>metadataBase</code>. Next.js uses that base to resolve relative metadata URLs. Do not set the canonical URL to <code>/</code> in the root layout: child pages could inherit a homepage canonical. Give each route its own canonical URL in the next step. These exports are Server Component APIs, so do not add <code>'use client'</code> to the layout. See the <a href="https://nextjs.org/docs/app/api-reference/functions/generate-metadata">Metadata API reference</a>.</p>
+<pre><code class="language-typescript">import type { Metadata } from 'next';
+
+export const metadata: Metadata = {
+  metadataBase: new URL('https://www.example.com'),
+  title: {
+    default: 'Field Notes',
+    template: '%s | Field Notes',
+  },
+  description: 'Practical guides for building and operating web applications.',
+  openGraph: {
+    type: 'website',
+    siteName: 'Field Notes',
+    title: 'Field Notes',
+    description: 'Practical guides for building and operating web applications.',
+    url: '/',
+    images: [{ url: '/images/site-share.png', width: 1200, height: 630, alt: 'Field Notes' }],
+  },
+  twitter: {
+    card: 'summary_large_image',
+    title: 'Field Notes',
+    description: 'Practical guides for building and operating web applications.',
+    images: ['/images/site-share.png'],
+  },
+};
+</code></pre>
+<p>Replace the example hostname and descriptions with your own. The build must use the public production origin; if previews use another domain, inject a validated origin at build time. Keep descriptions page-specific. The site-wide description is only a fallback.</p>
+<h2>🛠️ Step 2: Give each route its own canonical metadata</h2>
+<p>For a known set of public guide pages, put the content facts in one small module. A shared source makes the page renderer, metadata, and sitemap agree about which routes exist. In a larger app, load validated content from the same build-time data source rather than maintaining separate lists by hand.</p>
+<pre><code class="language-typescript">export const seoPages = [
+  {
+    slug: 'metadata-basics',
+    title: 'Metadata basics in Next.js',
+    description: 'Set page titles, descriptions, and canonical URLs in the App Router.',
+    image: '/images/metadata-basics.png',
+    imageAlt: 'A metadata checklist beside a web page preview',
+    lastModified: '2026-11-18',
+  },
+  {
+    slug: 'sitemaps-and-robots',
+    title: 'Sitemaps and robots.txt',
+    description: 'Publish a sitemap and crawler rules for a static website.',
+    image: '/images/sitemaps-and-robots.png',
+    imageAlt: 'A sitemap and crawler rules for a website',
+    lastModified: '2026-11-24',
+  },
+] as const;
+</code></pre>
+<p>Next.js 16 route parameters are promises. <code>generateStaticParams</code> tells a static export which slug pages to render, while <code>generateMetadata</code> returns metadata for the same record used by the page. Set the canonical to the final public URL, not a preview hostname or a query-string variant. For a multilingual site, give each locale its own canonical and add language alternates only when those pages are genuine equivalents.</p>
+<pre><code class="language-tsx">import type { Metadata } from 'next';
+import { notFound } from 'next/navigation';
+import { seoPages } from '../../../lib/seo-pages';
+
+type Props = { params: Promise&#x3C;{ slug: string }> };
+
+const findPage = (slug: string) => seoPages.find(page => page.slug === slug);
+
+export function generateStaticParams() {
+  return seoPages.map(page => ({ slug: page.slug }));
+}
+
+export async function generateMetadata({ params }: Props): Promise&#x3C;Metadata> {
+  const { slug } = await params;
+  const page = findPage(slug);
+  if (!page) notFound();
+
+  const url = `/guides/${page.slug}`;
+  return {
+    title: page.title,
+    description: page.description,
+    alternates: { canonical: url },
+    openGraph: {
+      type: 'article',
+      siteName: 'Field Notes',
+      title: page.title,
+      description: page.description,
+      url,
+      images: [{ url: page.image, width: 1200, height: 630, alt: page.imageAlt }],
+    },
+    twitter: {
+      card: 'summary_large_image',
+      title: page.title,
+      description: page.description,
+      images: [page.image],
+    },
+  };
+}
+
+export default async function GuidePage({ params }: Props) {
+  const { slug } = await params;
+  const page = findPage(slug);
+  if (!page) notFound();
+
+  return (
+    &#x3C;main>
+      &#x3C;h1>{page.title}&#x3C;/h1>
+      &#x3C;p>{page.description}&#x3C;/p>
+    &#x3C;/main>
+  );
+}
+</code></pre>
+<p>Local data keeps the build independent of a content service. If records come from an API, fetch them during the build and fail when a slug or required field is missing. With <code>output: 'export'</code>, a running Next.js server cannot create pages omitted from <code>generateStaticParams</code>; see the <a href="https://nextjs.org/docs/app/guides/static-exports">static export guide</a>.</p>
+<h2>🛠️ Step 3: Make Open Graph previews useful</h2>
+<p>The route metadata above sets Open Graph and Twitter card fields, but the referenced image must also exist and be publicly reachable. Use an image that represents the page, set accurate alternative text, and keep its URL on the production site. A static file convention such as <code>src/app/opengraph-image.png</code> is another option for a shared or route-level image; Next.js can associate it with the corresponding route. For a content-heavy site, explicit image URLs in each record make it easier to choose a distinct preview per article. Review the <a href="https://nextjs.org/docs/app/api-reference/file-conventions/metadata/opengraph-image">Open Graph image convention</a>.</p>
+<p>Inspect the exported HTML and request the image URL directly; the browser view alone does not prove a social preview works. The title template applies to page titles, while social titles and descriptions are explicit per route. A child <code>openGraph</code> object should include every field it needs because nested metadata is not automatically merged field by field. To exclude a page from search, use a <code>noindex</code> meta directive and let crawlers fetch it; blocking it in <code>robots.txt</code> can hide that directive.</p>
+<h2>🛠️ Step 4: Generate a sitemap from the same records</h2>
+<p>Add <code>sitemap.ts</code> in the App Router. Every entry should be a public, canonical URL that returns a real page. Keep <code>lastModified</code> tied to the content's actual update date: setting it to the current build date on every release reports a change that did not happen. The optional frequency and priority values are hints, not promises about crawl timing. Google describes a sitemap as a discovery aid, not a guarantee of crawling or indexing.</p>
+<pre><code class="language-typescript">import type { MetadataRoute } from 'next';
+import { seoPages } from '../lib/seo-pages';
+
+const siteUrl = 'https://www.example.com';
+export const dynamic = 'force-static';
+
+export default function sitemap(): MetadataRoute.Sitemap {
+  return [
+    {
+      url: new URL('/', siteUrl).toString(),
+      lastModified: '2026-11-28',
+      changeFrequency: 'weekly',
+      priority: 1,
+    },
+    ...seoPages.map(page => ({
+      url: new URL(`/guides/${page.slug}`, siteUrl).toString(),
+      lastModified: page.lastModified,
+      changeFrequency: 'monthly' as const,
+      priority: 0.7,
+    })),
+  ];
+}
+</code></pre>
+<p>The explicit static setting makes the route handler suitable for <code>output: 'export'</code>; its data is resolved during <code>next build</code>, not in response to a crawler request. This example assumes the site is served at the domain root. If it is mounted under a <code>basePath</code>, include that prefix in every public URL. Next.js writes the result as <code>/sitemap.xml</code>; its <a href="https://nextjs.org/docs/app/api-reference/file-conventions/metadata/sitemap">sitemap file convention</a> documents the return type and supported fields.</p>
+<h2>🛠️ Step 5: Publish crawler rules without treating them as security</h2>
+<p>Use <code>robots.ts</code> to make the crawl policy and sitemap location discoverable. Start by allowing public pages. Add a <code>disallow</code> rule only when you intentionally want to stop crawling a path; it does not remove a URL from the web or protect its contents. A robots file is public and voluntary, so private data must be protected by authentication and authorization, not by crawler rules. Google explains this distinction in its <a href="https://developers.google.com/search/docs/crawling-indexing/robots/intro">robots.txt introduction</a>.</p>
+<pre><code class="language-typescript">import type { MetadataRoute } from 'next';
+
+const siteUrl = 'https://www.example.com';
+export const dynamic = 'force-static';
+
+export default function robots(): MetadataRoute.Robots {
+  return {
+    rules: {
+      userAgent: '*',
+      allow: '/',
+    },
+    sitemap: `${siteUrl}/sitemap.xml`,
+  };
+}
+</code></pre>
+<p>If you need a page excluded from search results, use a <code>noindex</code> directive on that page and allow crawlers to fetch it so they can read the directive. Keep URLs you want indexed out of <code>disallow</code> rules. The <a href="https://nextjs.org/docs/app/api-reference/file-conventions/metadata/robots">Next.js robots convention</a> supports a typed object or a static text file; either way, verify the deployed response instead of assuming a local source file was published.</p>
+<h2>🧪 Step 6: Build and inspect the exported result</h2>
+<p>Run the production build, then check the actual files. With this repository's <code>distDir: 'build'</code> and <code>trailingSlash: false</code>, the sample route is emitted as an <code>.html</code> file. The sitemap and robots file should be at the export root.</p>
+<pre><code class="language-bash">pnpm build
+test -f build/guides/metadata-basics.html
+test -f build/sitemap.xml
+test -f build/robots.txt
+rg -n 'rel="canonical"|property="og:title"|property="og:image"|name="twitter:card"' build/guides/metadata-basics.html
+rg -o '&#x3C;loc>[^&#x3C;]+' build/sitemap.xml
+sed -n '1,20p' build/robots.txt
+</code></pre>
+<p>Expected results: all three <code>test</code> commands exit successfully; the HTML contains the page's absolute canonical, route-specific social title, image URL, and large-image card; the sitemap lists the homepage and both guide URLs under <code>https://www.example.com</code>; and <code>robots.txt</code> includes <code>User-Agent: *</code>, <code>Allow: /</code>, and the sitemap URL. If the tags are missing, check that the file exports are in a Server Component and that the route is included in <code>generateStaticParams</code>.</p>
+<p>Serve the export or deploy it to a preview host. Request <code>/sitemap.xml</code>, <code>/robots.txt</code>, the <code>.html</code> route (or clean URL), and each share image; expect <code>200</code> and the right content type. Inspect page source and test a URL in your social platform's preview tool. After deployment, submit the sitemap in Search Console and monitor crawl and indexing reports. Search engines still decide what to crawl, display, and index.</p>
+<hr>
+<h2>🏁 Conclusion</h2>
+<p>Keep metadata, canonical URLs, social images, sitemap entries, and crawler rules aligned with the same public route data. Since a static export fixes them at build time, verify the deployed HTML and crawler files under the final hostname and mount path, then monitor indexing in Search Console.</p>]]></content:encoded>
+      <category><![CDATA[Next.js]]></category>
+      <category><![CDATA[Documentation]]></category>
+      <category><![CDATA[Beginner Guide]]></category>
+      <media:thumbnail url="https://suaybsimsek.com/images/nextjs-seo-metadata-sitemap-thumbnail.webp" />
+    </item>
+    <item>
+      <title><![CDATA[Docker Compose for Local Development: App, PostgreSQL, and Redis]]></title>
+      <link>https://suaybsimsek.com/posts/docker-compose-local-dev-stack</link>
+      <description><![CDATA[Build a local app, PostgreSQL, and Redis stack with Compose health checks, persistent volumes, private service networking, and a practical verification flow.]]></description>
+      <pubDate>Sat, 05 Dec 2026 00:00:00 GMT</pubDate>
+      <atom:updated>2026-12-05T00:00:00.000Z</atom:updated>
+      <guid isPermaLink="true">https://suaybsimsek.com/posts/docker-compose-local-dev-stack</guid>
+      <content:encoded><![CDATA[<p>A local app often depends on more than its own runtime: it may need a relational database and a fast key-value store before it can serve useful requests. Docker Compose gives those pieces one repeatable configuration, so a new developer can start the stack without installing PostgreSQL or Redis on the host. This tutorial builds a small HTTP app and verifies that it can reach both services.</p>
+<h2>🌟 Overview</h2>
+<p>The finished setup has three Compose services: a Node.js app, PostgreSQL, and Redis. Compose puts them on a private network, persists database and Redis data in named volumes, and waits for dependency health checks before starting the app. Only the app's HTTP port is published to the host.</p>
+<p>The example uses the current official image major tags <code>node:26-alpine</code>, <code>postgres:19-alpine</code>, and <code>redis:8-alpine</code>. Tags that name only a major version can move as patch releases arrive; pin image digests when you need identical builds across machines. The <a href="https://hub.docker.com/_/node">official Node image tags</a>, <a href="https://hub.docker.com/_/postgres">PostgreSQL image tags</a>, and <a href="https://hub.docker.com/_/redis">Redis image tags</a> change over time, so check team policy before adopting a different major.</p>
+<h2>📋 Prerequisites</h2>
+<ul>
+<li>Docker Desktop or Docker Engine with the Docker Compose v2 plugin, running and able to pull images.</li>
+<li>Node.js 22 or later and npm for generating the app's dependency lockfile on your host. The runtime image below uses Node 26.</li>
+<li>A terminal, a browser, and <code>curl</code> for the checks in Step 6.</li>
+<li>A free host port <code>3000</code>. PostgreSQL and Redis do not need host ports because Compose services can reach them by service name.</li>
+</ul>
+<h2>🛠️ Step 1: Create the App Skeleton</h2>
+<p>Make a project directory, install the two client libraries, and add scripts for normal and watch-mode startup. <code>npm install</code> records exact resolved dependency versions in <code>package-lock.json</code>; the image will use <code>npm ci</code> to install from that lockfile. Node's built-in <a href="https://nodejs.org/api/cli.html#--watch">watch mode</a> restarts the process when source files change.</p>
+<pre><code class="language-bash">mkdir -p local-dev-stack/src
+cd local-dev-stack
+npm init -y
+npm install pg redis
+npm pkg set type=module scripts.dev="node --watch src/server.js" scripts.start="node src/server.js"
+</code></pre>
+<p>Create <code>src/server.js</code>. The PostgreSQL pool reuses database connections, while the Redis client connects using a URL. <code>GET /</code> runs a real SQL query and increments a Redis counter; <code>GET /health</code> checks both dependencies and returns a non-success status when either is unreachable. The <a href="https://node-postgres.com/features/pooling">node-postgres pool guide</a> recommends a pool for applications making frequent queries, and Redis documents the <a href="https://redis.io/docs/latest/develop/clients/nodejs/">node-redis connection flow</a>.</p>
+<pre><code class="language-typescript">import { createServer } from 'node:http';
+import pg from 'pg';
+import { createClient } from 'redis';
+
+const { Pool } = pg;
+const pool = new Pool({
+  host: process.env.DB_HOST,
+  port: Number(process.env.DB_PORT),
+  database: process.env.DB_NAME,
+  user: process.env.DB_USER,
+  password: process.env.DB_PASSWORD,
+});
+
+const redis = createClient({ url: process.env.REDIS_URL });
+redis.on('error', error => console.error('Redis client error', error));
+
+function sendJson(response, statusCode, body) {
+  response.writeHead(statusCode, { 'content-type': 'application/json' });
+  response.end(JSON.stringify(body));
+}
+
+const server = createServer(async (request, response) => {
+  if (request.url === '/health') {
+    try {
+      await pool.query('SELECT 1');
+      await redis.ping();
+      sendJson(response, 200, { status: 'ok' });
+    } catch (error) {
+      console.error('Dependency health check failed', error);
+      sendJson(response, 503, { status: 'unavailable' });
+    }
+    return;
+  }
+
+  if (request.url !== '/') {
+    sendJson(response, 404, { error: 'not found' });
+    return;
+  }
+
+  try {
+    const result = await pool.query('SELECT current_database() AS database_name, now() AS database_time');
+    const visits = await redis.incr('demo:visits');
+    sendJson(response, 200, {
+      database: result.rows[0].database_name,
+      databaseTime: result.rows[0].database_time,
+      visits,
+    });
+  } catch (error) {
+    console.error('Request failed', error);
+    sendJson(response, 503, { error: 'dependency unavailable' });
+  }
+});
+
+async function start() {
+  await redis.connect();
+  const port = Number(process.env.PORT || 3000);
+  server.listen(port, '0.0.0.0', () => {
+    console.log(`App listening on port ${port}`);
+  });
+}
+
+start().catch(error => {
+  console.error('Unable to start app', error);
+  process.exitCode = 1;
+});
+</code></pre>
+<p>The process listens on <code>0.0.0.0</code> so the container network can reach it. That does not publish the port by itself; the Compose <code>ports</code> mapping controls host access. Redis's <code>error</code> listener is important because an unhandled client error can otherwise terminate a Node process.</p>
+<h2>🛠️ Step 2: Package the App for Development</h2>
+<p>Add a small Dockerfile. Copy the package manifest and lockfile before application source so dependency installation remains reusable when only <code>src/server.js</code> changes. The non-root <code>node</code> user can run the example, and Compose will mount source code over <code>/app/src</code> for editing without rebuilding on every change.</p>
+<pre><code class="language-text">FROM node:26-alpine
+
+WORKDIR /app
+COPY --chown=node:node package*.json ./
+RUN npm ci
+COPY --chown=node:node src ./src
+
+USER node
+EXPOSE 3000
+CMD ["npm", "run", "dev"]
+</code></pre>
+<p>Keep local dependencies, Git metadata, and credentials out of the image build context:</p>
+<pre><code class="language-text">node_modules
+npm-debug.log*
+.git
+.env
+.env.*
+!.env.example
+</code></pre>
+<p>The <code>.env.example</code> file is not secret and remains available for onboarding. A real <code>.env</code> will supply the database initialization values, so add it to your project's <code>.gitignore</code> as well if that file is not already ignored.</p>
+<h2>🛠️ Step 3: Define Local Settings</h2>
+<p>Create <code>.env.example</code> and copy it to <code>.env</code>. The sample password is intentionally for an isolated machine only. The PostgreSQL image requires <code>POSTGRES_PASSWORD</code>; its <code>POSTGRES_USER</code> is also a bootstrap superuser, which keeps a tiny demo short but is not a suitable production app account. The <a href="https://hub.docker.com/_/postgres">official image reference</a> documents these initialization variables and notes they only initialize an empty data directory.</p>
+<pre><code class="language-properties">POSTGRES_DB=appdb
+POSTGRES_USER=app
+POSTGRES_PASSWORD=local-dev-only-change-me
+</code></pre>
+<pre><code class="language-bash">cp .env.example .env
+</code></pre>
+<p>Compose reads <code>.env</code> for <code>${...}</code> interpolation in <code>compose.yaml</code>; the <code>env_file</code> property separately passes the settings into the PostgreSQL container. The required-value syntax makes a missing setting fail during configuration rather than producing an app that cannot connect. Docker's <a href="https://docs.docker.com/compose/how-tos/environment-variables/variable-interpolation/">Compose interpolation guide</a> explains this distinction and the supported required-variable form.</p>
+<h2>🛠️ Step 4: Connect the Three Services</h2>
+<p>Create <code>compose.yaml</code>. The app uses <code>db</code> and <code>redis</code> as DNS hostnames because they are Compose service names; <code>localhost</code> inside the app container would point back to the app itself. PostgreSQL 19's official image uses <code>/var/lib/postgresql</code> as its volume target and places data in a major-version subdirectory. PostgreSQL 17 and earlier instead require <code>/var/lib/postgresql/data</code>, so do not copy the mount path across majors without checking the <a href="https://hub.docker.com/_/postgres">image's PGDATA notes</a>.</p>
+<pre><code class="language-yaml">services:
+  app:
+    build: .
+    init: true
+    environment:
+      PORT: '3000'
+      DB_HOST: db
+      DB_PORT: '5432'
+      DB_NAME: '${POSTGRES_DB:?Copy .env.example to .env first}'
+      DB_USER: '${POSTGRES_USER:?Copy .env.example to .env first}'
+      DB_PASSWORD: '${POSTGRES_PASSWORD:?Copy .env.example to .env first}'
+      REDIS_URL: redis://redis:6379
+    ports:
+      - '127.0.0.1:3000:3000'
+    volumes:
+      - ./src:/app/src
+      - /app/node_modules
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
+  db:
+    image: postgres:19-alpine
+    env_file:
+      - .env
+    volumes:
+      - postgres_data:/var/lib/postgresql
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}']
+      interval: 5s
+      timeout: 3s
+      retries: 10
+      start_period: 10s
+
+  redis:
+    image: redis:8-alpine
+    command: ['redis-server', '--appendonly', 'yes']
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ['CMD', 'redis-cli', 'ping']
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+volumes:
+  postgres_data:
+  redis_data:
+</code></pre>
+<p>The doubled dollar signs in the PostgreSQL health check defer variable expansion to the container shell. <code>pg_isready</code> checks whether the server accepts connections; the app's <code>/health</code> route separately checks that its actual credentials work. Compose's <a href="https://docs.docker.com/compose/how-tos/startup-order/">startup-order documentation</a> explains why <code>depends_on</code> alone waits for a container to start, while <code>condition: service_healthy</code> waits for the declared health check.</p>
+<p>Both databases keep their ports off the host. This reduces accidental exposure and avoids collisions with locally installed services. The app port binds only to <code>127.0.0.1</code>, so it is reachable from your machine but not from other machines on the network. The Redis image's <a href="https://hub.docker.com/_/redis">official guidance</a> warns against exposing an unauthenticated Redis server beyond a trusted environment.</p>
+<p>The mounts have different jobs: <code>./src:/app/src</code> reflects host edits inside the app container, while the anonymous <code>/app/node_modules</code> volume keeps host dependencies from hiding the Linux dependencies installed in the image. <code>postgres_data</code> and <code>redis_data</code> preserve service data when Compose replaces the containers. Editing source does not require an image rebuild; changing the dependency manifest does.</p>
+<h2>🧪 Step 5: Validate and Start the Stack</h2>
+<p>First, ask Compose to resolve the file and environment. <code>config --quiet</code> exits successfully without printing the expanded configuration, which can contain your local password. Then build the app image and run all three services in the background:</p>
+<pre><code class="language-bash">docker compose config --quiet
+docker compose up --build -d
+docker compose ps
+</code></pre>
+<p>On the first start, Compose downloads the image tags, builds the Node image using <code>package-lock.json</code>, creates the named volumes, and initializes PostgreSQL. The app is created after both health checks pass. In <code>docker compose ps</code>, the <code>db</code> and <code>redis</code> services should show <code>healthy</code>; the app should show <code>running</code>. Compose documents this health-gated startup in its <a href="https://docs.docker.com/compose/how-tos/startup-order/">service dependency guide</a>.</p>
+<p>If validation says a variable is missing, check that <code>.env</code> sits beside <code>compose.yaml</code>. If the app exits, inspect <code>docker compose logs app</code>; if a database health check fails, inspect <code>docker compose logs db</code> or <code>docker compose logs redis</code>. When editing a dependency manifest, rebuild with <code>docker compose up --build -d</code>; editing a file under <code>src/</code> should trigger Node watch mode without rebuilding.</p>
+<h2>🧪 Step 6: Verify HTTP, PostgreSQL, and Redis</h2>
+<p>Check the app-level health route first:</p>
+<pre><code class="language-bash">curl -i http://localhost:3000/health
+</code></pre>
+<p>The expected result is HTTP <code>200</code> with <code>{"status":"ok"}</code>. A failed dependency returns HTTP <code>503</code>, which is more useful than a route that reports healthy while requests cannot use its data stores.</p>
+<p>Now request the root path twice:</p>
+<pre><code class="language-bash">curl -sS http://localhost:3000/
+curl -sS http://localhost:3000/
+</code></pre>
+<p>Each response should contain <code>"database":"appdb"</code> and a database timestamp. The <code>visits</code> value should increase from <code>1</code> to <code>2</code> because Redis handles the increment. The exact timestamp and JSON property order can differ.</p>
+<p>Verify each dependency directly from its own container:</p>
+<pre><code class="language-bash">docker compose exec -T db sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -c "SELECT current_database();"'
+docker compose exec redis redis-cli PING
+docker compose exec redis redis-cli GET demo:visits
+</code></pre>
+<p>PostgreSQL should report <code>appdb</code>, Redis should answer <code>PONG</code>, and the last command should return <code>2</code> after the two root requests. Redis documents <code>PING</code> as a simple connectivity check and expects <code>PONG</code> in its <a href="https://redis.io/docs/latest/commands/ping/">command reference</a>. The app itself reaches databases over Compose's internal network; it does not need host port mappings for either one.</p>
+<h2>🛠️ Step 7: Keep Data and Reset Intentionally</h2>
+<p>Source edits under <code>src/</code> are bind-mounted, so Node watch mode restarts the app. Changes to <code>package.json</code> or <code>package-lock.json</code> require a rebuild so <code>npm ci</code> runs again. <code>docker compose logs -f app</code> follows app output; use <code>docker compose down</code> to stop and remove the containers while leaving both named volumes intact.</p>
+<p>Changing <code>POSTGRES_USER</code>, <code>POSTGRES_PASSWORD</code>, or <code>POSTGRES_DB</code> in <code>.env</code> does not rewrite an already initialized PostgreSQL database. Its entrypoint initialization runs only for an empty data directory. To deliberately discard this tutorial's local data and initialize again, run <code>docker compose down -v</code> and then <code>docker compose up --build -d</code>. The <code>-v</code> flag deletes named volumes, so never add it to a routine stop command when you need the data.</p>
+<hr>
+<h2>🏁 Conclusion</h2>
+<p>You now have a repeatable local stack with a source-watched app, private service-to-service networking, startup health checks, and persistent PostgreSQL and Redis volumes. Before adapting it for a shared or production environment, replace the demo superuser with a restricted database role, move credentials into an appropriate secret store, and pin reviewed image digests.</p>]]></content:encoded>
+      <category><![CDATA[Docker]]></category>
+      <category><![CDATA[Database]]></category>
+      <category><![CDATA[Containerization]]></category>
+      <category><![CDATA[Beginner Guide]]></category>
+      <media:thumbnail url="https://suaybsimsek.com/images/docker-compose-local-dev-stack-thumbnail.webp" />
+    </item>
+    <item>
+      <title><![CDATA[TypeScript Fundamentals: Union Types, Narrowing, and Generics]]></title>
+      <link>https://suaybsimsek.com/posts/typescript-union-types-narrowing-generics</link>
+      <description><![CDATA[Model related values with union types, narrow them safely at runtime, and use generics to preserve useful relationships across reusable functions.]]></description>
+      <pubDate>Sat, 05 Dec 2026 00:00:00 GMT</pubDate>
+      <atom:updated>2026-12-05T00:00:00.000Z</atom:updated>
+      <guid isPermaLink="true">https://suaybsimsek.com/posts/typescript-union-types-narrowing-generics</guid>
+      <content:encoded><![CDATA[<p>TypeScript becomes much more useful when a value can take several valid shapes without losing its safety. This tutorial builds a small search-result flow to show how unions describe those shapes, narrowing selects the right one, and generics keep reusable helpers precise.</p>
+<h2>🌟 Describe real alternatives without giving up type safety</h2>
+<p>A union type says that a value is one member of a known set, such as a book result or an author result. Narrowing uses runtime checks to determine which member is present before accessing its specific fields. Generics let a function work with many types while preserving the connection between what goes in and what comes out.</p>
+<p>We will model a search response, handle its variants exhaustively, validate unknown input, and add generic collection and API-result helpers. These ideas are useful in React props, component states, and data returned by services: the same patterns make valid states explicit and keep invalid assumptions visible during development. Type annotations do not validate incoming JSON at runtime, so the example also includes a small parser at that boundary.</p>
+<h2>📋 Prerequisites</h2>
+<ul>
+<li>Node.js and a TypeScript compiler available in a terminal. Run <code>node --version</code> and <code>tsc --version</code>; both should print installed versions.</li>
+<li>A working directory where you can create a <code>src</code> folder and save the files below.</li>
+<li>Basic familiarity with JavaScript objects, functions, and <code>if</code> statements. No React package is needed; the examples are plain TypeScript and can be reused in React code.</li>
+</ul>
+<p>The snippets use the TypeScript Handbook's <a href="https://www.typescriptlang.org/docs/handbook/2/everyday-types.html#union-types">union types</a>, <a href="https://www.typescriptlang.org/docs/handbook/2/narrowing.html">narrowing</a>, and <a href="https://www.typescriptlang.org/docs/handbook/2/generics.html">generics</a> guidance.</p>
+<h2>🛠️ Step 1: Model search results as a union</h2>
+<p>Create <code>src/search.ts</code>. Each object has a <code>kind</code> field with a string literal value. That field is the discriminant: it identifies the variant and lets TypeScript expose only the fields that belong to it. The result is more informative than an object with many optional fields, where a book might accidentally have no title or an author might carry irrelevant book data.</p>
+<pre><code class="language-typescript">export type SearchResult =
+  | { kind: 'book'; id: string; title: string; isbn: string }
+  | { kind: 'author'; id: string; name: string; bookCount: number };
+
+export function formatResult(result: SearchResult): string {
+  if (result.kind === 'book') {
+    return `${result.title} (ISBN ${result.isbn})`;
+  }
+
+  return `${result.name}: ${result.bookCount} books`;
+}
+</code></pre>
+<p>Outside the <code>if</code>, the compiler knows <code>result</code> is still a <code>SearchResult</code>, so reading <code>result.title</code> there would fail: author results do not have that field. Inside the book branch, the literal comparison narrows the type to the book shape. This is a useful design signal. If two values need unrelated fields and behavior, represent them as distinct alternatives instead of making every field optional.</p>
+<h2>🛠️ Step 2: Narrow variants and make the switch exhaustive</h2>
+<p>As the union grows, a <code>switch</code> statement makes each supported case visible. Add an <code>assertNever</code> helper and replace <code>formatResult</code> in <code>src/search.ts</code> with the version below. Its default branch accepts only <code>never</code>, a type with no possible values. If you later add a third member to <code>SearchResult</code> but forget to handle it, the compiler reports an error at that branch.</p>
+<pre><code class="language-typescript">export type SearchResult =
+  | { kind: 'book'; id: string; title: string; isbn: string }
+  | { kind: 'author'; id: string; name: string; bookCount: number };
+
+function assertNever(value: never): never {
+  throw new Error(`Unexpected search result: ${JSON.stringify(value)}`);
+}
+
+export function formatResult(result: SearchResult): string {
+  switch (result.kind) {
+    case 'book':
+      return `${result.title} (ISBN ${result.isbn})`;
+    case 'author':
+      return `${result.name}: ${result.bookCount} books`;
+    default:
+      return assertNever(result);
+  }
+}
+</code></pre>
+<p>The runtime check and the type check solve different problems. A <code>switch</code> handles values that actually arrive; exhaustiveness makes changes to the declared union harder to overlook. The TypeScript <a href="https://www.typescriptlang.org/docs/handbook/2/narrowing.html#discriminated-unions">narrowing handbook</a> explains how literal discriminants narrow union members. For a two-variant union, an <code>if</code>/<code>else</code> can be enough; use the explicit <code>never</code> check when missing a case could produce a misleading result.</p>
+<h2>🧪 Step 3: Validate unknown data before treating it as a union</h2>
+<p>Static types cannot prove that a network response matches <code>SearchResult</code>. Accept external input as <code>unknown</code>, check its shape, and construct a typed value only after each required field passes validation. Create <code>src/parse-search-result.ts</code>:</p>
+<pre><code class="language-typescript">import type { SearchResult } from './search';
+
+export function parseSearchResult(value: unknown): SearchResult | null {
+  if (typeof value !== 'object' || value === null) {
+    return null;
+  }
+
+  const record = value as Record&#x3C;string, unknown>;
+
+  if (
+    record.kind === 'book' &#x26;&#x26;
+    typeof record.id === 'string' &#x26;&#x26;
+    typeof record.title === 'string' &#x26;&#x26;
+    typeof record.isbn === 'string'
+  ) {
+    return {
+      kind: 'book',
+      id: record.id,
+      title: record.title,
+      isbn: record.isbn,
+    };
+  }
+
+  if (
+    record.kind === 'author' &#x26;&#x26;
+    typeof record.id === 'string' &#x26;&#x26;
+    typeof record.name === 'string' &#x26;&#x26;
+    typeof record.bookCount === 'number' &#x26;&#x26;
+    Number.isInteger(record.bookCount) &#x26;&#x26;
+    record.bookCount >= 0
+  ) {
+    return {
+      kind: 'author',
+      id: record.id,
+      name: record.name,
+      bookCount: record.bookCount,
+    };
+  }
+
+  return null;
+}
+</code></pre>
+<p>The assertion to <code>Record&#x3C;string, unknown></code> only gives safe property access after confirming that the input is a non-null object. Each property still has type <code>unknown</code> until its check succeeds; the returned object is built from those checked values rather than casting the whole payload to <code>SearchResult</code>. A malformed record, an unsupported <code>kind</code>, or a negative/non-integer author count returns <code>null</code>. For larger schemas, a runtime validation library can reduce repetitive checks, but the boundary must still be validated somewhere.</p>
+<h2>🛠️ Step 4: Use generics to preserve input and output types</h2>
+<p>Create <code>src/collections.ts</code>. A generic function can accept values of any element type and return that same type, rather than falling back to <code>any</code> or losing information. The <code>keyof</code> constraint on <code>getProperty</code> restricts the key to one that exists on the supplied object, while <code>T[K]</code> describes the corresponding value type.</p>
+<pre><code class="language-typescript">export function first&#x3C;T>(values: readonly T[]): T | undefined {
+  return values[0];
+}
+
+export function getProperty&#x3C;T, K extends keyof T>(value: T, key: K): T[K] {
+  return value[key];
+}
+</code></pre>
+<p>The compiler infers <code>T</code> from the argument, so callers usually do not need to write type arguments. <code>first</code> returns <code>T | undefined</code> because an empty array has no first element. <code>getProperty</code> accepts a valid property name and returns its actual type: asking for a book's <code>title</code> produces a <code>string</code>, while asking for <code>bookCount</code> produces a <code>number</code>. A key such as <code>publisher</code> is rejected when the object has no such property. See the Handbook sections on <a href="https://www.typescriptlang.org/docs/handbook/2/generics.html#generic-functions">generic functions</a> and <a href="https://www.typescriptlang.org/docs/handbook/2/keyof-types.html">keyof type operator</a>.</p>
+<h2>🛠️ Step 5: Combine a generic with a discriminated union</h2>
+<p>An API result has a success state with data and an error state with a message. Make the result generic so the success payload can be any type while the state-specific fields remain clear. Add <code>src/api-result.ts</code>:</p>
+<pre><code class="language-typescript">export type ApiResult&#x3C;T> = { ok: true; data: T } | { ok: false; error: string };
+
+export function unwrap&#x3C;T>(result: ApiResult&#x3C;T>): T {
+  if (result.ok) {
+    return result.data;
+  }
+
+  throw new Error(result.error);
+}
+</code></pre>
+<p>When <code>ok</code> is true, narrowing makes <code>data</code> available and preserves its <code>T</code> type. In the other branch, TypeScript knows the result has an <code>error</code> string. A value such as <code>ApiResult&#x3C;SearchResult[]></code> therefore carries both the state information and the exact successful payload type through the function. This is often easier to reason about than a generic result with optional <code>data</code> and <code>error</code> fields, which permits states where both fields are missing or present together.</p>
+<h2>▶️ Step 6: Run the example and check the compiler</h2>
+<p>Create <code>src/demo.ts</code> to connect the parser and helpers. The raw payload is deliberately typed <code>unknown</code>; the demo stops if parsing fails, then wraps the results in the generic API type. The final property lookup happens only after narrowing the result to a book.</p>
+<pre><code class="language-typescript">import { formatResult, type SearchResult } from './search';
+import { parseSearchResult } from './parse-search-result';
+import { first, getProperty } from './collections';
+import { unwrap, type ApiResult } from './api-result';
+
+const payload: unknown = {
+  kind: 'book',
+  id: 'b-1',
+  title: 'Refactoring',
+  isbn: '9780201485677',
+};
+
+const parsed = parseSearchResult(payload);
+if (!parsed) {
+  throw new Error('Invalid search payload');
+}
+
+const results: SearchResult[] = [parsed, { kind: 'author', id: 'a-1', name: 'Martin Fowler', bookCount: 12 }];
+const response: ApiResult&#x3C;SearchResult[]> = { ok: true, data: results };
+const firstResult = first(unwrap(response));
+
+if (firstResult) {
+  console.log(formatResult(firstResult));
+}
+
+const book = results.find(result => result.kind === 'book');
+if (book?.kind === 'book') {
+  console.log(getProperty(book, 'title'));
+}
+</code></pre>
+<p>Type-check the complete example from the project root:</p>
+<pre><code class="language-bash">tsc --ignoreConfig --strict --noEmit src/demo.ts
+</code></pre>
+<p>The compiler should exit with code <code>0</code> and print no diagnostics. Because <code>demo.ts</code> imports the other files, this checks all five modules. TypeScript 6 reports an error when explicit file arguments are used beside a <code>tsconfig.json</code>; <code>--ignoreConfig</code> makes this an isolated check using the options shown here. See the official <a href="https://www.typescriptlang.org/docs/handbook/release-notes/typescript-6-0.html#specifying-command-line-files-when-tsconfigjson-exists-is-now-an-error">TypeScript 6.0 release notes</a>. On earlier compiler versions, omit that flag or run the example outside a directory containing <code>tsconfig.json</code>. To run it without placing generated JavaScript in the project, compile into a temporary directory:</p>
+<pre><code class="language-bash">out_dir="$(mktemp -d)"
+tsc --ignoreConfig --strict --target ES2022 --module commonjs --outDir "$out_dir" src/demo.ts
+node "$out_dir/demo.js"
+</code></pre>
+<p>The output should be <code>Refactoring (ISBN 9780201485677)</code> followed by <code>Refactoring</code>. If you temporarily add a new <code>kind</code> to <code>SearchResult</code> without adding a matching case, the strict check should instead point to <code>assertNever(result)</code>. Restore the handled union after this check. These validations confirm the declared examples; they do not replace tests for the actual service response or application behavior.</p>
+<hr>
+<h2>🏁 Conclusion</h2>
+<p>Unions make the allowed alternatives explicit, narrowing connects runtime checks to safe field access, and generics preserve useful type relationships in reusable code. The search flow adds a runtime parser where external data enters, then keeps those guarantees as the data moves through helpers. Before using the pattern in production, add tests for malformed payloads and every union variant, and validate the real API contract at its boundary.</p>]]></content:encoded>
+      <category><![CDATA[TypeScript]]></category>
+      <category><![CDATA[React]]></category>
+      <category><![CDATA[Beginner Guide]]></category>
+      <media:thumbnail url="https://suaybsimsek.com/images/typescript-union-types-narrowing-generics-thumbnail.webp" />
+    </item>
+    <item>
+      <title><![CDATA[Upgrading to Spring Boot 4.2: A Practical Migration from 3.x]]></title>
+      <link>https://suaybsimsek.com/posts/spring-boot-4-2-migration</link>
+      <description><![CDATA[A staged 3.x-to-4.2 migration covering the 4.0 module split, configuration updates, compatibility checks, and release validation.]]></description>
+      <pubDate>Sat, 05 Dec 2026 00:00:00 GMT</pubDate>
+      <atom:updated>2026-12-05T00:00:00.000Z</atom:updated>
+      <guid isPermaLink="true">https://suaybsimsek.com/posts/spring-boot-4-2-migration</guid>
+      <content:encoded><![CDATA[<p>Moving a production application from Spring Boot 3.x to 4.2 is more than changing a version number. The major release reorganizes modules and starters, while 4.2 adds configuration changes and removes APIs deprecated in 4.0. This tutorial uses small, verifiable upgrade steps so failures stay attributable.</p>
+<h2>🌟 Overview</h2>
+<p>Treat the migration as a sequence of checkpoints: stabilize on the latest 3.5 release, cross the 4.0 boundary, pass through 4.1, then adopt 4.2.0. Keep each checkpoint buildable and testable before moving on. This follows Spring's guidance to upgrade to 3.5 before 4.0 and to review release notes for versions skipped during an upgrade. The <a href="https://github.com/spring-projects/spring-boot/wiki/Spring-Boot-4.0-Migration-Guide">Spring Boot 4.0 Migration Guide</a> covers the major module changes; the <a href="https://github.com/spring-projects/spring-boot/wiki/Spring-Boot-4.2-Release-Notes">4.2 release notes</a> cover the final hop.</p>
+<p>The examples use Maven and Spring MVC with JPA, but the same checkpoints apply to Gradle and other starters. The target here is the released Spring Boot 4.2.0, not a snapshot.</p>
+<h2>📋 Prerequisites</h2>
+<ul>
+<li>A Spring Boot 3.x application that builds with its checked-in Maven or Gradle wrapper.</li>
+<li>A Java toolchain of at least 17. Spring Boot 4.2.0 also requires Spring Framework 7.1 or later; the Boot-managed dependencies supply compatible versions when you use its dependency management.</li>
+<li>Maven 3.6.3 or later, or Gradle 8.14+ in the 8.x line or Gradle 9.x. Confirm your CI image and local wrapper meet the <a href="https://docs.spring.io/spring-boot/4.2/system-requirements.html">official system requirements</a>.</li>
+<li>Access to the application's integration-test services, such as its database, broker, identity provider, and reverse proxy configuration.</li>
+</ul>
+<h2>🛠️ Step 1: Stabilize the 3.x Baseline</h2>
+<p>If your application is earlier than 3.5, first move it to the latest 3.5.x patch. Spring's 4.0 migration guide specifically recommends this because the latest 3.5 line gives you a cleaner baseline and surfaces deprecated APIs before the major upgrade. Do not combine that work with unrelated framework or Java changes.</p>
+<p>Record the current Java version, active profiles, dependency overrides, startup time, and test results. Run the full verification command for your build tool and save the output. Also search for direct dependencies or overrides of Spring Framework, Jackson, Hibernate, Spring Cloud, and vendor SDKs; Boot's dependency management cannot make an independently pinned version compatible for you.</p>
+<pre><code class="language-bash">./mvnw clean verify
+./gradlew clean check
+</code></pre>
+<p>Run only the command for the wrapper your project uses. The baseline is useful only if it is green and represents the production profile. Capture failures that already exist so they are not mistaken for migration regressions.</p>
+<h2>🛠️ Step 2: Cross the 4.0 Boundary Deliberately</h2>
+<p>Read the 3.5-to-4.0 migration guide before editing the version. Boot 4's modules are smaller and more focused, and starter names are more specific. In a 3.x web application, <code>spring-boot-starter-web</code> becomes <code>spring-boot-starter-webmvc</code>. Test support is split by technology as well; an MVC and JPA module can use <code>spring-boot-starter-webmvc-test</code> and <code>spring-boot-starter-data-jpa-test</code>.</p>
+<p>For a large application, the migration guide documents temporary classic starters as a bridge while you repair imports and validate behavior. Treat them as scaffolding, not the final dependency design. For a small service, move directly to the focused starters and compile after each dependency group. Check the guide's tables for every feature you actually use; third-party libraries such as Flyway may now need the corresponding Boot starter. An application that calls other HTTP services should add <code>spring-boot-starter-restclient</code> and its <code>spring-boot-starter-restclient-test</code> companion.</p>
+<p>After a 4.0 build is clean, review the 4.1 release notes, apply that upgrade, and only then move to 4.2. Keep the parent or plugin as the sole source of the Boot version. This example shows the final Maven coordinates; during a staged upgrade, change <code>4.2.0</code> to the checkpoint version, run the checks, and advance it in a separate change.</p>
+<pre><code class="language-xml">&#x3C;parent>
+  &#x3C;groupId>org.springframework.boot&#x3C;/groupId>
+  &#x3C;artifactId>spring-boot-starter-parent&#x3C;/artifactId>
+  &#x3C;version>4.2.0&#x3C;/version>
+  &#x3C;relativePath/>
+&#x3C;/parent>
+
+&#x3C;properties>
+  &#x3C;java.version>17&#x3C;/java.version>
+&#x3C;/properties>
+
+&#x3C;dependencies>
+  &#x3C;dependency>
+    &#x3C;groupId>org.springframework.boot&#x3C;/groupId>
+    &#x3C;artifactId>spring-boot-starter-webmvc&#x3C;/artifactId>
+  &#x3C;/dependency>
+  &#x3C;dependency>
+    &#x3C;groupId>org.springframework.boot&#x3C;/groupId>
+    &#x3C;artifactId>spring-boot-starter-data-jpa&#x3C;/artifactId>
+  &#x3C;/dependency>
+  &#x3C;dependency>
+    &#x3C;groupId>org.springframework.boot&#x3C;/groupId>
+    &#x3C;artifactId>spring-boot-starter-restclient&#x3C;/artifactId>
+  &#x3C;/dependency>
+  &#x3C;dependency>
+    &#x3C;groupId>org.springframework.boot&#x3C;/groupId>
+    &#x3C;artifactId>spring-boot-starter-webmvc-test&#x3C;/artifactId>
+    &#x3C;scope>test&#x3C;/scope>
+  &#x3C;/dependency>
+  &#x3C;dependency>
+    &#x3C;groupId>org.springframework.boot&#x3C;/groupId>
+    &#x3C;artifactId>spring-boot-starter-data-jpa-test&#x3C;/artifactId>
+    &#x3C;scope>test&#x3C;/scope>
+  &#x3C;/dependency>
+  &#x3C;dependency>
+    &#x3C;groupId>org.springframework.boot&#x3C;/groupId>
+    &#x3C;artifactId>spring-boot-starter-restclient-test&#x3C;/artifactId>
+    &#x3C;scope>test&#x3C;/scope>
+  &#x3C;/dependency>
+  &#x3C;dependency>
+    &#x3C;groupId>org.springframework.boot&#x3C;/groupId>
+    &#x3C;artifactId>spring-boot-properties-migrator&#x3C;/artifactId>
+    &#x3C;scope>runtime&#x3C;/scope>
+  &#x3C;/dependency>
+&#x3C;/dependencies>
+</code></pre>
+<p>The last dependency is temporary and is removed in Step 3. Technology-specific test starters bring the shared Boot test infrastructure transitively, so do not add <code>spring-boot-starter-test</code> automatically without checking the migration guide.</p>
+<h2>🛠️ Step 3: Repair Imports and Configuration Binding</h2>
+<p>The 4.0 module split changes package ownership as well as Maven artifact names. Fix compiler errors by following the package of the module that now owns the API; avoid copying old classes into your project or adding broad, unmaintained compatibility dependencies. If you have custom Jackson configuration, verify it against Jackson 3: Boot 4 changes its JSON defaults and mapper setup. Use the documented compatibility switch only as a temporary bridge, and test serialized payloads against real clients.</p>
+<p>The properties migrator in the example reports renamed or removed properties at startup and can temporarily adapt supported values. Start the application with representative profiles, record each diagnostic, update the source configuration, and restart. It does not inspect values added late through every mechanism, so compare the resolved configuration and deployment environment too. Remove the migrator after the warnings are resolved; it is a diagnostic aid, not a permanent production dependency. See the <a href="https://docs.spring.io/spring-boot/4.2/upgrading.html">Spring Boot upgrading guide</a> for its limits and behavior.</p>
+<p>At every checkpoint, run <code>clean verify</code> or <code>clean check</code>. A successful compile alone is not enough: configuration binding and JSON output can change without producing a Java compiler error.</p>
+<h2>🛠️ Step 4: Reconcile 4.2 Configuration Changes</h2>
+<p>Compare your configuration with the 4.2 release notes and the configuration changelog. One high-impact example is forwarded-header handling. In 4.2, <code>server.forward-headers-strategy</code> is deprecated in favor of <code>server.request.header.forwarded.strategy</code>; the old <code>native</code> value maps to <code>web-server</code>, while <code>framework</code> and <code>none</code> keep their names. Do not leave both properties set, because startup fails when both are present.</p>
+<p>For an application that previously used the framework strategy, the new configuration is:</p>
+<pre><code class="language-yaml">server:
+  request:
+    header:
+      forwarded:
+        strategy: framework
+</code></pre>
+<p>The <code>X-Forwarded-Prefix</code> header is ignored by default in 4.2. If your gateway uses it, opt in with <code>server.request.header.forwarded.use-prefix</code> only after confirming your server supports it; Tomcat does not support that option. Test requests through the actual proxy, not only against localhost, and ensure the edge proxy overwrites untrusted forwarded headers.</p>
+<p>Also move any servlet-specific Tomcat settings under <code>server.tomcat.servlet</code>. For example, <code>server.tomcat.use-relative-redirects</code> becomes <code>server.tomcat.servlet.use-relative-redirects</code>; its default is now <code>true</code>. Preserve the old behavior explicitly if your redirects depend on the previous default. These changes are listed in the <a href="https://github.com/spring-projects/spring-boot/wiki/Spring-Boot-4.2-Release-Notes">4.2 upgrade notes</a>.</p>
+<h2>🧪 Step 5: Validate Framework and Integration Behavior</h2>
+<p>Boot 4.2 removes APIs that were deprecated in 4.0, so resolve those deprecations before the final version bump rather than suppressing warnings. Search application and test code for <code>RestTemplate</code>, <code>TestRestTemplate</code>, and their Boot builders. In 4.2, Spring's <code>RestTemplate</code> path is deprecated in favor of <code>RestClient</code>; <code>TestRestTemplate</code> is deprecated, with <code>RestTestClient</code> documented as a practical test replacement. Migrate callers in small groups and preserve timeout, authentication, error mapping, and observability behavior. The <a href="https://github.com/spring-projects/spring-boot/wiki/Spring-Boot-4.2-Release-Notes">4.2 release notes</a> list the affected support classes.</p>
+<p>Run tests that exercise database migrations, transaction boundaries, serialization, security filters, scheduled work, and messaging. For each external integration, assert an observable contract rather than merely checking that the application context starts. Confirm that test-only starters are present for the slices you use, especially security or MVC test support.</p>
+<pre><code class="language-bash">./mvnw clean verify
+./gradlew clean check
+rg -n 'RestTemplate|TestRestTemplate' src
+</code></pre>
+<p>Again, select the build command that matches your project. The search may return no matches, or only intentional adapters awaiting a tracked follow-up. A passing full test suite should leave no new deprecation warnings tied to APIs removed in 4.2.</p>
+<h2>▶️ Step 6: Rehearse the Production Release</h2>
+<p>Build and start the same artifact that will be deployed. Check readiness, one authenticated request, one database-backed write/read, and a request routed through the real ingress or proxy. If Actuator is installed and the health endpoint is exposed, verify its configured health URL; do not expose management endpoints just to make this check possible.</p>
+<p>If you build OCI images with Spring Boot's buildpacks, inspect the 4.2 release-note change to the default builder and run image. Pin the builder and run image when reproducibility matters, and test the image in the same runtime environment as production. Compare resource use and startup behavior with the recorded baseline, then roll out gradually with a rollback artifact ready.</p>
+<hr>
+<h2>🏁 Conclusion</h2>
+<p>A reliable 3.x-to-4.2 upgrade separates the 4.0 module and API changes from later configuration changes, then proves the result through production-shaped tests and a deployment rehearsal. For the next step, make the 3.5 baseline green and use the 4.0 migration guide to create a service-specific checklist before changing the target version.</p>]]></content:encoded>
+      <category><![CDATA[Spring Boot]]></category>
+      <category><![CDATA[Java]]></category>
+      <category><![CDATA[Configuration]]></category>
+      <media:thumbnail url="https://suaybsimsek.com/images/spring-boot-4-2-migration-thumbnail.webp" />
+    </item>
+    <item>
+      <title><![CDATA[Distributed Tracing in Spring Boot with OpenTelemetry]]></title>
+      <link>https://suaybsimsek.com/posts/spring-boot-opentelemetry-tracing</link>
+      <description><![CDATA[Instrument two Spring Boot services with OpenTelemetry, propagate one trace through an HTTP call, export it over OTLP, and verify the span tree in Jaeger.]]></description>
+      <pubDate>Sat, 05 Dec 2026 00:00:00 GMT</pubDate>
+      <atom:updated>2026-12-05T00:00:00.000Z</atom:updated>
+      <guid isPermaLink="true">https://suaybsimsek.com/posts/spring-boot-opentelemetry-tracing</guid>
+      <content:encoded><![CDATA[<p>A request that crosses service boundaries is difficult to debug when each service has only its own logs and timings. This tutorial instruments a small Spring Boot checkout-to-inventory flow, exports one distributed trace, and checks that both services appear under the same trace ID.</p>
+<h2>🌟 Overview</h2>
+<p>A trace is the end-to-end record of one operation. Its spans describe work at each boundary: the incoming request to <code>checkout-api</code>, the HTTP call it makes, and the request received by <code>inventory-api</code>. A shared trace context connects those spans, so the slow or failed part is visible without guessing from timestamps.</p>
+<p>This example uses Spring Boot 4.2.0's OpenTelemetry starter and OTLP/HTTP. Spring creates the server observations and configures trace propagation for an auto-configured <code>RestClient.Builder</code>; the application does not manually create spans or copy <code>traceparent</code> headers. The relevant behavior is described in the official <a href="https://docs.spring.io/spring-boot/reference/actuator/tracing.html">Spring Boot tracing reference</a> and <a href="https://docs.spring.io/spring-boot/reference/actuator/observability.html">OpenTelemetry configuration reference</a>. Boot 4.2.0 is the release used here; when working on another Boot line, check its starter names and tracing properties in that release's reference.</p>
+<h2>📋 Prerequisites</h2>
+<ul>
+<li>Java 17 or newer and Maven 3.6.3 or newer.</li>
+<li>Docker with permission to publish local ports.</li>
+<li>A Spring Boot 4.2.0 Maven project, or the ability to create the project shown below.</li>
+<li>Basic familiarity with Spring MVC, HTTP, and environment variables.</li>
+</ul>
+<p>The demo runs two instances of one application, each with a different role and service name. Jaeger 2.23.0 is used as a local trace backend; its all-in-one image keeps data in memory, so it is for development and verification, not durable production storage.</p>
+<h2>🛠️ Step 1: Add Spring Boot and OpenTelemetry Dependencies</h2>
+<p>Use the Spring Boot parent to manage dependency versions. The <code>spring-boot-starter-opentelemetry</code> starter wires Spring's tracing support to OpenTelemetry and OTLP; <code>spring-boot-starter-webmvc</code> supplies the servlet-based HTTP endpoints. The Spring Boot <a href="https://spring.io/blog/2026/11/19/spring-boot-4-2-0-available-now">4.2.0 release notes</a> and <a href="https://docs.spring.io/spring-boot/reference/actuator/tracing.html">tracing guide</a> document this supported setup.</p>
+<pre><code class="language-xml">&#x3C;project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+  &#x3C;modelVersion>4.0.0&#x3C;/modelVersion>
+  &#x3C;parent>
+    &#x3C;groupId>org.springframework.boot&#x3C;/groupId>
+    &#x3C;artifactId>spring-boot-starter-parent&#x3C;/artifactId>
+    &#x3C;version>4.2.0&#x3C;/version>
+    &#x3C;relativePath/>
+  &#x3C;/parent>
+  &#x3C;groupId>dev.example&#x3C;/groupId>
+  &#x3C;artifactId>trace-demo&#x3C;/artifactId>
+  &#x3C;version>0.0.1-SNAPSHOT&#x3C;/version>
+  &#x3C;properties>
+    &#x3C;java.version>17&#x3C;/java.version>
+  &#x3C;/properties>
+  &#x3C;dependencies>
+    &#x3C;dependency>
+      &#x3C;groupId>org.springframework.boot&#x3C;/groupId>
+      &#x3C;artifactId>spring-boot-starter-webmvc&#x3C;/artifactId>
+    &#x3C;/dependency>
+    &#x3C;dependency>
+      &#x3C;groupId>org.springframework.boot&#x3C;/groupId>
+      &#x3C;artifactId>spring-boot-starter-opentelemetry&#x3C;/artifactId>
+    &#x3C;/dependency>
+  &#x3C;/dependencies>
+  &#x3C;build>
+    &#x3C;plugins>
+      &#x3C;plugin>
+        &#x3C;groupId>org.springframework.boot&#x3C;/groupId>
+        &#x3C;artifactId>spring-boot-maven-plugin&#x3C;/artifactId>
+      &#x3C;/plugin>
+    &#x3C;/plugins>
+  &#x3C;/build>
+&#x3C;/project>
+</code></pre>
+<h2>🛠️ Step 2: Create Two Service Roles</h2>
+<p>Both instances use the same executable. <code>APP_ROLE</code> determines which controller is registered, while the checkout role calls the inventory URL. This keeps the tutorial small without pretending that two different spans in one process prove distributed propagation.</p>
+<pre><code class="language-java">package dev.example.tracing;
+
+import org.springframework.boot.SpringApplication;
+import org.springframework.boot.autoconfigure.SpringBootApplication;
+
+@SpringBootApplication
+public class TraceDemoApplication {
+
+    public static void main(String[] args) {
+        SpringApplication.run(TraceDemoApplication.class, args);
+    }
+}
+</code></pre>
+<p>Build the client with Spring's injected builder. This detail matters: Spring Boot instruments the auto-configured builder for trace propagation; creating a separate client with <code>RestClient.create()</code> bypasses that setup. The official <a href="https://docs.spring.io/spring-boot/reference/actuator/tracing.html#actuator.micrometer-tracing.propagating-traces">tracing guide</a> calls out this requirement.</p>
+<pre><code class="language-java">package dev.example.tracing;
+
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+import org.springframework.web.client.RestClient;
+
+@Configuration(proxyBeanMethods = false)
+@ConditionalOnProperty(name = "app.role", havingValue = "checkout")
+class CheckoutClientConfiguration {
+
+    @Bean
+    RestClient inventoryClient(
+            RestClient.Builder builder,
+            @Value("${inventory.base-url}") String inventoryBaseUrl) {
+        return builder.baseUrl(inventoryBaseUrl).build();
+    }
+}
+</code></pre>
+<p>The checkout controller performs one downstream request and returns its result. <code>RestClient</code> is synchronous, which makes the parent-child call sequence easy to follow in this focused example.</p>
+<pre><code class="language-java">package dev.example.tracing;
+
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.client.RestClient;
+
+@RestController
+@ConditionalOnProperty(name = "app.role", havingValue = "checkout")
+class CheckoutController {
+
+    private final RestClient inventoryClient;
+
+    CheckoutController(RestClient inventoryClient) {
+        this.inventoryClient = inventoryClient;
+    }
+
+    @GetMapping("/checkout/{sku}")
+    String checkout(@PathVariable String sku) {
+        String stock = inventoryClient.get()
+                .uri("/stock/{sku}", sku)
+                .retrieve()
+                .body(String.class);
+        return "checkout=" + sku + ", " + stock;
+    }
+}
+</code></pre>
+<p>The inventory role handles the incoming call. Its server span will be a child in the checkout trace when the propagated context reaches this endpoint.</p>
+<pre><code class="language-java">package dev.example.tracing;
+
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.RestController;
+
+@RestController
+@ConditionalOnProperty(name = "app.role", havingValue = "inventory")
+class InventoryController {
+
+    @GetMapping("/stock/{sku}")
+    String stock(@PathVariable String sku) {
+        return "available:" + sku;
+    }
+}
+</code></pre>
+<h2>🛠️ Step 3: Set the Service Names and OTLP Endpoint</h2>
+<p>Give each process a stable <code>service.name</code>; otherwise, traces from both roles can be hard to distinguish in the backend. The sample sets the resource attribute through Spring Boot and configures a trace-specific OTLP/HTTP endpoint. The <code>/v1/traces</code> path is part of this signal-specific endpoint.</p>
+<pre><code class="language-yaml">app:
+  role: ${APP_ROLE:checkout}
+server:
+  port: ${SERVER_PORT:8080}
+inventory:
+  base-url: ${INVENTORY_BASE_URL:http://localhost:8081}
+management:
+  tracing:
+    sampling:
+      probability: 1.0
+  opentelemetry:
+    resource-attributes:
+      service.name: ${SERVICE_NAME:trace-demo}
+    tracing:
+      export:
+        otlp:
+          endpoint: ${OTEL_EXPORTER_OTLP_TRACES_ENDPOINT:http://localhost:4318/v1/traces}
+</code></pre>
+<p>A sampling probability of <code>1.0</code> makes every request visible while validating the demo; it is not a production default. Spring Boot's tracing guide documents the sampling property, and its <a href="https://docs.spring.io/spring-boot/reference/actuator/observability.html#actuator.micrometer-observation.opentelemetry">OpenTelemetry environment-variable mapping</a> explains how OTLP endpoints map to Boot properties. Keep trace and service naming consistent across replicas of the same service, but different between distinct services.</p>
+<h2>▶️ Step 4: Start Jaeger and the Applications</h2>
+<p>Start Jaeger in a terminal. Its official <a href="https://www.jaegertracing.io/docs/2.23/getting-started/">2.23 getting-started guide</a> lists the OTLP ports and UI port used here.</p>
+<pre><code class="language-bash">docker run --rm --name jaeger \
+  -p 16686:16686 \
+  -p 4317:4317 \
+  -p 4318:4318 \
+  cr.jaegertracing.io/jaegertracing/jaeger:2.23.0
+</code></pre>
+<p>Build the executable jar:</p>
+<pre><code class="language-bash">mvn clean package
+</code></pre>
+<p>In a second terminal, start the inventory instance. In a third terminal, start checkout. The explicit endpoint can be overridden for another local collector; keep the HTTP <code>/v1/traces</code> suffix when using this signal-specific property.</p>
+<pre><code class="language-bash">APP_ROLE=inventory SERVICE_NAME=inventory-api SERVER_PORT=8081 \
+OTEL_EXPORTER_OTLP_TRACES_ENDPOINT=http://localhost:4318/v1/traces \
+java -jar target/trace-demo-0.0.1-SNAPSHOT.jar
+</code></pre>
+<pre><code class="language-bash">APP_ROLE=checkout SERVICE_NAME=checkout-api SERVER_PORT=8080 \
+INVENTORY_BASE_URL=http://localhost:8081 \
+OTEL_EXPORTER_OTLP_TRACES_ENDPOINT=http://localhost:4318/v1/traces \
+java -jar target/trace-demo-0.0.1-SNAPSHOT.jar
+</code></pre>
+<p>Wait for both startup messages before sending a request. A connection-refused error at this point usually means the inventory process is not listening yet or the configured base URL points to the wrong port.</p>
+<h2>🧪 Step 5: Send a Request and Check the Trace</h2>
+<p>Call the checkout endpoint:</p>
+<pre><code class="language-bash">curl -i http://localhost:8080/checkout/SKU-42
+</code></pre>
+<p>The response should be HTTP 200 with this body:</p>
+<pre><code class="language-text">checkout=SKU-42, available:SKU-42
+</code></pre>
+<p>Open <a href="http://localhost:16686">Jaeger's local UI</a>, select <code>checkout-api</code> as the service, and search recent traces. Export is asynchronous, so wait a few seconds and refresh if the first search is empty. Open the trace for <code>GET /checkout/{sku}</code>. The exact operation label can vary with instrumentation versions, but the trace should contain a checkout server span, an HTTP client span for the inventory call, and an inventory server span. All three share one trace ID, and the inventory server span is nested under the client call.</p>
+<p>This verifies more than successful HTTP responses: it confirms the backend received spans and that propagation joined the work across the network. The <a href="https://www.w3.org/TR/trace-context/">W3C Trace Context specification</a> defines the interoperable context carried by headers such as <code>traceparent</code>; Boot's configured client handles that propagation here.</p>
+<h2>🛠️ Step 6: Diagnose Missing or Fragmented Traces</h2>
+<p>When Jaeger shows no result, check the endpoint first. The application must reach port <code>4318</code>, and the trace-specific URL must end in <code>/v1/traces</code>. Confirm Jaeger started successfully, both Java processes logged no exporter connection errors, and the request reached the application. If the app is deployed in a container, <code>localhost</code> refers to that container, not the Jaeger container; use the collector's service DNS name instead.</p>
+<p>If the checkout and inventory spans appear under separate trace IDs, inspect the client configuration. The bean must receive Spring's <code>RestClient.Builder</code>; a manually created client or a client built in a different process without instrumentation will not carry the current context. Also verify the inventory request arrives through the same application instance you are querying.</p>
+<p>If traces appear intermittently, check sampling. The demo sets probability to <code>1.0</code>; production sampling may intentionally discard most root requests. During production rollout, use a deliberate parent-based sampling policy and verify that downstream services respect the sampled decision. Do not solve missing telemetry by keeping every request sampled indefinitely.</p>
+<hr>
+<h2>🏁 Conclusion</h2>
+<p>The OpenTelemetry starter records Spring's incoming requests, while the auto-configured <code>RestClient.Builder</code> carries the trace context into the inventory service and OTLP delivers the connected spans to Jaeger. The next production step is to route OTLP through a managed Collector, replace always-on sampling with a workload-appropriate policy, and review span attributes for secrets, personal data, and unbounded identifiers.</p>]]></content:encoded>
+      <category><![CDATA[Spring Boot]]></category>
+      <category><![CDATA[Monitoring]]></category>
+      <category><![CDATA[OpenTelemetry]]></category>
+      <media:thumbnail url="https://suaybsimsek.com/images/spring-boot-opentelemetry-tracing-thumbnail.webp" />
+    </item>
+    <item>
+      <title><![CDATA[Reliable Spring Kafka Consumers: Retries, Dead-Letter Topics, and Idempotency]]></title>
+      <link>https://suaybsimsek.com/posts/spring-kafka-retry-dlt-idempotency</link>
+      <description><![CDATA[Build a Spring Kafka consumer with bounded retries, a monitored dead-letter topic, and a database inbox that makes redelivery safe.]]></description>
+      <pubDate>Sat, 05 Dec 2026 00:00:00 GMT</pubDate>
+      <atom:updated>2026-12-05T00:00:00.000Z</atom:updated>
+      <guid isPermaLink="true">https://suaybsimsek.com/posts/spring-kafka-retry-dlt-idempotency</guid>
+      <content:encoded><![CDATA[<p>A consumer can fail after it has received a record, and Kafka may deliver that record again when the consumer restarts or its offset has not been committed. A reliable design decides which failures deserve another attempt, where exhausted records go, and how repeated delivery avoids repeating business effects. This tutorial builds those parts around a Spring Kafka record listener.</p>
+<h2>🌟 Overview</h2>
+<p>We will consume JSON order events, retry transient failures twice, and publish records that still fail to an <code>orders.events-dlt</code> topic. A PostgreSQL inbox table will record each event ID in the same database transaction as the billing write. This makes a redelivery harmless even if the database commits but the consumer stops before its Kafka offset is committed.</p>
+<p>The example uses blocking retries: the consumer thread waits during backoff, so later records in the failed partition cannot pass the record. Other partitions assigned to that thread can also be delayed. For long delays, Spring Kafka supports non-blocking retry topics with <code>@RetryableTopic</code>; those topics can change per-key processing order. See the <a href="https://docs.spring.io/spring-kafka/reference/retrytopic.html">Spring Kafka retry-topic reference</a>.</p>
+<h2>📋 Prerequisites</h2>
+<ul>
+<li>A Spring Boot application with <code>spring-kafka</code>, Spring JDBC, a PostgreSQL driver, and Jackson. Let the Spring Boot dependency management supply compatible library versions rather than pinning Spring Kafka separately.</li>
+<li>Kafka reachable at <code>localhost:9092</code>, and PostgreSQL with a database and application credentials.</li>
+<li>The <code>orders.events</code> topic and an <code>orders.events-dlt</code> topic. With the default dead-letter destination, provision the DLT with at least as many partitions as the source topic because Spring preserves the source partition.</li>
+<li>Java records, SQL transactions, Kafka consumer groups, and the project's usual test command.</li>
+</ul>
+<p>Spring Boot binds Kafka settings under <code>spring.kafka.*</code>; a <code>CommonErrorHandler</code> bean is connected to its auto-configured listener factory. The <a href="https://docs.spring.io/spring-boot/reference/messaging/kafka.html">Spring Boot Kafka reference</a> describes both behaviors.</p>
+<h2>🛠️ Step 1: Set Consumer and Producer Basics</h2>
+<p>Use strings for both the JSON payload and key in this small example. Disable Kafka's client-side auto-commit so the listener container, not a timer in the client, controls offset commits. The database transaction in the listener must finish before the listener returns.</p>
+<pre><code class="language-properties">spring.kafka.bootstrap-servers=localhost:9092
+spring.kafka.consumer.group-id=billing-v1
+spring.kafka.consumer.enable-auto-commit=false
+spring.kafka.consumer.key-deserializer=org.apache.kafka.common.serialization.StringDeserializer
+spring.kafka.consumer.value-deserializer=org.apache.kafka.common.serialization.StringDeserializer
+spring.kafka.producer.key-serializer=org.apache.kafka.common.serialization.StringSerializer
+spring.kafka.producer.value-serializer=org.apache.kafka.common.serialization.StringSerializer
+</code></pre>
+<p>Supply production broker addresses and credentials through deployment configuration or a secret manager. Use the order or aggregate ID as the key for consistent routing; a key alone does not make processing idempotent.</p>
+<h2>🛠️ Step 2: Bound Retries and Configure Recovery</h2>
+<p>Attach a <code>DefaultErrorHandler</code> bean to the Boot-managed listener container. <code>FixedBackOff(1_000L, 2L)</code> means two retries after the first delivery, for three listener attempts total. Invalid payloads represented here by <code>IllegalArgumentException</code> are not retried because another attempt cannot repair the same bytes.</p>
+<pre><code class="language-java">import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+import org.springframework.kafka.core.KafkaTemplate;
+import org.springframework.kafka.listener.DeadLetterPublishingRecoverer;
+import org.springframework.kafka.listener.DefaultErrorHandler;
+import org.springframework.util.backoff.FixedBackOff;
+
+@Configuration
+public class KafkaErrorConfiguration {
+    @Bean
+    DefaultErrorHandler kafkaErrorHandler(KafkaTemplate&#x3C;Object, Object> template) {
+        DeadLetterPublishingRecoverer recoverer =
+                new DeadLetterPublishingRecoverer(template);
+        recoverer.setFailIfSendResultIsError(true);
+
+        DefaultErrorHandler handler =
+                new DefaultErrorHandler(recoverer, new FixedBackOff(1_000L, 2L));
+        handler.addNotRetryableExceptions(IllegalArgumentException.class);
+        return handler;
+    }
+}
+</code></pre>
+<p>The recoverer publishes to <code>&#x3C;source-topic>-dlt</code> and, by default, uses the original partition. Requiring the send result to succeed matters: if publishing to the DLT fails, recovery must fail too, leaving the source record eligible for another delivery instead of silently advancing past it. Spring Kafka adds the original record's headers and exception details to the dead-letter record. Review those headers and avoid exposing sensitive payloads in unrestricted logs. The <a href="https://docs.spring.io/spring-kafka/reference/kafka/annotation-error-handling.html">error-handling reference</a> documents retry classification and DLT publishing. The send-result check used here is available since Spring Kafka 2.7; verify the equivalent behavior before using an older managed version.</p>
+<p>Reserve retries for transient failures such as brief database outages. Classify permanent business rejections and malformed input as non-retryable; another attempt cannot fix their cause. Blocking delays hold up later records in the partition.</p>
+<h2>🛠️ Step 3: Make the Listener Commit an Inbox and Its Effect Together</h2>
+<p>Give every event a stable <code>eventId</code> generated by the producer and retained when it republishes or replays an event. The inbox row and business write need one PostgreSQL transaction. If either write fails, both roll back and Kafka can safely redeliver the record.</p>
+<pre><code class="language-sql">CREATE TABLE processed_event (
+  event_id UUID PRIMARY KEY,
+  processed_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+CREATE TABLE billing_entry (
+  event_id UUID PRIMARY KEY REFERENCES processed_event(event_id),
+  order_id UUID NOT NULL,
+  amount_cents BIGINT NOT NULL,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+</code></pre>
+<p>The listener below inserts the event ID first. PostgreSQL's <code>ON CONFLICT DO NOTHING</code> returns an update count of zero for a duplicate; in that case, skip the billing write. <code>TransactionTemplate</code> makes the transaction boundary visible in this focused example.</p>
+<pre><code class="language-java">import java.util.UUID;
+
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.kafka.annotation.KafkaListener;
+import org.springframework.stereotype.Component;
+import org.springframework.transaction.support.TransactionTemplate;
+
+@Component
+public class OrderEventListener {
+    private final ObjectMapper objectMapper;
+    private final JdbcTemplate jdbc;
+    private final TransactionTemplate transactionTemplate;
+
+    public OrderEventListener(ObjectMapper objectMapper, JdbcTemplate jdbc,
+                              TransactionTemplate transactionTemplate) {
+        this.objectMapper = objectMapper;
+        this.jdbc = jdbc;
+        this.transactionTemplate = transactionTemplate;
+    }
+
+    @KafkaListener(topics = "orders.events")
+    public void onMessage(String payload) {
+        OrderCreated event;
+        try {
+            event = objectMapper.readValue(payload, OrderCreated.class);
+        } catch (JsonProcessingException exception) {
+            throw new IllegalArgumentException("Invalid OrderCreated payload", exception);
+        }
+
+        transactionTemplate.executeWithoutResult(status -> {
+            int inserted = jdbc.update("""
+                INSERT INTO processed_event(event_id) VALUES (?)
+                ON CONFLICT DO NOTHING
+                """, event.eventId());
+            if (inserted == 1) {
+                jdbc.update("""
+                    INSERT INTO billing_entry(event_id, order_id, amount_cents)
+                    VALUES (?, ?, ?)
+                    """, event.eventId(), event.orderId(), event.amountCents());
+            }
+        });
+    }
+
+    public record OrderCreated(UUID eventId, UUID orderId, long amountCents) {}
+}
+</code></pre>
+<p>Keep the SQL, JSON fields, and record aligned with the producer's event contract; add schema validation and a versioned envelope before other services depend on it. This transaction protects only PostgreSQL writes. For an external payment or HTTP call, use the stable event ID as the downstream idempotency key or write an outbox row in this transaction.</p>
+<h2>🧪 Step 4: Verify the Failure Paths</h2>
+<p>Test a listener through the container or with an integration test using a real Kafka broker. A direct unit test of <code>onMessage</code> is useful for inbox behavior, but it does not prove container retry counts, DLT routing, or offset handling.</p>
+<ul>
+<li>Make a transient database operation fail twice and then succeed. Expect three deliveries, one <code>processed_event</code> row, one <code>billing_entry</code> row, and no DLT record.</li>
+<li>Throw a retryable runtime exception on every attempt. Expect three deliveries and then one record on <code>orders.events-dlt</code>, with its original event ID, key, payload, and diagnostic headers.</li>
+<li>Send malformed JSON. Expect it to bypass the retry delay because it becomes an <code>IllegalArgumentException</code>, then appear on the DLT.</li>
+<li>Commit the database transaction and stop the consumer before its offset is committed. On restart, expect redelivery but no second billing entry.</li>
+<li>Make the DLT publish fail. Expect the recovery not to be treated as successful; check that the source record is not silently acknowledged.</li>
+</ul>
+<p>Inspect the database and DLT, not just logs. A duplicate must leave the business row count unchanged. Also make the second SQL statement fail and confirm the inbox insert rolls back; otherwise a later delivery could be discarded incorrectly.</p>
+<h2>🧪 Step 5: Operate and Replay the DLT Deliberately</h2>
+<p>Alert on DLT arrival and track the oldest DLT record, retry counts, consumer lag, and failed recovery sends. A DLT is a quarantine and investigation queue, not proof that the business event was handled. Decide who owns each DLT, how long records are retained, and what data may be replayed.</p>
+<p>For replay, first inspect the original topic, partition, offset, key, event ID, payload, and exception headers. Fix the underlying cause, then republish through an audited operator or replay job. Preserve the event ID if the operation is meant to be the same business event; the inbox will then suppress effects that already committed. If the payload itself must be corrected, create a new event with a new ID and an explicit link to the failed event. Avoid repeatedly moving a bad record between source and DLT without a retry limit.</p>
+<p>Blocking retries hold up the partition and reduce throughput. For human recovery or long waits, use retry topics with documented ordering behavior, or a separate workflow with sequence checks. Kafka settings cannot atomically commit a database and remote service; use an outbox or another durable handoff. Apache Kafka's <a href="https://kafka.apache.org/documentation/#semantics">delivery-semantics guide</a> explains broker-level guarantees and their boundaries.</p>
+<hr>
+<h2>🏁 Conclusion</h2>
+<p>Bounded retries give transient faults a chance to clear, a DLT preserves records that need attention, and a transactional inbox makes Kafka redelivery safe for local database effects. Before production, exercise DLT-send failure and crash-after-database-commit scenarios, then document ownership, alerts, retention, and a reviewed replay procedure.</p>]]></content:encoded>
+      <category><![CDATA[Spring Boot]]></category>
+      <category><![CDATA[Kafka]]></category>
+      <category><![CDATA[Messaging]]></category>
+      <media:thumbnail url="https://suaybsimsek.com/images/spring-kafka-retry-dlt-idempotency-thumbnail.webp" />
+    </item>
+    <item>
+      <title><![CDATA[Build an MCP Server in Go: Tools, Resources, and Streamable HTTP]]></title>
+      <link>https://suaybsimsek.com/posts/go-mcp-server-tools-resources</link>
+      <description><![CDATA[Build a typed Go MCP server with a validated tool, a readable resource, Streamable HTTP, and repeatable checks using MCP Inspector.]]></description>
+      <pubDate>Sat, 05 Dec 2026 00:00:00 GMT</pubDate>
+      <atom:updated>2026-12-05T00:00:00.000Z</atom:updated>
+      <guid isPermaLink="true">https://suaybsimsek.com/posts/go-mcp-server-tools-resources</guid>
+      <content:encoded><![CDATA[<p>An MCP server makes selected application capabilities available to compatible AI clients through a shared protocol. In Go, the official SDK can derive tool schemas from typed functions and expose both callable tools and readable resources over Streamable HTTP. We will build a small support-desk server and inspect its behavior end to end.</p>
+<h2>🌟 What This Server Exposes</h2>
+<p>The example has two deliberately different interfaces. The <code>lookup_status</code> tool performs an action-like lookup using a ticket ID and returns structured data. The <code>docs://support-desk/runbook</code> resource exposes stable reference text for a client to read. A tool is a request to do something; a resource is a URI-addressed piece of context. The <a href="https://modelcontextprotocol.io/docs/learn/server-concepts">MCP concepts guide</a> and the <a href="https://github.com/modelcontextprotocol/go-sdk/blob/main/docs/server.md">official Go SDK server guide</a> describe these roles and their server APIs.</p>
+<p>The server uses the official Go SDK and a stateless Streamable HTTP handler. That is a useful starting point when calls do not depend on server-held conversation sessions. The transport still follows MCP's request and response rules; it is not a REST endpoint that happens to return JSON. The <a href="https://modelcontextprotocol.io/specification/2026-07-28/basic/transports">Streamable HTTP specification</a> is the source of truth for its HTTP behavior.</p>
+<h2>📋 Prerequisites</h2>
+<ul>
+<li>Go 1.26 or later. The current official Go SDK module declares Go 1.26.0; check its <a href="https://github.com/modelcontextprotocol/go-sdk/blob/main/go.mod"><code>go.mod</code></a> if your installed SDK release changes.</li>
+<li>A terminal with network access so Go can download the SDK and MCP Inspector can run through <code>npx</code>.</li>
+<li>Basic familiarity with Go structs, functions, JSON, and HTTP handlers.</li>
+<li>No API credentials are needed: the tool reads from a small in-memory example dataset.</li>
+</ul>
+<p>The version range is important. A project using an older Go toolchain may need an older compatible SDK release; do not assume <code>@latest</code> is compatible with every installed Go version. For reproducible builds, review the selected version and commit the generated <code>go.mod</code> and <code>go.sum</code> in your own project.</p>
+<h2>🛠️ Step 1: Initialize a Go module and add the SDK</h2>
+<p>Create a directory, initialize a module, and add the official SDK's MCP package. <code>@latest</code> resolves the latest version available when you run the command; Go records the selected version in your module files. For a team build, choose and review a specific release instead of letting dependency resolution change between machines.</p>
+<pre><code class="language-bash">mkdir go-mcp-server
+cd go-mcp-server
+go mod init example.com/go-mcp-server
+go get github.com/modelcontextprotocol/go-sdk/mcp@latest
+</code></pre>
+<p>Expected result: the directory contains <code>go.mod</code> and <code>go.sum</code>, and <code>go get</code> completes without a toolchain error. The module path is an example; replace it with your repository path if you plan to publish this server. The SDK is maintained at <a href="https://github.com/modelcontextprotocol/go-sdk">modelcontextprotocol/go-sdk</a>, and its server guide is more reliable than copying an example written for a different SDK or an older release.</p>
+<h2>🛠️ Step 2: Register one typed tool and one resource</h2>
+<p>Save the following as <code>main.go</code>. <code>mcp.AddTool</code> uses the input and output structs to infer JSON schemas, decode and validate arguments, and encode the returned output. The handler returns an ordinary Go error for an unknown ticket; the SDK turns handler errors into an MCP tool error response. This keeps protocol encoding out of the business function.</p>
+<p>The sample records are intentionally fixed so the result is repeatable. In a real service, replace the map lookup with a repository or service call, add a deadline through the request context, and authorize the caller before exposing customer data. A schema validates shape, not whether a caller is permitted to read a particular ticket.</p>
+<pre><code class="language-go">package main
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"log"
+	"net/http"
+	"time"
+
+	"github.com/modelcontextprotocol/go-sdk/mcp"
+)
+
+const runbookURI = "docs://support-desk/runbook"
+
+const runbookText = `# Support desk runbook
+
+1. Confirm the ticket ID with the requester.
+2. Check the current status before changing a ticket.
+3. Escalate access or billing issues to the on-call team.
+`
+
+type statusInput struct {
+	TicketID string `json:"ticket_id"`
+}
+
+type statusOutput struct {
+	TicketID string `json:"ticket_id"`
+	Status   string `json:"status"`
+	Updated  string `json:"updated_at"`
+}
+
+func lookupStatus(_ context.Context, _ *mcp.CallToolRequest, input statusInput) (*mcp.CallToolResult, statusOutput, error) {
+	statuses := map[string]statusOutput{
+		"TCK-1042": {TicketID: "TCK-1042", Status: "in_progress", Updated: "2026-12-05T10:30:00Z"},
+		"TCK-1043": {TicketID: "TCK-1043", Status: "waiting_for_customer", Updated: "2026-12-05T09:15:00Z"},
+	}
+
+	result, ok := statuses[input.TicketID]
+	if !ok {
+		return nil, statusOutput{}, fmt.Errorf("ticket %q was not found", input.TicketID)
+	}
+	return nil, result, nil
+}
+
+func readRunbook(_ context.Context, request *mcp.ReadResourceRequest) (*mcp.ReadResourceResult, error) {
+	if request.Params.URI != runbookURI {
+		return nil, mcp.ResourceNotFoundError(request.Params.URI)
+	}
+	return &#x26;mcp.ReadResourceResult{
+		Contents: []*mcp.ResourceContents{{URI: runbookURI, Text: runbookText}},
+	}, nil
+}
+
+func newServer() *mcp.Server {
+	server := mcp.NewServer(&#x26;mcp.Implementation{
+		Name:    "support-desk",
+		Version: "1.0.0",
+	}, nil)
+
+	mcp.AddTool(server, &#x26;mcp.Tool{
+		Name:        "lookup_status",
+		Description: "Look up the status of a support ticket by its ID.",
+	}, lookupStatus)
+
+	server.AddResource(&#x26;mcp.Resource{
+		URI:  runbookURI,
+		Name: "Support desk runbook",
+	}, readRunbook)
+
+	return server
+}
+
+func main() {
+	server := newServer()
+	mux := http.NewServeMux()
+	mux.Handle("/mcp", mcp.NewStreamableHTTPHandler(
+		func(*http.Request) *mcp.Server { return server },
+		&#x26;mcp.StreamableHTTPOptions{
+			Stateless:    true,
+			JSONResponse: true,
+		},
+	))
+
+	httpServer := &#x26;http.Server{
+		Addr:              "127.0.0.1:8080",
+		Handler:           mux,
+		ReadHeaderTimeout: 5 * time.Second,
+	}
+	log.Printf("MCP server listening at http://%s/mcp", httpServer.Addr)
+	if err := httpServer.ListenAndServe(); err != nil &#x26;&#x26; !errors.Is(err, http.ErrServerClosed) {
+		log.Fatal(err)
+	}
+}
+</code></pre>
+<p>The resource handler returns a <code>ResourceContents</code> value whose URI matches the registered resource. Returning <code>ResourceNotFoundError</code> for a different URI is useful if the handler is later shared with a URI template; it avoids returning unrelated content by accident. The SDK discovers the <code>tools</code> and <code>resources</code> capabilities from the registrations made before a client connects. See the SDK's sections on <a href="https://github.com/modelcontextprotocol/go-sdk/blob/main/docs/server.md#tools">tools and resources</a> for details.</p>
+<h2>🛠️ Step 3: Serve MCP over Streamable HTTP</h2>
+<p>The HTTP handler is mounted at the exact <code>/mcp</code> path. <code>Stateless: true</code> makes this example suitable for independent requests that do not need server-retained session state. <code>JSONResponse: true</code> asks the SDK to use JSON responses instead of server-sent events where the protocol permits it. The handler continues to implement MCP initialization and message validation; do not replace it with a hand-written JSON-RPC endpoint.</p>
+<p>The example binds only to <code>127.0.0.1</code>, which is appropriate for local inspection. Keep the SDK's localhost protection enabled. A remote deployment needs an explicit authentication and authorization boundary, TLS at the serving edge, appropriate origin controls, request limits, and operational logging. A tool that can modify data should also validate each argument at the business boundary and should not trust a model-generated request merely because it passed JSON Schema validation. The <a href="https://modelcontextprotocol.io/specification/2026-07-28/basic/security_best_practices">MCP security best practices</a> cover risks such as confused-deputy behavior and unsafe tool execution.</p>
+<h2>▶️ Step 4: Run the server and confirm it starts</h2>
+<p>Run the module from the project directory:</p>
+<pre><code class="language-bash">go run .
+</code></pre>
+<p>Expected log line:</p>
+<pre><code class="language-text">MCP server listening at http://127.0.0.1:8080/mcp
+</code></pre>
+<p>The process stays in the foreground because it is serving HTTP. Keep this terminal open while testing. If startup reports <code>address already in use</code>, choose another local port in <code>httpServer.Addr</code> and use that same port for the Inspector. A running process alone is not a successful MCP check; the next step exercises discovery and invocation through a protocol client.</p>
+<h2>🧪 Step 5: List and call capabilities with MCP Inspector</h2>
+<p>In a second terminal, use the official <a href="https://modelcontextprotocol.io/docs/2026-07-28/tools/inspector">MCP Inspector</a> CLI to list tools, call the sample tool, and list resources. The URL selects the Streamable HTTP endpoint; <code>--transport http</code> makes that choice explicit.</p>
+<pre><code class="language-bash">npx -y @modelcontextprotocol/inspector --cli --transport http http://127.0.0.1:8080/mcp --method tools/list
+npx -y @modelcontextprotocol/inspector --cli --transport http http://127.0.0.1:8080/mcp --method tools/call --tool-name lookup_status --tool-arg ticket_id=TCK-1042
+npx -y @modelcontextprotocol/inspector --cli --transport http http://127.0.0.1:8080/mcp --method resources/list
+</code></pre>
+<p>The first command should list <code>lookup_status</code> and its <code>ticket_id</code> input. The second should return <code>TCK-1042</code>, status <code>in_progress</code>, and the fixed update timestamp as structured output. The resource list should include <code>docs://support-desk/runbook</code>. In the Inspector web interface, read that URI and confirm the three runbook steps appear as text. If the tool name is absent, verify registration happens before the server is passed to the HTTP handler; if connection fails, check that the process is still running and that both commands use the same port.</p>
+<p>Try a second ticket, then a missing ID such as <code>TCK-9999</code>. The first should return <code>waiting_for_customer</code>; the missing ID should appear as a tool-level error rather than an HTTP server crash. This distinction matters: a domain lookup failure is part of the tool result, while an unavailable endpoint or invalid HTTP request is a transport problem. Do not assert the exact Inspector presentation wrapper across releases; inspect the returned structured fields and MCP error state.</p>
+<hr>
+<h2>🏁 Conclusion</h2>
+<p>This server keeps application behavior in typed Go functions, publishes the lookup as a tool, exposes stable guidance as a resource, and delegates protocol handling to the official Streamable HTTP transport. The practical next step is to replace the example map with an authorized service call, add integration tests for success and denial paths, and pin a reviewed SDK release before deploying beyond localhost.</p>]]></content:encoded>
+      <category><![CDATA[Go]]></category>
+      <category><![CDATA[MCP]]></category>
+      <category><![CDATA[Beginner Guide]]></category>
+      <media:thumbnail url="https://suaybsimsek.com/images/go-mcp-server-tools-resources-thumbnail.webp" />
+    </item>
+    <item>
+      <title><![CDATA[Connect Spring AI to MCP Servers: A Practical MCP Client]]></title>
+      <link>https://suaybsimsek.com/posts/spring-ai-mcp-client</link>
+      <description><![CDATA[Connect a Spring AI application to an MCP server over Streamable HTTP, expose its tools to ChatClient, and verify a real tool call end to end.]]></description>
+      <pubDate>Sat, 05 Dec 2026 00:00:00 GMT</pubDate>
+      <atom:updated>2026-12-05T00:00:00.000Z</atom:updated>
+      <guid isPermaLink="true">https://suaybsimsek.com/posts/spring-ai-mcp-client</guid>
+      <content:encoded><![CDATA[<p>An MCP server can expose tools without tying them to a particular model provider. This tutorial connects a Spring AI application to a separate MCP server, gives the model access to one remote tool, and checks that the request actually crossed the protocol boundary.</p>
+<h2>🌟 Overview</h2>
+<p>You will run two small Spring Boot applications. The server publishes an <code>add-numbers</code> tool over Streamable HTTP; the client discovers it and makes it available to <code>ChatClient</code>. A request asking for <code>19 + 23</code> should cause the server to run its method and return <code>42</code> through the model response.</p>
+<p>MCP standardizes how a host connects clients to servers that provide tools and other capabilities. The <a href="https://modelcontextprotocol.io/specification/2026-07-28">MCP specification</a> defines the protocol, while Spring AI supplies Boot starters and a <code>ToolCallback</code> integration. The examples below target the Spring AI 2.1.0 reference available on the publication date. Its <a href="https://docs.spring.io/spring-ai/reference/api/mcp/mcp-client-boot-starter-docs.html">MCP client guide</a> lists the starter and current connection properties.</p>
+<h2>📋 Prerequisites</h2>
+<ul>
+<li>Java 17+, Maven, and Spring Boot 4.2.x for Spring AI 2.1.x, plus a Maven Wrapper in each project (<a href="https://docs.spring.io/spring-ai/reference/2.1-SNAPSHOT/get-started/project-setup.html">project setup guide</a>).</li>
+<li>An existing Spring Boot project, or two new projects: one for the MCP server and one for the client.</li>
+<li>An OpenAI API key for this example's model-backed request. Spring AI supports other model providers; keep the MCP wiring and replace only the model starter and its settings.</li>
+<li>Two free local ports, <code>8080</code> for the client and <code>8081</code> for the demo server.</li>
+</ul>
+<p>The Spring AI BOM manages Spring AI artifact versions, not the Spring Boot version. The POM fragments below pin the BOM to <code>2.1.0</code>; keep the Boot parent compatible rather than assuming the BOM chooses it. The <a href="https://docs.spring.io/spring-ai/reference/2.1-SNAPSHOT/get-started/project-setup.html">Spring AI dependency guide</a> documents this separation.</p>
+<h2>🛠️ Step 1: Add the Client Dependencies</h2>
+<p>In the client project's generated <code>pom.xml</code>, import the Spring AI BOM and add the web, model, and MCP client starters. If your project already has web and model dependencies, retain them and add only the MCP client starter. The <a href="https://docs.spring.io/spring-ai/reference/api/chat/openai-chat.html">OpenAI chat reference</a> documents the model starter used here.</p>
+<pre><code class="language-xml">&#x3C;dependencyManagement>
+  &#x3C;dependencies>
+    &#x3C;dependency>
+      &#x3C;groupId>org.springframework.ai&#x3C;/groupId>
+      &#x3C;artifactId>spring-ai-bom&#x3C;/artifactId>
+      &#x3C;version>2.1.0&#x3C;/version>
+      &#x3C;type>pom&#x3C;/type>
+      &#x3C;scope>import&#x3C;/scope>
+    &#x3C;/dependency>
+  &#x3C;/dependencies>
+&#x3C;/dependencyManagement>
+
+&#x3C;dependencies>
+  &#x3C;dependency>
+    &#x3C;groupId>org.springframework.boot&#x3C;/groupId>
+    &#x3C;artifactId>spring-boot-starter-webmvc&#x3C;/artifactId>
+  &#x3C;/dependency>
+  &#x3C;dependency>
+    &#x3C;groupId>org.springframework.ai&#x3C;/groupId>
+    &#x3C;artifactId>spring-ai-starter-model-openai&#x3C;/artifactId>
+  &#x3C;/dependency>
+  &#x3C;dependency>
+    &#x3C;groupId>org.springframework.ai&#x3C;/groupId>
+    &#x3C;artifactId>spring-ai-starter-mcp-client&#x3C;/artifactId>
+  &#x3C;/dependency>
+&#x3C;/dependencies>
+</code></pre>
+<p>The model starter auto-configures a <code>ChatModel</code> and <code>ChatClient.Builder</code>; the MCP starter builds clients from the transport properties below. Omit versions on individual Spring AI dependencies so the BOM keeps them aligned. For production HTTP workloads, Spring AI recommends its WebFlux client starter; this tutorial keeps the standard synchronous starter for a compact example.</p>
+<h2>🛠️ Step 2: Start a Small MCP Server</h2>
+<p>For a repeatable local test, create a second Spring Boot application. Add the same Spring AI BOM to its POM and use the server starter below; the starter discovers annotated Spring beans and publishes their tools. In a real integration, this can be any MCP server you trust and can reach.</p>
+<pre><code class="language-xml">&#x3C;dependencyManagement>
+  &#x3C;dependencies>
+    &#x3C;dependency>
+      &#x3C;groupId>org.springframework.ai&#x3C;/groupId>
+      &#x3C;artifactId>spring-ai-bom&#x3C;/artifactId>
+      &#x3C;version>2.1.0&#x3C;/version>
+      &#x3C;type>pom&#x3C;/type>
+      &#x3C;scope>import&#x3C;/scope>
+    &#x3C;/dependency>
+  &#x3C;/dependencies>
+&#x3C;/dependencyManagement>
+
+&#x3C;dependencies>
+  &#x3C;dependency>
+    &#x3C;groupId>org.springframework.ai&#x3C;/groupId>
+    &#x3C;artifactId>spring-ai-starter-mcp-server-webmvc&#x3C;/artifactId>
+  &#x3C;/dependency>
+&#x3C;/dependencies>
+</code></pre>
+<p>The method returns a deterministic sum rather than relying on an external service. Its log entry gives you independent evidence that the tool ran. Spring AI's <a href="https://docs.spring.io/spring-ai/reference/api/mcp/mcp-server-boot-starter-docs.html">MCP server guide</a> documents <code>@McpTool</code> discovery and the <code>STREAMABLE</code> server setting.</p>
+<pre><code class="language-java">package com.example.mcpserver;
+
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.ai.mcp.annotation.McpTool;
+import org.springframework.ai.mcp.annotation.McpToolParam;
+import org.springframework.stereotype.Component;
+
+@Component
+public class CalculatorTools {
+  private static final Logger log = LoggerFactory.getLogger(CalculatorTools.class);
+
+  @McpTool(name = "add-numbers", description = "Add two integers and return the sum.")
+  public int add(
+      @McpToolParam(description = "First integer", required = true) int left,
+      @McpToolParam(description = "Second integer", required = true) int right) {
+    log.info("MCP add-numbers called with left={} right={}", left, right);
+    return left + right;
+  }
+}
+</code></pre>
+<p>Set the server's port and transport. Spring AI's Streamable HTTP endpoint defaults to <code>/mcp</code>, so the client can use the base URL without adding a path.</p>
+<pre><code class="language-yaml">server:
+  port: 8081
+spring:
+  ai:
+    mcp:
+      server:
+        protocol: STREAMABLE
+</code></pre>
+<p>Run the server from its project directory. Wait until Spring reports that the application started before launching the client.</p>
+<pre><code class="language-bash">./mvnw spring-boot:run
+</code></pre>
+<h2>🛠️ Step 3: Configure the Client Connection</h2>
+<p>In the client project's <code>application.yml</code>, configure the model and a named Streamable HTTP connection. The <code>calculator</code> name identifies this connection in configuration; it is not the tool name. Spring AI's client reference uses the same <code>url</code> plus optional endpoint pattern and defaults the endpoint suffix to <code>/mcp</code>.</p>
+<pre><code class="language-yaml">server:
+  port: 8080
+spring:
+  ai:
+    openai:
+      api-key: ${OPENAI_API_KEY}
+      chat:
+        model: gpt-4o-mini
+    mcp:
+      client:
+        type: SYNC
+        streamable-http:
+          connections:
+            calculator:
+              url: http://localhost:8081
+</code></pre>
+<p>Keep credentials in the environment or a secret manager, not in source control. The example uses a synchronous client to match the ordinary request/response controller below. Spring AI requires all configured MCP clients in one application to use the same client type; do not mix <code>SYNC</code> and <code>ASYNC</code> connections.</p>
+<p>Because <code>protocol</code> is omitted, Spring AI uses <code>LEGACY</code>, which targets 2025-era servers. For an MCP 2026-07-28 server, set <code>protocol: MODERN</code> only when the server supports it and your Spring AI stack resolves MCP Java SDK 2.2.0 or later; see the <a href="https://docs.spring.io/spring-ai/reference/api/mcp/mcp-client-boot-starter-docs.html">client reference</a>.</p>
+<h2>🛠️ Step 4: Give ChatClient the MCP Tools</h2>
+<p>Inject Spring AI's <code>SyncMcpToolCallbackProvider</code> and pass it explicitly to the builder. Do not expect MCP tools to appear automatically on every <code>ChatClient</code>: Spring AI avoids eager tool listing because that would make a network request to each MCP server during client setup. The provider discovers callbacks when needed, as described in the <a href="https://docs.spring.io/spring-ai/reference/api/tools.html">tool integration reference</a>.</p>
+<pre><code class="language-java">package com.example.client;
+
+import org.springframework.ai.chat.client.ChatClient;
+import org.springframework.ai.mcp.SyncMcpToolCallbackProvider;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
+
+@RestController
+@RequestMapping("/api/assistant")
+public class AssistantController {
+  private final ChatClient chatClient;
+
+  public AssistantController(
+      ChatClient.Builder builder, SyncMcpToolCallbackProvider mcpTools) {
+    this.chatClient = builder.defaultTools(mcpTools).build();
+  }
+
+  @PostMapping
+  public Answer ask(@RequestBody Question request) {
+    String answer = chatClient.prompt()
+        .user(request.question())
+        .call()
+        .content();
+    return new Answer(answer);
+  }
+
+  public record Question(String question) {}
+
+  public record Answer(String answer) {}
+}
+</code></pre>
+<p>This controller deliberately accepts a question rather than exposing an arbitrary tool endpoint. The model can select the registered callback, while the server remains responsible for validating inputs and enforcing its own authorization rules. If different routes should have different capabilities, pass tools to an individual prompt with <code>.tools(mcpTools)</code> instead of making them defaults for every request.</p>
+<h2>🧪 Step 5: Run and Verify a Tool Call</h2>
+<p>Set the API key in the client shell, then start the client. The first prompt that uses the callback triggers tool discovery and the model request; this avoids a separate startup-only probe.</p>
+<pre><code class="language-bash">export OPENAI_API_KEY="your-api-key"
+./mvnw spring-boot:run
+</code></pre>
+<p>Send a request that clearly asks the model to use the tool:</p>
+<pre><code class="language-bash">curl -s http://localhost:8080/api/assistant \
+  -H 'Content-Type: application/json' \
+  -d '{"question":"Use the add-numbers tool to calculate 19 plus 23. Return the result."}'
+</code></pre>
+<p>The response wording can vary, but its <code>answer</code> should contain <code>42</code>. More importantly, the server console should show <code>MCP add-numbers called with left=19 right=23</code>. If the client returns an error instead, check that the server is still listening on <code>8081</code>, its endpoint is <code>/mcp</code>, and the model credentials and tool-calling capability are valid. A model may decide not to call an available tool; asking explicitly improves this test but is not an authorization control.</p>
+<h2>🛠️ Step 6: Harden the Integration</h2>
+<p>Treat each remote tool as a capability: it may read data or cause side effects. The <a href="https://modelcontextprotocol.io/specification/2026-07-28">MCP specification</a> calls for consent and access control. Expose only needed tools, validate inputs server-side, and require approval for destructive or financial actions.</p>
+<p>The demo endpoint has no authentication; keep it local. Spring AI's HTTP server starter does not add authentication, so protect reachable servers with a security layer or trusted gateway. Forward a user's secrets only when the product needs them and the user is authorized.</p>
+<p>Also decide whether a shared client session matches your identity model. Spring AI's auto-configured synchronous client is an application-scoped bean shared by requests; a protocol session is not a per-user or per-tenant boundary. For a multi-user server, use an explicit identity and authorization design rather than assuming the MCP connection isolates callers. Set a request timeout, monitor failures, and filter the discovered tools to a reviewed allowlist when the server offers more capabilities than the client needs.</p>
+<hr>
+<h2>🏁 Conclusion</h2>
+<p><code>SyncMcpToolCallbackProvider</code> connects remote MCP tools to <code>ChatClient</code>; the local pair verifies discovery and execution. Before production, secure the server and test permissions, identity, timeouts, and failures against the exact Spring AI and MCP versions you deploy.</p>]]></content:encoded>
+      <category><![CDATA[Spring Boot]]></category>
+      <category><![CDATA[Spring AI]]></category>
+      <category><![CDATA[MCP]]></category>
+      <media:thumbnail url="https://suaybsimsek.com/images/spring-ai-mcp-client-thumbnail.webp" />
+    </item>
+    <item>
+      <title><![CDATA[Kubernetes Cost Monitoring with OpenCost: Namespace and Workload Analysis]]></title>
+      <link>https://suaybsimsek.com/posts/kubernetes-opencost-cost-monitoring</link>
+      <description><![CDATA[Install OpenCost with Prometheus, compare Kubernetes namespace and controller allocations, and validate idle-cost and pricing assumptions.]]></description>
+      <pubDate>Sat, 05 Dec 2026 00:00:00 GMT</pubDate>
+      <atom:updated>2026-12-05T00:00:00.000Z</atom:updated>
+      <guid isPermaLink="true">https://suaybsimsek.com/posts/kubernetes-opencost-cost-monitoring</guid>
+      <content:encoded><![CDATA[<p>Kubernetes gives teams a clear view of CPU and memory, but usage metrics alone do not answer which namespace or application is consuming the cluster budget. OpenCost turns cluster resource allocation and configured pricing into cost views you can inspect by namespace and workload. This tutorial installs it against an existing Prometheus and validates the resulting API data.</p>
+<h2>🌟 From Cluster Spend to Team-Level Allocations</h2>
+<p>OpenCost collects Kubernetes and node metrics through Prometheus, applies pricing information, and attributes costs to Kubernetes allocations. Aggregating by namespace helps compare teams or environments; aggregating by controller and workload helps locate the deployments behind a change. The API supports historical windows and multiple aggregation dimensions, so the same data can feed a dashboard or a scheduled report. See the official <a href="https://opencost.io/docs/installation/helm/">OpenCost Helm guide</a> and <a href="https://opencost.io/docs/integrations/api/">Allocation API reference</a>.</p>
+<p>Treat an allocation as an operational estimate, not automatically as an invoice. Results depend on the pricing model, scraped metrics, resource requests, and how idle or shared costs are handled. OpenCost can use provider pricing and cloud-cost integrations, but invoice reconciliation requires the appropriate provider configuration and matching scope. The <a href="https://opencost.io/docs/specification/">OpenCost specification</a> explains how workload, idle, and overhead costs relate.</p>
+<h2>📋 Prerequisites</h2>
+<ul>
+<li>A reachable Kubernetes cluster and a working <code>kubectl</code> context with permission to create resources in a dedicated namespace.</li>
+<li>Helm 3, <code>curl</code>, and <code>jq</code> installed on the workstation used for the commands below.</li>
+<li>Prometheus already running and scraping Kubernetes and node metrics. Know its namespace and Service name; OpenCost's Helm chart expects an existing Prometheus installation.</li>
+<li>A cluster pricing configuration suitable for your environment. For managed cloud pricing or invoice comparisons, follow the provider-specific OpenCost configuration before treating results as chargeback data.</li>
+</ul>
+<h2>🛠️ Step 1: Locate Prometheus and Prepare OpenCost Values</h2>
+<p>Find the Prometheus Service rather than guessing its DNS name. Chart releases often give it a longer name than <code>prometheus</code>; the namespace and exact Service name are both needed. If Prometheus uses a ServiceMonitor-based setup, also confirm that the OpenCost chart's metrics ServiceMonitor is enabled and selected by your Prometheus release labels. The official chart guide describes the existing-Prometheus assumption and the <code>opencost.prometheus.internal</code> settings.</p>
+<p>Save the following as <code>opencost-values.yaml</code>, replacing the two example values with the Service details from your cluster. This connects the OpenCost cost model to Prometheus; it does not install or reconfigure Prometheus.</p>
+<pre><code class="language-yaml">opencost:
+  prometheus:
+    internal:
+      namespaceName: monitoring
+      serviceName: prometheus-kube-prometheus-prometheus
+</code></pre>
+<p>Before installing, verify the target exists with <code>kubectl get service -n monitoring prometheus-kube-prometheus-prometheus</code>. A successful lookup confirms Kubernetes can resolve the endpoint name, but it does not prove Prometheus contains the metrics OpenCost needs. If you use a different Prometheus distribution, copy its actual namespace and Service name and confirm the Service port is the Prometheus HTTP endpoint.</p>
+<h2>🛠️ Step 2: Install OpenCost with Helm</h2>
+<p>Add the community chart repository and install OpenCost in its own namespace. The chart name here matches the alias added by <code>helm repo add</code>; <code>--upgrade --install</code> also makes the command repeatable when you adjust the values file.</p>
+<pre><code class="language-bash">helm repo add opencost-charts https://opencost.github.io/opencost-helm-chart
+helm repo update
+helm upgrade --install opencost opencost-charts/opencost \
+  --namespace opencost \
+  --create-namespace \
+  --values opencost-values.yaml
+</code></pre>
+<p>The command should finish with a deployed release. Check it before proceeding:</p>
+<pre><code class="language-bash">helm status opencost --namespace opencost
+kubectl get deployments,services,pods --namespace opencost
+kubectl rollout status deployment/opencost --namespace opencost --timeout=180s
+</code></pre>
+<p>Expected outcome: Helm reports the <code>opencost</code> release as deployed and the OpenCost deployment reaches its available state. If it does not, inspect <code>kubectl describe pod</code> and the pod logs in the same namespace. A Prometheus connection error usually points to the configured Service name, namespace, or network policy; a missing-metrics symptom instead calls for checking Prometheus targets and scrape configuration.</p>
+<h2>🧪 Step 3: Open the UI and Check the API</h2>
+<p>Forward the OpenCost Service ports to your workstation. Keep this command running in one terminal, then open the UI at <code>http://localhost:9090</code>. The API listens locally on port <code>9003</code>; the OpenCost <a href="https://opencost.io/docs/installation/install/">installation guide</a> documents these access ports.</p>
+<pre><code class="language-bash">kubectl port-forward --namespace opencost service/opencost 9003 9090
+</code></pre>
+<p>In a second terminal, request a short window first. A successful response should be valid JSON with a successful response code and an allocation data set. A short window is useful for checking connectivity, but it may be too short to show every workload or smooth out short-lived activity.</p>
+<pre><code class="language-bash">curl -fsS -G 'http://localhost:9003/allocation' \
+  --data-urlencode 'window=60m' \
+  --data-urlencode 'aggregate=namespace' \
+  --data-urlencode 'resolution=1m' \
+  | jq '{code, allocationGroups: (.data[0] | keys)}'
+</code></pre>
+<p>Expect <code>code</code> to be <code>200</code> and <code>allocationGroups</code> to contain namespace keys when metrics and pricing are available. An empty or all-zero result is not proof that the API is broken: check whether Prometheus is scraping node and Kubernetes metrics, whether the selected time window covers running workloads, and whether pricing is configured. OpenCost's <a href="https://opencost.io/docs/integrations/api-examples/">API examples</a> show the same <code>window</code>, <code>aggregate</code>, and <code>resolution</code> parameters.</p>
+<h2>🛠️ Step 4: Compare Costs by Namespace</h2>
+<p>For team or environment showback, use a longer window such as seven days and aggregate at namespace level. Include the idle allocation in this first view so you can see whether some cluster cost has not been attributed to active workloads. <code>includeIdle=true</code> returns the idle allocation separately; it does not spread that cost among namespaces.</p>
+<pre><code class="language-bash">curl -fsS -G 'http://localhost:9003/allocation' \
+  --data-urlencode 'window=7d' \
+  --data-urlencode 'aggregate=namespace' \
+  --data-urlencode 'resolution=1m' \
+  --data-urlencode 'includeIdle=true' \
+  | jq '.data[0]'
+</code></pre>
+<p>Read the values as a comparison, not just a ranking. A namespace with higher allocation may have more replicas, larger CPU or memory requests, persistent-volume cost, or a larger share of idle resources. Check the same window across namespaces, and compare CPU and memory cost fields as well as <code>totalCost</code> when the API response includes them. If you need idle cost assigned to active workloads, query with <code>shareIdle=true</code> instead; OpenCost distributes it proportionally. Do not add the separately reported idle allocation to a response where idle has already been shared, or you will count it twice. The API reference documents both options and their defaults.</p>
+<h2>🛠️ Step 5: Drill Down to Controllers and Workloads</h2>
+<p>Once a namespace stands out, aggregate by namespace, controller kind, and controller. This groups owned pods under controllers such as Deployments or StatefulSets, making it easier to connect an allocation change to a deployable unit. The official API supports comma-separated aggregation fields; its <a href="https://opencost.io/docs/integrations/api-examples/">examples</a> demonstrate namespace queries and historical windows.</p>
+<pre><code class="language-bash">curl -fsS -G 'http://localhost:9003/allocation' \
+  --data-urlencode 'window=7d' \
+  --data-urlencode 'aggregate=namespace,controllerKind,controller' \
+  --data-urlencode 'resolution=1m' \
+  --data-urlencode 'includeIdle=true' \
+  | jq '.data[0]'
+</code></pre>
+<p>The result should contain allocation keys that distinguish namespace and controller. If a standalone pod is not represented under a controller, rerun the query with <code>aggregate=namespace,pod</code> to inspect pod-level allocations. Compare the workload’s cost with replica count and resource requests before changing limits or scaling. A higher requested amount can affect allocation even when measured CPU usage is low; use the usage and allocation fields together rather than reading <code>totalCost</code> as a direct utilization metric.</p>
+<p>To investigate a sudden increase, keep the date window and resolution consistent, then compare adjacent periods with <code>step=1d</code>. Smaller Prometheus resolution can improve fidelity for short-lived workloads but increases query work; the API reference notes this accuracy/performance trade-off. Long windows with fine resolution can be expensive, so start with a useful coarse interval and narrow it only when investigating a specific change.</p>
+<h2>🧪 Step 6: Validate the Numbers Before Sharing Them</h2>
+<p>Check three things before exporting a report. First, verify the allocation groups and time range are the ones you intended; a pod that ran briefly may not appear in a week-long daily view at coarse resolution. Second, confirm whether idle and shared costs are separate or distributed and state that choice alongside any showback report. Third, compare the cluster-level totals with your configured price source and the scope covered by that source. OpenCost's Kubernetes allocation view and cloud provider invoice data are not automatically identical: discounts, taxes, support, and unallocated cloud services may sit outside the allocation query.</p>
+<p>If the API returns HTTP errors, verify the port-forward is still running and inspect OpenCost logs. If the endpoint returns successfully but values remain zero, check Prometheus targets, OpenCost's Prometheus configuration, node pricing, and whether the queried workloads existed during the window. Make one change at a time, rerun the same query, and retain the query parameters with the result so another operator can reproduce the comparison.</p>
+<hr>
+<h2>🏁 Conclusion</h2>
+<p>With Prometheus connected, OpenCost provides a repeatable path from namespace totals to controller-level allocations, while explicit idle handling makes comparisons easier to interpret. Before using these figures for production chargeback, pin and review the chart version, validate provider pricing against a known billing period, and document how shared and idle costs are distributed.</p>]]></content:encoded>
+      <category><![CDATA[Kubernetes]]></category>
+      <category><![CDATA[OpenCost]]></category>
+      <category><![CDATA[Monitoring]]></category>
+      <media:thumbnail url="https://suaybsimsek.com/images/kubernetes-opencost-cost-monitoring-thumbnail.webp" />
+    </item>
+    <item>
+      <title><![CDATA[Solidity Gas Optimization: Storage, Calldata, and Custom Errors]]></title>
+      <link>https://suaybsimsek.com/posts/solidity-gas-optimization</link>
+      <description><![CDATA[Reduce avoidable Solidity costs with deliberate storage layout, calldata for read-only inputs, custom errors, and repeatable Foundry measurements.]]></description>
+      <pubDate>Sat, 05 Dec 2026 00:00:00 GMT</pubDate>
+      <atom:updated>2026-12-05T00:00:00.000Z</atom:updated>
+      <guid isPermaLink="true">https://suaybsimsek.com/posts/solidity-gas-optimization</guid>
+      <content:encoded><![CDATA[<p>Gas optimization is easiest to get wrong when a source-level shortcut is treated as a guaranteed saving. Storage writes, input decoding, compiler settings, and the transaction’s starting state all affect the bill. This tutorial builds a small Ether vault, applies three targeted choices, and gives you a repeatable way to check behavior and compare gas without inventing a universal number.</p>
+<h2>🌟 Overview</h2>
+<p>You will arrange related state values so they can share a storage slot, accept a read-only address list as <code>calldata</code>, and replace revert strings with custom errors. A Foundry test suite will verify deposits, withdrawals, error data, and batched reads. The code is an instructional vault, not an audited production custody contract; use the comparison method on your own workload before adopting any optimization.</p>
+<p>Storage is usually the first place to investigate because persistent writes are costly, but packing is not automatically cheaper. Solidity’s documentation explains both the slot-packing rules and the extra read/modify work that a partial-slot update can require in its <a href="https://docs.soliditylang.org/en/latest/internals/layout_in_storage.html">storage layout guide</a>. Treat measurements from your compiler and target chain as the decision point.</p>
+<h2>📋 Prerequisites</h2>
+<ul>
+<li>Foundry installed; confirm <code>forge --version</code> works. Follow the <a href="https://www.getfoundry.sh/introduction/installation">official installation guide</a> if needed.</li>
+<li>A terminal and a new, disposable directory for the sample project.</li>
+<li>Basic familiarity with Solidity functions, mappings, and payable calls.</li>
+<li>No wallet, RPC endpoint, or real Ether is needed. Tests run against Foundry’s local test EVM.</li>
+</ul>
+<h2>🛠️ Step 1: Create a Baseline You Can Compare</h2>
+<p>Start with a clean project so the sample is isolated from unrelated dependencies. <code>forge init</code> creates the standard source and test directories and includes Forge Standard Library for assertions and test cheatcodes.</p>
+<pre><code class="language-bash">forge init gas-optimization-lab
+cd gas-optimization-lab
+</code></pre>
+<p>Before editing, build and test the generated project once. Keep its <code>foundry.toml</code> compiler and optimizer configuration for the rest of the exercise. Gas comparisons are only useful when the compiler version, optimizer settings, EVM target, test inputs, and transaction state stay the same. The <a href="https://docs.soliditylang.org/en/latest/using-the-compiler.html#optimizer-options">Solidity compiler documentation</a> describes optimizer options; the <a href="https://www.getfoundry.sh/projects">Foundry project guide</a> explains project configuration.</p>
+<p>For a meaningful before-and-after result, save a baseline implementation and run the same tests against each version. Change one factor at a time: for example, compare a dynamic <code>memory</code> input with <code>calldata</code>, then compare a revert string with a custom error. Do not compare two different function workloads and attribute the difference to one keyword.</p>
+<h2>🛠️ Step 2: Pack State That Belongs Together</h2>
+<p>Solidity lays out value-type state variables in declaration order. Contiguous values smaller than 32 bytes can share a slot when they fit. In the final contract below, <code>owner</code> (20 bytes), <code>paused</code> (1 byte), and <code>lastDepositAt</code> (8 bytes) fit in one 32-byte slot. The mapping has its own anchor slot; its individual entries are addressed by hashing and are not packed alongside these declarations.</p>
+<p>The timestamp is deliberately bounded to <code>uint64</code>, whose range is ample for Unix timestamps in any practical deployment horizon. Narrowing casts truncate rather than check, so use <code>uint256</code> instead if your contract must preserve the full range without that invariant. More importantly, do not shrink a type just to make a diagram look compact. When code updates one packed field while preserving its neighbors, the compiler may need extra masking or read/modify/write work. Packing is most promising when values are accessed together or when it avoids an otherwise separate slot; validate the compiled layout and gas report.</p>
+<p>Keep state that changes together near each other, and avoid adding duplicate counters or cached values unless the product needs them. Every additional persistent value creates another invariant to maintain. For upgradeable contracts, changing declaration order or types can also change the storage layout and corrupt compatibility; review the proxy’s storage-layout rules before applying this example.</p>
+<h2>🛠️ Step 3: Keep Read-Only Dynamic Inputs in Calldata</h2>
+<p>The batched balance lookup accepts an array but never modifies or stores the input. An <code>external</code> function can declare that array as <code>address[] calldata</code>, so Solidity can decode elements as they are accessed instead of eagerly copying the whole argument into memory. The official <a href="https://docs.soliditylang.org/en/latest/types.html#data-location">data location reference</a> recommends <code>calldata</code> where it fits because it avoids copies and is non-modifiable.</p>
+<p>The output array is different: this function creates and returns new values, so its return type is <code>memory</code>. <code>calldata</code> is not a general replacement for <code>memory</code>: use memory when the function needs to construct or mutate an in-memory array, or when another interface requires it. The gain depends on the function body, input length, and compiler. ABI-encoded transaction data also has its own intrinsic cost, so this choice does not make a large list free.</p>
+<h2>🛠️ Step 4: Use Custom Errors and Assemble the Vault</h2>
+<p>Create <code>src/GasAwareVault.sol</code> with the complete contract. Its errors expose structured failure data, while the checked withdrawal follows checks-effects-interactions: it updates the caller’s balance before sending Ether. If the receiver rejects the transfer, the revert restores those state changes. The <a href="https://docs.soliditylang.org/en/latest/contracts.html#custom-errors">Solidity custom errors guide</a> documents their use with <code>revert</code> and <code>require</code>.</p>
+<pre><code class="language-solidity">// SPDX-License-Identifier: MIT
+pragma solidity ^0.8.20;
+
+error Unauthorized();
+error VaultPaused();
+error ZeroAmount();
+error InsufficientBalance(uint256 available, uint256 requested);
+error EtherTransferFailed();
+
+contract GasAwareVault {
+    address public owner;
+    bool public paused;
+    uint64 public lastDepositAt;
+    mapping(address => uint256) public balances;
+
+    constructor() {
+        owner = msg.sender;
+    }
+
+    function setPaused(bool value) external {
+        if (msg.sender != owner) revert Unauthorized();
+        paused = value;
+    }
+
+    function deposit() external payable {
+        if (paused) revert VaultPaused();
+        if (msg.value == 0) revert ZeroAmount();
+
+        balances[msg.sender] += msg.value;
+        lastDepositAt = uint64(block.timestamp);
+    }
+
+    function balanceOfMany(address[] calldata accounts)
+        external
+        view
+        returns (uint256[] memory amounts)
+    {
+        amounts = new uint256[](accounts.length);
+        for (uint256 i = 0; i &#x3C; accounts.length; ++i) {
+            amounts[i] = balances[accounts[i]];
+        }
+    }
+
+    function withdraw(uint256 amount) external {
+        if (paused) revert VaultPaused();
+        if (amount == 0) revert ZeroAmount();
+
+        uint256 available = balances[msg.sender];
+        if (amount > available) {
+            revert InsufficientBalance(available, amount);
+        }
+
+        balances[msg.sender] = available - amount;
+        (bool sent, ) = payable(msg.sender).call{value: amount}("");
+        if (!sent) revert EtherTransferFailed();
+    }
+}
+</code></pre>
+<p>Custom errors typically make revert data more compact than descriptive strings and let clients decode parameters such as the available and requested amounts. They do not make a failing transaction free: a revert still consumes gas. Error data can also be bubbled from another call, so a client should not treat a decoded error as proof of which contract originated it. Avoid putting secrets in error arguments because revert data is visible to callers.</p>
+<h2>🧪 Step 5: Test State Changes and Revert Data</h2>
+<p>Replace <code>test/GasAwareVault.t.sol</code> with these focused tests. They check a successful deposit and partial withdrawal, the exact custom-error payload for an oversized withdrawal, and values returned for both funded and empty addresses.</p>
+<pre><code class="language-solidity">// SPDX-License-Identifier: MIT
+pragma solidity ^0.8.20;
+
+import {Test} from "forge-std/Test.sol";
+import {GasAwareVault, InsufficientBalance} from "../src/GasAwareVault.sol";
+
+contract GasAwareVaultTest is Test {
+    GasAwareVault internal vault;
+    address internal alice = address(0xA11CE);
+
+    function setUp() public {
+        vault = new GasAwareVault();
+        vm.deal(alice, 10 ether);
+    }
+
+    function test_DepositAndWithdrawUpdatesState() public {
+        vm.warp(1_700_000_000);
+        vm.prank(alice);
+        vault.deposit{value: 2 ether}();
+
+        assertEq(vault.balances(alice), 2 ether);
+        assertEq(vault.lastDepositAt(), 1_700_000_000);
+
+        vm.prank(alice);
+        vault.withdraw(1 ether);
+        assertEq(vault.balances(alice), 1 ether);
+    }
+
+    function test_RejectsOversizedWithdrawalWithCustomError() public {
+        vm.prank(alice);
+        vault.deposit{value: 1 ether}();
+
+        vm.expectRevert(
+            abi.encodeWithSelector(InsufficientBalance.selector, 1 ether, 2 ether)
+        );
+        vm.prank(alice);
+        vault.withdraw(2 ether);
+    }
+
+    function test_BalanceOfManyReturnsEachBalance() public {
+        vm.prank(alice);
+        vault.deposit{value: 1 ether}();
+
+        address[] memory accounts = new address[](2);
+        accounts[0] = alice;
+        accounts[1] = address(0xB0B);
+        uint256[] memory amounts = vault.balanceOfMany(accounts);
+
+        assertEq(amounts[0], 1 ether);
+        assertEq(amounts[1], 0);
+    }
+}
+</code></pre>
+<h2>🧪 Step 6: Compare the Same Workload</h2>
+<p>Run the build, tests, and gas report from the project directory:</p>
+<pre><code class="language-bash">forge build
+forge test --gas-report
+</code></pre>
+<p>The build should exit successfully. Forge should report three passing tests; the error test must match <code>InsufficientBalance(1 ether, 2 ether)</code>, and the batch test must return <code>1 ether</code> and <code>0</code>. The gas report records the measured functions for this compiler configuration. Foundry’s <a href="https://www.getfoundry.sh/forge/reference/test">test reference</a> documents the report option.</p>
+<p>Now run the exact same tests and inputs against your saved baseline, then compare the corresponding function rows. Keep compiler and optimizer configuration fixed, and make one change per comparison. Repeat with realistic batch lengths and representative storage states: a first deposit initializes a slot, while later deposits update it, so those calls do not have the same cost. Record the compiler version, optimizer settings, EVM target, and test setup alongside the result. Do not turn one local report into a promised percentage for every chain or transaction.</p>
+<hr>
+<h2>🏁 Conclusion</h2>
+<p>The vault demonstrates three bounded techniques: arrange compatible state fields deliberately, avoid an unnecessary input copy with <code>calldata</code>, and encode failures with custom errors. Their value depends on the actual access pattern and build configuration, so keep tests and before-and-after gas reports alongside the code. Before production, add reentrancy and invariant testing, review the storage layout against the deployment model, and obtain an independent security review.</p>]]></content:encoded>
+      <category><![CDATA[Solidity]]></category>
+      <category><![CDATA[Ethereum]]></category>
+      <category><![CDATA[EVM]]></category>
+      <media:thumbnail url="https://suaybsimsek.com/images/solidity-gas-optimization-thumbnail.webp" />
+    </item>
+    <item>
+      <title><![CDATA[Kotlin Coroutines and Flow: Structured Concurrency from the Ground Up]]></title>
+      <link>https://suaybsimsek.com/posts/kotlin-coroutines-flow</link>
+      <description><![CDATA[Build a Kotlin/JVM temperature dashboard with suspend functions, structured concurrency, and cold Flow, then validate its output and cancellation behavior.]]></description>
+      <pubDate>Sat, 05 Dec 2026 00:00:00 GMT</pubDate>
+      <atom:updated>2026-12-05T00:00:00.000Z</atom:updated>
+      <guid isPermaLink="true">https://suaybsimsek.com/posts/kotlin-coroutines-flow</guid>
+      <content:encoded><![CDATA[<p>Concurrent code is useful when a screen needs several results or a source produces updates over time. It also needs clear ownership: callers should know when work starts, what waits for it, and how it stops. This tutorial builds a small temperature dashboard to make those rules concrete.</p>
+<h2>🌟 What You'll Build</h2>
+<p>The finished Kotlin/JVM program loads two room readings concurrently, checks the result, and then collects a stream of later readings. A coroutine scope owns the concurrent requests, so they cannot outlive the operation that started them. A cold <code>Flow</code> delays its work until collection and stops upstream when the collector takes only the values it needs.</p>
+<p>We will use deterministic delays and values instead of a real sensor or network service. That keeps the sample runnable while still showing where suspending I/O belongs. The central distinction is simple: a coroutine is a unit of work with a lifecycle; a flow describes a sequence of values that runs in a collecting coroutine.</p>
+<h2>📋 Prerequisites</h2>
+<ul>
+<li>JDK 17 or newer and a Kotlin/JVM Gradle project with its Gradle wrapper available.</li>
+<li>Basic Kotlin familiarity: functions, data classes, lists, and lambdas.</li>
+<li>The examples use Kotlin Gradle plugin <code>2.2.20</code> and <code>kotlinx-coroutines-core</code> <code>1.11.0</code>. The coroutines version and dependency coordinate follow the <a href="https://github.com/Kotlin/kotlinx.coroutines#using-in-your-projects">official kotlinx.coroutines project setup</a>; use the wrapper generated for your project rather than assuming a system Gradle version.</li>
+</ul>
+<h2>🛠️ Step 1: Add the Coroutines Dependency</h2>
+<p>The core artifact contains the coroutine builders used here and the <code>Flow</code> APIs. Put this configuration in the project-root <code>build.gradle.kts</code>. The application plugin gives the wrapper a <code>run</code> task, and <code>MainKt</code> is the JVM entry point for the top-level <code>main</code> function in <code>Main.kt</code>.</p>
+<pre><code class="language-kotlin">plugins {
+    kotlin("jvm") version "2.2.20"
+    application
+}
+
+repositories {
+    mavenCentral()
+}
+
+dependencies {
+    implementation("org.jetbrains.kotlinx:kotlinx-coroutines-core:1.11.0")
+}
+
+kotlin {
+    jvmToolchain(17)
+}
+
+application {
+    mainClass.set("MainKt")
+}
+</code></pre>
+<p>Place the Kotlin source files from the next steps under <code>src/main/kotlin/</code>. Gradle resolves the dependency when you run the project; no extra Flow artifact is needed for this example. If you already have a Kotlin/JVM project, keep its existing plugin and toolchain settings if they are compatible, and add only the coroutines dependency.</p>
+<h2>🛠️ Step 2: Write a Suspending Operation</h2>
+<p>A <code>suspend</code> function can pause without blocking its thread while it waits for an operation. It does not create a coroutine by itself: a coroutine builder or another suspending function must call it. <code>delay</code> is a convenient stand-in for remote I/O here; unlike <code>Thread.sleep</code>, it suspends cooperatively. See the <a href="https://kotlinlang.org/docs/coroutines-basics.html">Kotlin coroutine basics guide</a> for the language and builder model.</p>
+<p>Create <code>Sensors.kt</code>. The fixed values make validation repeatable, and the explicit unknown-room branch avoids silently returning a plausible but incorrect reading.</p>
+<pre><code class="language-kotlin">import kotlinx.coroutines.delay
+
+data class Reading(val room: String, val celsius: Double)
+
+suspend fun readTemperature(room: String): Reading {
+    delay(80)
+    val celsius = when (room) {
+        "kitchen" -> 21.5
+        "office" -> 20.0
+        else -> error("Unknown room: $room")
+    }
+    return Reading(room, celsius)
+}
+</code></pre>
+<p>For a first call, use <code>runBlocking</code> only at the command-line boundary. It starts a coroutine and blocks the main thread until that coroutine and its children finish. Application code should normally enter through a lifecycle-owned scope or an existing suspending call, rather than nesting <code>runBlocking</code> inside request or UI code.</p>
+<pre><code class="language-kotlin">import kotlinx.coroutines.runBlocking
+
+fun main() = runBlocking {
+    val reading = readTemperature("kitchen")
+    println("Single reading: $reading")
+}
+</code></pre>
+<h2>🛠️ Step 3: Keep Concurrent Work in One Scope</h2>
+<p>Two independent requests can run concurrently, but their lifetimes should remain tied to one parent operation. <code>coroutineScope</code> waits for its children and propagates cancellation; if a child fails, its siblings are cancelled as well. The <code>async</code> builder returns a <code>Deferred</code>, and <code>await()</code> retrieves its result. This is structured concurrency, not detached background work.</p>
+<p>Add <code>Dashboard.kt</code>. Both reads start before either result is awaited. The result list keeps a stable kitchen-then-office order even if the second operation happens to finish first.</p>
+<pre><code class="language-kotlin">import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
+
+suspend fun loadDashboard(): List&#x3C;Reading> = coroutineScope {
+    val kitchen = async { readTemperature("kitchen") }
+    val office = async { readTemperature("office") }
+    listOf(kitchen.await(), office.await())
+}
+</code></pre>
+<p>Prefer the narrowest useful scope. Do not replace <code>coroutineScope</code> with <code>GlobalScope</code>: detached work loses the caller's cancellation and completion boundary. Also avoid launching two coroutines for operations that depend on each other's results; keep those sequential so the dependency stays visible.</p>
+<h2>🛠️ Step 4: Model Updates as a Cold Flow</h2>
+<p>A <code>Flow</code> is a description of asynchronous values, not a background queue that begins when constructed. The <code>flow</code> builder runs its block for each collection, and <code>emit</code> sends one value downstream. The <a href="https://kotlinlang.org/docs/flow.html">official Flow guide</a> covers this cold-stream model, operators, and cancellation.</p>
+<p>Create <code>TemperatureFlow.kt</code>. The <code>finally</code> block makes the upstream lifecycle observable. When a downstream operator stops collection early, the flow is cancelled and still runs this cleanup.</p>
+<pre><code class="language-kotlin">import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.flow
+
+fun temperatureUpdates(room: String): Flow&#x3C;Reading> = flow {
+    try {
+        for (celsius in listOf(20.0, 20.5, 21.0, 21.5)) {
+            delay(100)
+            println("source: $room=$celsius")
+            emit(Reading(room, celsius))
+        }
+    } finally {
+        println("source closed")
+    }
+}
+</code></pre>
+<p>The producer is sequential: it does not need an extra coroutine for each <code>emit</code>. Operators such as <code>filter</code> transform values without changing the ownership rule. A collector can also be cancelled by its parent scope; cancellation travels upstream so a cooperative producer can stop and release resources. Keep <code>finally</code> for cleanup, and do not swallow cancellation by catching every <code>Throwable</code> and continuing.</p>
+<h2>🧪 Step 5: Collect, Validate, and Observe Cancellation</h2>
+<p>Replace the earlier <code>Main.kt</code> with the complete version below. It checks both concurrent results, creates a flow without collecting it yet, filters out readings below <code>20.5</code>, and uses <code>take(2)</code> to stop after two matching values. <code>take</code> completes the collection after its limit, which cancels upstream; this is why the source's cleanup message appears before the final check.</p>
+<pre><code class="language-kotlin">import kotlinx.coroutines.flow.filter
+import kotlinx.coroutines.flow.collect
+import kotlinx.coroutines.flow.take
+import kotlinx.coroutines.runBlocking
+
+fun main() = runBlocking {
+    val dashboard = loadDashboard()
+    val expected = listOf(
+        Reading("kitchen", 21.5),
+        Reading("office", 20.0),
+    )
+    check(dashboard == expected) { "Dashboard readings did not match" }
+    println("Dashboard validated: $dashboard")
+
+    val updates = temperatureUpdates("kitchen")
+    println("Flow created; collection has not started")
+    updates
+        .filter { it.celsius >= 20.5 }
+        .take(2)
+        .collect { reading ->
+            println("collector: ${reading.room}=${reading.celsius} C")
+        }
+
+    println("All checks passed.")
+}
+</code></pre>
+<p>Run the project from its root. The readings and ordering are deterministic; no wall-clock timing is asserted, because scheduler and machine speed do not belong in a correctness check.</p>
+<pre><code class="language-bash">./gradlew run
+</code></pre>
+<p>The output should be:</p>
+<pre><code class="language-text">Dashboard validated: [Reading(room=kitchen, celsius=21.5), Reading(room=office, celsius=20.0)]
+Flow created; collection has not started
+source: kitchen=20.0
+source: kitchen=20.5
+collector: kitchen=20.5 C
+source: kitchen=21.0
+collector: kitchen=21.0 C
+source closed
+All checks passed.
+</code></pre>
+<p>The first source line appears only after <code>collect</code> begins. The <code>20.0</code> reading is emitted upstream but removed by <code>filter</code>; the next two pass through, and <code>take(2)</code> ends collection before <code>21.5</code>. If the dashboard check fails, verify the room mapping and that both <code>Dashboard.kt</code> and <code>Sensors.kt</code> are in the same source set. If compilation reports unresolved coroutine references, confirm Gradle downloaded the declared dependency and refresh the Gradle project.</p>
+<hr>
+<h2>🏁 Conclusion</h2>
+<p>The dashboard keeps request work inside <code>coroutineScope</code>, exposes independent results through <code>async</code>/<code>await</code>, and represents updates as a cold <code>Flow</code> whose collector controls execution and cancellation. Replace the deterministic producer with your real repository or sensor API next, then add tests for failure, cancellation, and empty streams before connecting collection to a long-lived application lifecycle.</p>]]></content:encoded>
+      <category><![CDATA[Kotlin]]></category>
+      <category><![CDATA[Reactive Programming]]></category>
+      <category><![CDATA[Beginner Guide]]></category>
+      <media:thumbnail url="https://suaybsimsek.com/images/kotlin-coroutines-flow-thumbnail.webp" />
+    </item>
+    <item>
       <title><![CDATA[Authentication in Next.js 16: Proxy Matching and Server-Side Authorization]]></title>
       <link>https://suaybsimsek.com/posts/nextjs-proxy-authentication-route-protection</link>
       <description><![CDATA[Protect Next.js 16 routes with Auth.js and proxy.ts, then repeat identity and ownership checks in Server Components, a data-access layer, Route Handlers, and Server Actions.]]></description>

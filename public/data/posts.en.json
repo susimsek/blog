@@ -204,6 +204,453 @@
     "searchText": "create an erc 721 nft with openzeppelin minting and metadata build a capped erc 721 collection with openzeppelin contracts 5 6 0 ipfs metadata owner controlled safe minting and foundry tests solidity ethereum openzeppelin testing"
   },
   {
+    "id": "docker-image-security-sbom-signing",
+    "title": "Docker Image Security: SBOMs, Signing, and Verification in CI",
+    "summary": "Generate an SPDX SBOM and provenance for a Docker image, sign its immutable digest with GitHub OIDC, and verify the expected workflow identity before deployment.",
+    "thumbnail": "/images/docker-image-security-sbom-signing-thumbnail.webp",
+    "topics": [
+      {
+        "id": "docker",
+        "name": "Docker",
+        "color": "blue"
+      },
+      {
+        "id": "containerization",
+        "name": "Containerization",
+        "color": "orange"
+      },
+      {
+        "id": "security",
+        "name": "Security",
+        "color": "yellow"
+      }
+    ],
+    "updatedDate": "2026-12-05",
+    "publishedDate": "2026-12-05",
+    "source": "blog",
+    "category": {
+      "id": "programming",
+      "name": "Programming",
+      "color": "blue",
+      "icon": "code"
+    },
+    "readingTimeMin": 6,
+    "searchText": "docker image security sboms signing and verification in ci generate an spdx sbom and provenance for a docker image sign its immutable digest with github oidc and verify the expected workflow identity before deployment docker containerization security"
+  },
+  {
+    "id": "nextjs-16-cache-components",
+    "title": "Next.js 16 Cache Components: use cache, cacheLife, and cacheTag",
+    "summary": "Build a Next.js 16 article page that caches shared data with use cache, controls freshness with cacheLife, keeps search request-specific, and revalidates by tag.",
+    "thumbnail": "/images/nextjs-16-cache-components-thumbnail.webp",
+    "topics": [
+      {
+        "id": "nextjs",
+        "name": "Next.js",
+        "color": "red"
+      },
+      {
+        "id": "caching",
+        "name": "Caching",
+        "color": "brown"
+      },
+      {
+        "id": "react",
+        "name": "React",
+        "color": "cyan"
+      }
+    ],
+    "updatedDate": "2026-12-05",
+    "publishedDate": "2026-12-05",
+    "source": "blog",
+    "category": {
+      "id": "programming",
+      "name": "Programming",
+      "color": "blue",
+      "icon": "code"
+    },
+    "readingTimeMin": 5,
+    "searchText": "next js 16 cache components use cache cachelife and cachetag build a next js 16 article page that caches shared data with use cache controls freshness with cachelife keeps search request specific and revalidates by tag next js caching react"
+  },
+  {
+    "id": "nextjs-seo-metadata-sitemap",
+    "title": "SEO in Next.js: Metadata, Open Graph, Sitemap, and Robots.txt",
+    "summary": "Set page-specific metadata and social previews, then generate a sitemap and robots.txt that match a statically exported Next.js site.",
+    "thumbnail": "/images/nextjs-seo-metadata-sitemap-thumbnail.webp",
+    "topics": [
+      {
+        "id": "nextjs",
+        "name": "Next.js",
+        "color": "red"
+      },
+      {
+        "id": "documentation",
+        "name": "Documentation",
+        "color": "brown"
+      },
+      {
+        "id": "beginner-guide",
+        "name": "Beginner Guide",
+        "color": "pink"
+      }
+    ],
+    "updatedDate": "2026-12-05",
+    "publishedDate": "2026-12-05",
+    "source": "blog",
+    "category": {
+      "id": "programming",
+      "name": "Programming",
+      "color": "blue",
+      "icon": "code"
+    },
+    "readingTimeMin": 6,
+    "searchText": "seo in next js metadata open graph sitemap and robots txt set page specific metadata and social previews then generate a sitemap and robots txt that match a statically exported next js site next js documentation beginner guide"
+  },
+  {
+    "id": "docker-compose-local-dev-stack",
+    "title": "Docker Compose for Local Development: App, PostgreSQL, and Redis",
+    "summary": "Build a local app, PostgreSQL, and Redis stack with Compose health checks, persistent volumes, private service networking, and a practical verification flow.",
+    "thumbnail": "/images/docker-compose-local-dev-stack-thumbnail.webp",
+    "topics": [
+      {
+        "id": "docker",
+        "name": "Docker",
+        "color": "blue"
+      },
+      {
+        "id": "database",
+        "name": "Database",
+        "color": "cyan"
+      },
+      {
+        "id": "containerization",
+        "name": "Containerization",
+        "color": "orange"
+      },
+      {
+        "id": "beginner-guide",
+        "name": "Beginner Guide",
+        "color": "pink"
+      }
+    ],
+    "updatedDate": "2026-12-05",
+    "publishedDate": "2026-12-05",
+    "source": "blog",
+    "category": {
+      "id": "programming",
+      "name": "Programming",
+      "color": "blue",
+      "icon": "code"
+    },
+    "readingTimeMin": 6,
+    "searchText": "docker compose for local development app postgresql and redis build a local app postgresql and redis stack with compose health checks persistent volumes private service networking and a practical verification flow docker database containerization beginner guide"
+  },
+  {
+    "id": "typescript-union-types-narrowing-generics",
+    "title": "TypeScript Fundamentals: Union Types, Narrowing, and Generics",
+    "summary": "Model related values with union types, narrow them safely at runtime, and use generics to preserve useful relationships across reusable functions.",
+    "thumbnail": "/images/typescript-union-types-narrowing-generics-thumbnail.webp",
+    "topics": [
+      {
+        "id": "typescript",
+        "name": "TypeScript",
+        "color": "yellow"
+      },
+      {
+        "id": "react",
+        "name": "React",
+        "color": "cyan"
+      },
+      {
+        "id": "beginner-guide",
+        "name": "Beginner Guide",
+        "color": "pink"
+      }
+    ],
+    "updatedDate": "2026-12-05",
+    "publishedDate": "2026-12-05",
+    "source": "blog",
+    "category": {
+      "id": "programming",
+      "name": "Programming",
+      "color": "blue",
+      "icon": "code"
+    },
+    "readingTimeMin": 5,
+    "searchText": "typescript fundamentals union types narrowing and generics model related values with union types narrow them safely at runtime and use generics to preserve useful relationships across reusable functions typescript react beginner guide"
+  },
+  {
+    "id": "spring-boot-4-2-migration",
+    "title": "Upgrading to Spring Boot 4.2: A Practical Migration from 3.x",
+    "summary": "A staged 3.x-to-4.2 migration covering the 4.0 module split, configuration updates, compatibility checks, and release validation.",
+    "thumbnail": "/images/spring-boot-4-2-migration-thumbnail.webp",
+    "topics": [
+      {
+        "id": "spring-boot",
+        "name": "Spring Boot",
+        "color": "green"
+      },
+      {
+        "id": "java",
+        "name": "Java",
+        "color": "red"
+      },
+      {
+        "id": "configuration",
+        "name": "Configuration",
+        "color": "cyan"
+      }
+    ],
+    "updatedDate": "2026-12-05",
+    "publishedDate": "2026-12-05",
+    "source": "blog",
+    "category": {
+      "id": "programming",
+      "name": "Programming",
+      "color": "blue",
+      "icon": "code"
+    },
+    "readingTimeMin": 6,
+    "searchText": "upgrading to spring boot 4 2 a practical migration from 3 x a staged 3 x to 4 2 migration covering the 4 0 module split configuration updates compatibility checks and release validation spring boot java configuration"
+  },
+  {
+    "id": "spring-boot-opentelemetry-tracing",
+    "title": "Distributed Tracing in Spring Boot with OpenTelemetry",
+    "summary": "Instrument two Spring Boot services with OpenTelemetry, propagate one trace through an HTTP call, export it over OTLP, and verify the span tree in Jaeger.",
+    "thumbnail": "/images/spring-boot-opentelemetry-tracing-thumbnail.webp",
+    "topics": [
+      {
+        "id": "spring-boot",
+        "name": "Spring Boot",
+        "color": "green"
+      },
+      {
+        "id": "monitoring",
+        "name": "Monitoring",
+        "color": "cyan"
+      },
+      {
+        "id": "opentelemetry",
+        "name": "OpenTelemetry",
+        "color": "purple"
+      }
+    ],
+    "updatedDate": "2026-12-05",
+    "publishedDate": "2026-12-05",
+    "source": "blog",
+    "category": {
+      "id": "programming",
+      "name": "Programming",
+      "color": "blue",
+      "icon": "code"
+    },
+    "readingTimeMin": 5,
+    "searchText": "distributed tracing in spring boot with opentelemetry instrument two spring boot services with opentelemetry propagate one trace through an http call export it over otlp and verify the span tree in jaeger spring boot monitoring opentelemetry"
+  },
+  {
+    "id": "spring-kafka-retry-dlt-idempotency",
+    "title": "Reliable Spring Kafka Consumers: Retries, Dead-Letter Topics, and Idempotency",
+    "summary": "Build a Spring Kafka consumer with bounded retries, a monitored dead-letter topic, and a database inbox that makes redelivery safe.",
+    "thumbnail": "/images/spring-kafka-retry-dlt-idempotency-thumbnail.webp",
+    "topics": [
+      {
+        "id": "spring-boot",
+        "name": "Spring Boot",
+        "color": "green"
+      },
+      {
+        "id": "kafka",
+        "name": "Kafka",
+        "color": "orange"
+      },
+      {
+        "id": "messaging",
+        "name": "Messaging",
+        "color": "brown"
+      }
+    ],
+    "updatedDate": "2026-12-05",
+    "publishedDate": "2026-12-05",
+    "source": "blog",
+    "category": {
+      "id": "programming",
+      "name": "Programming",
+      "color": "blue",
+      "icon": "code"
+    },
+    "readingTimeMin": 5,
+    "searchText": "reliable spring kafka consumers retries dead letter topics and idempotency build a spring kafka consumer with bounded retries a monitored dead letter topic and a database inbox that makes redelivery safe spring boot kafka messaging"
+  },
+  {
+    "id": "go-mcp-server-tools-resources",
+    "title": "Build an MCP Server in Go: Tools, Resources, and Streamable HTTP",
+    "summary": "Build a typed Go MCP server with a validated tool, a readable resource, Streamable HTTP, and repeatable checks using MCP Inspector.",
+    "thumbnail": "/images/go-mcp-server-tools-resources-thumbnail.webp",
+    "topics": [
+      {
+        "id": "go",
+        "name": "Go",
+        "color": "brown"
+      },
+      {
+        "id": "mcp",
+        "name": "MCP",
+        "color": "cyan"
+      },
+      {
+        "id": "beginner-guide",
+        "name": "Beginner Guide",
+        "color": "pink"
+      }
+    ],
+    "updatedDate": "2026-12-05",
+    "publishedDate": "2026-12-05",
+    "source": "blog",
+    "category": {
+      "id": "programming",
+      "name": "Programming",
+      "color": "blue",
+      "icon": "code"
+    },
+    "readingTimeMin": 5,
+    "searchText": "build an mcp server in go tools resources and streamable http build a typed go mcp server with a validated tool a readable resource streamable http and repeatable checks using mcp inspector go mcp beginner guide"
+  },
+  {
+    "id": "spring-ai-mcp-client",
+    "title": "Connect Spring AI to MCP Servers: A Practical MCP Client",
+    "summary": "Connect a Spring AI application to an MCP server over Streamable HTTP, expose its tools to ChatClient, and verify a real tool call end to end.",
+    "thumbnail": "/images/spring-ai-mcp-client-thumbnail.webp",
+    "topics": [
+      {
+        "id": "spring-boot",
+        "name": "Spring Boot",
+        "color": "green"
+      },
+      {
+        "id": "spring-ai",
+        "name": "Spring AI",
+        "color": "orange"
+      },
+      {
+        "id": "mcp",
+        "name": "MCP",
+        "color": "cyan"
+      }
+    ],
+    "updatedDate": "2026-12-05",
+    "publishedDate": "2026-12-05",
+    "source": "blog",
+    "category": {
+      "id": "programming",
+      "name": "Programming",
+      "color": "blue",
+      "icon": "code"
+    },
+    "readingTimeMin": 5,
+    "searchText": "connect spring ai to mcp servers a practical mcp client connect a spring ai application to an mcp server over streamable http expose its tools to chatclient and verify a real tool call end to end spring boot spring ai mcp"
+  },
+  {
+    "id": "kubernetes-opencost-cost-monitoring",
+    "title": "Kubernetes Cost Monitoring with OpenCost: Namespace and Workload Analysis",
+    "summary": "Install OpenCost with Prometheus, compare Kubernetes namespace and controller allocations, and validate idle-cost and pricing assumptions.",
+    "thumbnail": "/images/kubernetes-opencost-cost-monitoring-thumbnail.webp",
+    "topics": [
+      {
+        "id": "kubernetes",
+        "name": "Kubernetes",
+        "color": "blue"
+      },
+      {
+        "id": "opencost",
+        "name": "OpenCost",
+        "color": "red"
+      },
+      {
+        "id": "monitoring",
+        "name": "Monitoring",
+        "color": "cyan"
+      }
+    ],
+    "updatedDate": "2026-12-05",
+    "publishedDate": "2026-12-05",
+    "source": "blog",
+    "category": {
+      "id": "programming",
+      "name": "Programming",
+      "color": "blue",
+      "icon": "code"
+    },
+    "readingTimeMin": 6,
+    "searchText": "kubernetes cost monitoring with opencost namespace and workload analysis install opencost with prometheus compare kubernetes namespace and controller allocations and validate idle cost and pricing assumptions kubernetes opencost monitoring"
+  },
+  {
+    "id": "solidity-gas-optimization",
+    "title": "Solidity Gas Optimization: Storage, Calldata, and Custom Errors",
+    "summary": "Reduce avoidable Solidity costs with deliberate storage layout, calldata for read-only inputs, custom errors, and repeatable Foundry measurements.",
+    "thumbnail": "/images/solidity-gas-optimization-thumbnail.webp",
+    "topics": [
+      {
+        "id": "solidity",
+        "name": "Solidity",
+        "color": "purple"
+      },
+      {
+        "id": "ethereum",
+        "name": "Ethereum",
+        "color": "red"
+      },
+      {
+        "id": "evm",
+        "name": "EVM",
+        "color": "cyan"
+      }
+    ],
+    "updatedDate": "2026-12-05",
+    "publishedDate": "2026-12-05",
+    "source": "blog",
+    "category": {
+      "id": "programming",
+      "name": "Programming",
+      "color": "blue",
+      "icon": "code"
+    },
+    "readingTimeMin": 5,
+    "searchText": "solidity gas optimization storage calldata and custom errors reduce avoidable solidity costs with deliberate storage layout calldata for read only inputs custom errors and repeatable foundry measurements solidity ethereum evm"
+  },
+  {
+    "id": "kotlin-coroutines-flow",
+    "title": "Kotlin Coroutines and Flow: Structured Concurrency from the Ground Up",
+    "summary": "Build a Kotlin/JVM temperature dashboard with suspend functions, structured concurrency, and cold Flow, then validate its output and cancellation behavior.",
+    "thumbnail": "/images/kotlin-coroutines-flow-thumbnail.webp",
+    "topics": [
+      {
+        "id": "kotlin",
+        "name": "Kotlin",
+        "color": "purple"
+      },
+      {
+        "id": "reactive-programming",
+        "name": "Reactive Programming",
+        "color": "blue"
+      },
+      {
+        "id": "beginner-guide",
+        "name": "Beginner Guide",
+        "color": "pink"
+      }
+    ],
+    "updatedDate": "2026-12-05",
+    "publishedDate": "2026-12-05",
+    "source": "blog",
+    "category": {
+      "id": "programming",
+      "name": "Programming",
+      "color": "blue",
+      "icon": "code"
+    },
+    "readingTimeMin": 4,
+    "searchText": "kotlin coroutines and flow structured concurrency from the ground up build a kotlin jvm temperature dashboard with suspend functions structured concurrency and cold flow then validate its output and cancellation behavior kotlin reactive programming beginner guide"
+  },
+  {
     "id": "nextjs-proxy-authentication-route-protection",
     "title": "Authentication in Next.js 16: Proxy Matching and Server-Side Authorization",
     "summary": "Protect Next.js 16 routes with Auth.js and proxy.ts, then repeat identity and ownership checks in Server Components, a data-access layer, Route Handlers, and Server Actions.",

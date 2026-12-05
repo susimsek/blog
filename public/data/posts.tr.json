@@ -204,6 +204,453 @@
     "searchText": "openzeppelin ile erc 721 nft olusturma mint etme ve metadata openzeppelin contracts 5 6 0 ipfs metadata sahip kontrollu guvenli mint ve foundry testleriyle arzi sinirli bir erc 721 koleksiyonu olusturun solidity ethereum openzeppelin test"
   },
   {
+    "id": "docker-image-security-sbom-signing",
+    "title": "Docker İmaj Güvenliği: SBOM, İmzalama ve CI’da Doğrulama",
+    "summary": "Docker imajı için SPDX SBOM ve provenance üretin, değişmez digest’i GitHub OIDC ile imzalayın ve dağıtımdan önce beklenen iş akışı kimliğini doğrulayın.",
+    "thumbnail": "/images/docker-image-security-sbom-signing-thumbnail.webp",
+    "topics": [
+      {
+        "id": "docker",
+        "name": "Docker",
+        "color": "blue"
+      },
+      {
+        "id": "containerization",
+        "name": "Konteynerizasyon",
+        "color": "orange"
+      },
+      {
+        "id": "security",
+        "name": "Güvenlik",
+        "color": "yellow"
+      }
+    ],
+    "updatedDate": "2026-12-05",
+    "publishedDate": "2026-12-05",
+    "source": "blog",
+    "category": {
+      "id": "programming",
+      "name": "Programlama",
+      "color": "blue",
+      "icon": "code"
+    },
+    "readingTimeMin": 5,
+    "searchText": "docker imaj guvenligi sbom imzalama ve ci da dogrulama docker imaji icin spdx sbom ve provenance uretin degismez digest i github oidc ile imzalayin ve dagitimdan once beklenen is akisi kimligini dogrulayin docker konteynerizasyon guvenlik"
+  },
+  {
+    "id": "nextjs-16-cache-components",
+    "title": "Next.js 16 Cache Components: use cache, cacheLife ve cacheTag",
+    "summary": "Next.js 16 makale sayfasında ortak veriyi use cache ile önbelleğe alın; cacheLife ile tazelik süresini seçin, aramayı istek dışında tutun ve etikete göre yenileyin.",
+    "thumbnail": "/images/nextjs-16-cache-components-thumbnail.webp",
+    "topics": [
+      {
+        "id": "nextjs",
+        "name": "Next.js",
+        "color": "red"
+      },
+      {
+        "id": "caching",
+        "name": "Önbellekleme",
+        "color": "brown"
+      },
+      {
+        "id": "react",
+        "name": "React",
+        "color": "cyan"
+      }
+    ],
+    "updatedDate": "2026-12-05",
+    "publishedDate": "2026-12-05",
+    "source": "blog",
+    "category": {
+      "id": "programming",
+      "name": "Programlama",
+      "color": "blue",
+      "icon": "code"
+    },
+    "readingTimeMin": 4,
+    "searchText": "next js 16 cache components use cache cachelife ve cachetag next js 16 makale sayfasinda ortak veriyi use cache ile onbellege alin cachelife ile tazelik suresini secin aramayi istek disinda tutun ve etikete gore yenileyin next js onbellekleme react"
+  },
+  {
+    "id": "nextjs-seo-metadata-sitemap",
+    "title": "Next.js ile SEO: Metadata, Open Graph, Sitemap ve Robots.txt",
+    "summary": "Sayfaya özel metadata ve sosyal paylaşım önizlemeleri oluşturun; statik Next.js çıktısıyla uyumlu sitemap ve robots.txt üretin.",
+    "thumbnail": "/images/nextjs-seo-metadata-sitemap-thumbnail.webp",
+    "topics": [
+      {
+        "id": "nextjs",
+        "name": "Next.js",
+        "color": "red"
+      },
+      {
+        "id": "documentation",
+        "name": "Dokümantasyon",
+        "color": "brown"
+      },
+      {
+        "id": "beginner-guide",
+        "name": "Başlangıç Rehberi",
+        "color": "pink"
+      }
+    ],
+    "updatedDate": "2026-12-05",
+    "publishedDate": "2026-12-05",
+    "source": "blog",
+    "category": {
+      "id": "programming",
+      "name": "Programlama",
+      "color": "blue",
+      "icon": "code"
+    },
+    "readingTimeMin": 5,
+    "searchText": "next js ile seo metadata open graph sitemap ve robots txt sayfaya ozel metadata ve sosyal paylasim onizlemeleri olusturun statik next js ciktisiyla uyumlu sitemap ve robots txt uretin next js dokumantasyon baslangic rehberi"
+  },
+  {
+    "id": "docker-compose-local-dev-stack",
+    "title": "Yerel Geliştirme için Docker Compose: Uygulama, PostgreSQL ve Redis",
+    "summary": "Compose sağlık kontrolleri, kalıcı birimler ve özel servis ağıyla uygulama, PostgreSQL ve Redis içeren yerel bir geliştirme ortamı kurun.",
+    "thumbnail": "/images/docker-compose-local-dev-stack-thumbnail.webp",
+    "topics": [
+      {
+        "id": "docker",
+        "name": "Docker",
+        "color": "blue"
+      },
+      {
+        "id": "database",
+        "name": "Veritabanı",
+        "color": "cyan"
+      },
+      {
+        "id": "containerization",
+        "name": "Konteynerizasyon",
+        "color": "orange"
+      },
+      {
+        "id": "beginner-guide",
+        "name": "Başlangıç Rehberi",
+        "color": "pink"
+      }
+    ],
+    "updatedDate": "2026-12-05",
+    "publishedDate": "2026-12-05",
+    "source": "blog",
+    "category": {
+      "id": "programming",
+      "name": "Programlama",
+      "color": "blue",
+      "icon": "code"
+    },
+    "readingTimeMin": 5,
+    "searchText": "yerel gelistirme icin docker compose uygulama postgresql ve redis compose saglik kontrolleri kalici birimler ve ozel servis agiyla uygulama postgresql ve redis iceren yerel bir gelistirme ortami kurun docker veritabani konteynerizasyon baslangic rehberi"
+  },
+  {
+    "id": "typescript-union-types-narrowing-generics",
+    "title": "TypeScript Temelleri: Union Type, Narrowing ve Generics",
+    "summary": "İlgili değerleri union type ile modelleyin, çalışma zamanında güvenle daraltın ve tekrar kullanılabilir fonksiyonlarda tür ilişkilerini generics ile koruyun.",
+    "thumbnail": "/images/typescript-union-types-narrowing-generics-thumbnail.webp",
+    "topics": [
+      {
+        "id": "typescript",
+        "name": "TypeScript",
+        "color": "yellow"
+      },
+      {
+        "id": "react",
+        "name": "React",
+        "color": "cyan"
+      },
+      {
+        "id": "beginner-guide",
+        "name": "Başlangıç Rehberi",
+        "color": "pink"
+      }
+    ],
+    "updatedDate": "2026-12-05",
+    "publishedDate": "2026-12-05",
+    "source": "blog",
+    "category": {
+      "id": "programming",
+      "name": "Programlama",
+      "color": "blue",
+      "icon": "code"
+    },
+    "readingTimeMin": 4,
+    "searchText": "typescript temelleri union type narrowing ve generics ilgili degerleri union type ile modelleyin calisma zamaninda guvenle daraltin ve tekrar kullanilabilir fonksiyonlarda tur iliskilerini generics ile koruyun typescript react baslangic rehberi"
+  },
+  {
+    "id": "spring-boot-4-2-migration",
+    "title": "Spring Boot 4.2’ye Geçiş: 3.x’ten Uygulamalı Migration",
+    "summary": "3.x’ten 4.2’ye aşamalı geçiş: 4.0 modül değişiklikleri, yapılandırma güncellemeleri, uyumluluk kontrolleri ve sürüm doğrulaması.",
+    "thumbnail": "/images/spring-boot-4-2-migration-thumbnail.webp",
+    "topics": [
+      {
+        "id": "spring-boot",
+        "name": "Spring Boot",
+        "color": "green"
+      },
+      {
+        "id": "java",
+        "name": "Java",
+        "color": "red"
+      },
+      {
+        "id": "configuration",
+        "name": "Yapılandırma",
+        "color": "cyan"
+      }
+    ],
+    "updatedDate": "2026-12-05",
+    "publishedDate": "2026-12-05",
+    "source": "blog",
+    "category": {
+      "id": "programming",
+      "name": "Programlama",
+      "color": "blue",
+      "icon": "code"
+    },
+    "readingTimeMin": 5,
+    "searchText": "spring boot 4 2 ye gecis 3 x ten uygulamali migration 3 x ten 4 2 ye asamali gecis 4 0 modul degisiklikleri yapilandirma guncellemeleri uyumluluk kontrolleri ve surum dogrulamasi spring boot java yapilandirma"
+  },
+  {
+    "id": "spring-boot-opentelemetry-tracing",
+    "title": "Spring Boot’ta OpenTelemetry ile Dağıtık Trace",
+    "summary": "İki Spring Boot servisini OpenTelemetry ile izleyin, HTTP çağrısında trace bağlamını aktarın, OTLP ile dışa verin ve span ağacını Jaeger’da doğrulayın.",
+    "thumbnail": "/images/spring-boot-opentelemetry-tracing-thumbnail.webp",
+    "topics": [
+      {
+        "id": "spring-boot",
+        "name": "Spring Boot",
+        "color": "green"
+      },
+      {
+        "id": "monitoring",
+        "name": "İzleme",
+        "color": "cyan"
+      },
+      {
+        "id": "opentelemetry",
+        "name": "OpenTelemetry",
+        "color": "purple"
+      }
+    ],
+    "updatedDate": "2026-12-05",
+    "publishedDate": "2026-12-05",
+    "source": "blog",
+    "category": {
+      "id": "programming",
+      "name": "Programlama",
+      "color": "blue",
+      "icon": "code"
+    },
+    "readingTimeMin": 4,
+    "searchText": "spring boot ta opentelemetry ile dagitik trace iki spring boot servisini opentelemetry ile izleyin http cagrisinda trace baglamini aktarin otlp ile disa verin ve span agacini jaeger da dogrulayin spring boot izleme opentelemetry"
+  },
+  {
+    "id": "spring-kafka-retry-dlt-idempotency",
+    "title": "Güvenilir Spring Kafka Consumer’ları: Retry, Dead Letter Topic ve Idempotency",
+    "summary": "Sınırlı retry, izlenen bir dead-letter topic ve tekrar teslimatı güvenli kılan veritabanı inbox’ı ile Spring Kafka consumer’ı kurun.",
+    "thumbnail": "/images/spring-kafka-retry-dlt-idempotency-thumbnail.webp",
+    "topics": [
+      {
+        "id": "spring-boot",
+        "name": "Spring Boot",
+        "color": "green"
+      },
+      {
+        "id": "kafka",
+        "name": "Kafka",
+        "color": "orange"
+      },
+      {
+        "id": "messaging",
+        "name": "Mesajlaşma",
+        "color": "brown"
+      }
+    ],
+    "updatedDate": "2026-12-05",
+    "publishedDate": "2026-12-05",
+    "source": "blog",
+    "category": {
+      "id": "programming",
+      "name": "Programlama",
+      "color": "blue",
+      "icon": "code"
+    },
+    "readingTimeMin": 5,
+    "searchText": "guvenilir spring kafka consumer lari retry dead letter topic ve idempotency sinirli retry izlenen bir dead letter topic ve tekrar teslimati guvenli kilan veritabani inbox i ile spring kafka consumer i kurun spring boot kafka mesajlasma"
+  },
+  {
+    "id": "go-mcp-server-tools-resources",
+    "title": "Go ile MCP Server Geliştirme: Tool, Resource ve Streamable HTTP",
+    "summary": "Tipli bir Go MCP sunucusu kurun; doğrulanan bir tool, okunabilir bir resource ve Streamable HTTP uç noktasını MCP Inspector ile sınayın.",
+    "thumbnail": "/images/go-mcp-server-tools-resources-thumbnail.webp",
+    "topics": [
+      {
+        "id": "go",
+        "name": "Go",
+        "color": "brown"
+      },
+      {
+        "id": "mcp",
+        "name": "MCP",
+        "color": "cyan"
+      },
+      {
+        "id": "beginner-guide",
+        "name": "Başlangıç Rehberi",
+        "color": "pink"
+      }
+    ],
+    "updatedDate": "2026-12-05",
+    "publishedDate": "2026-12-05",
+    "source": "blog",
+    "category": {
+      "id": "programming",
+      "name": "Programlama",
+      "color": "blue",
+      "icon": "code"
+    },
+    "readingTimeMin": 4,
+    "searchText": "go ile mcp server gelistirme tool resource ve streamable http tipli bir go mcp sunucusu kurun dogrulanan bir tool okunabilir bir resource ve streamable http uc noktasini mcp inspector ile sinayin go mcp baslangic rehberi"
+  },
+  {
+    "id": "spring-ai-mcp-client",
+    "title": "Spring AI’ı MCP Server’lara Bağlama: Uygulamalı MCP Client",
+    "summary": "Spring AI uygulamasını Streamable HTTP üzerinden bir MCP server’a bağlayın, araçlarını ChatClient’a açın ve gerçek bir araç çağrısını uçtan uca doğrulayın.",
+    "thumbnail": "/images/spring-ai-mcp-client-thumbnail.webp",
+    "topics": [
+      {
+        "id": "spring-boot",
+        "name": "Spring Boot",
+        "color": "green"
+      },
+      {
+        "id": "spring-ai",
+        "name": "Spring AI",
+        "color": "orange"
+      },
+      {
+        "id": "mcp",
+        "name": "MCP",
+        "color": "cyan"
+      }
+    ],
+    "updatedDate": "2026-12-05",
+    "publishedDate": "2026-12-05",
+    "source": "blog",
+    "category": {
+      "id": "programming",
+      "name": "Programlama",
+      "color": "blue",
+      "icon": "code"
+    },
+    "readingTimeMin": 4,
+    "searchText": "spring ai i mcp server lara baglama uygulamali mcp client spring ai uygulamasini streamable http uzerinden bir mcp server a baglayin araclarini chatclient a acin ve gercek bir arac cagrisini uctan uca dogrulayin spring boot spring ai mcp"
+  },
+  {
+    "id": "kubernetes-opencost-cost-monitoring",
+    "title": "OpenCost ile Kubernetes Maliyet İzleme: Namespace ve Workload Analizi",
+    "summary": "OpenCost ve Prometheus kurulumu yapın; Kubernetes namespace ve controller maliyetlerini karşılaştırıp boşta kaynak varsayımlarını doğrulayın.",
+    "thumbnail": "/images/kubernetes-opencost-cost-monitoring-thumbnail.webp",
+    "topics": [
+      {
+        "id": "kubernetes",
+        "name": "Kubernetes",
+        "color": "blue"
+      },
+      {
+        "id": "opencost",
+        "name": "OpenCost",
+        "color": "red"
+      },
+      {
+        "id": "monitoring",
+        "name": "İzleme",
+        "color": "cyan"
+      }
+    ],
+    "updatedDate": "2026-12-05",
+    "publishedDate": "2026-12-05",
+    "source": "blog",
+    "category": {
+      "id": "programming",
+      "name": "Programlama",
+      "color": "blue",
+      "icon": "code"
+    },
+    "readingTimeMin": 5,
+    "searchText": "opencost ile kubernetes maliyet izleme namespace ve workload analizi opencost ve prometheus kurulumu yapin kubernetes namespace ve controller maliyetlerini karsilastirip bosta kaynak varsayimlarini dogrulayin kubernetes opencost izleme"
+  },
+  {
+    "id": "solidity-gas-optimization",
+    "title": "Solidity Gas Optimizasyonu: Storage, Calldata ve Custom Error",
+    "summary": "Bilinçli storage yerleşimi, salt okunur girdilerde calldata, custom error ve tekrarlanabilir Foundry ölçümleriyle önlenebilir Solidity maliyetlerini azaltın.",
+    "thumbnail": "/images/solidity-gas-optimization-thumbnail.webp",
+    "topics": [
+      {
+        "id": "solidity",
+        "name": "Solidity",
+        "color": "purple"
+      },
+      {
+        "id": "ethereum",
+        "name": "Ethereum",
+        "color": "red"
+      },
+      {
+        "id": "evm",
+        "name": "EVM",
+        "color": "cyan"
+      }
+    ],
+    "updatedDate": "2026-12-05",
+    "publishedDate": "2026-12-05",
+    "source": "blog",
+    "category": {
+      "id": "programming",
+      "name": "Programlama",
+      "color": "blue",
+      "icon": "code"
+    },
+    "readingTimeMin": 5,
+    "searchText": "solidity gas optimizasyonu storage calldata ve custom error bilincli storage yerlesimi salt okunur girdilerde calldata custom error ve tekrarlanabilir foundry olcumleriyle onlenebilir solidity maliyetlerini azaltin solidity ethereum evm"
+  },
+  {
+    "id": "kotlin-coroutines-flow",
+    "title": "Kotlin Coroutines ve Flow: Structured Concurrency Temelleri",
+    "summary": "Kotlin/JVM ile suspend fonksiyonları, structured concurrency ve soğuk Flow kullanan bir sıcaklık panosu kurun; çıktıyı ve iptal davranışını doğrulayın.",
+    "thumbnail": "/images/kotlin-coroutines-flow-thumbnail.webp",
+    "topics": [
+      {
+        "id": "kotlin",
+        "name": "Kotlin",
+        "color": "purple"
+      },
+      {
+        "id": "reactive-programming",
+        "name": "Reaktif Programlama",
+        "color": "blue"
+      },
+      {
+        "id": "beginner-guide",
+        "name": "Başlangıç Rehberi",
+        "color": "pink"
+      }
+    ],
+    "updatedDate": "2026-12-05",
+    "publishedDate": "2026-12-05",
+    "source": "blog",
+    "category": {
+      "id": "programming",
+      "name": "Programlama",
+      "color": "blue",
+      "icon": "code"
+    },
+    "readingTimeMin": 4,
+    "searchText": "kotlin coroutines ve flow structured concurrency temelleri kotlin jvm ile suspend fonksiyonlari structured concurrency ve soguk flow kullanan bir sicaklik panosu kurun ciktiyi ve iptal davranisini dogrulayin kotlin reaktif programlama baslangic rehberi"
+  },
+  {
     "id": "nextjs-proxy-authentication-route-protection",
     "title": "Next.js 16’da Kimlik Doğrulama: Proxy Matcher ve Sunucu Tarafı Yetkilendirme",
     "summary": "Next.js 16 rotalarını Auth.js ve proxy.ts ile koruyun; kimliği ve sahiplik kontrollerini Server Component’lerde, veri erişim katmanında, Route Handler’larda ve Server Action’larda tekrarlayın.",
