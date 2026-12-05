@@ -142,8 +142,10 @@ Use this as-is in your image generator (SDXL / Midjourney / etc.):
 - Place one exact official logo for the post's primary technology in the **lower-right corner**, matching the anchor, visual size, and inset used by the existing Spring Boot marks in `public/images/*-thumbnail.webp`.
 - Generate the background without any logo and leave that corner visually quiet. Do not ask the image generator to draw, approximate, label, recolor, or warp a logo.
 - Composite the official vector/raster logo after the background is cropped to 1200x630. Preserve its aspect ratio, brand colors, transparency, and clear space; do not add a wordmark unless the existing treatment uses one.
+- Choose a logo variant with clear contrast against its actual background. Docker marks on Irem thumbnails use the source silhouette in Base blue (`public/images/logos/docker-base-blue.png`, `#6172FF`), not the black Dashboard Icons variant; use the white/light variant for marks on dark scenes when available.
 - Prefer the Dashboard Icons catalog for reusable technology artwork and keep a local source asset under `public/images/logos/`. Record the icon page and applicable license/trademark notice in the nearby README.
 - Use the primary technology mark by default. When a tutorial is explicitly about two cooperating technologies, compose both marks as one lower-right group, ordered left-to-right as requested. Never imply endorsement; marks identify the technologies discussed.
+- When a multi-logo group is reduced to one mark, move the remaining logo to the standard single-logo anchor, 50px from the right and bottom edges; do not leave it in the former left slot.
 - If the primary technology has no usable official mark, omit the logo rather than inventing one.
 
 ### Batch prompt generation for all existing posts
