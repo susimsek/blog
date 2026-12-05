@@ -1,5 +1,209 @@
 [
   {
+    "id": "go-slices-maps-structs",
+    "title": "Go’da Slice, Map ve Struct’lar",
+    "summary": "Go dizileri, slice ve map türlerinin farklarını öğrenin; ardından struct kullanarak map başlatma ve kararlı çıktı içeren küçük bir rehber hazırlayın.",
+    "thumbnail": "/images/go-slices-maps-structs-thumbnail.webp",
+    "topics": [
+      {
+        "id": "go",
+        "name": "Go",
+        "color": "brown"
+      },
+      {
+        "id": "beginner-guide",
+        "name": "Başlangıç Rehberi",
+        "color": "pink"
+      }
+    ],
+    "updatedDate": "2026-12-05",
+    "publishedDate": "2026-12-05",
+    "source": "blog",
+    "category": {
+      "id": "programming",
+      "name": "Programlama",
+      "color": "blue",
+      "icon": "code"
+    },
+    "readingTimeMin": 3,
+    "searchText": "go da slice map ve struct lar go dizileri slice ve map turlerinin farklarini ogrenin ardindan struct kullanarak map baslatma ve kararli cikti iceren kucuk bir rehber hazirlayin go baslangic rehberi"
+  },
+  {
+    "id": "spring-boot-pagination-sorting",
+    "title": "Spring Boot’ta Sayfalama ve Sıralama",
+    "summary": "Spring Data JPA ile sayfalı bir endpoint kurun; sıralamayı izin verilen alanlarla sınırlayın, sayfa boyutunu doğrulayın ve MockMvc testleriyle kararlı sonuçları sınayın.",
+    "thumbnail": "/images/spring-boot-pagination-sorting-thumbnail.webp",
+    "topics": [
+      {
+        "id": "spring-boot",
+        "name": "Spring Boot",
+        "color": "green"
+      },
+      {
+        "id": "spring-data",
+        "name": "Spring Data",
+        "color": "yellow"
+      },
+      {
+        "id": "database",
+        "name": "Veritabanı",
+        "color": "cyan"
+      },
+      {
+        "id": "rest-api",
+        "name": "REST API",
+        "color": "blue"
+      }
+    ],
+    "updatedDate": "2026-12-05",
+    "publishedDate": "2026-12-05",
+    "source": "blog",
+    "category": {
+      "id": "programming",
+      "name": "Programlama",
+      "color": "blue",
+      "icon": "code"
+    },
+    "readingTimeMin": 4,
+    "searchText": "spring boot ta sayfalama ve siralama spring data jpa ile sayfali bir endpoint kurun siralamayi izin verilen alanlarla sinirlayin sayfa boyutunu dogrulayin ve mockmvc testleriyle kararli sonuclari sinayin spring boot spring data veritabani rest api"
+  },
+  {
+    "id": "kotlin-null-safety-data-classes",
+    "title": "Kotlin Null Safety ve Data Class Temelleri",
+    "summary": "Kotlin’de nullable türleri, safe call, Elvis ile erken dönüş, data class ve koleksiyon işlemlerini decode edilmiş bir API yanıtını profile dönüştürerek öğrenin.",
+    "thumbnail": "/images/kotlin-null-safety-data-classes-thumbnail.webp",
+    "topics": [
+      {
+        "id": "kotlin",
+        "name": "Kotlin",
+        "color": "purple"
+      },
+      {
+        "id": "beginner-guide",
+        "name": "Başlangıç Rehberi",
+        "color": "pink"
+      }
+    ],
+    "updatedDate": "2026-12-05",
+    "publishedDate": "2026-12-05",
+    "source": "blog",
+    "category": {
+      "id": "programming",
+      "name": "Programlama",
+      "color": "blue",
+      "icon": "code"
+    },
+    "readingTimeMin": 4,
+    "searchText": "kotlin null safety ve data class temelleri kotlin de nullable turleri safe call elvis ile erken donus data class ve koleksiyon islemlerini decode edilmis bir api yanitini profile donusturerek ogrenin kotlin baslangic rehberi"
+  },
+  {
+    "id": "helm-hooks-pre-upgrade-database-migrations",
+    "title": "Helm Hook ile Upgrade Öncesi Veritabanı Migration’ı",
+    "summary": "Kurulum veya upgrade öncesinde veritabanı migration’ı çalıştıran bir Helm Job’u oluşturun; sıralama, yeniden deneme, temizlik ve hata incelemesini rollback sınırlarını göz önünde tutarak yapılandırın.",
+    "thumbnail": "/images/helm-hooks-pre-upgrade-database-migrations-thumbnail.webp",
+    "topics": [
+      {
+        "id": "helm",
+        "name": "Helm",
+        "color": "purple"
+      },
+      {
+        "id": "kubernetes",
+        "name": "Kubernetes",
+        "color": "blue"
+      },
+      {
+        "id": "database",
+        "name": "Veritabanı",
+        "color": "cyan"
+      }
+    ],
+    "updatedDate": "2026-12-05",
+    "publishedDate": "2026-12-05",
+    "source": "blog",
+    "category": {
+      "id": "programming",
+      "name": "Programlama",
+      "color": "blue",
+      "icon": "code"
+    },
+    "readingTimeMin": 5,
+    "searchText": "helm hook ile upgrade oncesi veritabani migration i kurulum veya upgrade oncesinde veritabani migration i calistiran bir helm job u olusturun siralama yeniden deneme temizlik ve hata incelemesini rollback sinirlarini goz onunde tutarak yapilandirin helm kubernetes veritabani"
+  },
+  {
+    "id": "nextjs-loading-error-not-found",
+    "title": "Next.js’te Loading, Error ve Not Found Ekranları",
+    "summary": "Next.js 16 App Router ile loading, error ve not-found durumları olan küçük bir ürün rotası kurun; gezinme, retry, reset ve bulunamayan slug’ları deneyin.",
+    "thumbnail": "/images/nextjs-loading-error-not-found-thumbnail.webp",
+    "topics": [
+      {
+        "id": "nextjs",
+        "name": "Next.js",
+        "color": "red"
+      },
+      {
+        "id": "react",
+        "name": "React",
+        "color": "cyan"
+      },
+      {
+        "id": "beginner-guide",
+        "name": "Başlangıç Rehberi",
+        "color": "pink"
+      }
+    ],
+    "updatedDate": "2026-12-05",
+    "publishedDate": "2026-12-05",
+    "source": "blog",
+    "category": {
+      "id": "programming",
+      "name": "Programlama",
+      "color": "blue",
+      "icon": "code"
+    },
+    "readingTimeMin": 4,
+    "searchText": "next js te loading error ve not found ekranlari next js 16 app router ile loading error ve not found durumlari olan kucuk bir urun rotasi kurun gezinme retry reset ve bulunamayan slug lari deneyin next js react baslangic rehberi"
+  },
+  {
+    "id": "openzeppelin-erc721-nft",
+    "title": "OpenZeppelin ile ERC-721 NFT Oluşturma: Mint Etme ve Metadata",
+    "summary": "OpenZeppelin Contracts 5.6.0, IPFS metadata, sahip kontrollü güvenli mint ve Foundry testleriyle arzı sınırlı bir ERC-721 koleksiyonu oluşturun.",
+    "thumbnail": "/images/openzeppelin-erc721-nft-thumbnail.webp",
+    "topics": [
+      {
+        "id": "solidity",
+        "name": "Solidity",
+        "color": "purple"
+      },
+      {
+        "id": "ethereum",
+        "name": "Ethereum",
+        "color": "red"
+      },
+      {
+        "id": "openzeppelin",
+        "name": "OpenZeppelin",
+        "color": "green"
+      },
+      {
+        "id": "testing",
+        "name": "Test",
+        "color": "orange"
+      }
+    ],
+    "updatedDate": "2026-12-05",
+    "publishedDate": "2026-12-05",
+    "source": "blog",
+    "category": {
+      "id": "programming",
+      "name": "Programlama",
+      "color": "blue",
+      "icon": "code"
+    },
+    "readingTimeMin": 3,
+    "searchText": "openzeppelin ile erc 721 nft olusturma mint etme ve metadata openzeppelin contracts 5 6 0 ipfs metadata sahip kontrollu guvenli mint ve foundry testleriyle arzi sinirli bir erc 721 koleksiyonu olusturun solidity ethereum openzeppelin test"
+  },
+  {
     "id": "nextjs-proxy-authentication-route-protection",
     "title": "Next.js 16’da Kimlik Doğrulama: Proxy Matcher ve Sunucu Tarafı Yetkilendirme",
     "summary": "Next.js 16 rotalarını Auth.js ve proxy.ts ile koruyun; kimliği ve sahiplik kontrollerini Server Component’lerde, veri erişim katmanında, Route Handler’larda ve Server Action’larda tekrarlayın.",
