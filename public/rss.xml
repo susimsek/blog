@@ -8,9 +8,9 @@
     <docs>https://www.rssboard.org/rss-specification</docs>
     <generator><![CDATA[Şuayb's Blog RSS Generator]]></generator>
     <ttl>60</ttl>
-    <pubDate>Thu, 03 Dec 2026 00:00:00 GMT</pubDate>
-    <lastBuildDate>Fri, 04 Dec 2026 00:00:00 GMT</lastBuildDate>
-    <atom:updated>2026-12-04T00:00:00.000Z</atom:updated>
+    <pubDate>Sat, 05 Dec 2026 00:00:00 GMT</pubDate>
+    <lastBuildDate>Sat, 05 Dec 2026 00:00:00 GMT</lastBuildDate>
+    <atom:updated>2026-12-05T00:00:00.000Z</atom:updated>
     <language>en-US</language>
     <copyright><![CDATA[© 2026 Şuayb Şimşek. All rights reserved.]]></copyright>
     <image>
@@ -19,6 +19,1394 @@
       <link>https://suaybsimsek.com</link>
     </image>
     <atom:link rel="self" type="application/rss+xml" href="https://suaybsimsek.com/rss.xml" />
+    <item>
+      <title><![CDATA[Go Slices, Maps, and Structs: Build a Small Contact Book]]></title>
+      <link>https://suaybsimsek.com/posts/go-slices-maps-structs</link>
+      <description><![CDATA[Learn how Go arrays, slices, and maps differ, then build and test a small contact book with structs, safe map initialization, and predictable output.]]></description>
+      <pubDate>Sat, 05 Dec 2026 00:00:00 GMT</pubDate>
+      <atom:updated>2026-12-05T00:00:00.000Z</atom:updated>
+      <guid isPermaLink="true">https://suaybsimsek.com/posts/go-slices-maps-structs</guid>
+      <content:encoded><![CDATA[<p>Arrays, slices, maps, and structs are enough to model many everyday Go programs. This tutorial compares their behavior and uses them to build a small contact book whose output and tests are predictable.</p>
+<h2>🌟 Choose the right Go data structure</h2>
+<p>An array has a fixed length that is part of its type. A slice is a flexible view over an array, while a map stores values by key. A struct groups related fields into one named value. Knowing these differences helps prevent accidental slice sharing and writes to an uninitialized map.</p>
+<p>We will build a contact book keyed by email, normalize input, reject duplicate addresses, and return contacts in a stable order. The complete example uses only the Go standard library.</p>
+<h2>📋 Prerequisites</h2>
+<ul>
+<li>Go 1.20 or later installed and available as <code>go</code> in your terminal.</li>
+<li>A terminal where you can create a project directory and run Go commands.</li>
+<li>Basic familiarity with variables, functions, and <code>if</code> statements. No third-party packages are needed.</li>
+</ul>
+<p>The <a href="https://go.dev/ref/spec">Go language specification</a> is the authoritative reference for arrays, slices, maps, and structs. The <a href="https://go.dev/blog/slices-intro">Go slices introduction</a> is also useful for understanding how a slice describes a segment of an underlying array.</p>
+<h2>🛠️ Step 1: Create a module and compare arrays with slices</h2>
+<p>Create a project directory and initialize a Go module. The module path below is local to this tutorial; replace it with your repository path if you publish the project.</p>
+<pre><code class="language-bash">mkdir go-slices-maps
+cd go-slices-maps
+go mod init example.com/go-slices-maps
+</code></pre>
+<p>Expected result: Go creates a <code>go.mod</code> file and reports <code>creating new go.mod: module example.com/go-slices-maps</code>.</p>
+<p>An array declaration includes its length, so <code>[3]string</code> and <code>[4]string</code> are different types. A slice has a length and a capacity, and its zero value is <code>nil</code>. You can append to a nil slice without initializing it first:</p>
+<pre><code class="language-go">var tasks []string
+tasks = append(tasks, "write", "review")
+fmt.Println(len(tasks)) // 2
+</code></pre>
+<p><code>len</code> reports the number of elements available through the slice. <code>cap</code> reports how many elements fit in its underlying array starting from the first slice element. With <code>make([]int, 2, 4)</code>, the initial length is 2 and capacity is 4; the two existing elements contain the integer zero value. See the specification's sections on <a href="https://go.dev/ref/spec#Array_types">array types</a> and <a href="https://go.dev/ref/spec#Slice_types">slice types</a>.</p>
+<h2>🛠️ Step 2: Use <code>append</code>, <code>copy</code>, and slice capacity deliberately</h2>
+<p>Appending returns a slice, so assign the result back. If capacity is available, <code>append</code> may reuse the existing array; if it is not, Go allocates a new underlying array. Code should rely on the returned slice, not on a particular growth factor.</p>
+<p>Slicing does not copy elements. A shorter slice can still have spare capacity that reaches later elements of the original array. In the complete program, changing an element through <code>firstTwo</code> changes <code>colors</code>; appending one value also reuses the remaining capacity and changes the original array. This behavior is specified by Go's rules for <a href="https://go.dev/ref/spec#Slice_expressions">slice expressions</a> and <a href="https://go.dev/ref/spec#Appending_and_copying_slices">appending and copying slices</a>.</p>
+<p>Use <code>copy</code> when you need an independent slice:</p>
+<pre><code class="language-go">independent := make([]string, len(colors))
+copy(independent, colors)
+independent[0] = "navy" // colors[0] is unchanged
+</code></pre>
+<p>The destination must have the length you want to copy into. <code>copy</code> returns the number of elements copied, which is the smaller of the source and destination lengths. It does not make a deep copy of nested maps, slices, or pointers inside the elements.</p>
+<h2>🛠️ Step 3: Model contacts with a struct and a map</h2>
+<p>The contact book uses a <code>Contact</code> struct to keep a name and email together. Its <code>ContactBook</code> struct owns a map from normalized email addresses to contacts. Maps are reference-like values: their zero value is <code>nil</code>, and assigning an entry to a nil map panics. A lookup on a nil map is safe and returns the element type's zero value plus <code>false</code> when using the comma-ok form.</p>
+<p>Add this file as <code>contacts.go</code>. <code>Add</code> initializes the map on first use, so even a zero-value <code>ContactBook</code> can accept a contact. Email keys are case-insensitive in this example; the original trimmed email is kept for display.</p>
+<pre><code class="language-go">package main
+
+import (
+	"errors"
+	"fmt"
+	"sort"
+	"strings"
+)
+
+var (
+	ErrInvalidContact = errors.New("contact name and email are required")
+	ErrDuplicateEmail = errors.New("contact email already exists")
+)
+
+type Contact struct {
+	Name  string
+	Email string
+}
+
+type ContactBook struct {
+	byEmail map[string]Contact
+}
+
+func NewContactBook() ContactBook {
+	return ContactBook{byEmail: make(map[string]Contact)}
+}
+
+func (book *ContactBook) Add(contact Contact) error {
+	contact.Name = strings.TrimSpace(contact.Name)
+	contact.Email = strings.TrimSpace(contact.Email)
+	if contact.Name == "" || contact.Email == "" {
+		return ErrInvalidContact
+	}
+
+	if book.byEmail == nil {
+		book.byEmail = make(map[string]Contact)
+	}
+
+	key := strings.ToLower(contact.Email)
+	if _, exists := book.byEmail[key]; exists {
+		return fmt.Errorf("%w: %s", ErrDuplicateEmail, contact.Email)
+	}
+	book.byEmail[key] = contact
+	return nil
+}
+
+func (book ContactBook) Find(email string) (Contact, bool) {
+	key := strings.ToLower(strings.TrimSpace(email))
+	contact, exists := book.byEmail[key]
+	return contact, exists
+}
+
+func (book ContactBook) All() []Contact {
+	contacts := make([]Contact, 0, len(book.byEmail))
+	for _, contact := range book.byEmail {
+		contacts = append(contacts, contact)
+	}
+
+	sort.Slice(contacts, func(i, j int) bool {
+		if contacts[i].Name == contacts[j].Name {
+			return contacts[i].Email &#x3C; contacts[j].Email
+		}
+		return contacts[i].Name &#x3C; contacts[j].Name
+	})
+	return contacts
+}
+</code></pre>
+<p>Map iteration order is unspecified, so <code>All</code> sorts its result before returning it. That keeps presentation and tests stable without pretending the map itself is ordered. The <a href="https://go.dev/ref/spec#Map_types">map types</a> and <a href="https://go.dev/ref/spec#Struct_types">struct types</a> sections describe these underlying language rules.</p>
+<h2>▶️ Step 4: Run the contact book and data-structure examples</h2>
+<p>Save the following as <code>main.go</code>. It demonstrates an array, a nil slice, slice capacity and sharing, a copied slice, deterministic map output, and the contact book. The map keys are collected and sorted before printing because ranging over a map does not guarantee an order.</p>
+<pre><code class="language-go">package main
+
+import (
+	"fmt"
+	"sort"
+)
+
+func main() {
+	weekdays := [3]string{"Mon", "Tue", "Wed"}
+	fmt.Printf("Array: %v\n", weekdays)
+
+	var tasks []string
+	fmt.Printf("Nil slice: len=%d cap=%d\n", len(tasks), cap(tasks))
+	tasks = append(tasks, "write", "review")
+	fmt.Printf("Slice after append: %v len=%d\n", tasks, len(tasks))
+
+	numbers := make([]int, 2, 4)
+	numbers = append(numbers, 99)
+	fmt.Printf("make slice: %v len=%d cap=%d\n", numbers, len(numbers), cap(numbers))
+
+	colors := []string{"red", "green", "blue"}
+	firstTwo := colors[:2]
+	firstTwo[1] = "lime"
+	fmt.Printf("Shared slice: base=%v view=%v len=%d cap=%d\n",
+		colors, firstTwo, len(firstTwo), cap(firstTwo))
+
+	extended := append(firstTwo, "gold")
+	fmt.Printf("Append with remaining capacity: base=%v extended=%v\n", colors, extended)
+
+	independent := make([]string, len(colors))
+	copied := copy(independent, colors)
+	independent[0] = "navy"
+	fmt.Printf("Copied slice: original=%v copy=%v count=%d\n", colors, independent, copied)
+
+	var nilCounts map[string]int
+	fmt.Printf("Nil map lookup: %d\n", nilCounts["Go"])
+
+	languageCounts := map[string]int{"Go": 2, "Kotlin": 1}
+	languages := make([]string, 0, len(languageCounts))
+	for language := range languageCounts {
+		languages = append(languages, language)
+	}
+	sort.Strings(languages)
+	for _, language := range languages {
+		fmt.Printf("Map entry: %s=%d\n", language, languageCounts[language])
+	}
+
+	book := NewContactBook()
+	for _, contact := range []Contact{
+		{Name: "Grace Hopper", Email: "grace@example.com"},
+		{Name: "Ada Lovelace", Email: "ada@example.com"},
+	} {
+		if err := book.Add(contact); err != nil {
+			fmt.Printf("add contact: %v\n", err)
+			return
+		}
+	}
+
+	fmt.Println("Contacts:")
+	for _, contact := range book.All() {
+		fmt.Printf("- %s &#x3C;%s>\n", contact.Name, contact.Email)
+	}
+}
+</code></pre>
+<p>Run the example from the module directory:</p>
+<pre><code class="language-bash">go run .
+</code></pre>
+<p>Expected output:</p>
+<pre><code class="language-text">Array: [Mon Tue Wed]
+Nil slice: len=0 cap=0
+Slice after append: [write review] len=2
+make slice: [0 0 99] len=3 cap=4
+Shared slice: base=[red lime blue] view=[red lime] len=2 cap=3
+Append with remaining capacity: base=[red lime gold] extended=[red lime gold]
+Copied slice: original=[red lime gold] copy=[navy lime gold] count=3
+Nil map lookup: 0
+Map entry: Go=2
+Map entry: Kotlin=1
+Contacts:
+- Ada Lovelace &#x3C;ada@example.com>
+- Grace Hopper &#x3C;grace@example.com>
+</code></pre>
+<p>The <code>gold</code> value appears in <code>colors</code> because <code>firstTwo</code> had capacity for one more element. The copied slice changes independently. A nil map lookup returns <code>0</code>, but writing <code>nilCounts["Go"] = 1</code> would panic; initialize a map with <code>make</code> or a map literal before storing values.</p>
+<h2>🧪 Step 5: Test initialization, lookup, duplicates, and ordering</h2>
+<p>Focused tests protect the behaviors that are easy to miss: a zero-value book initializes its map, email lookup ignores case, duplicate addresses are rejected, and returned contacts have a stable order. Save these tests as <code>contacts_test.go</code>.</p>
+<pre><code class="language-go">package main
+
+import (
+	"errors"
+	"reflect"
+	"testing"
+)
+
+func TestContactBookAddInitializesZeroValue(t *testing.T) {
+	var book ContactBook
+	if err := book.Add(Contact{Name: " Ada Lovelace ", Email: " Ada@Example.com "}); err != nil {
+		t.Fatalf("Add() error = %v", err)
+	}
+
+	got, exists := book.Find("ada@example.com")
+	if !exists {
+		t.Fatal("Find() did not find the added contact")
+	}
+	want := Contact{Name: "Ada Lovelace", Email: "Ada@Example.com"}
+	if got != want {
+		t.Fatalf("Find() = %#v, want %#v", got, want)
+	}
+}
+
+func TestContactBookRejectsDuplicateEmailIgnoringCase(t *testing.T) {
+	book := NewContactBook()
+	if err := book.Add(Contact{Name: "Ada", Email: "ada@example.com"}); err != nil {
+		t.Fatalf("first Add() error = %v", err)
+	}
+
+	err := book.Add(Contact{Name: "Another Ada", Email: "ADA@example.com"})
+	if !errors.Is(err, ErrDuplicateEmail) {
+		t.Fatalf("second Add() error = %v, want ErrDuplicateEmail", err)
+	}
+}
+
+func TestContactBookRejectsIncompleteContact(t *testing.T) {
+	book := NewContactBook()
+	err := book.Add(Contact{Name: "No email"})
+	if !errors.Is(err, ErrInvalidContact) {
+		t.Fatalf("Add() error = %v, want ErrInvalidContact", err)
+	}
+}
+
+func TestContactBookAllSortsByName(t *testing.T) {
+	book := NewContactBook()
+	for _, contact := range []Contact{
+		{Name: "Grace Hopper", Email: "grace@example.com"},
+		{Name: "Ada Lovelace", Email: "ada@example.com"},
+	} {
+		if err := book.Add(contact); err != nil {
+			t.Fatalf("Add() error = %v", err)
+		}
+	}
+
+	want := []Contact{
+		{Name: "Ada Lovelace", Email: "ada@example.com"},
+		{Name: "Grace Hopper", Email: "grace@example.com"},
+	}
+	if got := book.All(); !reflect.DeepEqual(got, want) {
+		t.Fatalf("All() = %#v, want %#v", got, want)
+	}
+}
+</code></pre>
+<p>Run the tests and then format all three Go files:</p>
+<pre><code class="language-bash">go test ./...
+gofmt -w main.go contacts.go contacts_test.go
+</code></pre>
+<p>Expected result: <code>go test ./...</code> reports <code>ok example.com/go-slices-maps</code> and all four tests pass. <code>gofmt</code> produces no terminal output when formatting succeeds. Run the tests again after formatting; the result should remain <code>ok</code>.</p>
+<hr>
+<h2>🏁 Conclusion</h2>
+<p>Arrays have fixed lengths, slices provide flexible views over arrays, maps associate keys with values, and structs keep related fields together. The contact book combines these tools while making map initialization, duplicate handling, and output ordering explicit. Before using this design for persistent contacts, add input validation appropriate to your application and enforce email uniqueness in the database as well; an in-memory map only protects one process.</p>]]></content:encoded>
+      <category><![CDATA[Go]]></category>
+      <category><![CDATA[Beginner Guide]]></category>
+      <media:thumbnail url="https://suaybsimsek.com/images/go-slices-maps-structs-thumbnail.webp" />
+    </item>
+    <item>
+      <title><![CDATA[Pagination and Sorting in Spring Boot with Spring Data JPA]]></title>
+      <link>https://suaybsimsek.com/posts/spring-boot-pagination-sorting</link>
+      <description><![CDATA[Build a pageable Spring Data JPA endpoint with a safe sort allowlist, bounded page sizes, stable ordering, clear response metadata, and MockMvc tests.]]></description>
+      <pubDate>Sat, 05 Dec 2026 00:00:00 GMT</pubDate>
+      <atom:updated>2026-12-05T00:00:00.000Z</atom:updated>
+      <guid isPermaLink="true">https://suaybsimsek.com/posts/spring-boot-pagination-sorting</guid>
+      <content:encoded><![CDATA[<p>A list endpoint should return only the requested records, not load a whole table and trim it in Java. This tutorial builds a small books API with Spring Data JPA, explains when to return <code>Page</code> or <code>Slice</code>, and validates client-controlled pagination and sorting before they reach the repository.</p>
+<h2>🌟 What You'll Build</h2>
+<p>The endpoint will accept a zero-based page number, a bounded page size, and one of two approved sort fields. It returns a small response DTO instead of exposing Spring's internal <code>Page</code> representation. A secondary sort by the unique database ID keeps rows in a predictable order when titles or dates tie.</p>
+<p>The <a href="https://docs.spring.io/spring-data/jpa/reference/repositories/core-extensions.html">Spring Data JPA reference</a> documents repository paging and sorting. Spring Data applies the <code>Pageable</code> offset and limit to the database query; the endpoint below never fetches every row to paginate in application memory.</p>
+<h2>📋 Prerequisites</h2>
+<ul>
+<li>A JDK and Maven Wrapper (<code>./mvnw</code>); use the JDK version required by the Spring Boot release selected for the project.</li>
+<li>Basic familiarity with Java classes, REST endpoints, and relational tables.</li>
+<li>A Spring Boot 4.x Maven project. If you are following an existing Boot 3 project, use its compatible web starter instead of changing the project generation line just for this example.</li>
+<li>The examples use an in-memory H2 database so they can run without a separate database service.</li>
+</ul>
+<h2>🛠️ Step 1: Create the Project and Configure H2</h2>
+<p>Create a project with Spring Web MVC, Spring Data JPA, H2 Database, and Spring Boot Test. In a current Spring Boot 4 project, add these dependencies inside the generated <code>pom.xml</code>; the Spring Boot parent manages their versions.</p>
+<pre><code class="language-xml">&#x3C;dependencies>
+  &#x3C;dependency>
+    &#x3C;groupId>org.springframework.boot&#x3C;/groupId>
+    &#x3C;artifactId>spring-boot-starter-webmvc&#x3C;/artifactId>
+  &#x3C;/dependency>
+  &#x3C;dependency>
+    &#x3C;groupId>org.springframework.boot&#x3C;/groupId>
+    &#x3C;artifactId>spring-boot-starter-data-jpa&#x3C;/artifactId>
+  &#x3C;/dependency>
+  &#x3C;dependency>
+    &#x3C;groupId>com.h2database&#x3C;/groupId>
+    &#x3C;artifactId>h2&#x3C;/artifactId>
+    &#x3C;scope>runtime&#x3C;/scope>
+  &#x3C;/dependency>
+  &#x3C;dependency>
+    &#x3C;groupId>org.springframework.boot&#x3C;/groupId>
+    &#x3C;artifactId>spring-boot-starter-test&#x3C;/artifactId>
+    &#x3C;scope>test&#x3C;/scope>
+  &#x3C;/dependency>
+  &#x3C;dependency>
+    &#x3C;groupId>org.springframework.boot&#x3C;/groupId>
+    &#x3C;artifactId>spring-boot-starter-webmvc-test&#x3C;/artifactId>
+    &#x3C;scope>test&#x3C;/scope>
+  &#x3C;/dependency>
+&#x3C;/dependencies>
+</code></pre>
+<p>Configure H2 and let Hibernate create the example table. <code>open-in-view=false</code> keeps database access inside the application service/request work instead of allowing serialization to trigger extra queries.</p>
+<pre><code class="language-properties">spring.datasource.url=jdbc:h2:mem:books;DB_CLOSE_DELAY=-1
+spring.datasource.username=sa
+spring.datasource.password=
+spring.jpa.hibernate.ddl-auto=create-drop
+spring.jpa.open-in-view=false
+spring.jpa.defer-datasource-initialization=true
+</code></pre>
+<p>Use a tiny SQL fixture so the endpoint has predictable data when you start the application. The explicit <code>created_at</code> column name matches the entity below.</p>
+<pre><code class="language-sql">INSERT INTO books (title, author, created_at)
+VALUES ('The Pragmatic Programmer', 'David Thomas', '2024-01-01');
+
+INSERT INTO books (title, author, created_at)
+VALUES ('Clean Code', 'Robert C. Martin', '2024-01-01');
+
+INSERT INTO books (title, author, created_at)
+VALUES ('Effective Java', 'Joshua Bloch', '2024-02-15');
+</code></pre>
+<h2>🛠️ Step 2: Model a Book and Create the Repository</h2>
+<p>The entity has a generated ID, two text fields, and a date that can be sorted. The protected no-argument constructor is for JPA; the public constructor makes the sample and its tests easy to read.</p>
+<pre><code class="language-java">import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
+import jakarta.persistence.Id;
+import jakarta.persistence.Table;
+import java.time.LocalDate;
+
+@Entity
+@Table(name = "books")
+public class Book {
+  @Id
+  @GeneratedValue(strategy = GenerationType.IDENTITY)
+  private Long id;
+
+  @Column(nullable = false, length = 160)
+  private String title;
+
+  @Column(nullable = false, length = 120)
+  private String author;
+
+  @Column(name = "created_at", nullable = false)
+  private LocalDate createdAt;
+
+  protected Book() {}
+
+  public Book(String title, String author, LocalDate createdAt) {
+    this.title = title;
+    this.author = author;
+    this.createdAt = createdAt;
+  }
+
+  public Long getId() {
+    return id;
+  }
+
+  public String getTitle() {
+    return title;
+  }
+
+  public String getAuthor() {
+    return author;
+  }
+
+  public LocalDate getCreatedAt() {
+    return createdAt;
+  }
+}
+</code></pre>
+<p>Spring Data provides the usual <code>findAll(Pageable)</code> implementation through <code>JpaRepository</code>. The derived method is included to show how the same <code>Pageable</code> can be used with a filtered query that returns a <code>Slice</code>.</p>
+<pre><code class="language-java">import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Slice;
+import org.springframework.data.jpa.repository.JpaRepository;
+
+public interface BookRepository extends JpaRepository&#x3C;Book, Long> {
+  Slice&#x3C;Book> findByAuthorContainingIgnoreCase(String author, Pageable pageable);
+}
+</code></pre>
+<h2>🛠️ Step 3: Choose Between <code>Page</code> and <code>Slice</code></h2>
+<p>Both types contain the current chunk of results. Choose based on the information the client actually needs:</p>
+<ul>
+<li><code>Page&#x3C;T></code> includes totals such as <code>getTotalElements()</code> and <code>getTotalPages()</code>. Spring Data may execute a count query to calculate them. That is useful for a numbered pagination control, but the count can be expensive for a large or complex query.</li>
+<li><code>Slice&#x3C;T></code> tells you whether another slice exists with <code>hasNext()</code>, without promising a total row count. It is a better fit for “Load more” or next/previous navigation when an exact total is unnecessary.</li>
+</ul>
+<p>This tutorial uses <code>Page</code> because its response includes total counts. For a high-volume feed where total pages are not displayed, change the repository operation to return a <code>Slice</code> and expose <code>hasNext</code> instead. In either case, pass <code>Pageable</code> to the repository so the database limits the rows.</p>
+<h2>🛠️ Step 4: Define a Stable Response Shape</h2>
+<p>Returning <code>Page&#x3C;Book></code> directly couples the public JSON shape to a framework type. Map the page into records you own; the API then exposes only the fields and pagination metadata it intends to support.</p>
+<pre><code class="language-java">import java.time.LocalDate;
+
+public record BookResponse(Long id, String title, String author, LocalDate createdAt) {
+  public static BookResponse from(Book book) {
+    return new BookResponse(
+        book.getId(), book.getTitle(), book.getAuthor(), book.getCreatedAt());
+  }
+}
+</code></pre>
+<p>The response wrapper uses the page's zero-based index and requested size. Its <code>content</code> holds only the current page, not the full table.</p>
+<pre><code class="language-java">import java.util.List;
+import org.springframework.data.domain.Page;
+
+public record PageResponse&#x3C;T>(
+    List&#x3C;T> content,
+    int page,
+    int size,
+    long totalElements,
+    int totalPages,
+    boolean first,
+    boolean last) {
+
+  public static &#x3C;T> PageResponse&#x3C;T> from(Page&#x3C;T> source) {
+    return new PageResponse&#x3C;>(
+        source.getContent(),
+        source.getNumber(),
+        source.getSize(),
+        source.getTotalElements(),
+        source.getTotalPages(),
+        source.isFirst(),
+        source.isLast());
+  }
+}
+</code></pre>
+<h2>🛠️ Step 5: Validate Paging and Allowlist Sort Fields</h2>
+<p>Spring's <code>PageRequest</code> uses a zero-based index: <code>page=0</code> is the first page. The controller rejects negative page numbers and sizes outside <code>1..100</code>. It also maps the public sort names to known entity properties instead of passing arbitrary request text to <code>Sort.by</code>.</p>
+<p>Appending <code>id ASC</code> creates a deterministic tie-breaker. Without it, two books with the same title or date can change relative positions between requests, which can produce duplicates or omissions when a user moves across pages while data is changing.</p>
+<pre><code class="language-java">import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.server.ResponseStatusException;
+
+@RestController
+@RequestMapping("/api/books")
+public class BookController {
+  private static final int MAX_PAGE_SIZE = 100;
+
+  private final BookRepository bookRepository;
+
+  public BookController(BookRepository bookRepository) {
+    this.bookRepository = bookRepository;
+  }
+
+  @GetMapping
+  public PageResponse&#x3C;BookResponse> listBooks(
+      @RequestParam(defaultValue = "0") int page,
+      @RequestParam(defaultValue = "20") int size,
+      @RequestParam(defaultValue = "createdAt,desc") String sort) {
+    if (page &#x3C; 0) {
+      throw badRequest("page must be zero or greater");
+    }
+    if (size &#x3C; 1 || size > MAX_PAGE_SIZE) {
+      throw badRequest("size must be between 1 and " + MAX_PAGE_SIZE);
+    }
+
+    Page&#x3C;Book> result = bookRepository.findAll(
+        PageRequest.of(page, size, safeSort(sort)));
+    return PageResponse.from(result.map(BookResponse::from));
+  }
+
+  private Sort safeSort(String requestedSort) {
+    String[] parts = requestedSort.split(",", -1);
+    if (parts.length != 2) {
+      throw badRequest("sort must use the form field,asc or field,desc");
+    }
+
+    String property = switch (parts[0].trim()) {
+      case "title" -> "title";
+      case "createdAt" -> "createdAt";
+      default -> throw badRequest("sort field must be title or createdAt");
+    };
+
+    Sort.Direction direction;
+    try {
+      direction = Sort.Direction.fromString(parts[1].trim());
+    } catch (IllegalArgumentException exception) {
+      throw badRequest("sort direction must be asc or desc");
+    }
+
+    return Sort.by(direction, property).and(Sort.asc("id"));
+  }
+
+  private ResponseStatusException badRequest(String message) {
+    return new ResponseStatusException(HttpStatus.BAD_REQUEST, message);
+  }
+}
+</code></pre>
+<p>The sort allowlist is an API contract: clients may sort by <code>title</code> or <code>createdAt</code>, but not by every field in the entity. If you add a new public sort option, map it explicitly and verify that its database cost is acceptable. Do not accept expressions or call <code>JpaSort.unsafe</code> with request data.</p>
+<h2>🧪 Step 6: Call the Endpoint and Read the Response</h2>
+<p>Start the app and request the first two books ordered by title. The comma in the <code>sort</code> value is part of the query parameter, so quote the URL in a shell command.</p>
+<pre><code class="language-bash">./mvnw spring-boot:run
+</code></pre>
+<p>Expected startup check: the application reports that it has started and listens on port <code>8080</code>. In another terminal, make the request:</p>
+<pre><code class="language-bash">curl -s 'http://localhost:8080/api/books?page=0&#x26;size=2&#x26;sort=title,asc'
+</code></pre>
+<p>With the included fixture, the first page contains <code>Clean Code</code> and <code>Effective Java</code>; the response has three total records and two total pages. Generated IDs can differ if the database already contains data.</p>
+<pre><code class="language-json">{
+  "content": [
+    {
+      "id": 2,
+      "title": "Clean Code",
+      "author": "Robert C. Martin",
+      "createdAt": "2024-01-01"
+    },
+    {
+      "id": 3,
+      "title": "Effective Java",
+      "author": "Joshua Bloch",
+      "createdAt": "2024-02-15"
+    }
+  ],
+  "page": 0,
+  "size": 2,
+  "totalElements": 3,
+  "totalPages": 2,
+  "first": true,
+  "last": false
+}
+</code></pre>
+<p>The next request is <code>page=1</code>; it returns the remaining record. <code>page=1&#x26;size=2</code> does not mean “skip one row”: it means skip the first two rows. A request with <code>size=101</code> or <code>sort=author,asc</code> receives HTTP <code>400 Bad Request</code> before the repository is called.</p>
+<h2>🧪 Step 7: Test Paging, Stable Sorting, and Rejected Inputs</h2>
+<p>The test inserts two books with the same title so the secondary ID sort is observable. It checks the page metadata and verifies that oversized pages and unapproved sort fields fail with HTTP 400.</p>
+<pre><code class="language-java">import java.time.LocalDate;
+import java.util.List;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.test.web.servlet.MockMvc;
+
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+@SpringBootTest
+@AutoConfigureMockMvc
+class BookControllerTest {
+  @Autowired
+  private MockMvc mockMvc;
+
+  @Autowired
+  private BookRepository bookRepository;
+
+  @BeforeEach
+  void prepareBooks() {
+    bookRepository.deleteAll();
+    bookRepository.saveAll(List.of(
+        new Book("Clean Code", "Robert C. Martin", LocalDate.of(2024, 1, 1)),
+        new Book("Clean Code", "A. Reader", LocalDate.of(2024, 1, 1)),
+        new Book("Effective Java", "Joshua Bloch", LocalDate.of(2024, 2, 15))));
+  }
+
+  @Test
+  void returnsOneBoundedPageInStableOrder() throws Exception {
+    mockMvc.perform(get("/api/books")
+            .param("page", "0")
+            .param("size", "2")
+            .param("sort", "title,asc"))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.page").value(0))
+        .andExpect(jsonPath("$.size").value(2))
+        .andExpect(jsonPath("$.totalElements").value(3))
+        .andExpect(jsonPath("$.content.length()").value(2))
+        .andExpect(jsonPath("$.content[0].author").value("Robert C. Martin"))
+        .andExpect(jsonPath("$.content[1].author").value("A. Reader"));
+  }
+
+  @Test
+  void rejectsAnUnknownSortField() throws Exception {
+    mockMvc.perform(get("/api/books").param("sort", "author,asc"))
+        .andExpect(status().isBadRequest());
+  }
+
+  @Test
+  void rejectsAnOversizedPage() throws Exception {
+    mockMvc.perform(get("/api/books").param("size", "101"))
+        .andExpect(status().isBadRequest());
+  }
+}
+</code></pre>
+<p>Run the test suite:</p>
+<pre><code class="language-bash">./mvnw test
+</code></pre>
+<p>Expected result: all three <code>BookControllerTest</code> cases pass. The first proves the result contains only two rows and that tied titles follow ID order; the other two prove the API rejects an unknown sort key and a page larger than the configured maximum. The <a href="https://docs.spring.io/spring-boot/reference/testing/spring-boot-applications.html">Spring Boot testing reference</a> documents <code>@SpringBootTest</code> and <code>MockMvc</code> setup.</p>
+<hr>
+<h2>🏁 Conclusion</h2>
+<p>The endpoint pages in the database, publishes an intentional response shape, limits the amount of work requested by a client, and only sorts by approved fields. For a production feed with deep page numbers or frequent inserts, the next step is to evaluate keyset pagination and add indexes that match the filters and sort order.</p>]]></content:encoded>
+      <category><![CDATA[Spring Boot]]></category>
+      <category><![CDATA[Spring Data]]></category>
+      <category><![CDATA[Database]]></category>
+      <category><![CDATA[REST API]]></category>
+      <media:thumbnail url="https://suaybsimsek.com/images/spring-boot-pagination-sorting-thumbnail.webp" />
+    </item>
+    <item>
+      <title><![CDATA[Kotlin Null Safety and Data Class Fundamentals]]></title>
+      <link>https://suaybsimsek.com/posts/kotlin-null-safety-data-classes</link>
+      <description><![CDATA[Learn Kotlin nullability, safe calls, Elvis returns, data classes, and collection transforms by turning a decoded API response into a validated profile.]]></description>
+      <pubDate>Sat, 05 Dec 2026 00:00:00 GMT</pubDate>
+      <atom:updated>2026-12-05T00:00:00.000Z</atom:updated>
+      <guid isPermaLink="true">https://suaybsimsek.com/posts/kotlin-null-safety-data-classes</guid>
+      <content:encoded><![CDATA[<p>An API response can omit a field, return <code>null</code>, or contain a value that is present but unusable. Kotlin makes those cases visible in types, so you can validate data before the rest of your application depends on it. This tutorial turns a small decoded response into a clean profile and tests the decisions along the way.</p>
+<h2>🌟 What You'll Build</h2>
+<p>The flow is <code>decoded response -> validation and normalization -> domain profile</code>. A JSON library or HTTP client normally creates the response object; this tutorial focuses on the Kotlin code after decoding, so it stays runnable without an extra dependency. The same rules apply whether the object came from a REST API, a database, or a Java library.</p>
+<p>The sample response has an optional ID, name, email, and tag list. A profile requires a positive ID and a non-blank name. Email domain and tags are optional, so invalid or missing values become <code>null</code> or an empty list instead of causing a crash.</p>
+<p>Assume a JSON decoder has read this payload and is about to create <code>ApiUserResponse</code>:</p>
+<pre><code class="language-json">{
+  "id": 42,
+  "name": " Mina ",
+  "email": "MINA@example.com",
+  "tags": [" Kotlin ", null, "backend", ""]
+}
+</code></pre>
+<h2>📋 Prerequisites</h2>
+<ul>
+<li>A JDK and the Kotlin command-line compiler (<code>kotlinc</code>) available on your <code>PATH</code>.</li>
+<li>Basic familiarity with variables, functions, and lists. No JSON or HTTP library is required.</li>
+<li>The commands below create a small console test. If you use an IDE, create the same two files in a Kotlin/JVM project.</li>
+</ul>
+<h2>🛠️ Step 1: Model the API Response</h2>
+<p>Use nullable types only where the response can actually omit a value. <code>String?</code> means that the property can be a string or <code>null</code>; <code>String</code> cannot hold <code>null</code>. The outer <code>?</code> in <code>List&#x3C;String?>?</code> describes two separate cases: the whole list may be absent, and an individual entry may also be <code>null</code>.</p>
+<p>Start <code>UserProfile.kt</code> with the decoded API shape and the smaller object the rest of the app should consume:</p>
+<pre><code class="language-kotlin">data class ApiUserResponse(
+    val id: Long?,
+    val name: String?,
+    val email: String?,
+    val tags: List&#x3C;String?>?,
+)
+
+data class UserProfile(
+    val id: Long,
+    val displayName: String,
+    val emailDomain: String?,
+    val tags: List&#x3C;String>,
+)
+</code></pre>
+<p>The response model mirrors what may arrive from outside. The profile is stricter: its ID and display name are non-null, while the email domain may be absent. Keeping these models separate prevents nullable transport details from spreading through UI and business code.</p>
+<h2>🛠️ Step 2: Validate Nullable Fields</h2>
+<p>Kotlin's <a href="https://kotlinlang.org/docs/null-safety.html">null-safety operators</a> let you state what should happen when data is missing. A safe call (<code>?.</code>) continues only for a non-null value; the Elvis operator (<code>?:</code>) supplies a fallback or returns early. Add these functions below the data classes in <code>UserProfile.kt</code>:</p>
+<pre><code class="language-kotlin">private fun String?.toEmailDomain(): String? {
+    val normalized = this?.trim()?.takeIf { it.isNotEmpty() } ?: return null
+    val separator = normalized.lastIndexOf('@')
+    if (separator &#x3C;= 0 || separator == normalized.lastIndex) return null
+
+    return normalized.substring(separator + 1).lowercase()
+}
+
+fun ApiUserResponse.toProfileOrNull(): UserProfile? {
+    val profileId = id?.takeIf { it > 0 } ?: return null
+    val displayName = name?.trim()?.takeIf { it.isNotEmpty() } ?: return null
+    val normalizedTags = tags.orEmpty()
+        .filterNotNull()
+        .map { it.trim() }
+        .filter { it.isNotEmpty() }
+        .distinct()
+
+    return UserProfile(
+        id = profileId,
+        displayName = displayName,
+        emailDomain = email.toEmailDomain(),
+        tags = normalizedTags,
+    )
+}
+</code></pre>
+<p>The ID and name are required, so the function returns <code>null</code> immediately if either fails validation. That keeps the happy path flat instead of nesting the rest of the function inside several <code>if</code> blocks. A malformed email is optional data here, so it becomes a missing domain without invalidating an otherwise usable profile.</p>
+<p>Avoid using <code>!!</code> to silence a nullable type. It converts an assumption into a possible <code>NullPointerException</code>; validate with <code>?.</code>, <code>?:</code>, or an explicit condition instead. Reserve <code>!!</code> for a case where the value has already been proven non-null and the code structure cannot preserve that proof.</p>
+<h2>🛠️ Step 3: Transform Lists into an ID Lookup</h2>
+<p>Collections can carry nullable elements too. <code>orEmpty()</code> turns an absent tag list into an empty list, <code>filterNotNull()</code> removes null entries, and the remaining operations trim whitespace, drop blank strings, and remove duplicates while preserving their order.</p>
+<p>Now add a collection transformation to <code>UserProfile.kt</code>:</p>
+<pre><code class="language-kotlin">fun parseProfiles(responses: List&#x3C;ApiUserResponse>): Map&#x3C;Long, UserProfile> =
+    responses
+        .mapNotNull { it.toProfileOrNull() }
+        .associateBy { it.id }
+</code></pre>
+<p><code>mapNotNull</code> keeps only responses that produced a profile. <code>associateBy</code> then builds a lookup keyed by the validated ID, so a lookup such as <code>profiles[42L]</code> is itself nullable: the requested ID might not exist. Kotlin's <a href="https://kotlinlang.org/docs/collection-operations.html">collection operations</a> make these transformations explicit without mutating the input list.</p>
+<p>Both models are <code>data class</code>es. Kotlin generates value-based <code>equals</code>, <code>hashCode</code>, <code>toString</code>, destructuring functions, and <code>copy</code> from primary-constructor properties, as described in the <a href="https://kotlinlang.org/docs/data-classes.html">data class documentation</a>. For example, <code>profile.copy(displayName = "Mina S.")</code> creates a changed profile while leaving the original profile intact. This is a shallow copy, so a mutable object held by a property would still be shared; the example uses read-only <code>List</code> values and does not mutate them.</p>
+<h2>🛠️ Step 4: Handle Java Values at the Boundary</h2>
+<p>When Kotlin calls a Java declaration without recognized nullability annotations, the compiler treats its type as a platform type. IDEs may display an unannotated Java <code>String</code> as <code>String!</code>; that notation describes uncertainty and is not a type you write in Kotlin source. A platform value can still be <code>null</code> at runtime, so passing it straight into code that expects a non-null <code>String</code> can fail.</p>
+<p>Suppose a legacy Java class has an unannotated method like this:</p>
+<pre><code class="language-java">public class LegacyDirectory {
+    public String findDisplayName(long id) {
+        return id == 42 ? "Mina" : null;
+    }
+}
+</code></pre>
+<p>At the boundary, assign the platform value to an explicit nullable type, then validate it before use:</p>
+<pre><code class="language-kotlin">fun cleanLegacyName(directory: LegacyDirectory, id: Long): String? {
+    val javaName: String? = directory.findDisplayName(id)
+    return javaName?.trim()?.takeIf { it.isNotEmpty() }
+}
+</code></pre>
+<p>This small adapter also works for values passed from Java. When you own the Java API, add nullability annotations so Kotlin can see which values are nullable and which are guaranteed non-null. The <a href="https://kotlinlang.org/docs/java-interop.html#null-safety-and-platform-types">Java interop documentation</a> explains platform types and recognized annotations in more detail.</p>
+<h2>🧪 Step 5: Test Missing and Malformed Values</h2>
+<p>These executable checks use Kotlin's standard <code>check</code> function, so they need no test framework. Create <code>UserProfileTest.kt</code> beside <code>UserProfile.kt</code>:</p>
+<pre><code class="language-kotlin">fun main() {
+    val responses = listOf(
+        ApiUserResponse(
+            id = 42,
+            name = " Mina ",
+            email = "MINA@example.com",
+            tags = listOf(" Kotlin ", null, "backend", "", "Kotlin"),
+        ),
+        ApiUserResponse(
+            id = 43,
+            name = "   ",
+            email = null,
+            tags = listOf("ignored"),
+        ),
+        ApiUserResponse(
+            id = 44,
+            name = "Ada",
+            email = "not-an-email",
+            tags = null,
+        ),
+        ApiUserResponse(
+            id = null,
+            name = "No ID",
+            email = null,
+            tags = emptyList(),
+        ),
+    )
+
+    val profiles = parseProfiles(responses)
+    val expected = UserProfile(
+        id = 42,
+        displayName = "Mina",
+        emailDomain = "example.com",
+        tags = listOf("Kotlin", "backend"),
+    )
+
+    check(profiles[42L] == expected) { "Valid response was not normalized" }
+    check(profiles[43L] == null) { "Blank names must be rejected" }
+    check(profiles[44L] == UserProfile(44, "Ada", null, emptyList())) {
+        "Optional malformed fields should not reject the profile"
+    }
+    check(profiles[0L] == null) { "A missing ID must not become a profile" }
+
+    val renamed = profiles.getValue(42L).copy(displayName = "Mina S.")
+    check(renamed.displayName == "Mina S.")
+    check(profiles.getValue(42L).displayName == "Mina") {
+        "copy must leave the original profile unchanged"
+    }
+
+    println(profiles.getValue(42L))
+    println("All checks passed.")
+}
+</code></pre>
+<p>The checks cover a valid response, a missing required name, an invalid optional email, a missing ID, and collection cleanup. <code>copy</code> creates a changed data-class value; the last assertion verifies that the original value was not replaced.</p>
+<h2>▶️ Step 6: Compile and Run the Checks</h2>
+<p>From the directory containing both files, compile them into a self-contained JAR and run it. The <a href="https://kotlinlang.org/docs/command-line.html">Kotlin command-line compiler guide</a> documents <code>-include-runtime</code> and the <code>-d</code> output option.</p>
+<pre><code class="language-bash">kotlinc UserProfile.kt UserProfileTest.kt -include-runtime -d kotlin-null-safety-tests.jar
+java -jar kotlin-null-safety-tests.jar
+</code></pre>
+<p>The compiler command should exit successfully and produce the JAR. The run command should print:</p>
+<pre><code class="language-text">UserProfile(id=42, displayName=Mina, emailDomain=example.com, tags=[Kotlin, backend])
+All checks passed.
+</code></pre>
+<p>If a check fails, the process exits with an <code>IllegalStateException</code> and identifies the failed condition. If compilation reports an unresolved reference, check that both Kotlin files are in the current directory and that the JDK and Kotlin compiler are installed.</p>
+<hr>
+<h2>🏁 Conclusion</h2>
+<p>Nullable DTOs let the API boundary describe imperfect data honestly, while a small conversion function keeps validated application data non-null where it matters. Safe calls, Elvis returns, data classes, and collection transforms are enough for this example without <code>!!</code> or a new dependency. Before using the pattern in production, connect it to your real JSON decoder, define which fields are required by the API contract, and add tests for that decoder's actual edge cases.</p>]]></content:encoded>
+      <category><![CDATA[Kotlin]]></category>
+      <category><![CDATA[Beginner Guide]]></category>
+      <media:thumbnail url="https://suaybsimsek.com/images/kotlin-null-safety-data-classes-thumbnail.webp" />
+    </item>
+    <item>
+      <title><![CDATA[Run Database Migrations Before an Upgrade with Helm Hooks]]></title>
+      <link>https://suaybsimsek.com/posts/helm-hooks-pre-upgrade-database-migrations</link>
+      <description><![CDATA[Build a Helm Job that runs database migrations before install or upgrade, then configure ordering, retries, cleanup, and failure checks without assuming rollback can undo schema changes.]]></description>
+      <pubDate>Sat, 05 Dec 2026 00:00:00 GMT</pubDate>
+      <atom:updated>2026-12-05T00:00:00.000Z</atom:updated>
+      <guid isPermaLink="true">https://suaybsimsek.com/posts/helm-hooks-pre-upgrade-database-migrations</guid>
+      <content:encoded><![CDATA[<p>A new application version can expect a database schema that the current version has not created yet. A Helm hook can run a Kubernetes Job at the right point in the release lifecycle, before the regular application resources change. This tutorial adds that Job to a chart and shows how to inspect failures without treating a database migration as reversible.</p>
+<h2>🌟 Run Schema Changes Before the Application Changes</h2>
+<p>Helm's <code>pre-upgrade</code> hook runs after Helm renders the new chart, but before it updates the release's regular resources. A migration Job can therefore use the new application image to prepare the database before the new Deployment starts. Helm waits for a hook Job to complete; if it fails, the release operation fails too. See the <a href="https://helm.sh/docs/topics/charts_hooks/">Helm chart hooks guide</a>.</p>
+<p>The hook is an orchestration point, not a database transaction manager. A Job may retry, a process may lose its connection after committing a change, and an operator may run the upgrade again. Design migrations to be safe to resume, and do not assume they execute exactly once. A Helm rollback can restore Kubernetes resources, but it cannot automatically reverse a schema change or data transformation.</p>
+<h2>📋 Prerequisites</h2>
+<ul>
+<li>Helm CLI and <code>kubectl</code> configured for a disposable or non-production Kubernetes namespace. Check them with <code>helm version</code> and <code>kubectl config current-context</code>; the commands should print the installed Helm version and the selected cluster context.</li>
+<li>An existing Helm chart with an application image and a Deployment.</li>
+<li>A migration command packaged in the application image, such as <code>./web-app migrate up</code>. Replace the example command below with the one your application actually supports.</li>
+<li>A Kubernetes Secret in the release namespace containing the database connection string under the key <code>url</code>. The migration Job needs permission to connect to the database and apply the required schema changes.</li>
+<li>Basic familiarity with Helm values, Kubernetes Jobs, and database schema changes.</li>
+</ul>
+<h2>🛠️ Step 1: Choose a Rollback-Safe Migration Strategy</h2>
+<p>Before adding a hook, decide how the old and new application versions will behave while the schema changes. Prefer an expand-and-contract rollout: first add backward-compatible fields or tables, deploy code that can work with both shapes, migrate data if needed, and remove old schema only in a later release after the old code is no longer running.</p>
+<p>The example chart uses this layout:</p>
+<pre><code class="language-text">web-app/
+  Chart.yaml
+  values.yaml
+  templates/
+    deployment.yaml
+    migration-job.yaml
+</code></pre>
+<p><code>pre-upgrade</code> does not run on a first installation. The Job below uses both <code>pre-install</code> and <code>pre-upgrade</code> so a fresh environment can also initialize its schema. If another process owns initial database setup, remove <code>pre-install</code> and keep only <code>pre-upgrade</code>.</p>
+<h2>🛠️ Step 2: Keep Connection Details in a Kubernetes Secret</h2>
+<p>Add migration settings to <code>values.yaml</code>. The image tag is the version Helm will render for both the application and migration Job; do not place a password or full connection string in chart values.</p>
+<pre><code class="language-yaml">image:
+  repository: ghcr.io/example/web-app
+  tag: '1.4.0'
+migration:
+  enabled: true
+  backoffLimit: 3
+  activeDeadlineSeconds: 300
+database:
+  existingSecret: web-app-database
+</code></pre>
+<p>Create or provision the Secret through your existing secret-management process. It must be named <code>web-app-database</code> in the same namespace as the Helm release and contain a <code>url</code> key. Kubernetes Secrets are not automatically safe just because they are base64-encoded; restrict access with RBAC and follow the <a href="https://kubernetes.io/docs/concepts/configuration/secret/">Kubernetes Secret guidance</a>.</p>
+<h2>🛠️ Step 3: Add the Migration Job Hook</h2>
+<p>Create <code>templates/migration-job.yaml</code>. The fixed Job name lets <code>before-hook-creation</code> remove the previous run before a new one starts. A negative hook weight places this Job ahead of hooks with a higher weight; weights are sorted from low to high. Set an explicit weight when ordering matters, especially if the chart has other hooks.</p>
+<pre><code class="language-gotemplate">{{- if .Values.migration.enabled }}
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: {{ printf "%s-migrate" .Release.Name | trunc 63 | trimSuffix "-" | quote }}
+  labels:
+    app.kubernetes.io/instance: {{ .Release.Name | quote }}
+    app.kubernetes.io/component: migration
+  annotations:
+    "helm.sh/hook": "pre-install,pre-upgrade"
+    "helm.sh/hook-weight": "-5"
+    "helm.sh/hook-delete-policy": "before-hook-creation"
+spec:
+  backoffLimit: {{ .Values.migration.backoffLimit }}
+  activeDeadlineSeconds: {{ .Values.migration.activeDeadlineSeconds }}
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/instance: {{ .Release.Name | quote }}
+        app.kubernetes.io/component: migration
+    spec:
+      automountServiceAccountToken: false
+      restartPolicy: Never
+      containers:
+        - name: migrate
+          image: "{{ .Values.image.repository }}:{{ .Values.image.tag }}"
+          imagePullPolicy: IfNotPresent
+          command: ["/app/web-app"]
+          args: ["migrate", "up"]
+          env:
+            - name: DATABASE_URL
+              valueFrom:
+                secretKeyRef:
+                  name: {{ required "database.existingSecret is required" .Values.database.existingSecret | quote }}
+                  key: url
+          resources:
+            requests:
+              cpu: 50m
+              memory: 64Mi
+            limits:
+              cpu: 500m
+              memory: 256Mi
+{{- end }}
+</code></pre>
+<p>The command and image are examples: use a migration binary that is present in your image and that exits with status <code>0</code> only after all required changes succeed. <code>backoffLimit</code> allows Kubernetes to retry failed Pods up to the configured limit, while <code>activeDeadlineSeconds</code> bounds the Job's total runtime. Retries can repeat work, so the migration tool and scripts must handle an already-applied change safely. Tune CPU and memory for the size of your schema operation.</p>
+<p>The annotations have separate jobs:</p>
+<ul>
+<li><code>pre-install,pre-upgrade</code> runs the Job for a new installation and before an upgrade. Use only <code>pre-upgrade</code> if initial schema setup is handled elsewhere.</li>
+<li><code>helm.sh/hook-weight</code> orders this Job relative to other hooks. Lower weights run first; <code>-5</code> is an example, not a universal value.</li>
+<li><code>before-hook-creation</code> removes the previous Job before creating its replacement. The successful Job remains available for inspection until the next install/upgrade runs this hook. Adding <code>hook-succeeded</code> would remove it immediately after success; adding <code>hook-failed</code> would remove failure evidence, so retain failed Jobs until you have checked their logs.</li>
+</ul>
+<p>Helm does not manage hook resources like ordinary release resources, and <code>helm uninstall</code> will not necessarily remove them. The <a href="https://helm.sh/docs/topics/charts_hooks/#hook-deletion-policies">hook deletion policy documentation</a> explains the cleanup options.</p>
+<h2>🧪 Step 4: Render and Check the Hook Before Applying It</h2>
+<p>Lint the chart, then render it with a representative release name. Rendering is local: it does not check whether the Secret exists in the cluster or whether the database accepts the connection.</p>
+<pre><code class="language-bash">helm lint --strict ./web-app
+helm template blog ./web-app \
+  --namespace blog \
+  --set image.tag=1.4.1
+</code></pre>
+<p><code>helm lint</code> should report that the chart passed. The rendered output should include a <code>batch/v1</code> Job with the <code>pre-install,pre-upgrade</code> annotation, weight <code>-5</code>, the expected image tag, and the configured retry/deadline values. It should not contain a literal database password. If the render is wrong, fix the chart before connecting it to a cluster.</p>
+<p>Check that the Secret and key exist without printing their contents:</p>
+<pre><code class="language-bash">kubectl get secret web-app-database --namespace blog \
+  -o jsonpath='{.data.url}' | grep -q . \
+  &#x26;&#x26; printf 'Database Secret key is present\n'
+</code></pre>
+<p>The command should print <code>Database Secret key is present</code>. A missing Secret or key should make it exit non-zero; do not decode or paste the connection string into logs while debugging.</p>
+<h2>▶️ Step 5: Install Once, Then Exercise a Real Upgrade</h2>
+<p>Run the install against a disposable namespace first. <code>--wait</code> checks readiness of ordinary chart resources, and <code>--timeout</code> also bounds individual operations such as hook Jobs. Helm itself waits for a Job hook to complete; <code>--wait-for-jobs</code> additionally waits for ordinary Jobs managed by the chart.</p>
+<pre><code class="language-bash">helm upgrade --install blog ./web-app \
+  --namespace blog \
+  --create-namespace \
+  --set image.tag=1.4.0 \
+  --wait \
+  --wait-for-jobs \
+  --timeout 8m
+</code></pre>
+<p>The first command should finish with the release deployed after the <code>pre-install</code> migration succeeds. To exercise the upgrade path, change the image tag and run:</p>
+<pre><code class="language-bash">helm upgrade blog ./web-app \
+  --namespace blog \
+  --set image.tag=1.4.1 \
+  --wait \
+  --wait-for-jobs \
+  --timeout 8m
+</code></pre>
+<p>Helm should start the migration Job before updating the chart's regular resources. A successful Job lets the upgrade continue; a failed Job or timeout makes the Helm command fail before the normal upgrade proceeds. The <a href="https://helm.sh/docs/helm/helm_upgrade/">upgrade command reference</a> describes the wait and timeout flags. Confirm the Job completed before treating the release as ready.</p>
+<h2>🧪 Step 6: Inspect Results, Retry Deliberately, and Clean Up</h2>
+<p>The Job label makes it easy to find the migration run. Inspect status and logs before retrying a failed upgrade:</p>
+<pre><code class="language-bash">kubectl get jobs --namespace blog \
+  -l 'app.kubernetes.io/instance=blog,app.kubernetes.io/component=migration'
+kubectl describe job blog-migrate --namespace blog
+kubectl logs job/blog-migrate --namespace blog
+helm history blog --namespace blog
+</code></pre>
+<p>After success, <code>kubectl get jobs</code> should show <code>1/1</code> completions. If it failed, <code>describe</code> shows Job conditions and Pod events, while <code>logs</code> shows the migration command's output. Check database connectivity, permissions, image command, and migration state before running the upgrade again. The next hook run deletes the previous fixed-name Job because of <code>before-hook-creation</code>, so collect diagnostics first.</p>
+<p>For a failed migration, a retry is safe only when the migration can resume from the database's actual state. Do not add retries to compensate for non-idempotent SQL. Migration history tables and transactions help, but their guarantees depend on the migration tool and database; they do not turn Helm into an exactly-once executor.</p>
+<p>If you need to revert the application, first verify that the old version supports the changed schema. <code>helm rollback</code> changes Helm-managed Kubernetes resources and may run rollback hooks; it does not reverse SQL or restore transformed data. Keep destructive cleanup for a later release after the rollback window has closed. Hook Jobs also survive <code>helm uninstall</code>, so remove them explicitly when the environment is retired:</p>
+<pre><code class="language-bash">kubectl delete jobs --namespace blog \
+  -l 'app.kubernetes.io/instance=blog,app.kubernetes.io/component=migration' \
+  --ignore-not-found
+</code></pre>
+<p>The command should report deletion or say that no matching Jobs were found. For production, use database backups and a tested recovery procedure in addition to Helm's release history; see the <a href="https://helm.sh/docs/helm/helm_rollback/"><code>helm rollback</code> reference</a>.</p>
+<hr>
+<h2>🏁 Conclusion</h2>
+<p>A Helm migration hook gives the release a clear gate: the new image prepares the database before the application resources advance, and a failed Job stops that upgrade. Reliable rollouts still depend on resumable migrations, schema compatibility, and deliberate cleanup. Before production, rehearse both a failed migration and an application rollback against a disposable database snapshot.</p>]]></content:encoded>
+      <category><![CDATA[Helm]]></category>
+      <category><![CDATA[Kubernetes]]></category>
+      <category><![CDATA[Database]]></category>
+      <media:thumbnail url="https://suaybsimsek.com/images/helm-hooks-pre-upgrade-database-migrations-thumbnail.webp" />
+    </item>
+    <item>
+      <title><![CDATA[Loading, Error, and Not Found UI in Next.js App Router]]></title>
+      <link>https://suaybsimsek.com/posts/nextjs-loading-error-not-found</link>
+      <description><![CDATA[Build a small Next.js 16 product route with loading, error, and not-found states, then verify navigation, retry, reset, and missing slugs.]]></description>
+      <pubDate>Sat, 05 Dec 2026 00:00:00 GMT</pubDate>
+      <atom:updated>2026-12-05T00:00:00.000Z</atom:updated>
+      <guid isPermaLink="true">https://suaybsimsek.com/posts/nextjs-loading-error-not-found</guid>
+      <content:encoded><![CDATA[<p>When a product route opens, its data may still be loading, the requested product may not exist, or rendering may fail. The App Router gives each state a dedicated file convention, so the fallback stays near the route it belongs to.</p>
+<h2>🌟 What You Will Build</h2>
+<p>This tutorial adds a small product route at <code>/products/[slug]</code>. It will show a loading fallback while its data is delayed, render a route-level not-found page for an unknown slug, and display an error boundary for a deliberately failing demo route.</p>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<table><thead><tr><th>File</th><th>Responsibility</th></tr></thead><tbody><tr><td><code>loading.tsx</code></td><td>Suspense fallback while the segment's page or children are loading</td></tr><tr><td><code>not-found.tsx</code></td><td>UI selected when <code>notFound()</code> is called in the segment</td></tr><tr><td><code>error.tsx</code></td><td>Client-side error boundary with retry and reset actions</td></tr><tr><td><code>page.tsx</code></td><td>Reads the route parameter, loads the product, and chooses the result</td></tr></tbody></table>
+<p>The examples target Next.js 16.4.5 and use the App Router. They run with a Next.js server; the streaming behavior of <code>loading.tsx</code> is not available on a static export.</p>
+<h2>📋 Prerequisites</h2>
+<ul>
+<li>Node.js and pnpm installed, with a Node version supported by Next.js 16.</li>
+<li>Basic familiarity with React components, TypeScript, and terminal commands.</li>
+<li>A local development environment that can run a Next.js server. A static-only web host cannot stream the route fallback shown here.</li>
+</ul>
+<p>You do not need a database or external API. A short delay in the example makes the loading state easier to see.</p>
+<h2>🛠️ Step 1: Create an App Router Project</h2>
+<p>Create a project, select TypeScript and App Router if the CLI asks, then install the framework version used by this tutorial. The command may prompt for other starter options; their styling choices do not affect the route files.</p>
+<pre><code class="language-bash">pnpm create next-app nextjs-route-states
+cd nextjs-route-states
+pnpm add next@16.4.5
+pnpm list next
+</code></pre>
+<p>Expected: the project is created and <code>pnpm list next</code> reports <code>next 16.4.5</code>. Keep the generated <code>src/app/layout.tsx</code>; these examples add files beneath it.</p>
+<p>Create this route structure:</p>
+<pre><code class="language-text">src/
+├── app/
+│   ├── not-found.tsx
+│   ├── page.tsx
+│   └── products/
+│       └── [slug]/
+│           ├── error.tsx
+│           ├── loading.tsx
+│           ├── not-found.tsx
+│           └── page.tsx
+└── lib/
+    └── products.ts
+</code></pre>
+<p>The root <code>not-found.tsx</code> is the app-wide fallback. The second one sits beside the dynamic route and gives missing products more specific copy.</p>
+<h2>🛠️ Step 2: Add a Small Product Catalog</h2>
+<p>The catalog waits briefly to make the loading state visible. The <code>error-demo</code> branch is only a deliberate failure switch for this tutorial; a real application should let actual data-access failures reach the boundary.</p>
+<pre><code class="language-typescript">export type Product = {
+  slug: string;
+  name: string;
+  description: string;
+};
+
+const products: Product[] = [
+  {
+    slug: 'starter-kit',
+    name: 'Starter Kit',
+    description: 'A compact kit for a first project.',
+  },
+  {
+    slug: 'field-notes',
+    name: 'Field Notes',
+    description: 'A notebook for ideas and plans.',
+  },
+];
+
+export async function getProduct(slug: string): Promise&#x3C;Product | undefined> {
+  await new Promise(resolve => setTimeout(resolve, 700));
+
+  if (slug === 'error-demo') {
+    throw new Error('Simulated catalog failure');
+  }
+
+  return products.find(product => product.slug === slug);
+}
+</code></pre>
+<p>Save this as <code>src/lib/products.ts</code>. Next, link to a valid product, a missing product, and the intentional error route so you can exercise each state without editing the URL.</p>
+<pre><code class="language-tsx">import Link from 'next/link';
+
+export default function HomePage() {
+  return (
+    &#x3C;main>
+      &#x3C;h1>Product route demo&#x3C;/h1>
+      &#x3C;ul>
+        &#x3C;li>
+          &#x3C;Link href="/products/starter-kit">Open a product&#x3C;/Link>
+        &#x3C;/li>
+        &#x3C;li>
+          &#x3C;Link href="/products/unknown-item">Open a missing product&#x3C;/Link>
+        &#x3C;/li>
+        &#x3C;li>
+          &#x3C;Link href="/products/error-demo">Trigger the error demo&#x3C;/Link>
+        &#x3C;/li>
+      &#x3C;/ul>
+    &#x3C;/main>
+  );
+}
+</code></pre>
+<p>Save it as <code>src/app/page.tsx</code>. The <code>Link</code> component navigates between routes; the URL slugs are the values the dynamic page will receive.</p>
+<h2>🛠️ Step 3: Resolve the Slug and Handle Missing Data</h2>
+<p>In Next.js 16, a dynamic page receives <code>params</code> as a promise. Await it before reading <code>slug</code>. Call <code>notFound()</code> in the render path when the lookup returns no product; Next.js stops rendering that segment and selects the nearest <code>not-found.tsx</code>.</p>
+<pre><code class="language-tsx">import { notFound } from 'next/navigation';
+import { getProduct } from '@/lib/products';
+
+export default async function ProductPage({ params }: { params: Promise&#x3C;{ slug: string }> }) {
+  const { slug } = await params;
+  const product = await getProduct(slug);
+
+  if (!product) {
+    notFound();
+  }
+
+  return (
+    &#x3C;main>
+      &#x3C;h1>{product.name}&#x3C;/h1>
+      &#x3C;p>{product.description}&#x3C;/p>
+    &#x3C;/main>
+  );
+}
+</code></pre>
+<p>Place this at <code>src/app/products/[slug]/page.tsx</code>. <code>notFound()</code> has a <code>never</code> return type, so TypeScript knows <code>product</code> exists after the guard. It also adds a <code>noindex</code> robots directive. If the response has already started streaming, its HTTP status can remain <code>200</code>; the not-found UI still renders. Check the screen, not only the status code.</p>
+<h2>🛠️ Step 4: Add Loading and Not-Found Screens</h2>
+<p><code>loading.tsx</code> supplies a Suspense fallback for the page and nested children in its segment. It does not wrap a <code>layout.tsx</code> in the same folder. Keep the fallback lightweight and accessible so assistive technology can announce the state.</p>
+<pre><code class="language-tsx">export default function Loading() {
+  return (
+    &#x3C;main aria-busy="true" aria-live="polite">
+      &#x3C;p role="status">Loading product…&#x3C;/p>
+    &#x3C;/main>
+  );
+}
+</code></pre>
+<p>Save it beside the dynamic page. A route-level <code>not-found.tsx</code> handles the missing product; the root version is also useful for URLs that do not match any route.</p>
+<pre><code class="language-tsx">import Link from 'next/link';
+
+export default function ProductNotFound() {
+  return (
+    &#x3C;main>
+      &#x3C;h1>Product not found&#x3C;/h1>
+      &#x3C;p>Check the product address or return to the start.&#x3C;/p>
+      &#x3C;Link href="/">Back to products&#x3C;/Link>
+    &#x3C;/main>
+  );
+}
+</code></pre>
+<p>Save this beside the dynamic page. For an app-wide fallback, create <code>src/app/not-found.tsx</code> with copy that fits any unmatched URL. This root component does not need to call <code>notFound()</code> itself.</p>
+<pre><code class="language-tsx">import Link from 'next/link';
+
+export default function NotFound() {
+  return (
+    &#x3C;main>
+      &#x3C;h1>Page not found&#x3C;/h1>
+      &#x3C;p>The address may be incorrect, or the page may have moved.&#x3C;/p>
+      &#x3C;Link href="/">Return home&#x3C;/Link>
+    &#x3C;/main>
+  );
+}
+</code></pre>
+<p>Save this version as <code>src/app/not-found.tsx</code>. The route-level file remains at <code>src/app/products/[slug]/not-found.tsx</code>, so missing products get the more specific message.</p>
+<h2>🛠️ Step 5: Add a Client Error Boundary</h2>
+<p><code>error.tsx</code> must be a Client Component because its buttons use event handlers. It receives the thrown value, <code>retry()</code>, and <code>reset()</code>. Prefer <code>retry()</code> for a transient server/data failure: it tries to fetch and render the segment again. <code>reset()</code> clears the boundary state and renders its children again without refetching; if the failure remains, the fallback can immediately return.</p>
+<pre><code class="language-tsx">'use client';
+
+import { useEffect } from 'react';
+
+type RouteError = Error &#x26; { digest?: string };
+
+export default function ProductError({
+  error,
+  retry,
+  reset,
+}: {
+  error: RouteError;
+  retry: () => void;
+  reset: () => void;
+}) {
+  useEffect(() => {
+    console.error('Product route failed', error);
+  }, [error]);
+
+  return (
+    &#x3C;main role="alert">
+      &#x3C;h1>We could not load this product.&#x3C;/h1>
+      &#x3C;p>Try the request again. If it keeps failing, contact support.&#x3C;/p>
+      {error.digest &#x26;&#x26; &#x3C;p>Reference: {error.digest}&#x3C;/p>}
+      &#x3C;button onClick={retry}>Retry request&#x3C;/button>
+      &#x3C;button onClick={reset}>Clear error state&#x3C;/button>
+    &#x3C;/main>
+  );
+}
+</code></pre>
+<p>Put it beside <code>[slug]/page.tsx</code>. Do not display <code>error.message</code> to visitors: production server errors are intentionally sanitized, and internal details may be sensitive. Send diagnostics to private monitoring instead. This boundary covers the route's page and descendants, but not a layout or template above it in the same segment. Use <code>global-error.tsx</code> when the root layout itself needs a fallback; that file must render its own <code>&#x3C;html></code> and <code>&#x3C;body></code>.</p>
+<h2>🧪 Step 6: Verify Each State</h2>
+<p>Start the server from the project directory:</p>
+<pre><code class="language-bash">pnpm dev
+</code></pre>
+<p>Expected: Next.js reports that it is ready and prints a local URL, usually <code>http://localhost:3000</code>. Open these URLs in a browser:</p>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<table><thead><tr><th>URL</th><th>Expected result</th></tr></thead><tbody><tr><td><code>/products/starter-kit</code></td><td>The loading message may appear briefly, then the product renders.</td></tr><tr><td><code>/products/unknown-item</code></td><td>The segment-level “Product not found” screen appears.</td></tr><tr><td><code>/products/error-demo</code></td><td>The error boundary appears with retry and clear-error buttons.</td></tr><tr><td><code>/a-route-that-does-not-exist</code></td><td>The root app-wide not-found screen appears.</td></tr></tbody></table>
+<p>The intentional error keeps failing, so either action may return to the same error screen. That is expected: <code>reset()</code> is not a data retry. In a real route, use <code>retry()</code> after a transient fetch failure and give users a separate link to leave a persistently failing page.</p>
+<p>You can also create a production build:</p>
+<pre><code class="language-bash">pnpm build
+</code></pre>
+<p>Expected: the build completes without TypeScript or route-convention errors. In a production deployment, verify the same routes against the running Next.js server. If your project uses <code>output: 'export'</code>, do not expect <code>loading.tsx</code> to stream during a request: Next.js lists this convention as unsupported for static export. A static host has no server request on which to stream that fallback.</p>
+<p>For the version-specific details, see the official <a href="https://nextjs.org/docs/app/api-reference/file-conventions/loading">loading.js</a>, <a href="https://nextjs.org/docs/app/api-reference/file-conventions/error">error.js</a>, <a href="https://nextjs.org/docs/app/api-reference/file-conventions/not-found">not-found.js</a>, and <a href="https://nextjs.org/docs/app/api-reference/functions/not-found"><code>notFound()</code></a> references.</p>
+<hr>
+<h2>🏁 Conclusion</h2>
+<p>The App Router keeps route states beside the page they protect: <code>loading.tsx</code> covers suspended route work, <code>notFound()</code> selects the closest <code>not-found.tsx</code>, and a client <code>error.tsx</code> offers a controlled recovery path. <code>retry()</code> is the usual choice for server data failures; <code>reset()</code> is useful when clearing the boundary is enough.</p>
+<p>Before production, replace the intentional error branch with real data access, log sanitized diagnostics privately, and confirm that your deployment supports the streaming behavior your loading UI depends on.</p>]]></content:encoded>
+      <category><![CDATA[Next.js]]></category>
+      <category><![CDATA[React]]></category>
+      <category><![CDATA[Beginner Guide]]></category>
+      <media:thumbnail url="https://suaybsimsek.com/images/nextjs-loading-error-not-found-thumbnail.webp" />
+    </item>
+    <item>
+      <title><![CDATA[Create an ERC-721 NFT with OpenZeppelin: Minting and Metadata]]></title>
+      <link>https://suaybsimsek.com/posts/openzeppelin-erc721-nft</link>
+      <description><![CDATA[Build a capped ERC-721 collection with OpenZeppelin Contracts 5.6.0, IPFS metadata, owner-controlled safe minting, and Foundry tests.]]></description>
+      <pubDate>Sat, 05 Dec 2026 00:00:00 GMT</pubDate>
+      <atom:updated>2026-12-05T00:00:00.000Z</atom:updated>
+      <guid isPermaLink="true">https://suaybsimsek.com/posts/openzeppelin-erc721-nft</guid>
+      <content:encoded><![CDATA[<p>An ERC-721 token represents a distinct item with its own owner and metadata. This tutorial builds a small collection using OpenZeppelin Contracts 5.6.0: only the owner can mint, the supply is capped, and each token points to a JSON metadata file. You can compile and test everything locally; deploying to a public network is optional.</p>
+<h2>🌟 Overview: Build a Small, Capped Collection</h2>
+<p>ERC-721 defines common ownership, transfer, approval, and metadata interfaces for non-fungible tokens. OpenZeppelin provides the standard implementation, so the collection only needs to define its name, symbol, minting policy, and metadata location. The <a href="https://eips.ethereum.org/EIPS/eip-721">EIP-721 specification</a> describes the standard, while the <a href="https://docs.openzeppelin.com/contracts/5.x/erc721">OpenZeppelin ERC-721 guide</a> explains its Contracts 5.x implementation.</p>
+<p>The example uses token IDs from 1 to 100. The deployer is the owner and the only account allowed to mint. <code>safeMint</code> checks that a recipient contract knows how to receive ERC-721 tokens, and <code>tokenURI</code> resolves to a per-token JSON file. This is a learning example, not a complete marketplace or production collection.</p>
+<h2>📋 Prerequisites</h2>
+<ul>
+<li>Foundry installed, including <code>forge</code>; confirm it works with <code>forge --version</code>.</li>
+<li>Basic familiarity with Solidity contracts, addresses, and command-line tools.</li>
+<li>Internet access to install OpenZeppelin Contracts and download the Solidity compiler.</li>
+<li>No wallet, funded account, or public network is needed for the build and tests.</li>
+</ul>
+<p>The contract uses Solidity 0.8.31 and OpenZeppelin Contracts 5.6.0. The snippets below use those versions consistently.</p>
+<h2>🛠️ Step 1: Create the Foundry Project</h2>
+<p>Initialize a new project and install the pinned OpenZeppelin release. <code>forge init</code> also creates the standard source and test folders and installs <code>forge-std</code> for the tests.</p>
+<pre><code class="language-bash">forge init erc721-nft
+cd erc721-nft
+forge install OpenZeppelin/openzeppelin-contracts@v5.6.0
+</code></pre>
+<p>The project should now contain <code>src/</code>, <code>test/</code>, <code>lib/forge-std/</code>, and <code>lib/openzeppelin-contracts/</code>. Set the compiler and import remappings in <code>foundry.toml</code>. If the generated file has other settings, keep them and add or update only these entries:</p>
+<pre><code class="language-toml">[profile.default]
+src = "src"
+test = "test"
+libs = ["lib"]
+solc_version = "0.8.31"
+remappings = [
+  "forge-std/=lib/forge-std/src/",
+  "@openzeppelin/contracts/=lib/openzeppelin-contracts/contracts/"
+]
+</code></pre>
+<p>The exact compiler version matches the contract pragma and OpenZeppelin 5.6.0. A successful initial <code>forge build</code> should finish with <code>Compiler run successful!</code>; it may download the compiler the first time.</p>
+<h2>🛠️ Step 2: Prepare One Token's Metadata</h2>
+<p>An ERC-721 <code>tokenURI</code> points to a JSON document. Create metadata for token 1, then upload the JSON files and their referenced images to an IPFS directory or another content-addressed store. Replace the example image CID with the CID of an image you control; this article does not create or include image assets.</p>
+<pre><code class="language-json">{
+  "name": "Irem Collection #1",
+  "description": "A sample collectible from the Irem Collection.",
+  "image": "ipfs://REPLACE_WITH_IMAGE_CID/1.webp",
+  "attributes": [
+    {
+      "trait_type": "Scene",
+      "value": "Star Garden"
+    }
+  ]
+}
+</code></pre>
+<p>The image URL belongs inside the metadata JSON; the contract returns the metadata URL. If the metadata directory has CID <code>bafy...</code>, pass <code>ipfs://bafy.../</code> as the base URI. The trailing slash matters because the contract appends <code>&#x3C;tokenId>.json</code>. For the pinned metadata to remain stable, use content-addressed storage and keep a copy of the files and their CIDs.</p>
+<h2>🛠️ Step 3: Implement the Collection</h2>
+<p>Create <code>src/IremCollection.sol</code>. <code>ERC721</code> supplies the standard token behavior; <code>Ownable</code> restricts minting to the account set as the initial owner. In OpenZeppelin Contracts 5.x, pass that owner to <code>Ownable</code> in the constructor. The <a href="https://docs.openzeppelin.com/contracts/5.x/access-control">access control guide</a> covers ownership and its trust implications.</p>
+<pre><code class="language-solidity">// SPDX-License-Identifier: MIT
+pragma solidity 0.8.31;
+
+import {Ownable} from "@openzeppelin/contracts/access/Ownable.sol";
+import {ERC721} from "@openzeppelin/contracts/token/ERC721/ERC721.sol";
+import {Strings} from "@openzeppelin/contracts/utils/Strings.sol";
+
+contract IremCollection is ERC721, Ownable {
+    using Strings for uint256;
+
+    uint256 public constant MAX_SUPPLY = 100;
+    uint256 public totalMinted;
+
+    string private _metadataBaseURI;
+
+    error InvalidMetadataBaseURI();
+    error InvalidRecipient();
+    error SupplyCapReached();
+
+    event TokenMinted(address indexed recipient, uint256 indexed tokenId);
+
+    constructor(string memory metadataBaseURI)
+        ERC721("Irem Collection", "IREM")
+        Ownable(msg.sender)
+    {
+        bytes memory uriBytes = bytes(metadataBaseURI);
+        if (uriBytes.length == 0 || uriBytes[uriBytes.length - 1] != 0x2f) {
+            revert InvalidMetadataBaseURI();
+        }
+        _metadataBaseURI = metadataBaseURI;
+    }
+
+    function safeMint(address recipient) external onlyOwner returns (uint256 tokenId) {
+        if (recipient == address(0)) revert InvalidRecipient();
+        if (totalMinted >= MAX_SUPPLY) revert SupplyCapReached();
+
+        tokenId = totalMinted + 1;
+        totalMinted = tokenId;
+        _safeMint(recipient, tokenId);
+
+        emit TokenMinted(recipient, tokenId);
+    }
+
+    function tokenURI(uint256 tokenId) public view override returns (string memory) {
+        _requireOwned(tokenId);
+        return string.concat(_metadataBaseURI, tokenId.toString(), ".json");
+    }
+}
+</code></pre>
+<p>The base URI should identify a directory and end in <code>/</code>, such as <code>ipfs://bafy.../</code>; the constructor rejects an empty URI or one without that trailing slash. <code>tokenURI(1)</code> then returns <code>ipfs://bafy.../1.json</code>. The override checks that the token exists before returning a URI; OpenZeppelin's <a href="https://docs.openzeppelin.com/contracts/5.x/api/token/erc721">ERC-721 API</a> documents <code>tokenURI</code>, <code>_requireOwned</code>, and the safe-mint behavior.</p>
+<p><code>totalMinted</code> increases before <code>_safeMint</code> calls a recipient contract. If that contract rejects the token, the whole transaction reverts, including the counter update. There is intentionally no burn function, so this counter is also the number of IDs issued and cannot exceed <code>MAX_SUPPLY</code>.</p>
+<h2>🧪 Step 4: Test Minting, Metadata, and Rejections</h2>
+<p>Create <code>test/IremCollection.t.sol</code>. Each test starts from a fresh collection. The suite checks the owner and metadata of a minted token, rejects non-owner and invalid-recipient calls, verifies the safe-receiver check, and exercises the supply cap.</p>
+<pre><code class="language-solidity">// SPDX-License-Identifier: MIT
+pragma solidity 0.8.31;
+
+import {Test} from "forge-std/Test.sol";
+import {IremCollection} from "../src/IremCollection.sol";
+
+contract NonERC721Receiver {}
+
+contract IremCollectionTest is Test {
+    string private constant BASE_URI = "ipfs://bafyexamplemetadata/";
+    address private recipient = makeAddr("recipient");
+
+    IremCollection private collection;
+
+    function setUp() public {
+        collection = new IremCollection(BASE_URI);
+    }
+
+    function testOwnerMintsTokenWithMetadataURI() public {
+        uint256 tokenId = collection.safeMint(recipient);
+
+        assertEq(tokenId, 1);
+        assertEq(collection.ownerOf(tokenId), recipient);
+        assertEq(collection.tokenURI(tokenId), string.concat(BASE_URI, "1.json"));
+        assertEq(collection.totalMinted(), 1);
+    }
+
+    function testNonOwnerCannotMint() public {
+        vm.expectRevert();
+        vm.prank(recipient);
+        collection.safeMint(recipient);
+    }
+
+    function testMintRejectsZeroAddress() public {
+        vm.expectRevert(IremCollection.InvalidRecipient.selector);
+        collection.safeMint(address(0));
+    }
+
+    function testSafeMintRejectsContractWithoutReceiverHook() public {
+        NonERC721Receiver receiver = new NonERC721Receiver();
+
+        vm.expectRevert();
+        collection.safeMint(address(receiver));
+
+        assertEq(collection.totalMinted(), 0);
+    }
+
+    function testConstructorRejectsInvalidMetadataBaseURI() public {
+        vm.expectRevert(IremCollection.InvalidMetadataBaseURI.selector);
+        new IremCollection("");
+
+        vm.expectRevert(IremCollection.InvalidMetadataBaseURI.selector);
+        new IremCollection("ipfs://bafyexamplemetadata");
+    }
+
+    function testOwnerCannotExceedSupplyCap() public {
+        for (uint256 i; i &#x3C; collection.MAX_SUPPLY(); ++i) {
+            collection.safeMint(recipient);
+        }
+
+        vm.expectRevert(IremCollection.SupplyCapReached.selector);
+        collection.safeMint(recipient);
+    }
+}
+</code></pre>
+<p>The test contract is the collection owner because it deploys the collection in <code>setUp</code>. <code>vm.prank</code> changes the sender for one call, and <code>vm.expectRevert</code> checks a failing call. The non-receiver test also verifies transaction atomicity: because the safe mint reverts, <code>totalMinted</code> remains zero. See Foundry's <a href="https://getfoundry.sh/forge/tests">testing guide</a> for cheatcodes and test discovery.</p>
+<h2>▶️ Step 5: Build and Run the Tests</h2>
+<p>Run both commands from the project root:</p>
+<pre><code class="language-bash">forge build
+forge test -vv
+</code></pre>
+<p>The build should report <code>Compiler run successful!</code>; the test output should show six passing test functions and no failures. The constructor test checks both an empty URI and one without a trailing slash. Another test fills all 100 token IDs to verify the cap. The suite runs on Foundry's local EVM: it does not publish metadata, connect a wallet, or deploy the collection to a testnet.</p>
+<hr>
+<h2>🏁 Conclusion</h2>
+<p>You now have a capped ERC-721 collection whose owner can safely mint tokens with predictable IPFS metadata URLs, plus tests for the main permission and failure cases. Before using it publicly, verify every metadata file and image CID, decide whether a single owner is an acceptable trust model, and arrange an independent security review. A public-network deployment is a separate, optional step.</p>]]></content:encoded>
+      <category><![CDATA[Solidity]]></category>
+      <category><![CDATA[Ethereum]]></category>
+      <category><![CDATA[OpenZeppelin]]></category>
+      <category><![CDATA[Testing]]></category>
+      <media:thumbnail url="https://suaybsimsek.com/images/openzeppelin-erc721-nft-thumbnail.webp" />
+    </item>
     <item>
       <title><![CDATA[Authentication in Next.js 16: Proxy Matching and Server-Side Authorization]]></title>
       <link>https://suaybsimsek.com/posts/nextjs-proxy-authentication-route-protection</link>

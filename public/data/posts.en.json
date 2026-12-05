@@ -1,5 +1,209 @@
 [
   {
+    "id": "go-slices-maps-structs",
+    "title": "Go Slices, Maps, and Structs: Build a Small Contact Book",
+    "summary": "Learn how Go arrays, slices, and maps differ, then build and test a small contact book with structs, safe map initialization, and predictable output.",
+    "thumbnail": "/images/go-slices-maps-structs-thumbnail.webp",
+    "topics": [
+      {
+        "id": "go",
+        "name": "Go",
+        "color": "brown"
+      },
+      {
+        "id": "beginner-guide",
+        "name": "Beginner Guide",
+        "color": "pink"
+      }
+    ],
+    "updatedDate": "2026-12-05",
+    "publishedDate": "2026-12-05",
+    "source": "blog",
+    "category": {
+      "id": "programming",
+      "name": "Programming",
+      "color": "blue",
+      "icon": "code"
+    },
+    "readingTimeMin": 4,
+    "searchText": "go slices maps and structs build a small contact book learn how go arrays slices and maps differ then build and test a small contact book with structs safe map initialization and predictable output go beginner guide"
+  },
+  {
+    "id": "spring-boot-pagination-sorting",
+    "title": "Pagination and Sorting in Spring Boot with Spring Data JPA",
+    "summary": "Build a pageable Spring Data JPA endpoint with a safe sort allowlist, bounded page sizes, stable ordering, clear response metadata, and MockMvc tests.",
+    "thumbnail": "/images/spring-boot-pagination-sorting-thumbnail.webp",
+    "topics": [
+      {
+        "id": "spring-boot",
+        "name": "Spring Boot",
+        "color": "green"
+      },
+      {
+        "id": "spring-data",
+        "name": "Spring Data",
+        "color": "yellow"
+      },
+      {
+        "id": "database",
+        "name": "Database",
+        "color": "cyan"
+      },
+      {
+        "id": "rest-api",
+        "name": "REST API",
+        "color": "blue"
+      }
+    ],
+    "updatedDate": "2026-12-05",
+    "publishedDate": "2026-12-05",
+    "source": "blog",
+    "category": {
+      "id": "programming",
+      "name": "Programming",
+      "color": "blue",
+      "icon": "code"
+    },
+    "readingTimeMin": 4,
+    "searchText": "pagination and sorting in spring boot with spring data jpa build a pageable spring data jpa endpoint with a safe sort allowlist bounded page sizes stable ordering clear response metadata and mockmvc tests spring boot spring data database rest api"
+  },
+  {
+    "id": "kotlin-null-safety-data-classes",
+    "title": "Kotlin Null Safety and Data Class Fundamentals",
+    "summary": "Learn Kotlin nullability, safe calls, Elvis returns, data classes, and collection transforms by turning a decoded API response into a validated profile.",
+    "thumbnail": "/images/kotlin-null-safety-data-classes-thumbnail.webp",
+    "topics": [
+      {
+        "id": "kotlin",
+        "name": "Kotlin",
+        "color": "purple"
+      },
+      {
+        "id": "beginner-guide",
+        "name": "Beginner Guide",
+        "color": "pink"
+      }
+    ],
+    "updatedDate": "2026-12-05",
+    "publishedDate": "2026-12-05",
+    "source": "blog",
+    "category": {
+      "id": "programming",
+      "name": "Programming",
+      "color": "blue",
+      "icon": "code"
+    },
+    "readingTimeMin": 4,
+    "searchText": "kotlin null safety and data class fundamentals learn kotlin nullability safe calls elvis returns data classes and collection transforms by turning a decoded api response into a validated profile kotlin beginner guide"
+  },
+  {
+    "id": "helm-hooks-pre-upgrade-database-migrations",
+    "title": "Run Database Migrations Before an Upgrade with Helm Hooks",
+    "summary": "Build a Helm Job that runs database migrations before install or upgrade, then configure ordering, retries, cleanup, and failure checks without assuming rollback can undo schema changes.",
+    "thumbnail": "/images/helm-hooks-pre-upgrade-database-migrations-thumbnail.webp",
+    "topics": [
+      {
+        "id": "helm",
+        "name": "Helm",
+        "color": "purple"
+      },
+      {
+        "id": "kubernetes",
+        "name": "Kubernetes",
+        "color": "blue"
+      },
+      {
+        "id": "database",
+        "name": "Database",
+        "color": "cyan"
+      }
+    ],
+    "updatedDate": "2026-12-05",
+    "publishedDate": "2026-12-05",
+    "source": "blog",
+    "category": {
+      "id": "programming",
+      "name": "Programming",
+      "color": "blue",
+      "icon": "code"
+    },
+    "readingTimeMin": 6,
+    "searchText": "run database migrations before an upgrade with helm hooks build a helm job that runs database migrations before install or upgrade then configure ordering retries cleanup and failure checks without assuming rollback can undo schema changes helm kubernetes database"
+  },
+  {
+    "id": "nextjs-loading-error-not-found",
+    "title": "Loading, Error, and Not Found UI in Next.js App Router",
+    "summary": "Build a small Next.js 16 product route with loading, error, and not-found states, then verify navigation, retry, reset, and missing slugs.",
+    "thumbnail": "/images/nextjs-loading-error-not-found-thumbnail.webp",
+    "topics": [
+      {
+        "id": "nextjs",
+        "name": "Next.js",
+        "color": "red"
+      },
+      {
+        "id": "react",
+        "name": "React",
+        "color": "cyan"
+      },
+      {
+        "id": "beginner-guide",
+        "name": "Beginner Guide",
+        "color": "pink"
+      }
+    ],
+    "updatedDate": "2026-12-05",
+    "publishedDate": "2026-12-05",
+    "source": "blog",
+    "category": {
+      "id": "programming",
+      "name": "Programming",
+      "color": "blue",
+      "icon": "code"
+    },
+    "readingTimeMin": 4,
+    "searchText": "loading error and not found ui in next js app router build a small next js 16 product route with loading error and not found states then verify navigation retry reset and missing slugs next js react beginner guide"
+  },
+  {
+    "id": "openzeppelin-erc721-nft",
+    "title": "Create an ERC-721 NFT with OpenZeppelin: Minting and Metadata",
+    "summary": "Build a capped ERC-721 collection with OpenZeppelin Contracts 5.6.0, IPFS metadata, owner-controlled safe minting, and Foundry tests.",
+    "thumbnail": "/images/openzeppelin-erc721-nft-thumbnail.webp",
+    "topics": [
+      {
+        "id": "solidity",
+        "name": "Solidity",
+        "color": "purple"
+      },
+      {
+        "id": "ethereum",
+        "name": "Ethereum",
+        "color": "red"
+      },
+      {
+        "id": "openzeppelin",
+        "name": "OpenZeppelin",
+        "color": "green"
+      },
+      {
+        "id": "testing",
+        "name": "Testing",
+        "color": "orange"
+      }
+    ],
+    "updatedDate": "2026-12-05",
+    "publishedDate": "2026-12-05",
+    "source": "blog",
+    "category": {
+      "id": "programming",
+      "name": "Programming",
+      "color": "blue",
+      "icon": "code"
+    },
+    "readingTimeMin": 4,
+    "searchText": "create an erc 721 nft with openzeppelin minting and metadata build a capped erc 721 collection with openzeppelin contracts 5 6 0 ipfs metadata owner controlled safe minting and foundry tests solidity ethereum openzeppelin testing"
+  },
+  {
     "id": "nextjs-proxy-authentication-route-protection",
     "title": "Authentication in Next.js 16: Proxy Matching and Server-Side Authorization",
     "summary": "Protect Next.js 16 routes with Auth.js and proxy.ts, then repeat identity and ownership checks in Server Components, a data-access layer, Route Handlers, and Server Actions.",

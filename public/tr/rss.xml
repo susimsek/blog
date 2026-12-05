@@ -8,9 +8,9 @@
     <docs>https://www.rssboard.org/rss-specification</docs>
     <generator><![CDATA[Şuayb's Blog RSS Generator]]></generator>
     <ttl>60</ttl>
-    <pubDate>Thu, 03 Dec 2026 00:00:00 GMT</pubDate>
-    <lastBuildDate>Fri, 04 Dec 2026 00:00:00 GMT</lastBuildDate>
-    <atom:updated>2026-12-04T00:00:00.000Z</atom:updated>
+    <pubDate>Sat, 05 Dec 2026 00:00:00 GMT</pubDate>
+    <lastBuildDate>Sat, 05 Dec 2026 00:00:00 GMT</lastBuildDate>
+    <atom:updated>2026-12-05T00:00:00.000Z</atom:updated>
     <language>tr-TR</language>
     <copyright><![CDATA[© 2026 Şuayb Şimşek. Tüm hakları saklıdır.]]></copyright>
     <image>
@@ -19,6 +19,1394 @@
       <link>https://suaybsimsek.com/tr</link>
     </image>
     <atom:link rel="self" type="application/rss+xml" href="https://suaybsimsek.com/tr/rss.xml" />
+    <item>
+      <title><![CDATA[Go’da Slice, Map ve Struct’lar]]></title>
+      <link>https://suaybsimsek.com/tr/posts/go-slices-maps-structs</link>
+      <description><![CDATA[Go dizileri, slice ve map türlerinin farklarını öğrenin; ardından struct kullanarak map başlatma ve kararlı çıktı içeren küçük bir rehber hazırlayın.]]></description>
+      <pubDate>Sat, 05 Dec 2026 00:00:00 GMT</pubDate>
+      <atom:updated>2026-12-05T00:00:00.000Z</atom:updated>
+      <guid isPermaLink="true">https://suaybsimsek.com/tr/posts/go-slices-maps-structs</guid>
+      <content:encoded><![CDATA[<p>Diziler, slice’lar, map’ler ve struct’lar Go’daki pek çok günlük programı modellemek için yeterlidir. Bu yazıda aralarındaki davranış farklarını inceleyip çıktısı ve testleri kararlı olan küçük bir rehber uygulaması geliştireceğiz.</p>
+<h2>🌟 Doğru Go veri yapısını seçin</h2>
+<p>Dizinin uzunluğu sabittir ve türünün bir parçasıdır. Slice, bir dizinin esnek bir görünümüdür; map değerleri anahtarla saklar. Struct ise ilişkili alanları adlandırılmış tek bir değer altında toplar. Bu farkları bilmek, slice’ların belleği paylaşmasından ve başlatılmamış map’e yazmaktan kaynaklanan hataları önler.</p>
+<p>Örnekte e-posta adresine göre anahtarlanan bir rehber oluşturacağız, girdileri normalize edeceğiz, yinelenen adresleri reddedeceğiz ve kişileri kararlı bir sırayla döndüreceğiz. Kod yalnızca Go standart kütüphanesini kullanır.</p>
+<h2>📋 Gereksinimler</h2>
+<ul>
+<li>Terminalde <code>go</code> komutuyla erişilebilen Go 1.20 veya üzeri bir araç zinciri.</li>
+<li>Proje dizini oluşturup Go komutlarını çalıştırabileceğiniz bir terminal.</li>
+<li>Değişkenler, fonksiyonlar ve <code>if</code> ifadeleri hakkında temel bilgi. Üçüncü taraf paket gerekmiyor.</li>
+</ul>
+<p>Dizi, slice, map ve struct türleri için <a href="https://go.dev/ref/spec">Go dil belirtimi</a> temel başvuru kaynağıdır. Slice’ın temel dizinin bir bölümünü nasıl gösterdiğini anlamak için <a href="https://go.dev/blog/slices-intro">Go slice’larına giriş</a> yazısı da yararlıdır.</p>
+<h2>🛠️ Adım 1: Modül oluşturun, dizi ile slice’ı karşılaştırın</h2>
+<p>Bir proje dizini oluşturup Go modülünü başlatın. Aşağıdaki modül yolu bu eğitim için yereldir; projeyi yayımlayacaksanız kendi depo yolunuzla değiştirin.</p>
+<pre><code class="language-bash">mkdir go-slices-maps
+cd go-slices-maps
+go mod init example.com/go-slices-maps
+</code></pre>
+<p>Beklenen sonuç: Go bir <code>go.mod</code> dosyası oluşturur ve <code>creating new go.mod: module example.com/go-slices-maps</code> mesajını verir.</p>
+<p>Dizi tanımında uzunluk yer alır; bu yüzden <code>[3]string</code> ve <code>[4]string</code> farklı türlerdir. Slice’ın uzunluğu ve kapasitesi vardır, sıfır değeri ise <code>nil</code>’dir. Nil slice’ı önceden başlatmadan <code>append</code> ile büyütebilirsiniz:</p>
+<pre><code class="language-go">var tasks []string
+tasks = append(tasks, "write", "review")
+fmt.Println(len(tasks)) // 2
+</code></pre>
+<p><code>len</code>, slice üzerinden erişilebilen eleman sayısını verir. <code>cap</code>, alttaki dizide slice’ın ilk elemanından itibaren kaç elemanlık alan olduğunu gösterir. <code>make([]int, 2, 4)</code> ile oluşturulan slice’ın başlangıç uzunluğu 2, kapasitesi 4’tür; mevcut iki eleman tamsayı türünün sıfır değerini taşır. Ayrıntılar için belirtimdeki <a href="https://go.dev/ref/spec#Array_types">dizi türleri</a> ve <a href="https://go.dev/ref/spec#Slice_types">slice türleri</a> bölümlerine bakın.</p>
+<h2>🛠️ Adım 2: <code>append</code>, <code>copy</code> ve slice kapasitesini bilinçli kullanın</h2>
+<p><code>append</code> yeni bir slice döndürür; bu nedenle sonucu tekrar bir değişkene atayın. Yeterli kapasite varsa <code>append</code> mevcut diziyi kullanabilir; kapasite yetmezse Go daha büyük yeni bir temel dizi ayırır. Kodunuzu belirli bir büyüme oranına değil, dönen slice’a dayandırın.</p>
+<p>Slice oluşturmak elemanları kopyalamaz. Daha kısa bir slice, özgün dizinin ilerideki elemanlarına erişebilecek kapasiteyi koruyabilir. Tam programda <code>firstTwo</code> üzerinden değiştirilen elemanın <code>colors</code> içinde de değiştiğini göreceksiniz. Slice’ın kalan kapasitesine ekleme yapıldığında, özgün dizi de bu değişikliği görür. Bu davranış <a href="https://go.dev/ref/spec#Slice_expressions">slice ifadeleri</a> ve <a href="https://go.dev/ref/spec#Appending_and_copying_slices"><code>append</code> ile <code>copy</code></a> kurallarında tanımlanır.</p>
+<p>Bağımsız bir slice gerektiğinde <code>copy</code> kullanın:</p>
+<pre><code class="language-go">independent := make([]string, len(colors))
+copy(independent, colors)
+independent[0] = "navy" // colors[0] değişmez
+</code></pre>
+<p>Hedef slice’ı kopyalamak istediğiniz uzunlukta oluşturun. <code>copy</code>, kopyalanan eleman sayısını döndürür; bu sayı kaynak ve hedef uzunluklarından küçük olanıdır. Elemanların içindeki başka map, slice veya pointer’ları derin kopyalamaz.</p>
+<h2>🛠️ Adım 3: Struct ve map ile kişileri modelleyin</h2>
+<p>Rehber, ad ve e-postayı bir arada tutmak için <code>Contact</code> struct’ını kullanır. <code>ContactBook</code> struct’ı da normalize edilmiş e-posta adreslerini kişilere eşleyen bir map tutar. Map’in sıfır değeri <code>nil</code>’dir. Nil map’ten okumak güvenlidir; ancak ona eleman atamak panic üretir. Virgüllü <code>ok</code> kullanımıyla yapılan arama, anahtar yoksa eleman türünün sıfır değerini ve <code>false</code> sonucunu verir.</p>
+<p>Bu dosyayı <code>contacts.go</code> adıyla ekleyin. <code>Add</code>, map’i ilk kullanımda başlatır; böylece sıfır değerindeki bir <code>ContactBook</code> bile kişi kabul edebilir. Bu örnekte e-posta anahtarları büyük-küçük harfe duyarsızdır; ekranda göstermek için baştaki ve sondaki boşlukları temizlenmiş özgün e-posta değeri korunur.</p>
+<pre><code class="language-go">package main
+
+import (
+	"errors"
+	"fmt"
+	"sort"
+	"strings"
+)
+
+var (
+	ErrInvalidContact = errors.New("contact name and email are required")
+	ErrDuplicateEmail = errors.New("contact email already exists")
+)
+
+type Contact struct {
+	Name  string
+	Email string
+}
+
+type ContactBook struct {
+	byEmail map[string]Contact
+}
+
+func NewContactBook() ContactBook {
+	return ContactBook{byEmail: make(map[string]Contact)}
+}
+
+func (book *ContactBook) Add(contact Contact) error {
+	contact.Name = strings.TrimSpace(contact.Name)
+	contact.Email = strings.TrimSpace(contact.Email)
+	if contact.Name == "" || contact.Email == "" {
+		return ErrInvalidContact
+	}
+
+	if book.byEmail == nil {
+		book.byEmail = make(map[string]Contact)
+	}
+
+	key := strings.ToLower(contact.Email)
+	if _, exists := book.byEmail[key]; exists {
+		return fmt.Errorf("%w: %s", ErrDuplicateEmail, contact.Email)
+	}
+	book.byEmail[key] = contact
+	return nil
+}
+
+func (book ContactBook) Find(email string) (Contact, bool) {
+	key := strings.ToLower(strings.TrimSpace(email))
+	contact, exists := book.byEmail[key]
+	return contact, exists
+}
+
+func (book ContactBook) All() []Contact {
+	contacts := make([]Contact, 0, len(book.byEmail))
+	for _, contact := range book.byEmail {
+		contacts = append(contacts, contact)
+	}
+
+	sort.Slice(contacts, func(i, j int) bool {
+		if contacts[i].Name == contacts[j].Name {
+			return contacts[i].Email &#x3C; contacts[j].Email
+		}
+		return contacts[i].Name &#x3C; contacts[j].Name
+	})
+	return contacts
+}
+</code></pre>
+<p>Map üzerinde dolaşma sırası belirtilmemiştir. Bu yüzden <code>All</code>, sonucu döndürmeden önce sıralar. Böylece map’i sıralıymış gibi göstermeden ekranı ve testleri kararlı tutarız. Dil kuralları için <a href="https://go.dev/ref/spec#Map_types">map türleri</a> ve <a href="https://go.dev/ref/spec#Struct_types">struct türleri</a> bölümlerine bakabilirsiniz.</p>
+<h2>▶️ Adım 4: Rehberi ve veri yapısı örneklerini çalıştırın</h2>
+<p>Aşağıdaki kodu <code>main.go</code> adıyla kaydedin. Örnek; dizi, nil slice, slice kapasitesi ve paylaşımı, kopyalanmış slice, kararlı map çıktısı ve rehber uygulamasını bir araya getirir. Map üzerinde dolaşmak sıralı sonuç garantilemediği için yazdırmadan önce anahtarları sıralıyoruz.</p>
+<pre><code class="language-go">package main
+
+import (
+	"fmt"
+	"sort"
+)
+
+func main() {
+	weekdays := [3]string{"Mon", "Tue", "Wed"}
+	fmt.Printf("Array: %v\n", weekdays)
+
+	var tasks []string
+	fmt.Printf("Nil slice: len=%d cap=%d\n", len(tasks), cap(tasks))
+	tasks = append(tasks, "write", "review")
+	fmt.Printf("Slice after append: %v len=%d\n", tasks, len(tasks))
+
+	numbers := make([]int, 2, 4)
+	numbers = append(numbers, 99)
+	fmt.Printf("make slice: %v len=%d cap=%d\n", numbers, len(numbers), cap(numbers))
+
+	colors := []string{"red", "green", "blue"}
+	firstTwo := colors[:2]
+	firstTwo[1] = "lime"
+	fmt.Printf("Shared slice: base=%v view=%v len=%d cap=%d\n",
+		colors, firstTwo, len(firstTwo), cap(firstTwo))
+
+	extended := append(firstTwo, "gold")
+	fmt.Printf("Append with remaining capacity: base=%v extended=%v\n", colors, extended)
+
+	independent := make([]string, len(colors))
+	copied := copy(independent, colors)
+	independent[0] = "navy"
+	fmt.Printf("Copied slice: original=%v copy=%v count=%d\n", colors, independent, copied)
+
+	var nilCounts map[string]int
+	fmt.Printf("Nil map lookup: %d\n", nilCounts["Go"])
+
+	languageCounts := map[string]int{"Go": 2, "Kotlin": 1}
+	languages := make([]string, 0, len(languageCounts))
+	for language := range languageCounts {
+		languages = append(languages, language)
+	}
+	sort.Strings(languages)
+	for _, language := range languages {
+		fmt.Printf("Map entry: %s=%d\n", language, languageCounts[language])
+	}
+
+	book := NewContactBook()
+	for _, contact := range []Contact{
+		{Name: "Grace Hopper", Email: "grace@example.com"},
+		{Name: "Ada Lovelace", Email: "ada@example.com"},
+	} {
+		if err := book.Add(contact); err != nil {
+			fmt.Printf("add contact: %v\n", err)
+			return
+		}
+	}
+
+	fmt.Println("Contacts:")
+	for _, contact := range book.All() {
+		fmt.Printf("- %s &#x3C;%s>\n", contact.Name, contact.Email)
+	}
+}
+</code></pre>
+<p>Modül dizininde çalıştırın:</p>
+<pre><code class="language-bash">go run .
+</code></pre>
+<p>Beklenen çıktı:</p>
+<pre><code class="language-text">Array: [Mon Tue Wed]
+Nil slice: len=0 cap=0
+Slice after append: [write review] len=2
+make slice: [0 0 99] len=3 cap=4
+Shared slice: base=[red lime blue] view=[red lime] len=2 cap=3
+Append with remaining capacity: base=[red lime gold] extended=[red lime gold]
+Copied slice: original=[red lime gold] copy=[navy lime gold] count=3
+Nil map lookup: 0
+Map entry: Go=2
+Map entry: Kotlin=1
+Contacts:
+- Ada Lovelace &#x3C;ada@example.com>
+- Grace Hopper &#x3C;grace@example.com>
+</code></pre>
+<p><code>gold</code> değeri <code>colors</code> içinde görünür; çünkü <code>firstTwo</code> için bir elemanlık kapasite kalmıştır. Kopyalanan slice ise bağımsız değişir. Nil map’ten okuma <code>0</code> döndürür; ancak <code>nilCounts["Go"] = 1</code> panic üretir. Değer saklamadan önce map’i <code>make</code> veya map literal ile başlatın.</p>
+<h2>🧪 Adım 5: Başlatma, arama, yinelenen kayıt ve sıralamayı test edin</h2>
+<p>Bu testler kolayca gözden kaçan davranışları korur: sıfır değerindeki rehber map’ini başlatır, e-posta araması harf duyarsızdır, yinelenen adresler reddedilir ve kişiler kararlı sırada döner. Testleri <code>contacts_test.go</code> dosyasına kaydedin.</p>
+<pre><code class="language-go">package main
+
+import (
+	"errors"
+	"reflect"
+	"testing"
+)
+
+func TestContactBookAddInitializesZeroValue(t *testing.T) {
+	var book ContactBook
+	if err := book.Add(Contact{Name: " Ada Lovelace ", Email: " Ada@Example.com "}); err != nil {
+		t.Fatalf("Add() error = %v", err)
+	}
+
+	got, exists := book.Find("ada@example.com")
+	if !exists {
+		t.Fatal("Find() did not find the added contact")
+	}
+	want := Contact{Name: "Ada Lovelace", Email: "Ada@Example.com"}
+	if got != want {
+		t.Fatalf("Find() = %#v, want %#v", got, want)
+	}
+}
+
+func TestContactBookRejectsDuplicateEmailIgnoringCase(t *testing.T) {
+	book := NewContactBook()
+	if err := book.Add(Contact{Name: "Ada", Email: "ada@example.com"}); err != nil {
+		t.Fatalf("first Add() error = %v", err)
+	}
+
+	err := book.Add(Contact{Name: "Another Ada", Email: "ADA@example.com"})
+	if !errors.Is(err, ErrDuplicateEmail) {
+		t.Fatalf("second Add() error = %v, want ErrDuplicateEmail", err)
+	}
+}
+
+func TestContactBookRejectsIncompleteContact(t *testing.T) {
+	book := NewContactBook()
+	err := book.Add(Contact{Name: "No email"})
+	if !errors.Is(err, ErrInvalidContact) {
+		t.Fatalf("Add() error = %v, want ErrInvalidContact", err)
+	}
+}
+
+func TestContactBookAllSortsByName(t *testing.T) {
+	book := NewContactBook()
+	for _, contact := range []Contact{
+		{Name: "Grace Hopper", Email: "grace@example.com"},
+		{Name: "Ada Lovelace", Email: "ada@example.com"},
+	} {
+		if err := book.Add(contact); err != nil {
+			t.Fatalf("Add() error = %v", err)
+		}
+	}
+
+	want := []Contact{
+		{Name: "Ada Lovelace", Email: "ada@example.com"},
+		{Name: "Grace Hopper", Email: "grace@example.com"},
+	}
+	if got := book.All(); !reflect.DeepEqual(got, want) {
+		t.Fatalf("All() = %#v, want %#v", got, want)
+	}
+}
+</code></pre>
+<p>Testleri çalıştırıp üç Go dosyasını biçimlendirin:</p>
+<pre><code class="language-bash">go test ./...
+gofmt -w main.go contacts.go contacts_test.go
+</code></pre>
+<p>Beklenen sonuç: <code>go test ./...</code>, <code>ok example.com/go-slices-maps</code> çıktısını verir ve dört testin tamamı geçer. Biçimlendirme başarılıysa <code>gofmt</code> terminale çıktı yazmaz. Biçimlendirmeden sonra testleri yeniden çalıştırın; sonuç yine <code>ok</code> olmalıdır.</p>
+<hr>
+<h2>🏁 Sonuç</h2>
+<p>Dizilerin uzunluğu sabittir; slice’lar dizilerin esnek görünümlerini sağlar, map’ler anahtarlarla değerleri ilişkilendirir, struct’lar ise ilişkili alanları bir arada tutar. Rehber örneği bu araçları kullanırken map başlatmayı, yinelenen kayıtları ve çıktı sırasını açık hale getirir. Bu tasarımı kalıcı kişi kayıtlarında kullanmadan önce uygulamanıza uygun girdi doğrulamasını ekleyin ve e-posta benzersizliğini veritabanında da zorunlu kılın; bellek içi map yalnızca tek bir süreci korur.</p>]]></content:encoded>
+      <category><![CDATA[Go]]></category>
+      <category><![CDATA[Başlangıç Rehberi]]></category>
+      <media:thumbnail url="https://suaybsimsek.com/images/go-slices-maps-structs-thumbnail.webp" />
+    </item>
+    <item>
+      <title><![CDATA[Spring Boot’ta Sayfalama ve Sıralama]]></title>
+      <link>https://suaybsimsek.com/tr/posts/spring-boot-pagination-sorting</link>
+      <description><![CDATA[Spring Data JPA ile sayfalı bir endpoint kurun; sıralamayı izin verilen alanlarla sınırlayın, sayfa boyutunu doğrulayın ve MockMvc testleriyle kararlı sonuçları sınayın.]]></description>
+      <pubDate>Sat, 05 Dec 2026 00:00:00 GMT</pubDate>
+      <atom:updated>2026-12-05T00:00:00.000Z</atom:updated>
+      <guid isPermaLink="true">https://suaybsimsek.com/tr/posts/spring-boot-pagination-sorting</guid>
+      <content:encoded><![CDATA[<p>Bir liste endpoint'i tüm tabloyu yükleyip sonuçları Java tarafında bölmek yerine yalnızca istenen kayıtları döndürmelidir. Bu rehber Spring Data JPA ile küçük bir kitap API'si kurar, <code>Page</code> ve <code>Slice</code> seçimlerini açıklar ve istemciden gelen sayfalama ile sıralama parametrelerini repository'ye ulaşmadan doğrular.</p>
+<h2>🌟 Ne Oluşturacağız?</h2>
+<p>Endpoint sıfır tabanlı bir sayfa numarası, üst sınırı olan bir sayfa boyutu ve izin verilen iki sıralama alanından birini kabul edecek. Spring'in iç <code>Page</code> temsilini doğrudan açmak yerine küçük bir yanıt DTO'su döndürecek. İkinci sıralama ölçütü olarak benzersiz veritabanı kimliği kullanılacak; böylece başlıklar veya tarihler eşitse kayıtların sırası kararlı kalacak.</p>
+<p><a href="https://docs.spring.io/spring-data/jpa/reference/repositories/core-extensions.html">Spring Data JPA başvuru kılavuzu</a> repository sayfalama ve sıralama API'lerini açıklar. Spring Data <code>Pageable</code> ofsetini ve limitini veritabanı sorgusuna uygular; aşağıdaki endpoint sayfalama için tüm satırları uygulama belleğine almaz.</p>
+<h2>📋 Gereksinimler</h2>
+<ul>
+<li>JDK ve Maven Wrapper (<code>./mvnw</code>); seçtiğiniz Spring Boot sürümünün istediği JDK sürümünü kullanın.</li>
+<li>Java sınıfları, REST endpoint'leri ve ilişkisel tablolar hakkında temel bilgi.</li>
+<li>Spring Boot 4.x Maven projesi. Mevcut bir Boot 3 projesini izliyorsanız, yalnızca bu örnek için proje sürümünü değiştirmek yerine onunla uyumlu web starter'ını kullanın.</li>
+<li>Örnekler ayrı bir veritabanı servisi gerektirmemesi için bellekte çalışan H2 kullanır.</li>
+</ul>
+<h2>🛠️ Adım 1: Projeyi Oluşturup H2'yi Yapılandırın</h2>
+<p>Spring Web MVC, Spring Data JPA, H2 Database ve Spring Boot Test bağımlılıklarını seçerek bir proje oluşturun. Güncel Spring Boot 4 projesinde sürümleri Spring Boot parent yönettiği için aşağıdaki bağımlılıkları oluşturulan <code>pom.xml</code> dosyasına ekleyin.</p>
+<pre><code class="language-xml">&#x3C;dependencies>
+  &#x3C;dependency>
+    &#x3C;groupId>org.springframework.boot&#x3C;/groupId>
+    &#x3C;artifactId>spring-boot-starter-webmvc&#x3C;/artifactId>
+  &#x3C;/dependency>
+  &#x3C;dependency>
+    &#x3C;groupId>org.springframework.boot&#x3C;/groupId>
+    &#x3C;artifactId>spring-boot-starter-data-jpa&#x3C;/artifactId>
+  &#x3C;/dependency>
+  &#x3C;dependency>
+    &#x3C;groupId>com.h2database&#x3C;/groupId>
+    &#x3C;artifactId>h2&#x3C;/artifactId>
+    &#x3C;scope>runtime&#x3C;/scope>
+  &#x3C;/dependency>
+  &#x3C;dependency>
+    &#x3C;groupId>org.springframework.boot&#x3C;/groupId>
+    &#x3C;artifactId>spring-boot-starter-test&#x3C;/artifactId>
+    &#x3C;scope>test&#x3C;/scope>
+  &#x3C;/dependency>
+  &#x3C;dependency>
+    &#x3C;groupId>org.springframework.boot&#x3C;/groupId>
+    &#x3C;artifactId>spring-boot-starter-webmvc-test&#x3C;/artifactId>
+    &#x3C;scope>test&#x3C;/scope>
+  &#x3C;/dependency>
+&#x3C;/dependencies>
+</code></pre>
+<p>H2'yi yapılandırıp örnek tabloyu Hibernate'in oluşturmasını sağlayın. <code>open-in-view=false</code>, serileştirme sırasında fazladan sorgular tetiklemek yerine veritabanı erişimini uygulama isteğinin çalışma sınırında tutar.</p>
+<pre><code class="language-properties">spring.datasource.url=jdbc:h2:mem:books;DB_CLOSE_DELAY=-1
+spring.datasource.username=sa
+spring.datasource.password=
+spring.jpa.hibernate.ddl-auto=create-drop
+spring.jpa.open-in-view=false
+spring.jpa.defer-datasource-initialization=true
+</code></pre>
+<p>Uygulamayı başlattığınızda endpoint'in öngörülebilir kayıtlar döndürmesi için küçük bir SQL veri kümesi ekleyin. Açıkça belirtilen <code>created_at</code> sütun adı aşağıdaki entity ile eşleşir.</p>
+<pre><code class="language-sql">INSERT INTO books (title, author, created_at)
+VALUES ('The Pragmatic Programmer', 'David Thomas', '2024-01-01');
+
+INSERT INTO books (title, author, created_at)
+VALUES ('Clean Code', 'Robert C. Martin', '2024-01-01');
+
+INSERT INTO books (title, author, created_at)
+VALUES ('Effective Java', 'Joshua Bloch', '2024-02-15');
+</code></pre>
+<h2>🛠️ Adım 2: Kitap Entity'sini ve Repository'yi Oluşturun</h2>
+<p>Entity; üretilen bir kimlik, iki metin alanı ve sıralanabilir bir tarih içerir. JPA, korumalı parametresiz constructor'ı kullanır; public constructor ise örneği ve testleri daha anlaşılır kılar.</p>
+<pre><code class="language-java">import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
+import jakarta.persistence.Id;
+import jakarta.persistence.Table;
+import java.time.LocalDate;
+
+@Entity
+@Table(name = "books")
+public class Book {
+  @Id
+  @GeneratedValue(strategy = GenerationType.IDENTITY)
+  private Long id;
+
+  @Column(nullable = false, length = 160)
+  private String title;
+
+  @Column(nullable = false, length = 120)
+  private String author;
+
+  @Column(name = "created_at", nullable = false)
+  private LocalDate createdAt;
+
+  protected Book() {}
+
+  public Book(String title, String author, LocalDate createdAt) {
+    this.title = title;
+    this.author = author;
+    this.createdAt = createdAt;
+  }
+
+  public Long getId() {
+    return id;
+  }
+
+  public String getTitle() {
+    return title;
+  }
+
+  public String getAuthor() {
+    return author;
+  }
+
+  public LocalDate getCreatedAt() {
+    return createdAt;
+  }
+}
+</code></pre>
+<p>Spring Data, <code>JpaRepository</code> üzerinden olağan <code>findAll(Pageable)</code> uygulamasını sağlar. Türetilmiş metot, aynı <code>Pageable</code> nesnesinin filtreli ve <code>Slice</code> döndüren bir sorguda da kullanılabildiğini gösterir.</p>
+<pre><code class="language-java">import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Slice;
+import org.springframework.data.jpa.repository.JpaRepository;
+
+public interface BookRepository extends JpaRepository&#x3C;Book, Long> {
+  Slice&#x3C;Book> findByAuthorContainingIgnoreCase(String author, Pageable pageable);
+}
+</code></pre>
+<h2>🛠️ Adım 3: <code>Page</code> ile <code>Slice</code> Arasında Seçim Yapın</h2>
+<p>Her iki tür de sonuçların geçerli bölümünü taşır. İstemcinin gerçekten ihtiyaç duyduğu bilgiye göre seçim yapın:</p>
+<ul>
+<li><code>Page&#x3C;T></code>, <code>getTotalElements()</code> ve <code>getTotalPages()</code> gibi toplamları içerir. Spring Data bunları hesaplamak için bir sayım sorgusu çalıştırabilir. Numaralı sayfalama kontrolü için faydalıdır; ancak büyük veya karmaşık sorgularda sayım maliyetli olabilir.</li>
+<li><code>Slice&#x3C;T></code>, kesin satır sayısını garanti etmeden <code>hasNext()</code> ile sonraki bölüm olup olmadığını bildirir. Toplam sayıya gerek olmayan “Daha fazla yükle” veya ileri/geri gezinme ekranları için daha uygundur.</li>
+</ul>
+<p>Yanıt toplam kayıt sayısını içerdiğinden bu örnek <code>Page</code> kullanıyor. Toplam sayfa sayısının gösterilmediği yüksek hacimli bir akışta repository metodunu <code>Slice</code> döndürecek şekilde değiştirip <code>hasNext</code> alanını sunabilirsiniz. Her iki durumda da satırları veritabanında sınırlamak için <code>Pageable</code> nesnesini repository'ye iletin.</p>
+<h2>🛠️ Adım 4: Kararlı Bir Yanıt Şekli Tanımlayın</h2>
+<p><code>Page&#x3C;Book></code> nesnesini doğrudan döndürmek, herkese açık JSON sözleşmesini framework türüne bağlar. Sayfayı size ait record'lara dönüştürün; böylece API yalnızca desteklemeyi amaçladığı alanları ve sayfalama metaverisini sunar.</p>
+<pre><code class="language-java">import java.time.LocalDate;
+
+public record BookResponse(Long id, String title, String author, LocalDate createdAt) {
+  public static BookResponse from(Book book) {
+    return new BookResponse(
+        book.getId(), book.getTitle(), book.getAuthor(), book.getCreatedAt());
+  }
+}
+</code></pre>
+<p>Yanıt sarmalayıcısı sayfanın sıfır tabanlı indeksini ve istenen boyutu kullanır. <code>content</code>, tüm tabloyu değil yalnızca o sayfadaki kayıtları taşır.</p>
+<pre><code class="language-java">import java.util.List;
+import org.springframework.data.domain.Page;
+
+public record PageResponse&#x3C;T>(
+    List&#x3C;T> content,
+    int page,
+    int size,
+    long totalElements,
+    int totalPages,
+    boolean first,
+    boolean last) {
+
+  public static &#x3C;T> PageResponse&#x3C;T> from(Page&#x3C;T> source) {
+    return new PageResponse&#x3C;>(
+        source.getContent(),
+        source.getNumber(),
+        source.getSize(),
+        source.getTotalElements(),
+        source.getTotalPages(),
+        source.isFirst(),
+        source.isLast());
+  }
+}
+</code></pre>
+<h2>🛠️ Adım 5: Sayfalamayı Doğrulayın ve Sıralama Alanlarını Allowlist'e Alın</h2>
+<p>Spring'in <code>PageRequest</code> sınıfı sıfır tabanlı indeks kullanır: <code>page=0</code> ilk sayfadır. Controller negatif sayfa numaralarını ve <code>1..100</code> aralığı dışındaki boyutları reddeder. Ayrıca keyfi istek metnini <code>Sort.by</code> metoduna vermek yerine dışarıya açık sıralama adlarını bilinen entity alanlarına eşler.</p>
+<p><code>id ASC</code> ölçütü belirleyici bir eşitlik bozucu ekler. Bu ölçüt olmazsa aynı başlığa veya tarihe sahip iki kitap, istekler arasında farklı sıralanabilir; kullanıcı sayfalar arasında ilerlerken tekrar ya da atlanan kayıtlar görebilir.</p>
+<pre><code class="language-java">import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.server.ResponseStatusException;
+
+@RestController
+@RequestMapping("/api/books")
+public class BookController {
+  private static final int MAX_PAGE_SIZE = 100;
+
+  private final BookRepository bookRepository;
+
+  public BookController(BookRepository bookRepository) {
+    this.bookRepository = bookRepository;
+  }
+
+  @GetMapping
+  public PageResponse&#x3C;BookResponse> listBooks(
+      @RequestParam(defaultValue = "0") int page,
+      @RequestParam(defaultValue = "20") int size,
+      @RequestParam(defaultValue = "createdAt,desc") String sort) {
+    if (page &#x3C; 0) {
+      throw badRequest("page must be zero or greater");
+    }
+    if (size &#x3C; 1 || size > MAX_PAGE_SIZE) {
+      throw badRequest("size must be between 1 and " + MAX_PAGE_SIZE);
+    }
+
+    Page&#x3C;Book> result = bookRepository.findAll(
+        PageRequest.of(page, size, safeSort(sort)));
+    return PageResponse.from(result.map(BookResponse::from));
+  }
+
+  private Sort safeSort(String requestedSort) {
+    String[] parts = requestedSort.split(",", -1);
+    if (parts.length != 2) {
+      throw badRequest("sort must use the form field,asc or field,desc");
+    }
+
+    String property = switch (parts[0].trim()) {
+      case "title" -> "title";
+      case "createdAt" -> "createdAt";
+      default -> throw badRequest("sort field must be title or createdAt");
+    };
+
+    Sort.Direction direction;
+    try {
+      direction = Sort.Direction.fromString(parts[1].trim());
+    } catch (IllegalArgumentException exception) {
+      throw badRequest("sort direction must be asc or desc");
+    }
+
+    return Sort.by(direction, property).and(Sort.asc("id"));
+  }
+
+  private ResponseStatusException badRequest(String message) {
+    return new ResponseStatusException(HttpStatus.BAD_REQUEST, message);
+  }
+}
+</code></pre>
+<p>Sıralama allowlist'i API sözleşmesinin bir parçasıdır: istemciler <code>title</code> veya <code>createdAt</code> alanına göre sıralayabilir, ancak entity'deki her alanı kullanamaz. Yeni bir sıralama seçeneği eklerseniz onu açıkça eşleyin ve veritabanı maliyetini kontrol edin. İstek verisini bir sıralama ifadesi olarak kabul etmeyin veya <code>JpaSort.unsafe</code> ile kullanmayın.</p>
+<h2>🧪 Adım 6: Endpoint'i Çağırıp Yanıtı İnceleyin</h2>
+<p>Uygulamayı başlatın ve başlığa göre sıralanmış ilk iki kitabı isteyin. <code>sort</code> değerindeki virgül sorgu parametresinin parçası olduğundan URL'yi kabuk komutunda tırnak içine alın.</p>
+<pre><code class="language-bash">./mvnw spring-boot:run
+</code></pre>
+<p>Beklenen başlangıç kontrolü: uygulama başladığını bildirir ve <code>8080</code> portunu dinler. Başka bir terminalden isteği gönderin:</p>
+<pre><code class="language-bash">curl -s 'http://localhost:8080/api/books?page=0&#x26;size=2&#x26;sort=title,asc'
+</code></pre>
+<p>Eklenen veri kümesiyle ilk sayfa <code>Clean Code</code> ve <code>Effective Java</code> kayıtlarını içerir; yanıt üç toplam kayıt ve iki toplam sayfa bildirir. Veritabanında önceden veri varsa üretilen kimlikler farklı olabilir.</p>
+<pre><code class="language-json">{
+  "content": [
+    {
+      "id": 2,
+      "title": "Clean Code",
+      "author": "Robert C. Martin",
+      "createdAt": "2024-01-01"
+    },
+    {
+      "id": 3,
+      "title": "Effective Java",
+      "author": "Joshua Bloch",
+      "createdAt": "2024-02-15"
+    }
+  ],
+  "page": 0,
+  "size": 2,
+  "totalElements": 3,
+  "totalPages": 2,
+  "first": true,
+  "last": false
+}
+</code></pre>
+<p>Sonraki istek <code>page=1</code> olur ve kalan kaydı döndürür. <code>page=1&#x26;size=2</code>, “bir satır atla” demek değildir; ilk iki satırı atla demektir. <code>size=101</code> veya <code>sort=author,asc</code> isteği repository çağrılmadan önce HTTP <code>400 Bad Request</code> alır.</p>
+<h2>🧪 Adım 7: Sayfalama, Kararlı Sıralama ve Hatalı Girdileri Test Edin</h2>
+<p>Test, ikincil <code>id</code> sıralamasının görülebilmesi için aynı başlığa sahip iki kitap ekler. Sayfa metaverisini doğrular ve izin verilmeyen sıralama alanı ile aşırı büyük sayfanın HTTP 400 döndürdüğünü sınar.</p>
+<pre><code class="language-java">import java.time.LocalDate;
+import java.util.List;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.test.web.servlet.MockMvc;
+
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+@SpringBootTest
+@AutoConfigureMockMvc
+class BookControllerTest {
+  @Autowired
+  private MockMvc mockMvc;
+
+  @Autowired
+  private BookRepository bookRepository;
+
+  @BeforeEach
+  void prepareBooks() {
+    bookRepository.deleteAll();
+    bookRepository.saveAll(List.of(
+        new Book("Clean Code", "Robert C. Martin", LocalDate.of(2024, 1, 1)),
+        new Book("Clean Code", "A. Reader", LocalDate.of(2024, 1, 1)),
+        new Book("Effective Java", "Joshua Bloch", LocalDate.of(2024, 2, 15))));
+  }
+
+  @Test
+  void returnsOneBoundedPageInStableOrder() throws Exception {
+    mockMvc.perform(get("/api/books")
+            .param("page", "0")
+            .param("size", "2")
+            .param("sort", "title,asc"))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.page").value(0))
+        .andExpect(jsonPath("$.size").value(2))
+        .andExpect(jsonPath("$.totalElements").value(3))
+        .andExpect(jsonPath("$.content.length()").value(2))
+        .andExpect(jsonPath("$.content[0].author").value("Robert C. Martin"))
+        .andExpect(jsonPath("$.content[1].author").value("A. Reader"));
+  }
+
+  @Test
+  void rejectsAnUnknownSortField() throws Exception {
+    mockMvc.perform(get("/api/books").param("sort", "author,asc"))
+        .andExpect(status().isBadRequest());
+  }
+
+  @Test
+  void rejectsAnOversizedPage() throws Exception {
+    mockMvc.perform(get("/api/books").param("size", "101"))
+        .andExpect(status().isBadRequest());
+  }
+}
+</code></pre>
+<p>Testleri çalıştırın:</p>
+<pre><code class="language-bash">./mvnw test
+</code></pre>
+<p>Beklenen sonuç: üç <code>BookControllerTest</code> testi de geçer. İlk test, sonuçların yalnızca iki satır içerdiğini ve eşit başlıkların ID sırasını izlediğini doğrular; diğer ikisi bilinmeyen sıralama anahtarının ve ayarlı üst sınırı aşan sayfa boyutunun reddedildiğini kanıtlar. <a href="https://docs.spring.io/spring-boot/reference/testing/spring-boot-applications.html"><code>@SpringBootTest</code> ve <code>MockMvc</code> kurulumu</a> Spring Boot test kılavuzunda açıklanıyor.</p>
+<hr>
+<h2>🏁 Sonuç</h2>
+<p>Endpoint veritabanında sayfalama yapar, amaçlanan yanıt biçimini sunar, istemcinin talep edebileceği işi sınırlar ve yalnızca izin verilen alanlara göre sıralama yapar. Derin sayfa numaralarının veya sık eklenen kayıtların bulunduğu üretim akışlarında sonraki adım, keyset sayfalamayı değerlendirmek ve filtrelerle sıralama düzenine uygun indeksler eklemektir.</p>]]></content:encoded>
+      <category><![CDATA[Spring Boot]]></category>
+      <category><![CDATA[Spring Data]]></category>
+      <category><![CDATA[Veritabanı]]></category>
+      <category><![CDATA[REST API]]></category>
+      <media:thumbnail url="https://suaybsimsek.com/images/spring-boot-pagination-sorting-thumbnail.webp" />
+    </item>
+    <item>
+      <title><![CDATA[Kotlin Null Safety ve Data Class Temelleri]]></title>
+      <link>https://suaybsimsek.com/tr/posts/kotlin-null-safety-data-classes</link>
+      <description><![CDATA[Kotlin’de nullable türleri, safe call, Elvis ile erken dönüş, data class ve koleksiyon işlemlerini decode edilmiş bir API yanıtını profile dönüştürerek öğrenin.]]></description>
+      <pubDate>Sat, 05 Dec 2026 00:00:00 GMT</pubDate>
+      <atom:updated>2026-12-05T00:00:00.000Z</atom:updated>
+      <guid isPermaLink="true">https://suaybsimsek.com/tr/posts/kotlin-null-safety-data-classes</guid>
+      <content:encoded><![CDATA[<p>Bir API yanıtında alan eksik olabilir, değer <code>null</code> gelebilir ya da dolu görünen bir değer aslında kullanılamaz olabilir. Kotlin, bu durumları türlerde görünür kılar; böylece uygulamanın geri kalanı veriye güvenmeden önce onu doğrulayabilirsin. Bu yazıda decode edilmiş küçük bir yanıtı temiz bir profile dönüştürecek ve kararlarımızı test edeceğiz.</p>
+<h2>🌟 Ne Oluşturacağız?</h2>
+<p>Akışımız <code>decode edilmiş yanıt -> doğrulama ve normalleştirme -> uygulama profili</code> şeklinde. JSON kütüphanesi veya HTTP istemcisi normalde yanıt nesnesini oluşturur; bu yazı fazladan bağımlılık gerektirmemek için decode işleminden sonraki Kotlin koduna odaklanıyor. Aynı kurallar REST API’den, veritabanından veya bir Java kütüphanesinden gelen verilerde de geçerlidir.</p>
+<p>Örnekte ID, ad, e-posta ve etiket listesi isteğe bağlıdır. Profil oluşturmak için pozitif bir ID ve boş olmayan bir ad gerekir. E-posta alan adı ve etiketler isteğe bağlıdır; hatalı veya eksik değerler çökmeye yol açmak yerine <code>null</code> ya da boş liste olur.</p>
+<p>JSON decoder’ın <code>ApiUserResponse</code> oluşturmadan önce bu gövdeyi okuduğunu varsayalım:</p>
+<pre><code class="language-json">{
+  "id": 42,
+  "name": " Mina ",
+  "email": "MINA@example.com",
+  "tags": [" Kotlin ", null, "backend", ""]
+}
+</code></pre>
+<h2>📋 Gereksinimler</h2>
+<ul>
+<li><code>PATH</code> üzerinde <code>kotlinc</code> bulunan bir JDK ve Kotlin komut satırı derleyicisi.</li>
+<li>Değişkenler, fonksiyonlar ve listeler hakkında temel bilgi. JSON veya HTTP kütüphanesi gerekmiyor.</li>
+<li>Aşağıdaki komutlar küçük bir konsol testi oluşturur. IDE kullanıyorsan aynı iki dosyayı Kotlin/JVM projesine ekleyebilirsin.</li>
+</ul>
+<h2>🛠️ Adım 1: API Yanıtını Modelleme</h2>
+<p>Nullable türleri yalnızca yanıt gerçekten bir değeri atlayabiliyorsa kullan. <code>String?</code>, özelliğin metin ya da <code>null</code> olabileceğini; <code>String</code> ise <code>null</code> olamayacağını belirtir. <code>List&#x3C;String?>?</code> içindeki dıştaki <code>?</code> iki ayrı durumu anlatır: listenin tamamı bulunmayabilir ve listedeki bir öğe de <code>null</code> olabilir.</p>
+<p>Decode edilmiş API biçimi ve uygulamanın kullanacağı daha küçük modelle <code>UserProfile.kt</code> dosyasını oluştur:</p>
+<pre><code class="language-kotlin">data class ApiUserResponse(
+    val id: Long?,
+    val name: String?,
+    val email: String?,
+    val tags: List&#x3C;String?>?,
+)
+
+data class UserProfile(
+    val id: Long,
+    val displayName: String,
+    val emailDomain: String?,
+    val tags: List&#x3C;String>,
+)
+</code></pre>
+<p>Yanıt modeli dış kaynaktan gelebilecek biçimi yansıtır. Profil ise daha katıdır: ID ve görünen ad nullable değildir, e-posta alan adı bulunmayabilir. Bu modelleri ayrı tutmak, taşıma katmanındaki nullable alanların arayüz ve iş koduna yayılmasını önler.</p>
+<h2>🛠️ Adım 2: Nullable Alanları Doğrulama</h2>
+<p>Kotlin’in <a href="https://kotlinlang.org/docs/null-safety.html">null güvenliği işleçleri</a>, eksik veri geldiğinde ne olacağını açıkça belirtir. Safe call (<code>?.</code>) yalnızca değer null değilse devam eder; Elvis işleci (<code>?:</code>) varsayılan değer sağlar veya fonksiyondan erken çıkar. Aşağıdaki fonksiyonları data class tanımlarının altına <code>UserProfile.kt</code> içinde ekle:</p>
+<pre><code class="language-kotlin">private fun String?.toEmailDomain(): String? {
+    val normalized = this?.trim()?.takeIf { it.isNotEmpty() } ?: return null
+    val separator = normalized.lastIndexOf('@')
+    if (separator &#x3C;= 0 || separator == normalized.lastIndex) return null
+
+    return normalized.substring(separator + 1).lowercase()
+}
+
+fun ApiUserResponse.toProfileOrNull(): UserProfile? {
+    val profileId = id?.takeIf { it > 0 } ?: return null
+    val displayName = name?.trim()?.takeIf { it.isNotEmpty() } ?: return null
+    val normalizedTags = tags.orEmpty()
+        .filterNotNull()
+        .map { it.trim() }
+        .filter { it.isNotEmpty() }
+        .distinct()
+
+    return UserProfile(
+        id = profileId,
+        displayName = displayName,
+        emailDomain = email.toEmailDomain(),
+        tags = normalizedTags,
+    )
+}
+</code></pre>
+<p>ID ve ad zorunludur; doğrulamadan geçemezlerse fonksiyon hemen <code>null</code> döndürür. Böylece fonksiyonun geri kalanını birkaç <code>if</code> içine gömmek yerine ana akışı düz tutarız. Hatalı e-posta ise burada isteğe bağlı veri sayılır; kullanılabilir profili geçersiz kılmak yerine alan adı boş bırakılır.</p>
+<p>Nullable türü susturmak için <code>!!</code> kullanmaktan kaçın. Bu işleç varsayımı olası bir <code>NullPointerException</code> hâline getirir; onun yerine <code>?.</code>, <code>?:</code> veya açık bir koşulla doğrula. <code>!!</code> ancak değerin null olmadığı önceden kanıtlandığı ve kod yapısının bu bilgiyi koruyamadığı istisnai durumlarda düşünülmeli.</p>
+<h2>🛠️ Adım 3: Listeden ID Haritası Oluşturma</h2>
+<p>Koleksiyonların öğeleri de nullable olabilir. <code>orEmpty()</code> bulunmayan etiket listesini boş liste yapar, <code>filterNotNull()</code> null öğeleri kaldırır; sonraki işlemler boşlukları temizler, boş metinleri atar ve sırayı koruyarak tekrarları siler.</p>
+<p>Şimdi <code>UserProfile.kt</code> dosyasına koleksiyon dönüşümünü ekle:</p>
+<pre><code class="language-kotlin">fun parseProfiles(responses: List&#x3C;ApiUserResponse>): Map&#x3C;Long, UserProfile> =
+    responses
+        .mapNotNull { it.toProfileOrNull() }
+        .associateBy { it.id }
+</code></pre>
+<p><code>mapNotNull</code>, yalnızca profile dönüştürülebilen yanıtları tutar. <code>associateBy</code> bunları doğrulanmış ID’lerine göre aramaya uygun bir haritaya çevirir; dolayısıyla <code>profiles[42L]</code> aramasının sonucu da nullable’dır, çünkü istenen ID bulunmayabilir. Kotlin’in <a href="https://kotlinlang.org/docs/collection-operations.html">koleksiyon işlemleri</a>, kaynak listeyi değiştirmeden bu dönüşümleri açık biçimde kurar.</p>
+<p>Her iki model de <code>data class</code>. Kotlin, birincil kurucu özelliklerinden değer bazlı <code>equals</code>, <code>hashCode</code>, <code>toString</code>, bileşen fonksiyonları ve <code>copy</code> üretir; ayrıntılar <a href="https://kotlinlang.org/docs/data-classes.html">data class dokümanında</a> anlatılır. Örneğin <code>profile.copy(displayName = "Mina S.")</code>, asıl profile dokunmadan değiştirilmiş bir profil oluşturur. Bu sığ bir kopyadır; özelliklerden biri değiştirilebilir nesne tutuyorsa kopya ile asıl nesne onu paylaşmaya devam eder. Örneğimiz salt okunur <code>List</code> değerleri kullanıyor ve listeyi değiştirmiyor.</p>
+<h2>🛠️ Adım 4: Java Değerlerini Sınırda Ele Alma</h2>
+<p>Kotlin, tanınan nullability annotation’ları olmayan bir Java bildirimi çağırdığında türü platform type olarak ele alır. IDE veya derleyici tanılamasında işaretsiz Java <code>String</code> değeri <code>String!</code> olarak görünebilir; bu gösterim belirsizliği anlatır ve Kotlin kaynak kodunda yazılan bir tür değildir. Platform değeri çalışma anında yine <code>null</code> olabilir; bu nedenle onu doğrudan nullable olmayan <code>String</code> bekleyen koda vermek hata doğurabilir.</p>
+<p>İşaretsiz bir Java sınıfında şöyle bir metot olduğunu varsayalım:</p>
+<pre><code class="language-java">public class LegacyDirectory {
+    public String findDisplayName(long id) {
+        return id == 42 ? "Mina" : null;
+    }
+}
+</code></pre>
+<p>Sınırda platform değerini açıkça nullable türe al, ardından kullanmadan önce doğrula:</p>
+<pre><code class="language-kotlin">fun cleanLegacyName(directory: LegacyDirectory, id: Long): String? {
+    val javaName: String? = directory.findDisplayName(id)
+    return javaName?.trim()?.takeIf { it.isNotEmpty() }
+}
+</code></pre>
+<p>Bu küçük adaptör Java’dan geçirilen değerlerde de kullanılabilir. Java API’sinin sahibiysen null olabilen ve kesinlikle dolu olan değerleri annotation’larla belirt; Kotlin bunu türlerde doğru şekilde gösterebilir. <a href="https://kotlinlang.org/docs/java-interop.html#null-safety-and-platform-types">Java birlikte çalışabilirlik dokümanı</a> platform type’ları ve tanınan annotation’ları ayrıntılı açıklar.</p>
+<h2>🧪 Adım 5: Eksik ve Hatalı Değerleri Test Etme</h2>
+<p>Bu çalıştırılabilir kontroller Kotlin’in standart <code>check</code> fonksiyonunu kullanır; ayrıca test framework’ü gerektirmez. <code>UserProfile.kt</code> dosyasının yanına <code>UserProfileTest.kt</code> oluştur:</p>
+<pre><code class="language-kotlin">fun main() {
+    val responses = listOf(
+        ApiUserResponse(
+            id = 42,
+            name = " Mina ",
+            email = "MINA@example.com",
+            tags = listOf(" Kotlin ", null, "backend", "", "Kotlin"),
+        ),
+        ApiUserResponse(
+            id = 43,
+            name = "   ",
+            email = null,
+            tags = listOf("ignored"),
+        ),
+        ApiUserResponse(
+            id = 44,
+            name = "Ada",
+            email = "not-an-email",
+            tags = null,
+        ),
+        ApiUserResponse(
+            id = null,
+            name = "No ID",
+            email = null,
+            tags = emptyList(),
+        ),
+    )
+
+    val profiles = parseProfiles(responses)
+    val expected = UserProfile(
+        id = 42,
+        displayName = "Mina",
+        emailDomain = "example.com",
+        tags = listOf("Kotlin", "backend"),
+    )
+
+    check(profiles[42L] == expected) { "Valid response was not normalized" }
+    check(profiles[43L] == null) { "Blank names must be rejected" }
+    check(profiles[44L] == UserProfile(44, "Ada", null, emptyList())) {
+        "Optional malformed fields should not reject the profile"
+    }
+    check(profiles[0L] == null) { "A missing ID must not become a profile" }
+
+    val renamed = profiles.getValue(42L).copy(displayName = "Mina S.")
+    check(renamed.displayName == "Mina S.")
+    check(profiles.getValue(42L).displayName == "Mina") {
+        "copy must leave the original profile unchanged"
+    }
+
+    println(profiles.getValue(42L))
+    println("All checks passed.")
+}
+</code></pre>
+<p>Kontroller geçerli yanıtı, zorunlu adın eksik olmasını, isteğe bağlı e-postanın hatalı gelmesini, ID bulunmamasını ve liste temizliğini kapsar. <code>copy</code>, data class değerinin değiştirilmiş bir kopyasını üretir; son kontrol ilk nesnenin değişmeden kaldığını doğrular.</p>
+<h2>▶️ Adım 6: Kontrolleri Derleme ve Çalıştırma</h2>
+<p>İki dosyanın bulunduğu dizinde derleyip kendi içinde Kotlin çalışma zamanını içeren bir JAR oluştur, ardından çalıştır. <a href="https://kotlinlang.org/docs/command-line.html">Kotlin komut satırı derleyicisi rehberi</a>, <code>-include-runtime</code> ve çıktı yolunu belirleyen <code>-d</code> seçeneklerini açıklar.</p>
+<pre><code class="language-bash">kotlinc UserProfile.kt UserProfileTest.kt -include-runtime -d kotlin-null-safety-tests.jar
+java -jar kotlin-null-safety-tests.jar
+</code></pre>
+<p>Derleme komutu başarı koduyla bitmeli ve JAR dosyasını oluşturmalıdır. Çalıştırma komutunun çıktısı şöyle olmalı:</p>
+<pre><code class="language-text">UserProfile(id=42, displayName=Mina, emailDomain=example.com, tags=[Kotlin, backend])
+All checks passed.
+</code></pre>
+<p>Bir kontrol başarısız olursa süreç <code>IllegalStateException</code> ile çıkar ve başarısız koşulu belirtir. Derleme çözümlenemeyen bir referans bildirirse iki Kotlin dosyasının da geçerli dizinde olduğunu ve JDK ile Kotlin derleyicisinin kurulu olduğunu kontrol et.</p>
+<hr>
+<h2>🏁 Sonuç</h2>
+<p>Nullable DTO’lar API sınırındaki kusurlu veriyi doğru biçimde ifade eder; küçük bir dönüştürme fonksiyonu ise doğrulanmış uygulama verisini gerektiği yerde nullable olmaktan çıkarır. Safe call, Elvis ile erken dönüş, data class ve koleksiyon dönüşümleri bu örneği <code>!!</code> veya yeni bir bağımlılık olmadan kurmaya yeter. Üretimde kullanmadan önce akışı gerçek JSON decoder’ına bağla, API sözleşmesinde hangi alanların zorunlu olduğunu netleştir ve decoder’ın gerçek uç durumları için test ekle.</p>]]></content:encoded>
+      <category><![CDATA[Kotlin]]></category>
+      <category><![CDATA[Başlangıç Rehberi]]></category>
+      <media:thumbnail url="https://suaybsimsek.com/images/kotlin-null-safety-data-classes-thumbnail.webp" />
+    </item>
+    <item>
+      <title><![CDATA[Helm Hook ile Upgrade Öncesi Veritabanı Migration’ı]]></title>
+      <link>https://suaybsimsek.com/tr/posts/helm-hooks-pre-upgrade-database-migrations</link>
+      <description><![CDATA[Kurulum veya upgrade öncesinde veritabanı migration’ı çalıştıran bir Helm Job’u oluşturun; sıralama, yeniden deneme, temizlik ve hata incelemesini rollback sınırlarını göz önünde tutarak yapılandırın.]]></description>
+      <pubDate>Sat, 05 Dec 2026 00:00:00 GMT</pubDate>
+      <atom:updated>2026-12-05T00:00:00.000Z</atom:updated>
+      <guid isPermaLink="true">https://suaybsimsek.com/tr/posts/helm-hooks-pre-upgrade-database-migrations</guid>
+      <content:encoded><![CDATA[<p>Yeni bir uygulama sürümü, mevcut sürümün henüz oluşturmadığı bir veritabanı şemasını bekleyebilir. Helm hook’u, release yaşam döngüsünün doğru anında bir Kubernetes Job çalıştırarak normal uygulama kaynakları değişmeden önce migration’ı tamamlayabilir. Bu rehberde Job’u bir chart’a ekleyip veritabanı değişikliğinin geri alınabilir olduğunu varsaymadan hataları inceleyeceğiz.</p>
+<h2>🌟 Uygulama Değişmeden Önce Şemayı Güncelleyin</h2>
+<p>Helm’in <code>pre-upgrade</code> hook’u yeni chart render edildikten sonra, release’in normal kaynakları güncellenmeden önce çalışır. Böylece migration Job’u yeni uygulama image’ını kullanarak yeni Deployment başlamadan veritabanını hazırlar. Helm, hook olarak çalışan Job’un tamamlanmasını bekler; Job başarısız olursa release işlemi de başarısız olur. Ayrıntılar için <a href="https://helm.sh/docs/topics/charts_hooks/">Helm chart hook kılavuzuna</a> bakın.</p>
+<p>Hook bir orkestrasyon noktasıdır, veritabanı transaction yöneticisi değildir. Job yeniden denenebilir, bir süreç değişikliği commit ettikten sonra bağlantısını kaybedebilir veya operatör upgrade’i tekrar çalıştırabilir. Migration’ları kaldığı yerden güvenle devam edebilecek biçimde tasarlayın; tam olarak bir kez çalışacaklarını varsaymayın. Helm rollback’i Kubernetes kaynaklarını eski sürüme döndürebilir ancak şema değişikliğini veya veri dönüşümünü kendiliğinden geri alamaz.</p>
+<h2>📋 Gereksinimler</h2>
+<ul>
+<li>Helm CLI kurulu ve <code>kubectl</code> geçici ya da üretim dışı bir Kubernetes namespace’ine bağlı olmalı. <code>helm version</code> ve <code>kubectl config current-context</code> komutları kurulu Helm sürümünü ve seçili cluster context’ini göstermelidir.</li>
+<li>Uygulama image’ı ve Deployment içeren bir Helm chart.</li>
+<li>Uygulama image’ında paketlenmiş bir migration komutu; örneğin <code>./web-app migrate up</code>. Aşağıdaki örneği uygulamanızın gerçekten desteklediği komutla değiştirin.</li>
+<li>Release namespace’inde <code>url</code> anahtarıyla veritabanı bağlantı adresi içeren bir Kubernetes Secret. Migration Job’u veritabanına bağlanıp gerekli şema değişikliklerini uygulama iznine sahip olmalı.</li>
+<li>Helm values, Kubernetes Job ve veritabanı şeması değişiklikleri hakkında temel bilgi.</li>
+</ul>
+<h2>🛠️ Adım 1: Rollback ile Uyumlu Bir Migration Stratejisi Seçin</h2>
+<p>Hook eklemeden önce eski ve yeni uygulama sürümlerinin şema değişikliği sırasında nasıl çalışacağını belirleyin. Genişlet-sonra-daralt yaklaşımını tercih edin: önce geriye uyumlu alan veya tablolar ekleyin, hem eski hem yeni şemayla çalışabilen kodu dağıtın, gerekiyorsa veriyi taşıyın ve eski kod artık çalışmadığında eski şemayı başka bir release’te kaldırın.</p>
+<p>Örnek chart şu dosya düzenini kullanıyor:</p>
+<pre><code class="language-text">web-app/
+  Chart.yaml
+  values.yaml
+  templates/
+    deployment.yaml
+    migration-job.yaml
+</code></pre>
+<p><code>pre-upgrade</code> ilk kurulumu kapsamaz. Aşağıdaki Job, boş bir ortamın şemasını da başlatabilmek için <code>pre-install</code> ve <code>pre-upgrade</code> hook’larını birlikte kullanıyor. İlk veritabanı kurulumunu başka bir süreç yapıyorsa <code>pre-install</code> değerini kaldırıp yalnızca <code>pre-upgrade</code> bırakın.</p>
+<h2>🛠️ Adım 2: Bağlantı Bilgilerini Kubernetes Secret’ında Tutun</h2>
+<p>Migration ayarlarını <code>values.yaml</code> dosyasına ekleyin. Image etiketi Helm’in hem uygulama hem migration Job’u için render edeceği sürümdür; parola veya tam bağlantı adresini chart values içine koymayın.</p>
+<pre><code class="language-yaml">image:
+  repository: ghcr.io/example/web-app
+  tag: '1.4.0'
+migration:
+  enabled: true
+  backoffLimit: 3
+  activeDeadlineSeconds: 300
+database:
+  existingSecret: web-app-database
+</code></pre>
+<p>Secret’ı mevcut secret yönetimi sürecinizle oluşturun veya sağlayın. Secret, Helm release ile aynı namespace’te <code>web-app-database</code> adıyla bulunmalı ve <code>url</code> anahtarını içermeli. Base64 ile kodlanmış olması Kubernetes Secret’ını kendiliğinden güvenli yapmaz; erişimi RBAC ile sınırlayın ve <a href="https://kubernetes.io/docs/concepts/configuration/secret/">Kubernetes Secret rehberini</a> izleyin.</p>
+<h2>🛠️ Adım 3: Migration Job Hook’unu Ekleyin</h2>
+<p><code>templates/migration-job.yaml</code> dosyasını oluşturun. Sabit Job adı, yeni çalıştırma başlamadan <code>before-hook-creation</code> ilkesinin önceki Job’u silmesini sağlar. Negatif hook ağırlığı, bu Job’u daha yüksek ağırlıklı hook’lardan önce çalıştırır; ağırlıklar küçükten büyüğe sıralanır. Özellikle chart’ta başka hook’lar varsa sıralamayı açıkça belirleyin.</p>
+<pre><code class="language-gotemplate">{{- if .Values.migration.enabled }}
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: {{ printf "%s-migrate" .Release.Name | trunc 63 | trimSuffix "-" | quote }}
+  labels:
+    app.kubernetes.io/instance: {{ .Release.Name | quote }}
+    app.kubernetes.io/component: migration
+  annotations:
+    "helm.sh/hook": "pre-install,pre-upgrade"
+    "helm.sh/hook-weight": "-5"
+    "helm.sh/hook-delete-policy": "before-hook-creation"
+spec:
+  backoffLimit: {{ .Values.migration.backoffLimit }}
+  activeDeadlineSeconds: {{ .Values.migration.activeDeadlineSeconds }}
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/instance: {{ .Release.Name | quote }}
+        app.kubernetes.io/component: migration
+    spec:
+      automountServiceAccountToken: false
+      restartPolicy: Never
+      containers:
+        - name: migrate
+          image: "{{ .Values.image.repository }}:{{ .Values.image.tag }}"
+          imagePullPolicy: IfNotPresent
+          command: ["/app/web-app"]
+          args: ["migrate", "up"]
+          env:
+            - name: DATABASE_URL
+              valueFrom:
+                secretKeyRef:
+                  name: {{ required "database.existingSecret is required" .Values.database.existingSecret | quote }}
+                  key: url
+          resources:
+            requests:
+              cpu: 50m
+              memory: 64Mi
+            limits:
+              cpu: 500m
+              memory: 256Mi
+{{- end }}
+</code></pre>
+<p>Komut ve image örnektir: image’ınızda bulunan ve tüm gerekli değişiklikler tamamlandığında yalnızca <code>0</code> çıkış kodu veren bir migration aracı kullanın. <code>backoffLimit</code>, Kubernetes’in başarısız Pod’ları yapılandırılan sınıra kadar yeniden denemesine izin verir; <code>activeDeadlineSeconds</code> ise Job’un toplam çalışma süresini sınırlar. Yeniden denemeler işi tekrarlayabileceğinden migration aracı ve script’ler daha önce uygulanmış bir değişiklikle güvenle devam edebilmelidir. CPU ve bellek değerlerini şema işleminizin boyutuna göre ayarlayın.</p>
+<p>Annotation’ların görevleri birbirinden ayrıdır:</p>
+<ul>
+<li><code>pre-install,pre-upgrade</code>, Job’u ilk kurulumda ve upgrade öncesinde çalıştırır. İlk şema kurulumunu başka bir süreç yapıyorsa yalnızca <code>pre-upgrade</code> kullanın.</li>
+<li><code>helm.sh/hook-weight</code>, Job’u diğer hook’lara göre sıralar. Daha küçük ağırlıklar önce çalışır; <code>-5</code> örnektir, evrensel bir değer değildir.</li>
+<li><code>before-hook-creation</code>, yeni Job oluşturulmadan önce önceki Job’u kaldırır. Başarılı Job sonraki kurulum/upgrade bu hook’u çalıştırana kadar incelenebilir. <code>hook-succeeded</code> eklerseniz başarıdan hemen sonra silinir; <code>hook-failed</code> hata kanıtlarını kaldırır, bu yüzden logları inceleyene kadar başarısız Job’ları tutun.</li>
+</ul>
+<p>Helm, hook kaynaklarını normal release kaynakları gibi yönetmez; <code>helm uninstall</code> bunları mutlaka kaldırmaz. Temizlik seçenekleri için <a href="https://helm.sh/docs/topics/charts_hooks/#hook-deletion-policies/">hook silme ilkesi dokümantasyonuna</a> bakın.</p>
+<h2>🧪 Adım 4: Hook’u Uygulamadan Önce Render Edip Kontrol Edin</h2>
+<p>Önce chart’ı lint edin, ardından örnek bir release adıyla render edin. Render işlemi lokalde gerçekleşir; Secret’ın cluster’da olup olmadığını veya veritabanının bağlantıyı kabul edip etmediğini kontrol etmez.</p>
+<pre><code class="language-bash">helm lint --strict ./web-app
+helm template blog ./web-app \
+  --namespace blog \
+  --set image.tag=1.4.1
+</code></pre>
+<p><code>helm lint</code> chart’ın geçtiğini bildirmelidir. Render çıktısında <code>pre-install,pre-upgrade</code> annotation’ı, <code>-5</code> ağırlığı, beklenen image etiketi ve yapılandırılmış retry/süre sınırlarıyla bir <code>batch/v1</code> Job bulunmalıdır. Veritabanı parolası çıktıda yer almamalıdır. Sonuç beklediğiniz gibi değilse cluster’a bağlanmadan önce chart’ı düzeltin.</p>
+<p>Secret’ın ve anahtarın içeriğini ekrana yazdırmadan varlığını kontrol edin:</p>
+<pre><code class="language-bash">kubectl get secret web-app-database --namespace blog \
+  -o jsonpath='{.data.url}' | grep -q . \
+  &#x26;&#x26; printf 'Database Secret key is present\n'
+</code></pre>
+<p>Komut <code>Database Secret key is present</code> yazmalıdır. Secret veya anahtar eksikse sıfırdan farklı çıkış koduyla bitmelidir; hata ayıklarken bağlantı adresini çözmeyin veya loglara yapıştırmayın.</p>
+<h2>▶️ Adım 5: Bir Kez Kurun, Ardından Gerçek Upgrade’i Deneyin</h2>
+<p>İlk kurulum komutunu önce geçici bir namespace’te çalıştırın. <code>--wait</code> chart’ın normal kaynaklarının hazır olmasını denetler; <code>--timeout</code> hook Job’ları gibi tekil işlemler için de zaman sınırı koyar. Helm, hook Job’unun bitmesini zaten bekler; <code>--wait-for-jobs</code> chart tarafından yönetilen normal Job’ların da tamamlanmasını bekler.</p>
+<pre><code class="language-bash">helm upgrade --install blog ./web-app \
+  --namespace blog \
+  --create-namespace \
+  --set image.tag=1.4.0 \
+  --wait \
+  --wait-for-jobs \
+  --timeout 8m
+</code></pre>
+<p>İlk komut, <code>pre-install</code> migration’ı başarıyla tamamlandıktan sonra release dağıtıldığında bitmelidir. Upgrade yolunu denemek için image etiketini değiştirip şu komutu çalıştırın:</p>
+<pre><code class="language-bash">helm upgrade blog ./web-app \
+  --namespace blog \
+  --set image.tag=1.4.1 \
+  --wait \
+  --wait-for-jobs \
+  --timeout 8m
+</code></pre>
+<p>Helm, chart’ın normal kaynaklarını güncellemeden önce migration Job’unu başlatmalıdır. Job başarılı olursa upgrade devam eder; başarısızlık veya zaman aşımı, normal upgrade adımı ilerlemeden Helm komutunu hata ile bitirir. Bekleme ve zaman aşımı seçenekleri için <a href="https://helm.sh/docs/helm/helm_upgrade/"><code>helm upgrade</code> başvurusuna</a> bakın. Release’i hazır kabul etmeden önce Job’un tamamlandığını doğrulayın.</p>
+<h2>🧪 Adım 6: Sonucu İnceleyin, Bilinçli Yeniden Deneyin ve Temizleyin</h2>
+<p>Job label’ı migration çalıştırmasını bulmayı kolaylaştırır. Başarısız upgrade’i tekrar denemeden önce durum ve logları inceleyin:</p>
+<pre><code class="language-bash">kubectl get jobs --namespace blog \
+  -l 'app.kubernetes.io/instance=blog,app.kubernetes.io/component=migration'
+kubectl describe job blog-migrate --namespace blog
+kubectl logs job/blog-migrate --namespace blog
+helm history blog --namespace blog
+</code></pre>
+<p>Başarılı işlemden sonra <code>kubectl get jobs</code> çıktısında <code>1/1</code> tamamlanma görünmelidir. İşlem başarısızsa <code>describe</code> Job koşullarını ve Pod event’lerini, <code>logs</code> ise migration komutunun çıktısını gösterir. Upgrade’i tekrar çalıştırmadan önce veritabanı bağlantısını, izinleri, image komutunu ve migration durumunu kontrol edin. Sonraki hook çalışması <code>before-hook-creation</code> nedeniyle sabit isimli önceki Job’u sileceğinden tanıları önceden alın.</p>
+<p>Başarısız bir migration’ı yeniden denemek, yalnızca veritabanının gerçek durumundan devam edebiliyorsa güvenlidir. Idempotent olmayan SQL’i telafi etmek için retry sayısını artırmayın. Migration geçmişi tabloları ve transaction’lar yardımcı olur ancak sağladıkları güvence kullanılan araca ve veritabanına bağlıdır; Helm’i tam olarak bir kez çalıştırıcıya dönüştürmez.</p>
+<p>Uygulamayı geri almanız gerekirse önce eski sürümün değişen şemayı desteklediğini doğrulayın. <code>helm rollback</code>, Helm’in yönettiği Kubernetes kaynaklarını değiştirir ve rollback hook’larını çalıştırabilir; SQL’i geri almaz veya dönüştürülmüş veriyi kurtarmaz. Yıkıcı temizliği, rollback penceresi kapandıktan sonraki bir release’e bırakın. Hook Job’ları <code>helm uninstall</code> sonrasında da kalabilir; ortamı kaldırırken açıkça silin:</p>
+<pre><code class="language-bash">kubectl delete jobs --namespace blog \
+  -l 'app.kubernetes.io/instance=blog,app.kubernetes.io/component=migration' \
+  --ignore-not-found
+</code></pre>
+<p>Komut silme işlemini bildirmeli veya eşleşen Job bulunmadığını söylemelidir. Üretimde Helm release geçmişine ek olarak veritabanı yedeği ve denenmiş bir kurtarma prosedürü kullanın; ayrıntılar için <a href="https://helm.sh/docs/helm/helm_rollback/"><code>helm rollback</code> başvurusuna</a> bakın.</p>
+<hr>
+<h2>🏁 Sonuç</h2>
+<p>Helm migration hook’u release için açık bir geçiş kapısı sağlar: yeni image uygulama kaynakları güncellenmeden veritabanını hazırlar, başarısız Job ise upgrade’i durdurur. Güvenilir dağıtım yine de devam ettirilebilir migration’lara, şema uyumluluğuna ve planlı temizliğe bağlıdır. Üretime geçmeden önce başarısız migration’ı ve uygulama rollback’ini geçici bir veritabanı kopyasında prova edin.</p>]]></content:encoded>
+      <category><![CDATA[Helm]]></category>
+      <category><![CDATA[Kubernetes]]></category>
+      <category><![CDATA[Veritabanı]]></category>
+      <media:thumbnail url="https://suaybsimsek.com/images/helm-hooks-pre-upgrade-database-migrations-thumbnail.webp" />
+    </item>
+    <item>
+      <title><![CDATA[Next.js’te Loading, Error ve Not Found Ekranları]]></title>
+      <link>https://suaybsimsek.com/tr/posts/nextjs-loading-error-not-found</link>
+      <description><![CDATA[Next.js 16 App Router ile loading, error ve not-found durumları olan küçük bir ürün rotası kurun; gezinme, retry, reset ve bulunamayan slug’ları deneyin.]]></description>
+      <pubDate>Sat, 05 Dec 2026 00:00:00 GMT</pubDate>
+      <atom:updated>2026-12-05T00:00:00.000Z</atom:updated>
+      <guid isPermaLink="true">https://suaybsimsek.com/tr/posts/nextjs-loading-error-not-found</guid>
+      <content:encoded><![CDATA[<p>Bir ürün rotası açılırken verisi hâlâ yükleniyor, istenen ürün bulunamıyor veya render işlemi hata veriyor olabilir. App Router bu durumların her biri için ayrı dosya kuralları sunar; böylece fallback, ait olduğu rotanın yanında kalır.</p>
+<h2>🌟 Neler Oluşturacağız</h2>
+<p>Bu tutorial’da <code>/products/[slug]</code> adresinde küçük bir ürün rotası kuracağız. Veri gecikmesi sırasında loading arayüzü gösterilecek, bulunmayan slug için rotaya özel not-found sayfası açılacak ve kasıtlı olarak hata veren bir demo rotası error boundary’yi çalıştıracak.</p>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<table><thead><tr><th>Dosya</th><th>Sorumluluk</th></tr></thead><tbody><tr><td><code>loading.tsx</code></td><td>Segmentin sayfası veya alt bileşenleri yüklenirken Suspense fallback’i</td></tr><tr><td><code>not-found.tsx</code></td><td>Segmentte <code>notFound()</code> çağrıldığında seçilen arayüz</td></tr><tr><td><code>error.tsx</code></td><td>Retry ve reset eylemleri sunan client-side error boundary</td></tr><tr><td><code>page.tsx</code></td><td>Route parametresini okur, ürünü yükler ve sonucu seçer</td></tr></tbody></table>
+<p>Örnekler Next.js 16.4.5’i ve App Router’ı hedefliyor. Next.js sunucusunda çalışırlar; <code>loading.tsx</code> dosyasının stream edilen fallback davranışı static export’ta desteklenmez.</p>
+<h2>📋 Gereksinimler</h2>
+<ul>
+<li>Next.js 16’nın desteklediği bir Node.js sürümü ve kurulu pnpm.</li>
+<li>React bileşenleri, TypeScript ve terminal kullanımı hakkında temel bilgi.</li>
+<li>Next.js sunucusunu çalıştırabileceğiniz yerel bir geliştirme ortamı. Yalnızca statik dosya sunan bir host bu örnekteki route fallback’ini stream edemez.</li>
+</ul>
+<p>Veritabanı veya harici API gerekmiyor. Örnekteki kısa bekleme, loading durumunu daha rahat görmenizi sağlar.</p>
+<h2>🛠️ Adım 1: App Router Projesi Oluşturun</h2>
+<p>Bir proje oluşturun; CLI sorarsa TypeScript ve App Router seçeneklerini seçin. Ardından tutorial’da kullandığımız framework sürümünü yükleyin. Başlangıç seçenekleri sorulursa stil tercihleri route dosyalarını etkilemez.</p>
+<pre><code class="language-bash">pnpm create next-app nextjs-route-states
+cd nextjs-route-states
+pnpm add next@16.4.5
+pnpm list next
+</code></pre>
+<p>Beklenen: proje oluşturulur ve <code>pnpm list next</code> çıktısında <code>next 16.4.5</code> görünür. Oluşturulan <code>src/app/layout.tsx</code> dosyasını koruyun; aşağıdaki dosyaları onun altına ekleyeceğiz.</p>
+<p>Route yapısını şu şekilde oluşturun:</p>
+<pre><code class="language-text">src/
+├── app/
+│   ├── not-found.tsx
+│   ├── page.tsx
+│   └── products/
+│       └── [slug]/
+│           ├── error.tsx
+│           ├── loading.tsx
+│           ├── not-found.tsx
+│           └── page.tsx
+└── lib/
+    └── products.ts
+</code></pre>
+<p>Root seviyedeki <code>not-found.tsx</code>, uygulamanın genel fallback’idir. Dynamic route yanındaki dosya ise bulunamayan ürünler için daha açıklayıcı bir metin gösterir.</p>
+<h2>🛠️ Adım 2: Küçük Bir Ürün Kataloğu Ekleyin</h2>
+<p>Loading durumunu görünür kılmak için katalog kısa süre bekler. <code>error-demo</code> koşulu yalnızca tutorial’da hatayı bilerek üretmek içindir; gerçek uygulamada veri katmanındaki gerçek hataların boundary’ye ulaşmasına izin verin.</p>
+<pre><code class="language-typescript">export type Product = {
+  slug: string;
+  name: string;
+  description: string;
+};
+
+const products: Product[] = [
+  {
+    slug: 'starter-kit',
+    name: 'Başlangıç Seti',
+    description: 'İlk projeniz için temel araçlar.',
+  },
+  {
+    slug: 'field-notes',
+    name: 'Saha Notları',
+    description: 'Fikirler ve planlar için bir not defteri.',
+  },
+];
+
+export async function getProduct(slug: string): Promise&#x3C;Product | undefined> {
+  await new Promise(resolve => setTimeout(resolve, 700));
+
+  if (slug === 'error-demo') {
+    throw new Error('Simulated catalog failure');
+  }
+
+  return products.find(product => product.slug === slug);
+}
+</code></pre>
+<p>Bu kodu <code>src/lib/products.ts</code> dosyasına kaydedin. Ardından geçerli bir ürün, bulunmayan bir ürün ve kasıtlı hata rotasına bağlantı ekleyin. Böylece adresi elle değiştirmeden her durumu deneyebilirsiniz.</p>
+<pre><code class="language-tsx">import Link from 'next/link';
+
+export default function HomePage() {
+  return (
+    &#x3C;main>
+      &#x3C;h1>Ürün rotası demosu&#x3C;/h1>
+      &#x3C;ul>
+        &#x3C;li>
+          &#x3C;Link href="/products/starter-kit">Bir ürünü aç&#x3C;/Link>
+        &#x3C;/li>
+        &#x3C;li>
+          &#x3C;Link href="/products/unknown-item">Bulunmayan ürünü aç&#x3C;/Link>
+        &#x3C;/li>
+        &#x3C;li>
+          &#x3C;Link href="/products/error-demo">Hata demosunu çalıştır&#x3C;/Link>
+        &#x3C;/li>
+      &#x3C;/ul>
+    &#x3C;/main>
+  );
+}
+</code></pre>
+<p>Bu dosyayı <code>src/app/page.tsx</code> olarak kaydedin. <code>Link</code> bileşeni rotalar arasında gezinir; URL’deki slug değerlerini dynamic page’e aktarır.</p>
+<h2>🛠️ Adım 3: Slug’ı Çözümleyip Eksik Veriyi Yönetin</h2>
+<p>Next.js 16’da dynamic page, <code>params</code> değerini promise olarak alır. <code>slug</code> değerine erişmeden önce bu promise’i bekleyin. Ürün bulunamazsa render akışı içinde <code>notFound()</code> çağırın. Next.js segmentin render’ını durdurup en yakın <code>not-found.tsx</code> dosyasını seçer.</p>
+<pre><code class="language-tsx">import { notFound } from 'next/navigation';
+import { getProduct } from '@/lib/products';
+
+export default async function ProductPage({ params }: { params: Promise&#x3C;{ slug: string }> }) {
+  const { slug } = await params;
+  const product = await getProduct(slug);
+
+  if (!product) {
+    notFound();
+  }
+
+  return (
+    &#x3C;main>
+      &#x3C;h1>{product.name}&#x3C;/h1>
+      &#x3C;p>{product.description}&#x3C;/p>
+    &#x3C;/main>
+  );
+}
+</code></pre>
+<p>Bu dosyayı <code>src/app/products/[slug]/page.tsx</code> konumuna koyun. <code>notFound()</code> dönüş tipi <code>never</code> olduğu için TypeScript, kontrolden sonra <code>product</code> değerinin bulunduğunu bilir. Next.js ayrıca robots için <code>noindex</code> yönergesi ekler. Yanıt stream edilmeye başladıysa HTTP durumu <code>200</code> kalabilir; ekranda not-found arayüzü yine gösterilir. Yalnızca durum koduna değil, ekrana da bakın.</p>
+<h2>🛠️ Adım 4: Loading ve Not-Found Ekranlarını Ekleyin</h2>
+<p><code>loading.tsx</code>, aynı segmentteki sayfa ve alt bileşenler için Suspense fallback’i sağlar. Aynı klasördeki <code>layout.tsx</code> dosyasını sarmaz. Fallback’i hafif ve erişilebilir tutun; böylece yardımcı teknolojiler yüklenme durumunu duyurabilir.</p>
+<pre><code class="language-tsx">export default function Loading() {
+  return (
+    &#x3C;main aria-busy="true" aria-live="polite">
+      &#x3C;p role="status">Ürün yükleniyor…&#x3C;/p>
+    &#x3C;/main>
+  );
+}
+</code></pre>
+<p>Bu dosyayı dynamic page’in yanına kaydedin. Route seviyesindeki <code>not-found.tsx</code> bulunmayan ürünü karşılar; root sürümü route ağacında hiç eşleşmeyen URL’ler için de kullanışlıdır.</p>
+<pre><code class="language-tsx">import Link from 'next/link';
+
+export default function ProductNotFound() {
+  return (
+    &#x3C;main>
+      &#x3C;h1>Ürün bulunamadı&#x3C;/h1>
+      &#x3C;p>Ürün adresini kontrol edin veya başlangıç sayfasına dönün.&#x3C;/p>
+      &#x3C;Link href="/">Ürünlere dön&#x3C;/Link>
+    &#x3C;/main>
+  );
+}
+</code></pre>
+<p>Bu dosyayı <code>[slug]/page.tsx</code> ile aynı klasöre koyun. Uygulama geneli fallback için <code>src/app/not-found.tsx</code> konumunda ayrı bir bileşen oluşturun. Bu bileşen kendi içinden <code>notFound()</code> çağırmaz.</p>
+<pre><code class="language-tsx">import Link from 'next/link';
+
+export default function NotFound() {
+  return (
+    &#x3C;main>
+      &#x3C;h1>Sayfa bulunamadı&#x3C;/h1>
+      &#x3C;p>Adres yanlış olabilir veya sayfa taşınmış olabilir.&#x3C;/p>
+      &#x3C;Link href="/">Ana sayfaya dön&#x3C;/Link>
+    &#x3C;/main>
+  );
+}
+</code></pre>
+<p>Bu sürümü <code>src/app/not-found.tsx</code> olarak kaydedin. Route seviyesindeki dosya <code>src/app/products/[slug]/not-found.tsx</code> konumunda kalır; böylece bulunmayan ürün için daha açıklayıcı metin gösterilir.</p>
+<h2>🛠️ Adım 5: Client Error Boundary Ekleyin</h2>
+<p><code>error.tsx</code>, butonların event handler kullanması nedeniyle Client Component olmalıdır. Dosya fırlatılan değeri, <code>retry()</code> ve <code>reset()</code> fonksiyonlarını alır. Geçici sunucu/veri hatalarında <code>retry()</code> tercih edilir; segmenti yeniden getirip render etmeyi dener. <code>reset()</code> boundary durumunu temizleyerek alt bileşenleri yeniden render eder ama veriyi tekrar çekmez. Hata sürüyorsa fallback hemen yeniden görünebilir.</p>
+<pre><code class="language-tsx">'use client';
+
+import { useEffect } from 'react';
+
+type RouteError = Error &#x26; { digest?: string };
+
+export default function ProductError({
+  error,
+  retry,
+  reset,
+}: {
+  error: RouteError;
+  retry: () => void;
+  reset: () => void;
+}) {
+  useEffect(() => {
+    console.error('Product route failed', error);
+  }, [error]);
+
+  return (
+    &#x3C;main role="alert">
+      &#x3C;h1>Bu ürün yüklenemedi.&#x3C;/h1>
+      &#x3C;p>İsteği yeniden deneyin. Sorun sürerse destek ekibine başvurun.&#x3C;/p>
+      {error.digest &#x26;&#x26; &#x3C;p>Başvuru kodu: {error.digest}&#x3C;/p>}
+      &#x3C;button onClick={retry}>Yeniden dene&#x3C;/button>
+      &#x3C;button onClick={reset}>Hata durumunu temizle&#x3C;/button>
+    &#x3C;/main>
+  );
+}
+</code></pre>
+<p>Dosyayı <code>[slug]/page.tsx</code> ile aynı yere koyun. <code>error.message</code> değerini ziyaretçilere göstermeyin: production sunucu hataları bilerek temizlenir ve iç ayrıntılar hassas olabilir. Tanı kayıtlarını özel izleme sistemine gönderin. Bu boundary route’un page ve alt bileşenlerini kapsar; aynı segmentte kendisinin üzerinde bulunan layout veya template hatalarını kapsamaz. Root layout hataları için <code>global-error.tsx</code> kullanılır; bu dosyanın kendi <code>&#x3C;html></code> ve <code>&#x3C;body></code> etiketlerini döndürmesi gerekir.</p>
+<h2>🧪 Adım 6: Her Durumu Doğrulayın</h2>
+<p>Sunucuyu proje klasöründen başlatın:</p>
+<pre><code class="language-bash">pnpm dev
+</code></pre>
+<p>Beklenen: Next.js hazır olduğunu bildirir ve genellikle <code>http://localhost:3000</code> adresini yazar. Tarayıcıda şu adresleri açın:</p>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<table><thead><tr><th>URL</th><th>Beklenen sonuç</th></tr></thead><tbody><tr><td><code>/products/starter-kit</code></td><td>Loading mesajı kısa süre görünebilir, ardından ürün yüklenir.</td></tr><tr><td><code>/products/unknown-item</code></td><td>Segment seviyesindeki “Ürün bulunamadı” ekranı açılır.</td></tr><tr><td><code>/products/error-demo</code></td><td>Yeniden deneme ve hata durumunu temizleme düğmeleri olan error boundary görünür.</td></tr><tr><td><code>/var-olmayan-bir-rota</code></td><td>Root seviyesindeki uygulama geneli not-found ekranı görünür.</td></tr></tbody></table>
+<p>Kasıtlı hata her denemede tekrar oluşur; bu nedenle iki düğme de aynı hata ekranına dönebilir. Bu beklenen davranıştır: <code>reset()</code> veri isteğini yeniden denemez. Gerçek bir rotada geçici fetch hatasından sonra <code>retry()</code> kullanın; sürekli hata veren bir sayfadan çıkmak için de ayrı bir bağlantı sunun.</p>
+<p>Production build’i de alabilirsiniz:</p>
+<pre><code class="language-bash">pnpm build
+</code></pre>
+<p>Beklenen: build, TypeScript veya route dosyası kuralı hatası olmadan tamamlanır. Production dağıtımında aynı rotaları çalışan Next.js sunucusunda da doğrulayın. Projenizde <code>output: 'export'</code> varsa, istek sırasında <code>loading.tsx</code> dosyasının stream edilmesini beklemeyin: Next.js bu kuralı static export için desteklenmeyenler arasında listeler. Statik host’un bu fallback’i stream edeceği bir sunucu isteği yoktur.</p>
+<p>Sürümle eşleşen ayrıntılar için resmi <a href="https://nextjs.org/docs/app/api-reference/file-conventions/loading">loading.js</a>, <a href="https://nextjs.org/docs/app/api-reference/file-conventions/error">error.js</a>, <a href="https://nextjs.org/docs/app/api-reference/file-conventions/not-found">not-found.js</a> ve <a href="https://nextjs.org/docs/app/api-reference/functions/not-found"><code>notFound()</code></a> belgelerine bakın.</p>
+<hr>
+<h2>🏁 Sonuç</h2>
+<p>App Router, route durumlarını korudukları sayfanın yanında tutar: <code>loading.tsx</code> bekleyen işleri gösterir, <code>notFound()</code> en yakın <code>not-found.tsx</code> ekranını seçer, client <code>error.tsx</code> ise kontrollü bir toparlanma yolu sunar. Sunucu verisi hatalarında genellikle <code>retry()</code> uygundur; yalnızca boundary durumunu temizlemek yeterliyse <code>reset()</code> kullanılabilir.</p>
+<p>Production öncesinde kasıtlı hata koşulunu gerçek veri erişimiyle değiştirin, temizlenmiş tanı kayıtlarını özel olarak saklayın ve dağıtım ortamınızın loading arayüzünün ihtiyaç duyduğu streaming davranışını desteklediğini doğrulayın.</p>]]></content:encoded>
+      <category><![CDATA[Next.js]]></category>
+      <category><![CDATA[React]]></category>
+      <category><![CDATA[Başlangıç Rehberi]]></category>
+      <media:thumbnail url="https://suaybsimsek.com/images/nextjs-loading-error-not-found-thumbnail.webp" />
+    </item>
+    <item>
+      <title><![CDATA[OpenZeppelin ile ERC-721 NFT Oluşturma: Mint Etme ve Metadata]]></title>
+      <link>https://suaybsimsek.com/tr/posts/openzeppelin-erc721-nft</link>
+      <description><![CDATA[OpenZeppelin Contracts 5.6.0, IPFS metadata, sahip kontrollü güvenli mint ve Foundry testleriyle arzı sınırlı bir ERC-721 koleksiyonu oluşturun.]]></description>
+      <pubDate>Sat, 05 Dec 2026 00:00:00 GMT</pubDate>
+      <atom:updated>2026-12-05T00:00:00.000Z</atom:updated>
+      <guid isPermaLink="true">https://suaybsimsek.com/tr/posts/openzeppelin-erc721-nft</guid>
+      <content:encoded><![CDATA[<p>ERC-721 token’ı, kendine ait sahibi ve metadata’sı olan benzersiz bir öğeyi temsil eder. Bu eğitimde OpenZeppelin Contracts 5.6.0 ile küçük bir koleksiyon kuracağız: yalnızca sahip mint edebilecek, toplam arz sınırlı olacak ve her token bir JSON metadata dosyasına işaret edecek. Her şeyi yerelde derleyip test edebilirsiniz; herkese açık bir ağa dağıtım zorunlu değildir.</p>
+<h2>🌟 Genel Bakış: Arzı Sınırlı Küçük Bir Koleksiyon Kurun</h2>
+<p>ERC-721, NFT’ler için ortak sahiplik, transfer, onay ve metadata arayüzlerini tanımlar. OpenZeppelin standardın hazır uygulamasını sağlar; koleksiyonun adı, sembolü, mint politikası ve metadata konumu gibi kararları bizim vermemiz yeterlidir. <a href="https://eips.ethereum.org/EIPS/eip-721">EIP-721 belirtimi</a> standardı, <a href="https://docs.openzeppelin.com/contracts/5.x/erc721">OpenZeppelin ERC-721 rehberi</a> ise Contracts 5.x uygulamasını açıklar.</p>
+<p>Örnekte token kimlikleri 1’den 100’e kadar olacak. Dağıtımı yapan hesap koleksiyonun sahibi olacak ve yalnızca o mint edebilecek. <code>safeMint</code>, alıcı bir sözleşmeyse ERC-721 token’ı almayı destekleyip desteklemediğini kontrol edecek; <code>tokenURI</code> de her token’ın JSON dosyasını gösterecek. Bu örnek öğrenme amaçlıdır; eksiksiz bir pazar yeri veya üretime hazır koleksiyon değildir.</p>
+<h2>📋 Gereksinimler</h2>
+<ul>
+<li><code>forge</code> dahil Foundry kurulumu; <code>forge --version</code> komutuyla çalıştığını doğrulayın.</li>
+<li>Solidity sözleşmeleri, adresler ve komut satırı araçları hakkında temel bilgi.</li>
+<li>OpenZeppelin Contracts’ı ve Solidity derleyicisini indirmek için internet erişimi.</li>
+<li>Derleme ve testler için cüzdan, fonlanmış hesap veya herkese açık ağ gerekmez.</li>
+</ul>
+<p>Sözleşme Solidity 0.8.31 ve OpenZeppelin Contracts 5.6.0 kullanır. Aşağıdaki kod örnekleri bu sürümlerle tutarlıdır.</p>
+<h2>🛠️ Adım 1: Foundry Projesi Oluşturun</h2>
+<p>Yeni bir proje başlatın ve OpenZeppelin’in sabitlenmiş sürümünü yükleyin. <code>forge init</code> standart kaynak ve test klasörlerini oluşturur, testler için <code>forge-std</code> kütüphanesini de ekler.</p>
+<pre><code class="language-bash">forge init erc721-nft
+cd erc721-nft
+forge install OpenZeppelin/openzeppelin-contracts@v5.6.0
+</code></pre>
+<p>Projede artık <code>src/</code>, <code>test/</code>, <code>lib/forge-std/</code> ve <code>lib/openzeppelin-contracts/</code> klasörleri bulunmalıdır. Derleyici sürümüyle import eşlemelerini <code>foundry.toml</code> içinde ayarlayın. Oluşturulan dosyada başka ayarlar varsa onları koruyup yalnızca bu girdileri ekleyin veya güncelleyin:</p>
+<pre><code class="language-toml">[profile.default]
+src = "src"
+test = "test"
+libs = ["lib"]
+solc_version = "0.8.31"
+remappings = [
+  "forge-std/=lib/forge-std/src/",
+  "@openzeppelin/contracts/=lib/openzeppelin-contracts/contracts/"
+]
+</code></pre>
+<p>Derleyici sürümü hem sözleşmenin pragma değeriyle hem OpenZeppelin 5.6.0 ile uyumludur. İlk <code>forge build</code> komutu başarılı olduğunda <code>Compiler run successful!</code> mesajı görünmelidir; derleyici ilk seferde indirilebilir.</p>
+<h2>🛠️ Adım 2: Bir Token’ın Metadata’sını Hazırlayın</h2>
+<p>ERC-721’de <code>tokenURI</code>, bir JSON belgesini gösterir. Önce 1 numaralı token’ın metadata dosyasını oluşturun, ardından JSON dosyalarını ve başvurdukları görselleri bir IPFS dizinine veya içerik adresli başka bir depoya yükleyin. Örnek görsel CID’sini kontrolünüzdeki görselin CID’siyle değiştirin; bu makale görsel üretmez veya görsel dosyası içermez.</p>
+<pre><code class="language-json">{
+  "name": "İrem Koleksiyonu #1",
+  "description": "İrem Koleksiyonu'ndan örnek bir koleksiyon öğesi.",
+  "image": "ipfs://REPLACE_WITH_IMAGE_CID/1.webp",
+  "attributes": [
+    {
+      "trait_type": "Sahne",
+      "value": "Yıldız Bahçesi"
+    }
+  ]
+}
+</code></pre>
+<p>Görsel URL’si metadata JSON’ının içindedir; sözleşme metadata URL’sini döndürür. Metadata dizininin CID’si <code>bafy...</code> ise temel URI olarak <code>ipfs://bafy.../</code> verin. Sözleşme bu değerin sonuna <code>&#x3C;tokenId>.json</code> eklediği için sondaki <code>/</code> önemlidir. Sabitlenmiş metadata’nın değişmemesi için içerik adresli depolama kullanın; dosyaların ve CID’lerin bir kopyasını da saklayın.</p>
+<h2>🛠️ Adım 3: Koleksiyon Sözleşmesini Yazın</h2>
+<p><code>src/IremCollection.sol</code> dosyasını oluşturun. <code>ERC721</code> standart token davranışını sağlar; <code>Ownable</code> ise mint yetkisini başlangıç sahibi olarak belirlenen hesaba verir. OpenZeppelin Contracts 5.x’te kurucuya <code>Ownable</code> için başlangıç sahibi gönderilir. <a href="https://docs.openzeppelin.com/contracts/5.x/access-control">Erişim kontrolü rehberi</a> sahipliği ve getirdiği güven varsayımlarını açıklar.</p>
+<pre><code class="language-solidity">// SPDX-License-Identifier: MIT
+pragma solidity 0.8.31;
+
+import {Ownable} from "@openzeppelin/contracts/access/Ownable.sol";
+import {ERC721} from "@openzeppelin/contracts/token/ERC721/ERC721.sol";
+import {Strings} from "@openzeppelin/contracts/utils/Strings.sol";
+
+contract IremCollection is ERC721, Ownable {
+    using Strings for uint256;
+
+    uint256 public constant MAX_SUPPLY = 100;
+    uint256 public totalMinted;
+
+    string private _metadataBaseURI;
+
+    error InvalidMetadataBaseURI();
+    error InvalidRecipient();
+    error SupplyCapReached();
+
+    event TokenMinted(address indexed recipient, uint256 indexed tokenId);
+
+    constructor(string memory metadataBaseURI)
+        ERC721("Irem Collection", "IREM")
+        Ownable(msg.sender)
+    {
+        bytes memory uriBytes = bytes(metadataBaseURI);
+        if (uriBytes.length == 0 || uriBytes[uriBytes.length - 1] != 0x2f) {
+            revert InvalidMetadataBaseURI();
+        }
+        _metadataBaseURI = metadataBaseURI;
+    }
+
+    function safeMint(address recipient) external onlyOwner returns (uint256 tokenId) {
+        if (recipient == address(0)) revert InvalidRecipient();
+        if (totalMinted >= MAX_SUPPLY) revert SupplyCapReached();
+
+        tokenId = totalMinted + 1;
+        totalMinted = tokenId;
+        _safeMint(recipient, tokenId);
+
+        emit TokenMinted(recipient, tokenId);
+    }
+
+    function tokenURI(uint256 tokenId) public view override returns (string memory) {
+        _requireOwned(tokenId);
+        return string.concat(_metadataBaseURI, tokenId.toString(), ".json");
+    }
+}
+</code></pre>
+<p>Temel URI bir dizini göstermeli ve <code>/</code> ile bitmelidir; örneğin <code>ipfs://bafy.../</code>. Kurucu boş URI’yi veya sonu <code>/</code> ile bitmeyen URI’yi reddeder. Böylece <code>tokenURI(1)</code>, <code>ipfs://bafy.../1.json</code> döndürür. Override, URI’yi döndürmeden önce token’ın var olduğunu doğrular. OpenZeppelin’in <a href="https://docs.openzeppelin.com/contracts/5.x/api/token/erc721">ERC-721 API başvurusu</a>, <code>tokenURI</code>, <code>_requireOwned</code> ve güvenli mint davranışını belgeler.</p>
+<p><code>totalMinted</code>, <code>_safeMint</code> alıcı sözleşmeyi çağırmadan önce artırılır. Sözleşme token’ı reddederse sayaç değişikliği dahil işlemin tamamı geri alınır. Bu örnekte burn fonksiyonu yoktur; dolayısıyla sayaç, çıkarılmış token kimliklerinin sayısını gösterir ve <code>MAX_SUPPLY</code> değerini aşamaz.</p>
+<h2>🧪 Adım 4: Mint, Metadata ve Hata Durumlarını Test Edin</h2>
+<p><code>test/IremCollection.t.sol</code> dosyasını oluşturun. Her test yeni bir koleksiyonla başlar. Testler mint edilen token’ın sahibini ve metadata URL’sini kontrol eder; sahip olmayan veya geçersiz alıcıları reddeder, güvenli alıcı denetimini doğrular ve arz sınırını test eder.</p>
+<pre><code class="language-solidity">// SPDX-License-Identifier: MIT
+pragma solidity 0.8.31;
+
+import {Test} from "forge-std/Test.sol";
+import {IremCollection} from "../src/IremCollection.sol";
+
+contract NonERC721Receiver {}
+
+contract IremCollectionTest is Test {
+    string private constant BASE_URI = "ipfs://bafyexamplemetadata/";
+    address private recipient = makeAddr("recipient");
+
+    IremCollection private collection;
+
+    function setUp() public {
+        collection = new IremCollection(BASE_URI);
+    }
+
+    function testOwnerMintsTokenWithMetadataURI() public {
+        uint256 tokenId = collection.safeMint(recipient);
+
+        assertEq(tokenId, 1);
+        assertEq(collection.ownerOf(tokenId), recipient);
+        assertEq(collection.tokenURI(tokenId), string.concat(BASE_URI, "1.json"));
+        assertEq(collection.totalMinted(), 1);
+    }
+
+    function testNonOwnerCannotMint() public {
+        vm.expectRevert();
+        vm.prank(recipient);
+        collection.safeMint(recipient);
+    }
+
+    function testMintRejectsZeroAddress() public {
+        vm.expectRevert(IremCollection.InvalidRecipient.selector);
+        collection.safeMint(address(0));
+    }
+
+    function testSafeMintRejectsContractWithoutReceiverHook() public {
+        NonERC721Receiver receiver = new NonERC721Receiver();
+
+        vm.expectRevert();
+        collection.safeMint(address(receiver));
+
+        assertEq(collection.totalMinted(), 0);
+    }
+
+    function testConstructorRejectsInvalidMetadataBaseURI() public {
+        vm.expectRevert(IremCollection.InvalidMetadataBaseURI.selector);
+        new IremCollection("");
+
+        vm.expectRevert(IremCollection.InvalidMetadataBaseURI.selector);
+        new IremCollection("ipfs://bafyexamplemetadata");
+    }
+
+    function testOwnerCannotExceedSupplyCap() public {
+        for (uint256 i; i &#x3C; collection.MAX_SUPPLY(); ++i) {
+            collection.safeMint(recipient);
+        }
+
+        vm.expectRevert(IremCollection.SupplyCapReached.selector);
+        collection.safeMint(recipient);
+    }
+}
+</code></pre>
+<p>Test sözleşmesi, <code>setUp</code> içinde koleksiyonu dağıttığı için sahibi olur. <code>vm.prank</code> bir çağrının gönderenini değiştirir; <code>vm.expectRevert</code> başarısız olması beklenen çağrıyı denetler. Alıcı olmayan sözleşme testi işlem bütünlüğünü de doğrular: güvenli mint geri alındığından <code>totalMinted</code> sıfır kalır. Cheatcode’lar ve test keşfi için Foundry’nin <a href="https://getfoundry.sh/forge/tests">test rehberine</a> bakın.</p>
+<h2>▶️ Adım 5: Derleyin ve Testleri Çalıştırın</h2>
+<p>İki komutu da proje kök dizininde çalıştırın:</p>
+<pre><code class="language-bash">forge build
+forge test -vv
+</code></pre>
+<p>Derleme <code>Compiler run successful!</code> mesajını vermeli; test çıktısında altı başarılı test fonksiyonu ve sıfır hata görünmelidir. Kurucu testi hem boş URI’yi hem de sonu <code>/</code> ile bitmeyen URI’yi denetler. Başka bir test de sınırı doğrulamak için 100 token kimliğinin tamamını mint eder. Testler Foundry’nin yerel EVM’sinde çalışır; metadata yayınlamaz, cüzdana bağlanmaz ve koleksiyonu test ağına dağıtmaz.</p>
+<hr>
+<h2>🏁 Sonuç</h2>
+<p>Artık sahibi tarafından güvenli biçimde mint edilebilen, arzı sınırlı ve IPFS metadata adresleri öngörülebilir bir ERC-721 koleksiyonunuz ve temel izin/hata durumlarını denetleyen testleriniz var. Herkese açmadan önce tüm metadata dosyalarıyla görsel CID’lerini doğrulayın, tek sahipli yetki modelinin uygunluğunu değerlendirin ve bağımsız güvenlik incelemesi yaptırın. Herkese açık ağa dağıtım ayrı ve isteğe bağlı bir adımdır.</p>]]></content:encoded>
+      <category><![CDATA[Solidity]]></category>
+      <category><![CDATA[Ethereum]]></category>
+      <category><![CDATA[OpenZeppelin]]></category>
+      <category><![CDATA[Test]]></category>
+      <media:thumbnail url="https://suaybsimsek.com/images/openzeppelin-erc721-nft-thumbnail.webp" />
+    </item>
     <item>
       <title><![CDATA[Next.js 16’da Kimlik Doğrulama: Proxy Matcher ve Sunucu Tarafı Yetkilendirme]]></title>
       <link>https://suaybsimsek.com/tr/posts/nextjs-proxy-authentication-route-protection</link>
