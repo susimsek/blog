@@ -2950,16 +2950,26 @@ h6 {
   }
 }
 
+.pagination-grid > * {
+  min-width: 0;
+}
+
 .pagination {
-  max-width: 300px;
+  width: max-content;
+  max-width: 100%;
+  overflow-x: auto;
+  flex-wrap: nowrap;
   margin: 0 auto;
   box-shadow: none;
   @include transition(box-shadow);
 
   .page-item {
+    flex: 0 0 auto;
+
     .page-link {
       padding: 0.25rem 0.5rem;
       font-size: 0.9rem;
+      white-space: nowrap;
       background-color: transparent;
       color: var(--text-color);
       border: 1px solid var(--border-color);
