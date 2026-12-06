@@ -68,15 +68,23 @@ it.each([
   expect(execute).not.toHaveBeenCalled();
 });
 
-it('updates only metadata using the owner-scoped mutation', async () => {
+it('updates metadata and write permission using the owner-scoped mutation', async () => {
   const metadata = { id: '1', name: 'Updated', description: null };
   execute.mockResolvedValueOnce({ updatePersonalAccessToken: metadata });
-  await expect(updatePersonalAccessToken('1', 'Updated', null)).resolves.toEqual(metadata);
-  expect(execute).toHaveBeenCalledWith(expect.anything(), { id: '1', name: 'Updated', description: null });
+  await expect(updatePersonalAccessToken('1', 'Updated', null, false)).resolves.toEqual(metadata);
+  expect(execute).toHaveBeenCalledWith(expect.anything(), {
+    id: '1',
+    name: 'Updated',
+    description: null,
+    write: false,
+  });
   const operation = print(execute.mock.calls[0][0]);
-  expect(operation).toContain('updatePersonalAccessToken(id: $id, name: $name, description: $description)');
+  expect(operation).toMatch(
+    /updatePersonalAccessToken\(\s*id: \$id\s*name: \$name\s*description: \$description\s*write: \$write\s*\)/,
+  );
   expect(operation).not.toContain('token\n');
   expect(operation).not.toContain('$scopes');
+  expect(operation).toContain('$write: Boolean!');
 });
 
 it('creates with optional description and deletes through the agreed mutations', async () => {

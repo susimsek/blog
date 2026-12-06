@@ -126,7 +126,11 @@ export default function AdminPersonalAccessTokens({
   const maxEndOfDay = new Date(maxDate.getFullYear(), maxDate.getMonth(), maxDate.getDate(), 23, 59, 59, 999);
   if (maxEndOfDay.getTime() > now + 365 * 86400000) maxDate.setDate(maxDate.getDate() - 1);
   const detail = mode === 'detail' && tokenId ? tokens?.find(token => token.id === tokenId) : undefined;
-  const hasChanges = !!detail && (name !== detail.name || description !== (detail.description ?? ''));
+  const hasChanges =
+    !!detail &&
+    (name !== detail.name ||
+      description !== (detail.description ?? '') ||
+      write !== detail.scopes.includes('content:write'));
   const isRegenerating = !!detail && regeneratingId === detail.id;
 
   useEffect(() => {
@@ -137,12 +141,14 @@ export default function AdminPersonalAccessTokens({
     void listPersonalAccessTokens()
       .then(items => {
         if (active) {
+          const activeItems = items.filter(token => !token.revokedAt);
           setNow(Date.now());
-          setTokens(items);
-          const current = mode === 'detail' ? items.find(token => token.id === tokenId) : undefined;
+          setTokens(activeItems);
+          const current = mode === 'detail' ? activeItems.find(token => token.id === tokenId) : undefined;
           if (current) {
             setName(current.name);
             setDescription(current.description ?? '');
+            setWrite(current.scopes.includes('content:write'));
           }
         }
       })
@@ -235,10 +241,11 @@ export default function AdminPersonalAccessTokens({
     setError('');
     setSavedId(null);
     try {
-      const updated = await updatePersonalAccessToken(detail.id, name.trim(), normalizedDescription || null);
+      const updated = await updatePersonalAccessToken(detail.id, name.trim(), normalizedDescription || null, write);
       setTokens(current => current?.map(token => (token.id === detail.id ? updated : token)) ?? null);
       setName(updated.name);
       setDescription(updated.description ?? '');
+      setWrite(updated.scopes.includes('content:write'));
       setSubmitted(false);
       setSavedId(detail.id);
     } catch (reason) {
@@ -473,6 +480,17 @@ export default function AdminPersonalAccessTokens({
                     )}
                   </div>
                 </div>
+                <div className="mb-3">
+                  <h4 className="h5">{text('permissions')}</h4>
+                  <p className="theme-text-muted">{text('permissionHelp')}</p>
+                  <p>{text('readPermission')}</p>
+                  <Form.Check
+                    id="personal-token-edit-write"
+                    label={text('write')}
+                    checked={write}
+                    onChange={event => setWrite(event.target.checked)}
+                  />
+                </div>
                 <div className="d-flex flex-wrap gap-2">
                   <Button type="submit" variant="primary" disabled={busy || !hasChanges}>
                     {busy ? (
@@ -498,8 +516,6 @@ export default function AdminPersonalAccessTokens({
               </fieldset>
             </Form>
             <dl className="mt-3">
-              <dt>{text('scopes')}</dt>
-              <dd>{detail.scopes.join(', ')}</dd>
               <dt>{text('createdAt')}</dt>
               <dd>{formatDate(detail.createdAt)}</dd>
               <dt>{text('lastUsedAt')}</dt>
@@ -714,16 +730,17 @@ export default function AdminPersonalAccessTokens({
               </p>
             ) : null}
             {!isRegenerating ? (
-              <>
+              <div className="mb-3">
+                <h4 className="h5">{text('permissions')}</h4>
+                <p className="theme-text-muted">{text('permissionHelp')}</p>
                 <p>{text('readPermission')}</p>
                 <Form.Check
-                  className="mb-3"
                   id="personal-token-write"
                   label={text('write')}
                   checked={write}
                   onChange={event => setWrite(event.target.checked)}
                 />
-              </>
+              </div>
             ) : null}
             <div className="d-flex flex-wrap gap-2">
               <Button type="submit" variant={isRegenerating ? 'danger' : 'primary'} disabled={busy}>

@@ -23,7 +23,7 @@ func TestPersonalAccessTokenResolversRequireAdminSession(t *testing.T) {
 	if _, err := (&adminMutationResolver{}).DeletePersonalAccessToken(ctx, "id"); err == nil {
 		t.Fatal("token deletion allowed without session")
 	}
-	if _, err := (&adminMutationResolver{}).UpdatePersonalAccessToken(ctx, "id", "name", nil); err == nil {
+	if _, err := (&adminMutationResolver{}).UpdatePersonalAccessToken(ctx, "id", "name", nil, false); err == nil {
 		t.Fatal("token update allowed without session")
 	}
 	if _, err := (&adminMutationResolver{}).RegeneratePersonalAccessToken(ctx, "id", nil, nil, false); err == nil {
@@ -73,6 +73,9 @@ func TestPersonalAccessTokenSchemaExpirationContract(t *testing.T) {
 	}
 	if arg := mutation.Arguments.ForName("description"); arg == nil || arg.Type.NonNull {
 		t.Fatal("description must be nullable")
+	}
+	if arg := mutation.Arguments.ForName("write"); arg == nil || !arg.Type.NonNull || arg.Type.NamedType != "Boolean" {
+		t.Fatal("write permission must be explicitly supplied")
 	}
 	rotation := schema.Types["AdminMutation"].Fields.ForName("regeneratePersonalAccessToken")
 	if rotation == nil || !rotation.Type.NonNull || rotation.Type.NamedType != "AdminCreatePersonalAccessTokenPayload" {

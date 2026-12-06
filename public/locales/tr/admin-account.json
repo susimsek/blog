@@ -7,6 +7,8 @@
       "notFound": "Bu token bulunamadı veya artık erişilebilir değil.",
       "deleted": "Token silindi.",
       "readPermission": "Her token içerik okuma izni içerir.",
+      "permissions": "İzinler",
+      "permissionHelp": "Token'ın ihtiyaç duyduğu en düşük erişimi seçin. Değişiklikler hemen geçerli olur.",
       "noExpiration": "Süresiz",
       "noExpirationWarning": "Bu token silinene veya başka bir nedenle geçersiz kılınana kadar geçerli kalır. Artık gerekmediğinde token'ı silin.",
       "customDate": "Tarih seçin",

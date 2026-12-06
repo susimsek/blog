@@ -817,6 +817,8 @@ export default interface Resources {
         "noExpirationWarning": "This token will remain valid until deleted or otherwise invalidated. Delete it when it is no longer needed.",
         "none": "None",
         "notFound": "This token was not found or is no longer accessible.",
+        "permissionHelp": "Choose the minimum access this token needs. Changes take effect immediately.",
+        "permissions": "Permissions",
         "readOnly": "Read only",
         "readPermission": "Read access to content is included with every token.",
         "readWrite": "Read and write",

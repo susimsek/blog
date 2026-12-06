@@ -21,19 +21,19 @@ type AdminPersonalAccessTokenRepository interface {
 	Create(context.Context, domain.AdminPersonalAccessToken, domain.AdminAuditLogRecord) error
 	FindByID(context.Context, string) (*domain.AdminPersonalAccessToken, error)
 	ListByUser(context.Context, string) ([]domain.AdminPersonalAccessToken, error)
-	UpdateMetadata(context.Context, string, string, string, *string, domain.AdminAuditLogRecord) (*domain.AdminPersonalAccessToken, error)
+	UpdateMetadata(context.Context, string, string, string, *string, []string, domain.AdminAuditLogRecord) (*domain.AdminPersonalAccessToken, error)
 	Rotate(context.Context, string, string, string, string, int64, *time.Time, domain.AdminAuditLogRecord) (*domain.AdminPersonalAccessToken, error)
-	Revoke(context.Context, string, string, time.Time, domain.AdminAuditLogRecord) (bool, error)
+	Revoke(context.Context, string, string, domain.AdminAuditLogRecord) (bool, error)
 	DeleteWithAudit(context.Context, string, string, domain.AdminAuditLogRecord) (bool, error)
 	Touch(context.Context, string, string, time.Time) error
 }
 
-func (*adminPersonalAccessTokenMongoRepository) UpdateMetadata(ctx context.Context, id, userID, name string, description *string, audit domain.AdminAuditLogRecord) (*domain.AdminPersonalAccessToken, error) {
+func (*adminPersonalAccessTokenMongoRepository) UpdateMetadata(ctx context.Context, id, userID, name string, description *string, scopes []string, audit domain.AdminAuditLogRecord) (*domain.AdminPersonalAccessToken, error) {
 	collection, err := personalAccessTokensCollection()
 	if err != nil {
 		return nil, err
 	}
-	update := bson.M{"$set": bson.M{"name": name}}
+	update := bson.M{"$set": bson.M{"name": name, "scopes": scopes}}
 	if description == nil {
 		update["$unset"] = bson.M{"description": ""}
 	} else {
@@ -41,7 +41,7 @@ func (*adminPersonalAccessTokenMongoRepository) UpdateMetadata(ctx context.Conte
 	}
 	var token domain.AdminPersonalAccessToken
 	changed, err := mutatePersonalAccessToken(ctx, collection, audit, func(tx context.Context) (bool, error) {
-		err := collection.FindOneAndUpdate(tx, bson.M{"_id": id, "userId": userID}, update, options.FindOneAndUpdate().SetReturnDocument(options.After)).Decode(&token)
+		err := collection.FindOneAndUpdate(tx, bson.M{"_id": id, "userId": userID, "revokedAt": nil}, update, options.FindOneAndUpdate().SetReturnDocument(options.After)).Decode(&token)
 		if errors.Is(err, mongo.ErrNoDocuments) {
 			return false, nil
 		}
@@ -98,8 +98,13 @@ func (*adminPersonalAccessTokenMongoRepository) Create(ctx context.Context, toke
 	if err != nil {
 		return err
 	}
+	// Reclaim slots left by tokens revoked before slots were released on revocation.
+	_, err = collection.UpdateMany(ctx, bson.M{"userId": token.UserID, "revokedAt": bson.M{"$ne": nil}, "slot": bson.M{"$exists": true}}, bson.M{"$unset": bson.M{"slot": ""}})
+	if err != nil {
+		return err
+	}
 	// Legacy records have no slot. Their count can only fall when all writers use slots.
-	legacy, err := collection.CountDocuments(ctx, bson.M{"userId": token.UserID, "slot": bson.M{"$exists": false}})
+	legacy, err := collection.CountDocuments(ctx, bson.M{"userId": token.UserID, "revokedAt": nil, "slot": bson.M{"$exists": false}})
 	if err != nil {
 		return err
 	}
@@ -195,7 +200,7 @@ func (*adminPersonalAccessTokenMongoRepository) ListByUser(ctx context.Context, 
 	if err != nil {
 		return nil, err
 	}
-	cursor, err := collection.Find(ctx, bson.M{"userId": userID}, options.Find().SetSort(bson.D{{Key: "createdAt", Value: -1}, {Key: "_id", Value: 1}}))
+	cursor, err := collection.Find(ctx, bson.M{"userId": userID, "revokedAt": nil}, options.Find().SetSort(bson.D{{Key: "createdAt", Value: -1}, {Key: "_id", Value: 1}}))
 	if err != nil {
 		return nil, err
 	}
@@ -221,14 +226,14 @@ func (*adminPersonalAccessTokenMongoRepository) DeleteWithAudit(ctx context.Cont
 	})
 }
 
-func (*adminPersonalAccessTokenMongoRepository) Revoke(ctx context.Context, id, userID string, now time.Time, audit domain.AdminAuditLogRecord) (bool, error) {
+func (*adminPersonalAccessTokenMongoRepository) Revoke(ctx context.Context, id, userID string, audit domain.AdminAuditLogRecord) (bool, error) {
 	collection, err := personalAccessTokensCollection()
 	if err != nil {
 		return false, err
 	}
 	return mutatePersonalAccessToken(ctx, collection, audit, func(tx context.Context) (bool, error) {
-		updated, err := collection.UpdateOne(tx, bson.M{"_id": id, "userId": userID, "revokedAt": nil}, bson.M{"$set": bson.M{"revokedAt": now}})
-		if err != nil || updated.ModifiedCount == 0 {
+		deleted, err := collection.DeleteOne(tx, bson.M{"_id": id, "userId": userID, "revokedAt": nil})
+		if err != nil || deleted.DeletedCount == 0 {
 			return false, err
 		}
 		return true, nil

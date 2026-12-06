@@ -149,7 +149,7 @@ func CreateAdminPersonalAccessToken(ctx context.Context, user *domain.AdminUser,
 	return record, secret, nil
 }
 
-func UpdateAdminPersonalAccessToken(ctx context.Context, user *domain.AdminUser, id, name string, description *string) (*domain.AdminPersonalAccessToken, error) {
+func UpdateAdminPersonalAccessToken(ctx context.Context, user *domain.AdminUser, id, name string, description *string, write bool) (*domain.AdminPersonalAccessToken, error) {
 	if err := requirePersonalAccessTokenAdmin(user); err != nil {
 		return nil, err
 	}
@@ -162,8 +162,12 @@ func UpdateAdminPersonalAccessToken(ctx context.Context, user *domain.AdminUser,
 		return nil, err
 	}
 	id = strings.TrimSpace(id)
+	scopes := []string{PersonalAccessTokenRead}
+	if write {
+		scopes = append(scopes, PersonalAccessTokenWrite)
+	}
 	audit := domain.AdminAuditLogRecord{ActorID: user.ID, ActorEmail: user.Email, Action: "personal_access_token_updated", Resource: "personal_access_token", Code: id, AfterValue: id, Status: "success", CreatedAt: time.Now().UTC()}
-	token, err := adminPersonalAccessTokens.UpdateMetadata(ctx, id, user.ID, name, description, audit)
+	token, err := adminPersonalAccessTokens.UpdateMetadata(ctx, id, user.ID, name, description, scopes, audit)
 	if err != nil {
 		return nil, err
 	}
@@ -243,7 +247,7 @@ func RevokeAdminPersonalAccessToken(ctx context.Context, user *domain.AdminUser,
 	id = strings.TrimSpace(id)
 	now := time.Now().UTC()
 	audit := domain.AdminAuditLogRecord{ActorID: user.ID, ActorEmail: user.Email, Action: "personal_access_token_revoked", Resource: "personal_access_token", Code: id, BeforeValue: id, Status: "success", CreatedAt: now}
-	return adminPersonalAccessTokens.Revoke(ctx, id, user.ID, now, audit)
+	return adminPersonalAccessTokens.Revoke(ctx, id, user.ID, audit)
 }
 
 // AuthenticateAdminPersonalAccessToken checks expiry, revocation, owner and password version on every request.

@@ -46,15 +46,15 @@ func TestPersonalAccessTokenMongoConcurrentLimit(t *testing.T) {
 	}
 	updateAudit := domain.AdminAuditLogRecord{ActorID: "owner", Action: "personal_access_token_updated", Resource: "personal_access_token", AfterValue: "legacy-0", Status: "success"}
 	description := "description"
-	if token, err := repo.UpdateMetadata(ctx, "legacy-0", "other", "new", &description, updateAudit); err != nil || token != nil {
+	if token, err := repo.UpdateMetadata(ctx, "legacy-0", "other", "new", &description, []string{"content:read"}, updateAudit); err != nil || token != nil {
 		t.Fatalf("non-owner update: token=%v err=%v", token, err)
 	}
-	updated, err := repo.UpdateMetadata(ctx, "legacy-0", "owner", "new", &description, updateAudit)
-	if err != nil || updated == nil || updated.Name != "new" || updated.Description == nil || *updated.Description != description || updated.TokenHash != "original-hash" || len(updated.Scopes) != 2 || updated.ExpiresAt == nil || !updated.ExpiresAt.Equal(expires) {
+	updated, err := repo.UpdateMetadata(ctx, "legacy-0", "owner", "new", &description, []string{"content:read"}, updateAudit)
+	if err != nil || updated == nil || updated.Name != "new" || updated.Description == nil || *updated.Description != description || updated.TokenHash != "original-hash" || len(updated.Scopes) != 1 || updated.ExpiresAt == nil || !updated.ExpiresAt.Equal(expires) {
 		t.Fatalf("metadata update: token=%v err=%v", updated, err)
 	}
-	updated, err = repo.UpdateMetadata(ctx, "legacy-0", "owner", "new", nil, updateAudit)
-	if err != nil || updated == nil || updated.Description != nil {
+	updated, err = repo.UpdateMetadata(ctx, "legacy-0", "owner", "new", nil, []string{"content:read", "content:write"}, updateAudit)
+	if err != nil || updated == nil || updated.Description != nil || len(updated.Scopes) != 2 {
 		t.Fatalf("description clear: token=%v err=%v", updated, err)
 	}
 	rotations := make(chan *domain.AdminPersonalAccessToken, 2)
@@ -129,5 +129,33 @@ func TestPersonalAccessTokenMongoConcurrentLimit(t *testing.T) {
 	failures, err := collection.Database().Collection(adminAuditLogCollectionName).CountDocuments(ctx, bson.M{"actorId": "owner", "action": "personal_access_token_created", "status": "failure"})
 	if err != nil || failures != 0 {
 		t.Fatalf("spurious contention audit failures = %d, err = %v", failures, err)
+	}
+	var slotted struct {
+		ID string `bson:"_id"`
+	}
+	if err := collection.FindOne(ctx, bson.M{"userId": "owner", "slot": bson.M{"$exists": true}}).Decode(&slotted); err != nil {
+		t.Fatal(err)
+	}
+	revokeAudit := domain.AdminAuditLogRecord{ActorID: "owner", Action: "personal_access_token_revoked", Resource: "personal_access_token"}
+	if revoked, err := repo.Revoke(ctx, slotted.ID, "owner", revokeAudit); err != nil || !revoked {
+		t.Fatalf("revoke slotted token: revoked=%v err=%v", revoked, err)
+	}
+	listed, err = repo.ListByUser(ctx, "owner")
+	if err != nil || len(listed) != 49 {
+		t.Fatalf("active token listing after revoke = %d, err = %v", len(listed), err)
+	}
+	createAudit := domain.AdminAuditLogRecord{ActorID: "owner", Action: "personal_access_token_created", Resource: "personal_access_token"}
+	if err := repo.Create(ctx, domain.AdminPersonalAccessToken{ID: "replacement", UserID: "owner", CreatedAt: time.Now()}, createAudit); err != nil {
+		t.Fatalf("creation after revoke: %v", err)
+	}
+	if _, err := collection.UpdateOne(ctx, bson.M{"_id": "replacement"}, bson.M{"$set": bson.M{"revokedAt": time.Now().UTC()}}); err != nil {
+		t.Fatal(err)
+	}
+	if err := repo.Create(ctx, domain.AdminPersonalAccessToken{ID: "replacement-2", UserID: "owner", CreatedAt: time.Now()}, createAudit); err != nil {
+		t.Fatalf("creation after legacy revoked slot cleanup: %v", err)
+	}
+	listed, err = repo.ListByUser(ctx, "owner")
+	if err != nil || len(listed) != 50 {
+		t.Fatalf("active token listing after replacement = %d, err = %v", len(listed), err)
 	}
 }

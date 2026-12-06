@@ -386,7 +386,7 @@ type ComplexityRoot struct {
 		UpdateContentTopic               func(childComplexity int, input model.AdminContentTopicInput) int
 		UpdateErrorMessage               func(childComplexity int, input model.AdminUpdateErrorMessageInput) int
 		UpdateNewsletterSubscriberStatus func(childComplexity int, input model.AdminUpdateNewsletterSubscriberStatusInput) int
-		UpdatePersonalAccessToken        func(childComplexity int, id string, name string, description *string) int
+		UpdatePersonalAccessToken        func(childComplexity int, id string, name string, description *string, write bool) int
 		UploadMediaAsset                 func(childComplexity int, input model.AdminUploadMediaAssetInput) int
 	}
 
@@ -590,7 +590,7 @@ type AdminMutationResolver interface {
 	RevokeSession(ctx context.Context, sessionID string) (*model.AdminSessionRevokePayload, error)
 	RevokeAllSessions(ctx context.Context) (*model.AdminSessionRevokePayload, error)
 	CreatePersonalAccessToken(ctx context.Context, input model.AdminCreatePersonalAccessTokenInput) (*model.AdminCreatePersonalAccessTokenPayload, error)
-	UpdatePersonalAccessToken(ctx context.Context, id string, name string, description *string) (*model.AdminPersonalAccessToken, error)
+	UpdatePersonalAccessToken(ctx context.Context, id string, name string, description *string, write bool) (*model.AdminPersonalAccessToken, error)
 	RegeneratePersonalAccessToken(ctx context.Context, id string, expiresInDays *int, expiresAt *string, noExpiration bool) (*model.AdminCreatePersonalAccessTokenPayload, error)
 	RevokePersonalAccessToken(ctx context.Context, id string) (*model.AdminSessionRevokePayload, error)
 	DeletePersonalAccessToken(ctx context.Context, id string) (*model.AdminSessionRevokePayload, error)
@@ -2302,7 +2302,7 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 			return 0, false
 		}
 
-		return e.ComplexityRoot.AdminMutation.UpdatePersonalAccessToken(childComplexity, args["id"].(string), args["name"].(string), args["description"].(*string)), true
+		return e.ComplexityRoot.AdminMutation.UpdatePersonalAccessToken(childComplexity, args["id"].(string), args["name"].(string), args["description"].(*string), args["write"].(bool)), true
 	case "AdminMutation.uploadMediaAsset":
 		if e.ComplexityRoot.AdminMutation.UploadMediaAsset == nil {
 			break
@@ -4911,6 +4911,14 @@ func (ec *executionContext) field_AdminMutation_updatePersonalAccessToken_args(c
 		return nil, err
 	}
 	args["description"] = arg2
+	arg3, err := graphql.ProcessArgField(ctx, rawArgs, "write",
+		func(ctx context.Context, v any) (bool, error) {
+			return ec.unmarshalNBoolean2bool(ctx, v)
+		})
+	if err != nil {
+		return nil, err
+	}
+	args["write"] = arg3
 	return args, nil
 }
 
@@ -10602,7 +10610,7 @@ func (ec *executionContext) _AdminMutation_updatePersonalAccessToken(ctx context
 		},
 		func(ctx context.Context) (any, error) {
 			fc := graphql.GetFieldContext(ctx)
-			return ec.Resolvers.AdminMutation().UpdatePersonalAccessToken(ctx, fc.Args["id"].(string), fc.Args["name"].(string), fc.Args["description"].(*string))
+			return ec.Resolvers.AdminMutation().UpdatePersonalAccessToken(ctx, fc.Args["id"].(string), fc.Args["name"].(string), fc.Args["description"].(*string), fc.Args["write"].(bool))
 		},
 		nil,
 		func(ctx context.Context, selections ast.SelectionSet, v *model.AdminPersonalAccessToken) graphql.Marshaler {

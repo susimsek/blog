@@ -85,7 +85,7 @@ type AdminMutation {
   revokeSession(sessionId: ID!): AdminSessionRevokePayload!
   revokeAllSessions: AdminSessionRevokePayload!
   createPersonalAccessToken(input: AdminCreatePersonalAccessTokenInput!): AdminCreatePersonalAccessTokenPayload!
-  updatePersonalAccessToken(id: ID!, name: String!, description: String): AdminPersonalAccessToken!
+  updatePersonalAccessToken(id: ID!, name: String!, description: String, write: Boolean!): AdminPersonalAccessToken!
   regeneratePersonalAccessToken(id: ID!, expiresInDays: Int, expiresAt: String, noExpiration: Boolean! = false): AdminCreatePersonalAccessTokenPayload!
   revokePersonalAccessToken(id: ID!): AdminSessionRevokePayload!
   deletePersonalAccessToken(id: ID!): AdminSessionRevokePayload!

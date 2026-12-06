@@ -47,7 +47,7 @@ func (m *memoryPersonalAccessTokens) Create(_ context.Context, record domain.Adm
 	}
 	count := 0
 	for _, existing := range m.records {
-		if existing.UserID == record.UserID {
+		if existing.UserID == record.UserID && existing.RevokedAt == nil {
 			count++
 		}
 	}
@@ -74,7 +74,7 @@ func (m *memoryPersonalAccessTokens) DeleteWithAudit(_ context.Context, id, user
 	return true, nil
 }
 
-func (m *memoryPersonalAccessTokens) UpdateMetadata(_ context.Context, id, userID, name string, description *string, audit domain.AdminAuditLogRecord) (*domain.AdminPersonalAccessToken, error) {
+func (m *memoryPersonalAccessTokens) UpdateMetadata(_ context.Context, id, userID, name string, description *string, scopes []string, audit domain.AdminAuditLogRecord) (*domain.AdminPersonalAccessToken, error) {
 	m.mu.Lock()
 	defer m.mu.Unlock()
 	record, ok := m.records[id]
@@ -86,6 +86,7 @@ func (m *memoryPersonalAccessTokens) UpdateMetadata(_ context.Context, id, userI
 	}
 	record.Name = name
 	record.Description = description
+	record.Scopes = append([]string(nil), scopes...)
 	m.records[id] = record
 	m.audits = append(m.audits, audit)
 	return &record, nil
@@ -129,14 +130,14 @@ func (m *memoryPersonalAccessTokens) Rotate(_ context.Context, id, userID, oldHa
 func (m *memoryPersonalAccessTokens) ListByUser(_ context.Context, userID string) ([]domain.AdminPersonalAccessToken, error) {
 	result := []domain.AdminPersonalAccessToken{}
 	for _, record := range m.records {
-		if record.UserID == userID {
+		if record.UserID == userID && record.RevokedAt == nil {
 			result = append(result, record)
 		}
 	}
 	return result, nil
 }
 
-func (m *memoryPersonalAccessTokens) Revoke(_ context.Context, id, userID string, now time.Time, audit domain.AdminAuditLogRecord) (bool, error) {
+func (m *memoryPersonalAccessTokens) Revoke(_ context.Context, id, userID string, audit domain.AdminAuditLogRecord) (bool, error) {
 	record, ok := m.records[id]
 	if !ok || record.UserID != userID || record.RevokedAt != nil {
 		return false, nil
@@ -144,8 +145,7 @@ func (m *memoryPersonalAccessTokens) Revoke(_ context.Context, id, userID string
 	if m.auditErr != nil {
 		return false, m.auditErr
 	}
-	record.RevokedAt = &now
-	m.records[id] = record
+	delete(m.records, id)
 	m.audits = append(m.audits, audit)
 	return true, nil
 }
@@ -240,24 +240,29 @@ func TestAdminPersonalAccessTokenLifecycle(t *testing.T) {
 	if err != nil || user != nil {
 		t.Fatal("revoked token accepted")
 	}
-	ok, err = DeleteAdminPersonalAccessToken(ctx, &domain.AdminUser{ID: "another-user", Roles: []string{"admin"}}, token.ID)
+	if _, exists := store.records[token.ID]; exists {
+		t.Fatal("revoked token record was retained")
+	}
+	deleteToken := domain.AdminPersonalAccessToken{ID: "delete-token", UserID: owner.ID, Name: "delete me"}
+	store.records[deleteToken.ID] = deleteToken
+	ok, err = DeleteAdminPersonalAccessToken(ctx, &domain.AdminUser{ID: "another-user", Roles: []string{"admin"}}, deleteToken.ID)
 	if err != nil || ok {
 		t.Fatal("another user deleted token")
 	}
 	store.auditErr = errors.New("audit unavailable")
-	ok, err = DeleteAdminPersonalAccessToken(ctx, &owner.AdminUser, token.ID)
+	ok, err = DeleteAdminPersonalAccessToken(ctx, &owner.AdminUser, deleteToken.ID)
 	if err == nil || ok {
 		t.Fatal("delete succeeded without audit")
 	}
-	if _, exists := store.records[token.ID]; !exists {
+	if _, exists := store.records[deleteToken.ID]; !exists {
 		t.Fatal("token deleted on audit failure")
 	}
 	store.auditErr = nil
-	ok, err = DeleteAdminPersonalAccessToken(ctx, &owner.AdminUser, token.ID)
+	ok, err = DeleteAdminPersonalAccessToken(ctx, &owner.AdminUser, deleteToken.ID)
 	if err != nil || !ok {
 		t.Fatal("owner could not delete token")
 	}
-	if len(store.audits) != 3 || store.audits[2].Action != "personal_access_token_deleted" || store.audits[2].BeforeValue != token.ID || strings.Contains(fmt.Sprint(store.audits), secret) {
+	if len(store.audits) != 3 || store.audits[2].Action != "personal_access_token_deleted" || store.audits[2].BeforeValue != deleteToken.ID || strings.Contains(fmt.Sprint(store.audits), secret) {
 		t.Fatal("incorrect audit records")
 	}
 }
@@ -307,36 +312,36 @@ func TestPersonalAccessTokenMetadataUpdate(t *testing.T) {
 	adminPersonalAccessTokens = store
 	ctx := context.Background()
 	owner := &domain.AdminUser{ID: "owner", Roles: []string{"admin"}}
-	if _, err := UpdateAdminPersonalAccessToken(ctx, nil, "token", "new", nil); err == nil {
+	if _, err := UpdateAdminPersonalAccessToken(ctx, nil, "token", "new", nil, false); err == nil {
 		t.Fatal("unauthenticated update accepted")
 	}
-	if _, err := UpdateAdminPersonalAccessToken(ctx, &domain.AdminUser{ID: "owner", Roles: []string{"reader"}}, "token", "new", nil); err == nil {
+	if _, err := UpdateAdminPersonalAccessToken(ctx, &domain.AdminUser{ID: "owner", Roles: []string{"reader"}}, "token", "new", nil, false); err == nil {
 		t.Fatal("non-admin update accepted")
 	}
-	if _, err := UpdateAdminPersonalAccessToken(ctx, &domain.AdminUser{ID: "other", Roles: []string{"admin"}}, "token", "new", nil); err == nil {
+	if _, err := UpdateAdminPersonalAccessToken(ctx, &domain.AdminUser{ID: "other", Roles: []string{"admin"}}, "token", "new", nil, false); err == nil {
 		t.Fatal("non-owner update accepted")
 	}
-	if _, err := UpdateAdminPersonalAccessToken(ctx, owner, "missing", "new", nil); err == nil {
+	if _, err := UpdateAdminPersonalAccessToken(ctx, owner, "missing", "new", nil, false); err == nil {
 		t.Fatal("missing token update accepted")
 	}
 	for _, name := range []string{" ", strings.Repeat("x", 101)} {
-		if _, err := UpdateAdminPersonalAccessToken(ctx, owner, "token", name, nil); err == nil {
+		if _, err := UpdateAdminPersonalAccessToken(ctx, owner, "token", name, nil, false); err == nil {
 			t.Fatal("invalid name accepted")
 		}
 	}
 	store.auditErr = errors.New("audit unavailable")
-	if _, err := UpdateAdminPersonalAccessToken(ctx, owner, "token", "new", nil); err == nil || store.records["token"].Name != "old" {
+	if _, err := UpdateAdminPersonalAccessToken(ctx, owner, "token", "new", nil, false); err == nil || store.records["token"].Name != "old" {
 		t.Fatal("update proceeded without audit")
 	}
 	store.auditErr = nil
 	newDescription := "updated"
-	updated, err := UpdateAdminPersonalAccessToken(ctx, owner, "token", "  new  ", &newDescription)
-	if err != nil || updated.Name != "new" || updated.Description == nil || *updated.Description != newDescription || updated.TokenHash != "hash" || len(updated.Scopes) != 2 || !updated.ExpiresAt.Equal(expiry) {
+	updated, err := UpdateAdminPersonalAccessToken(ctx, owner, "token", "  new  ", &newDescription, false)
+	if err != nil || updated.Name != "new" || updated.Description == nil || *updated.Description != newDescription || updated.TokenHash != "hash" || len(updated.Scopes) != 1 || updated.Scopes[0] != PersonalAccessTokenRead || !updated.ExpiresAt.Equal(expiry) {
 		t.Fatalf("incorrect update: %#v %v", updated, err)
 	}
-	updated, err = UpdateAdminPersonalAccessToken(ctx, owner, "token", "new", nil)
-	if err != nil || updated.Description != nil {
-		t.Fatal("description not cleared")
+	updated, err = UpdateAdminPersonalAccessToken(ctx, owner, "token", "new", nil, true)
+	if err != nil || updated.Description != nil || len(updated.Scopes) != 2 || updated.Scopes[1] != PersonalAccessTokenWrite {
+		t.Fatal("description not cleared or write permission not updated")
 	}
 	if len(store.audits) != 2 || store.audits[0].Action != "personal_access_token_updated" || store.audits[0].AfterValue != "token" || strings.Contains(fmt.Sprint(store.audits), "hash") {
 		t.Fatal("invalid update audit")
@@ -372,7 +377,7 @@ func TestPersonalAccessTokenDescriptionValidation(t *testing.T) {
 					t.Fatal("oversized create accepted")
 				}
 				store.records["existing"] = domain.AdminPersonalAccessToken{ID: "existing", UserID: owner.ID, Name: "existing"}
-				if _, err := UpdateAdminPersonalAccessToken(ctx, &owner.AdminUser, "existing", "updated", tc.value); err == nil {
+				if _, err := UpdateAdminPersonalAccessToken(ctx, &owner.AdminUser, "existing", "updated", tc.value, false); err == nil {
 					t.Fatal("oversized update accepted")
 				}
 				return
@@ -383,7 +388,7 @@ func TestPersonalAccessTokenDescriptionValidation(t *testing.T) {
 			if (token.Description == nil) != (tc.expected == nil) || (tc.expected != nil && *token.Description != *tc.expected) {
 				t.Fatalf("create description = %v", token.Description)
 			}
-			updated, err := UpdateAdminPersonalAccessToken(ctx, &owner.AdminUser, token.ID, "updated", tc.value)
+			updated, err := UpdateAdminPersonalAccessToken(ctx, &owner.AdminUser, token.ID, "updated", tc.value, false)
 			if err != nil || (updated.Description == nil) != (tc.expected == nil) || (tc.expected != nil && *updated.Description != *tc.expected) {
 				t.Fatalf("update = %#v, err=%v", updated, err)
 			}

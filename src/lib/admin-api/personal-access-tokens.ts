@@ -77,8 +77,8 @@ const DELETE = gql`
   }
 `;
 const UPDATE = gql`
-  mutation AdminUpdatePersonalAccessTokenMutation($id: ID!, $name: String!, $description: String) {
-    updatePersonalAccessToken(id: $id, name: $name, description: $description) {
+  mutation AdminUpdatePersonalAccessTokenMutation($id: ID!, $name: String!, $description: String, $write: Boolean!) {
+    updatePersonalAccessToken(id: $id, name: $name, description: $description, write: $write) {
       ...PersonalAccessTokenFields
     }
   }
@@ -134,11 +134,11 @@ export async function deletePersonalAccessToken(id: string): Promise<boolean> {
   return result.deletePersonalAccessToken.success;
 }
 
-export async function updatePersonalAccessToken(id: string, name: string, description: string | null) {
+export async function updatePersonalAccessToken(id: string, name: string, description: string | null, write: boolean) {
   const result = await executeAdminGraphQL<
     { updatePersonalAccessToken: PersonalAccessToken },
-    { id: string; name: string; description: string | null }
-  >(UPDATE, { id, name, description });
+    { id: string; name: string; description: string | null; write: boolean }
+  >(UPDATE, { id, name, description, write });
   return result.updatePersonalAccessToken;
 }
 

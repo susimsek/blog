@@ -69,12 +69,12 @@ func (*adminMutationResolver) DeletePersonalAccessToken(ctx context.Context, id 
 	return &model.AdminSessionRevokePayload{Success: success}, nil
 }
 
-func (*adminMutationResolver) UpdatePersonalAccessToken(ctx context.Context, id, name string, description *string) (*model.AdminPersonalAccessToken, error) {
+func (*adminMutationResolver) UpdatePersonalAccessToken(ctx context.Context, id, name string, description *string, write bool) (*model.AdminPersonalAccessToken, error) {
 	user, err := requireAdminUser(ctx)
 	if err != nil {
 		return nil, err
 	}
-	token, err := service.UpdateAdminPersonalAccessToken(ctx, user, id, name, description)
+	token, err := service.UpdateAdminPersonalAccessToken(ctx, user, id, name, description, write)
 	if err != nil {
 		return nil, err
 	}

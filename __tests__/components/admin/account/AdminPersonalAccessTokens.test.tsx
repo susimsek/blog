@@ -122,7 +122,7 @@ it.each(['create', 'detail'] as const)(
       expect(create).toHaveBeenCalledWith(expect.objectContaining({ description: boundary }));
     } else {
       await screen.findByText('updated');
-      expect(update).toHaveBeenCalledWith('1', 'Editor', boundary);
+      expect(update).toHaveBeenCalledWith('1', 'Editor', boundary, true);
     }
   },
 );
@@ -135,7 +135,7 @@ it('preserves non-whitespace FEFF and treats Unicode-only whitespace as an empty
   fireEvent.change(screen.getByLabelText('tokenDescription'), { target: { value: '\u0085\u2003' } });
   fireEvent.click(screen.getByRole('button', { name: 'save' }));
   await screen.findByText('updated');
-  expect(update).toHaveBeenCalledWith('1', 'Editor', null);
+  expect(update).toHaveBeenCalledWith('1', 'Editor', null, true);
 });
 
 it('counts supplementary characters as four UTF-8 bytes and does not trim FEFF', async () => {
@@ -174,6 +174,15 @@ it('shows expired metadata and confirms deletion before updating the list', asyn
   fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'delete' }));
   await waitFor(() => expect(remove).toHaveBeenCalledWith('1'));
   expect(await screen.findByText('empty')).toBeInTheDocument();
+});
+
+it('lists active tokens only when the API response includes revoked tokens', async () => {
+  list.mockResolvedValueOnce([token, { ...token, id: 'revoked', name: 'Revoked token', revokedAt: '2021-02-01' }]);
+  renderPage('list');
+
+  expect(await screen.findByRole('link', { name: 'Editor' })).toBeInTheDocument();
+  expect(screen.queryByRole('link', { name: 'Revoked token' })).not.toBeInTheDocument();
+  expect(screen.queryByText('revoked')).not.toBeInTheDocument();
 });
 
 it('creates with custom expiry and displays the secret only in memory with a separate MCP URL', async () => {
@@ -275,7 +284,7 @@ it('shows an owned token detail and deletes only after confirmation', async () =
   renderPage('detail', '1');
   expect(await screen.findByRole('heading', { name: 'Editor' })).toBeInTheDocument();
   expect(screen.getByLabelText('tokenDescription')).toHaveValue('Publishing');
-  expect(screen.getByText('content:read, content:write')).toBeInTheDocument();
+  expect(screen.getByLabelText('write')).toBeChecked();
   expect(screen.getByText('2020-01-01')).toBeInTheDocument();
   expect(screen.getByText(/expiryDatePrefix 2021-01-01/)).toBeInTheDocument();
   expect(screen.getByText('never')).toBeInTheDocument();
@@ -290,9 +299,9 @@ it('shows an owned token detail and deletes only after confirmation', async () =
   expect(remove).toHaveBeenCalledWith('1');
 });
 
-it('edits only name and description without changing scopes or redisplaying the secret', async () => {
+it('edits name, description, and write permission without redisplaying the secret', async () => {
   list.mockResolvedValueOnce([token]);
-  update.mockResolvedValueOnce({ ...token, name: 'Updated', description: null });
+  update.mockResolvedValueOnce({ ...token, name: 'Updated', description: null, scopes: ['content:read'] });
   renderPage('detail', '1');
   await screen.findByLabelText('name');
   expect(screen.queryByRole('button', { name: 'edit' })).not.toBeInTheDocument();
@@ -302,18 +311,18 @@ it('edits only name and description without changing scopes or redisplaying the 
   expect(screen.queryByLabelText('expiresAt')).not.toBeInTheDocument();
   expect(screen.getByText(/expiryDatePrefix 2021-01-01/)).toBeInTheDocument();
   expect(screen.getByRole('button', { name: 'expiryRegenerateLink' })).toBeInTheDocument();
-  expect(screen.getByText('content:read, content:write')).toBeInTheDocument();
-  expect(screen.queryByLabelText('write')).not.toBeInTheDocument();
+  expect(screen.getByLabelText('write')).toBeChecked();
   expect(screen.queryByLabelText('secret')).not.toBeInTheDocument();
   fireEvent.change(screen.getByLabelText('name'), { target: { value: ' Updated ' } });
   fireEvent.change(screen.getByLabelText('tokenDescription'), { target: { value: ' ' } });
+  fireEvent.click(screen.getByLabelText('write'));
   fireEvent.click(screen.getByRole('button', { name: 'save' }));
   expect(await screen.findByText('updated')).toBeInTheDocument();
-  expect(update).toHaveBeenCalledWith('1', 'Updated', null);
+  expect(update).toHaveBeenCalledWith('1', 'Updated', null, false);
   expect(screen.getByRole('heading', { name: 'Updated' })).toBeInTheDocument();
   expect(screen.getByLabelText('tokenDescription')).toHaveValue('');
   expect(screen.getByRole('button', { name: 'save' })).toBeDisabled();
-  expect(screen.getByText('content:read, content:write')).toBeInTheDocument();
+  expect(screen.getByLabelText('write')).not.toBeChecked();
   expect(screen.queryByLabelText('secret')).not.toBeInTheDocument();
 });
 
@@ -423,7 +432,7 @@ it('warns before regeneration, allows cancellation, and shows the replacement se
   expect(screen.getByText(/\/api\/mcp/)).not.toHaveTextContent('new-secret');
   fireEvent.click(screen.getByRole('button', { name: 'done' }));
   expect(screen.queryByDisplayValue('new-secret')).not.toBeInTheDocument();
-  expect(screen.getByText('content:read, content:write')).toBeInTheDocument();
+  expect(screen.getByLabelText('write')).toBeChecked();
   unmount();
   list.mockResolvedValueOnce([token]);
   renderPage('detail', '1');
@@ -461,7 +470,7 @@ it('supports a custom expiration and prevents duplicate regeneration while pendi
   expect(regenerate).toHaveBeenCalledTimes(1);
 });
 
-it('surfaces ambiguous regeneration failures and rejects revoked tokens', async () => {
+it('surfaces regeneration failures and excludes revoked tokens from detail lookup', async () => {
   list.mockResolvedValueOnce([token]);
   regenerate.mockRejectedValueOnce(new Error('failed'));
   const { unmount } = renderPage('detail', '1');
@@ -473,7 +482,8 @@ it('surfaces ambiguous regeneration failures and rejects revoked tokens', async 
   unmount();
   list.mockResolvedValueOnce([{ ...token, revokedAt: '2021-01-01' }]);
   renderPage('detail', '1');
-  await screen.findByText('revoked');
+  expect(await screen.findByText('notFound')).toBeInTheDocument();
+  expect(screen.queryByText('revoked')).not.toBeInTheDocument();
   expect(screen.queryByRole('button', { name: 'regenerate' })).not.toBeInTheDocument();
 });
 
