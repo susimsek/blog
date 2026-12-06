@@ -1,5 +1,580 @@
 [
   {
+    "id": "docker-compose-healthchecks-dependencies",
+    "title": "Docker Compose Health Checks and Service Dependencies",
+    "publishedDate": "2026-12-06",
+    "updatedDate": "2026-12-06",
+    "category": {
+      "id": "programming",
+      "name": "Programming",
+      "color": "blue",
+      "icon": "code"
+    },
+    "summary": "Use Compose health checks and dependency conditions to coordinate PostgreSQL startup, a schema step, and a worker that recovers from outages.",
+    "thumbnail": "/images/docker-compose-healthchecks-dependencies-thumbnail.webp",
+    "topics": [
+      {
+        "id": "docker",
+        "name": "Docker",
+        "color": "blue"
+      },
+      {
+        "id": "containerization",
+        "name": "Containerization",
+        "color": "orange"
+      }
+    ],
+    "readingTimeMin": 3,
+    "source": "blog",
+    "searchText": "docker compose health checks and service dependencies use compose health checks and dependency conditions to coordinate postgresql startup a schema step and a worker that recovers from outages docker containerization"
+  },
+  {
+    "id": "go-dependency-injection-interface-testing",
+    "title": "Dependency Injection and Interface Testing in Go",
+    "publishedDate": "2026-12-06",
+    "updatedDate": "2026-12-06",
+    "category": {
+      "id": "programming",
+      "name": "Programming",
+      "color": "blue",
+      "icon": "code"
+    },
+    "summary": "Build a Go service with a small injected interface, wire an in-memory adapter, and test validation, failures, and cancellation with a fake.",
+    "thumbnail": "/images/go-dependency-injection-interface-testing-thumbnail.webp",
+    "topics": [
+      {
+        "id": "go",
+        "name": "Go",
+        "color": "brown"
+      },
+      {
+        "id": "testing",
+        "name": "Testing",
+        "color": "orange"
+      }
+    ],
+    "readingTimeMin": 3,
+    "source": "blog",
+    "searchText": "dependency injection and interface testing in go build a go service with a small injected interface wire an in memory adapter and test validation failures and cancellation with a fake go testing"
+  },
+  {
+    "id": "go-file-operations-json",
+    "title": "Go File Operations: Reading, Writing, and JSON",
+    "publishedDate": "2026-12-06",
+    "updatedDate": "2026-12-06",
+    "category": {
+      "id": "programming",
+      "name": "Programming",
+      "color": "blue",
+      "icon": "code"
+    },
+    "summary": "Read and write text files, encode and validate JSON, and handle file errors and cleanup using the Go standard library.",
+    "thumbnail": "/images/go-file-operations-json-thumbnail.webp",
+    "topics": [
+      {
+        "id": "go",
+        "name": "Go",
+        "color": "brown"
+      }
+    ],
+    "readingTimeMin": 3,
+    "source": "blog",
+    "searchText": "go file operations reading writing and json read and write text files encode and validate json and handle file errors and cleanup using the go standard library go"
+  },
+  {
+    "id": "go-websocket-chat",
+    "title": "Build a WebSocket Chat Application with Go",
+    "publishedDate": "2026-12-06",
+    "updatedDate": "2026-12-06",
+    "category": {
+      "id": "programming",
+      "name": "Programming",
+      "color": "blue",
+      "icon": "code"
+    },
+    "summary": "Build a local browser chat with Go and WebSockets, including connection cleanup, bounded queues, and message validation.",
+    "thumbnail": "/images/go-websocket-chat-thumbnail.webp",
+    "topics": [
+      {
+        "id": "go",
+        "name": "Go",
+        "color": "brown"
+      }
+    ],
+    "readingTimeMin": 3,
+    "source": "blog",
+    "searchText": "build a websocket chat application with go build a local browser chat with go and websockets including connection cleanup bounded queues and message validation go"
+  },
+  {
+    "id": "helm-environment-configuration-management",
+    "title": "Managing Environment Configuration with Helm",
+    "publishedDate": "2026-12-06",
+    "updatedDate": "2026-12-06",
+    "category": {
+      "id": "programming",
+      "name": "Programming",
+      "color": "blue",
+      "icon": "code"
+    },
+    "summary": "Layer and validate Helm values, compare rendered environments, and practice explicit upgrades and rollbacks without carrying unexpected overrides.",
+    "thumbnail": "/images/helm-environment-configuration-management-thumbnail.webp",
+    "topics": [
+      {
+        "id": "kubernetes",
+        "name": "Kubernetes",
+        "color": "blue"
+      },
+      {
+        "id": "helm",
+        "name": "Helm",
+        "color": "purple"
+      }
+    ],
+    "readingTimeMin": 4,
+    "source": "blog",
+    "searchText": "managing environment configuration with helm layer and validate helm values compare rendered environments and practice explicit upgrades and rollbacks without carrying unexpected overrides kubernetes helm"
+  },
+  {
+    "id": "java-completablefuture-parallel-operations",
+    "title": "Run Parallel Operations with Java CompletableFuture",
+    "publishedDate": "2026-12-06",
+    "updatedDate": "2026-12-06",
+    "category": {
+      "id": "programming",
+      "name": "Programming",
+      "color": "blue",
+      "icon": "code"
+    },
+    "summary": "Compose independent Java tasks, combine their results, handle failures and timeouts, and shut down their executor in a runnable example.",
+    "thumbnail": "/images/java-completablefuture-parallel-operations-thumbnail.webp",
+    "topics": [
+      {
+        "id": "java",
+        "name": "Java",
+        "color": "red"
+      },
+      {
+        "id": "beginner-guide",
+        "name": "Beginner Guide",
+        "color": "pink"
+      }
+    ],
+    "readingTimeMin": 3,
+    "source": "blog",
+    "searchText": "run parallel operations with java completablefuture compose independent java tasks combine their results handle failures and timeouts and shut down their executor in a runnable example java beginner guide"
+  },
+  {
+    "id": "java-pdf-report-generation",
+    "title": "Generate a PDF Report with Java and PDFBox",
+    "publishedDate": "2026-12-06",
+    "updatedDate": "2026-12-06",
+    "category": {
+      "id": "programming",
+      "name": "Programming",
+      "color": "blue",
+      "icon": "code"
+    },
+    "summary": "Create and verify a paginated PDF report in Java with Apache PDFBox and an embedded Unicode font.",
+    "thumbnail": "/images/java-pdf-report-generation-thumbnail.webp",
+    "topics": [
+      {
+        "id": "java",
+        "name": "Java",
+        "color": "red"
+      },
+      {
+        "id": "beginner-guide",
+        "name": "Beginner Guide",
+        "color": "pink"
+      }
+    ],
+    "readingTimeMin": 3,
+    "source": "blog",
+    "searchText": "generate a pdf report with java and pdfbox create and verify a paginated pdf report in java with apache pdfbox and an embedded unicode font java beginner guide"
+  },
+  {
+    "id": "kafka-partitions-message-ordering",
+    "title": "Kafka Partitions and Message Ordering",
+    "publishedDate": "2026-12-06",
+    "updatedDate": "2026-12-06",
+    "category": {
+      "id": "programming",
+      "name": "Programming",
+      "color": "blue",
+      "icon": "code"
+    },
+    "summary": "Route keyed events to Kafka partitions, inspect their offsets, and understand where ordering guarantees end.",
+    "thumbnail": "/images/kafka-partitions-message-ordering-thumbnail.webp",
+    "topics": [
+      {
+        "id": "kafka",
+        "name": "Kafka",
+        "color": "orange"
+      }
+    ],
+    "readingTimeMin": 4,
+    "source": "blog",
+    "searchText": "kafka partitions and message ordering route keyed events to kafka partitions inspect their offsets and understand where ordering guarantees end kafka"
+  },
+  {
+    "id": "kotlin-exceptions-result",
+    "title": "Exception Handling and Result in Kotlin",
+    "publishedDate": "2026-12-06",
+    "updatedDate": "2026-12-06",
+    "category": {
+      "id": "programming",
+      "name": "Programming",
+      "color": "blue",
+      "icon": "code"
+    },
+    "summary": "Handle file and validation failures in Kotlin with targeted exceptions and Result, then verify success, error propagation, and resource cleanup.",
+    "thumbnail": "/images/kotlin-exceptions-result-thumbnail.webp",
+    "topics": [
+      {
+        "id": "kotlin",
+        "name": "Kotlin",
+        "color": "purple"
+      }
+    ],
+    "readingTimeMin": 3,
+    "source": "blog",
+    "searchText": "exception handling and result in kotlin handle file and validation failures in kotlin with targeted exceptions and result then verify success error propagation and resource cleanup kotlin"
+  },
+  {
+    "id": "kubernetes-cert-manager-tls",
+    "title": "Kubernetes TLS Certificate Management with cert-manager",
+    "publishedDate": "2026-12-06",
+    "updatedDate": "2026-12-06",
+    "category": {
+      "id": "programming",
+      "name": "Programming",
+      "color": "blue",
+      "icon": "code"
+    },
+    "summary": "Issue a local self-signed certificate, then use cert-manager and ACME HTTP-01 to obtain and verify an Ingress certificate.",
+    "thumbnail": "/images/kubernetes-cert-manager-tls-thumbnail.webp",
+    "topics": [
+      {
+        "id": "kubernetes",
+        "name": "Kubernetes",
+        "color": "blue"
+      },
+      {
+        "id": "security",
+        "name": "Security",
+        "color": "yellow"
+      }
+    ],
+    "readingTimeMin": 5,
+    "source": "blog",
+    "searchText": "kubernetes tls certificate management with cert manager issue a local self signed certificate then use cert manager and acme http 01 to obtain and verify an ingress certificate kubernetes security"
+  },
+  {
+    "id": "kubernetes-daemonset-log-collection",
+    "title": "Collect Logs on Every Node with Kubernetes DaemonSets",
+    "publishedDate": "2026-12-06",
+    "updatedDate": "2026-12-06",
+    "category": {
+      "id": "programming",
+      "name": "Programming",
+      "color": "blue",
+      "icon": "code"
+    },
+    "summary": "Run Fluent Bit as a DaemonSet, collect a sample workload’s node-local container logs, and verify the result on each eligible node.",
+    "thumbnail": "/images/kubernetes-daemonset-log-collection-thumbnail.webp",
+    "topics": [
+      {
+        "id": "kubernetes",
+        "name": "Kubernetes",
+        "color": "blue"
+      },
+      {
+        "id": "monitoring",
+        "name": "Monitoring",
+        "color": "cyan"
+      }
+    ],
+    "readingTimeMin": 4,
+    "source": "blog",
+    "searchText": "collect logs on every node with kubernetes daemonsets run fluent bit as a daemonset collect a sample workload s node local container logs and verify the result on each eligible node kubernetes monitoring"
+  },
+  {
+    "id": "kubernetes-headless-service-pod-dns",
+    "title": "Kubernetes Headless Services and Pod DNS",
+    "publishedDate": "2026-12-06",
+    "updatedDate": "2026-12-06",
+    "category": {
+      "id": "programming",
+      "name": "Programming",
+      "color": "blue",
+      "icon": "code"
+    },
+    "summary": "Use a headless Service and StatefulSet to discover individual Pods through DNS, inspect EndpointSlices, and understand readiness and caching.",
+    "thumbnail": "/images/kubernetes-headless-service-pod-dns-thumbnail.webp",
+    "topics": [
+      {
+        "id": "kubernetes",
+        "name": "Kubernetes",
+        "color": "blue"
+      },
+      {
+        "id": "kubernetes-networking",
+        "name": "Kubernetes Networking",
+        "color": "cyan"
+      }
+    ],
+    "readingTimeMin": 4,
+    "source": "blog",
+    "searchText": "kubernetes headless services and pod dns use a headless service and statefulset to discover individual pods through dns inspect endpointslices and understand readiness and caching kubernetes kubernetes networking"
+  },
+  {
+    "id": "nextjs-route-handlers-bff",
+    "title": "Build a Backend for Frontend with Next.js Route Handlers",
+    "publishedDate": "2026-12-06",
+    "updatedDate": "2026-12-06",
+    "category": {
+      "id": "programming",
+      "name": "Programming",
+      "color": "blue",
+      "icon": "code"
+    },
+    "summary": "Build a Next.js Route Handler that validates requests, calls an upstream API, and returns a small frontend-specific response.",
+    "thumbnail": "/images/nextjs-route-handlers-bff-thumbnail.webp",
+    "topics": [
+      {
+        "id": "nextjs",
+        "name": "Next.js",
+        "color": "red"
+      },
+      {
+        "id": "typescript",
+        "name": "TypeScript",
+        "color": "yellow"
+      }
+    ],
+    "readingTimeMin": 3,
+    "source": "blog",
+    "searchText": "build a backend for frontend with next js route handlers build a next js route handler that validates requests calls an upstream api and returns a small frontend specific response next js typescript"
+  },
+  {
+    "id": "react-form-validation-typescript",
+    "title": "React Form Validation with TypeScript",
+    "publishedDate": "2026-12-06",
+    "updatedDate": "2026-12-06",
+    "category": {
+      "id": "programming",
+      "name": "Programming",
+      "color": "blue",
+      "icon": "code"
+    },
+    "summary": "Build a typed React form with field validation, accessible errors, local submission feedback, and a reset flow.",
+    "thumbnail": "/images/react-form-validation-typescript-thumbnail.webp",
+    "topics": [
+      {
+        "id": "react",
+        "name": "React",
+        "color": "cyan"
+      },
+      {
+        "id": "typescript",
+        "name": "TypeScript",
+        "color": "yellow"
+      }
+    ],
+    "readingTimeMin": 3,
+    "source": "blog",
+    "searchText": "react form validation with typescript build a typed react form with field validation accessible errors local submission feedback and a reset flow react typescript"
+  },
+  {
+    "id": "redis-api-rate-limiting",
+    "title": "Redis API Rate Limiting with Atomic Counters",
+    "publishedDate": "2026-12-06",
+    "updatedDate": "2026-12-06",
+    "category": {
+      "id": "programming",
+      "name": "Programming",
+      "color": "blue",
+      "icon": "code"
+    },
+    "summary": "Build a shared per-client API rate limiter with Redis and Node.js, return HTTP 429 with Retry-After, and examine failure and security boundaries.",
+    "thumbnail": "/images/redis-api-rate-limiting-thumbnail.webp",
+    "topics": [
+      {
+        "id": "redis",
+        "name": "Redis",
+        "color": "orange"
+      },
+      {
+        "id": "rest-api",
+        "name": "REST API",
+        "color": "blue"
+      }
+    ],
+    "readingTimeMin": 4,
+    "source": "blog",
+    "searchText": "redis api rate limiting with atomic counters build a shared per client api rate limiter with redis and node js return http 429 with retry after and examine failure and security boundaries redis rest api"
+  },
+  {
+    "id": "spring-boot-email-sending",
+    "title": "Send Email with Spring Boot and SMTP",
+    "publishedDate": "2026-12-06",
+    "updatedDate": "2026-12-06",
+    "category": {
+      "id": "programming",
+      "name": "Programming",
+      "color": "blue",
+      "icon": "code"
+    },
+    "summary": "Send a plain-text email with Spring Boot and SMTP, test the message locally with Mailpit, and configure a secure SMTP provider.",
+    "thumbnail": "/images/spring-boot-email-sending-thumbnail.webp",
+    "topics": [
+      {
+        "id": "spring-boot",
+        "name": "Spring Boot",
+        "color": "green"
+      },
+      {
+        "id": "java",
+        "name": "Java",
+        "color": "red"
+      }
+    ],
+    "readingTimeMin": 3,
+    "source": "blog",
+    "searchText": "send email with spring boot and smtp send a plain text email with spring boot and smtp test the message locally with mailpit and configure a secure smtp provider spring boot java"
+  },
+  {
+    "id": "spring-boot-file-upload-download",
+    "title": "Upload and Download Files with Spring Boot",
+    "publishedDate": "2026-12-06",
+    "updatedDate": "2026-12-06",
+    "category": {
+      "id": "programming",
+      "name": "Programming",
+      "color": "blue",
+      "icon": "code"
+    },
+    "summary": "Build and test a Spring Boot API that stores multipart uploads locally and downloads them using server-generated identifiers.",
+    "thumbnail": "/images/spring-boot-file-upload-download-thumbnail.webp",
+    "topics": [
+      {
+        "id": "spring-boot",
+        "name": "Spring Boot",
+        "color": "green"
+      },
+      {
+        "id": "java",
+        "name": "Java",
+        "color": "red"
+      }
+    ],
+    "readingTimeMin": 3,
+    "source": "blog",
+    "searchText": "upload and download files with spring boot build and test a spring boot api that stores multipart uploads locally and downloads them using server generated identifiers spring boot java"
+  },
+  {
+    "id": "spring-data-jpa-dynamic-filtering",
+    "title": "Dynamic Filtering with Spring Data JPA",
+    "publishedDate": "2026-12-06",
+    "updatedDate": "2026-12-06",
+    "category": {
+      "id": "programming",
+      "name": "Programming",
+      "color": "blue",
+      "icon": "code"
+    },
+    "summary": "Build and test a paginated product search with Spring Data JPA Specifications, optional filters, input validation, and literal text matching.",
+    "thumbnail": "/images/spring-data-jpa-dynamic-filtering-thumbnail.webp",
+    "topics": [
+      {
+        "id": "spring-boot",
+        "name": "Spring Boot",
+        "color": "green"
+      },
+      {
+        "id": "spring-data",
+        "name": "Spring Data",
+        "color": "yellow"
+      },
+      {
+        "id": "jpa",
+        "name": "JPA",
+        "color": "blue"
+      },
+      {
+        "id": "java",
+        "name": "Java",
+        "color": "red"
+      }
+    ],
+    "readingTimeMin": 3,
+    "source": "blog",
+    "searchText": "dynamic filtering with spring data jpa build and test a paginated product search with spring data jpa specifications optional filters input validation and literal text matching spring boot spring data jpa java"
+  },
+  {
+    "id": "spring-security-refresh-token-management",
+    "title": "Refresh Token Rotation with Spring Security",
+    "publishedDate": "2026-12-06",
+    "updatedDate": "2026-12-06",
+    "category": {
+      "id": "programming",
+      "name": "Programming",
+      "color": "blue",
+      "icon": "code"
+    },
+    "summary": "Build a Spring Security demo that rotates refresh tokens, detects reuse, revokes token families, and validates short-lived JWT access tokens.",
+    "thumbnail": "/images/spring-security-refresh-token-management-thumbnail.webp",
+    "topics": [
+      {
+        "id": "spring-boot",
+        "name": "Spring Boot",
+        "color": "green"
+      },
+      {
+        "id": "security",
+        "name": "Security",
+        "color": "yellow"
+      },
+      {
+        "id": "java",
+        "name": "Java",
+        "color": "red"
+      }
+    ],
+    "readingTimeMin": 4,
+    "source": "blog",
+    "searchText": "refresh token rotation with spring security build a spring security demo that rotates refresh tokens detects reuse revokes token families and validates short lived jwt access tokens spring boot security java"
+  },
+  {
+    "id": "terraform-s3-static-site",
+    "title": "Publish a Static Site on S3 with Terraform",
+    "publishedDate": "2026-12-06",
+    "updatedDate": "2026-12-06",
+    "category": {
+      "id": "programming",
+      "name": "Programming",
+      "color": "blue",
+      "icon": "code"
+    },
+    "summary": "Create a public S3 website with Terraform, upload an index and error page, verify the endpoint, and remove the lab resources.",
+    "thumbnail": "/images/terraform-s3-static-site-thumbnail.webp",
+    "topics": [
+      {
+        "id": "terraform",
+        "name": "Terraform",
+        "color": "green"
+      },
+      {
+        "id": "infrastructure-as-code",
+        "name": "Infrastructure as Code",
+        "color": "brown"
+      }
+    ],
+    "readingTimeMin": 4,
+    "source": "blog",
+    "searchText": "publish a static site on s3 with terraform create a public s3 website with terraform upload an index and error page verify the endpoint and remove the lab resources terraform infrastructure as code"
+  },
+  {
     "id": "spring-boot-liquibase-database-migrations",
     "title": "Database Migrations with Spring Boot and Liquibase",
     "publishedDate": "2026-12-06",
