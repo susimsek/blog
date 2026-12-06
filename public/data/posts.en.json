@@ -1,5 +1,650 @@
 [
   {
+    "id": "spring-boot-liquibase-database-migrations",
+    "title": "Database Migrations with Spring Boot and Liquibase",
+    "publishedDate": "2026-12-06",
+    "updatedDate": "2026-12-06",
+    "category": {
+      "id": "programming",
+      "name": "Programming",
+      "color": "blue",
+      "icon": "code"
+    },
+    "summary": "Manage a versioned database schema with Liquibase, run migrations at Spring Boot startup, and verify repeat runs with an isolated integration test.",
+    "thumbnail": "/images/spring-boot-liquibase-database-migrations-thumbnail.webp",
+    "topics": [
+      {
+        "id": "spring-boot",
+        "name": "Spring Boot",
+        "color": "green"
+      },
+      {
+        "id": "database",
+        "name": "Database",
+        "color": "cyan"
+      },
+      {
+        "id": "java",
+        "name": "Java",
+        "color": "red"
+      }
+    ],
+    "readingTimeMin": 4,
+    "searchText": "database migrations with spring boot and liquibase manage a versioned database schema with liquibase run migrations at spring boot startup and verify repeat runs with an isolated integration test spring boot database java",
+    "source": "blog"
+  },
+  {
+    "id": "spring-data-jpa-optimistic-locking",
+    "title": "Spring Data JPA Optimistic Locking with @Version",
+    "publishedDate": "2026-12-06",
+    "updatedDate": "2026-12-06",
+    "category": {
+      "id": "programming",
+      "name": "Programming",
+      "color": "blue",
+      "icon": "code"
+    },
+    "summary": "Prevent lost updates with a JPA version field, reproduce a stale write in an integration test, and handle conflicts at transaction boundaries.",
+    "thumbnail": "/images/spring-data-jpa-optimistic-locking-thumbnail.webp",
+    "topics": [
+      {
+        "id": "spring-boot",
+        "name": "Spring Boot",
+        "color": "green"
+      },
+      {
+        "id": "spring-data",
+        "name": "Spring Data",
+        "color": "yellow"
+      },
+      {
+        "id": "jpa",
+        "name": "JPA",
+        "color": "blue"
+      },
+      {
+        "id": "java",
+        "name": "Java",
+        "color": "red"
+      }
+    ],
+    "readingTimeMin": 4,
+    "searchText": "spring data jpa optimistic locking with version prevent lost updates with a jpa version field reproduce a stale write in an integration test and handle conflicts at transaction boundaries spring boot spring data jpa java",
+    "source": "blog"
+  },
+  {
+    "id": "spring-boot-webmvctest-mockmvc",
+    "title": "Spring Boot REST API Tests with MockMvc",
+    "publishedDate": "2026-12-06",
+    "updatedDate": "2026-12-06",
+    "category": {
+      "id": "programming",
+      "name": "Programming",
+      "color": "blue",
+      "icon": "code"
+    },
+    "summary": "Test a Spring MVC REST controller with @WebMvcTest and MockMvc, covering JSON responses, validation, missing resources, and service interactions.",
+    "thumbnail": "/images/spring-boot-webmvctest-mockmvc-thumbnail.webp",
+    "topics": [
+      {
+        "id": "spring-boot",
+        "name": "Spring Boot",
+        "color": "green"
+      },
+      {
+        "id": "testing",
+        "name": "Testing",
+        "color": "orange"
+      },
+      {
+        "id": "java",
+        "name": "Java",
+        "color": "red"
+      }
+    ],
+    "readingTimeMin": 3,
+    "searchText": "spring boot rest api tests with mockmvc test a spring mvc rest controller with webmvctest and mockmvc covering json responses validation missing resources and service interactions spring boot testing java",
+    "source": "blog"
+  },
+  {
+    "id": "spring-data-jpa-n-plus-one",
+    "title": "Fixing N+1 Queries with Spring Data JPA",
+    "publishedDate": "2026-12-06",
+    "updatedDate": "2026-12-06",
+    "category": {
+      "id": "programming",
+      "name": "Programming",
+      "color": "blue",
+      "icon": "code"
+    },
+    "summary": "Reproduce N+1 queries with Hibernate, then compare JOIN FETCH and EntityGraph using a complete Spring Data JPA test.",
+    "thumbnail": "/images/spring-data-jpa-n-plus-one-thumbnail.webp",
+    "topics": [
+      {
+        "id": "spring-boot",
+        "name": "Spring Boot",
+        "color": "green"
+      },
+      {
+        "id": "spring-data",
+        "name": "Spring Data",
+        "color": "yellow"
+      },
+      {
+        "id": "jpa",
+        "name": "JPA",
+        "color": "blue"
+      },
+      {
+        "id": "java",
+        "name": "Java",
+        "color": "red"
+      }
+    ],
+    "readingTimeMin": 4,
+    "searchText": "fixing n 1 queries with spring data jpa reproduce n 1 queries with hibernate then compare join fetch and entitygraph using a complete spring data jpa test spring boot spring data jpa java",
+    "source": "blog"
+  },
+  {
+    "id": "java-stream-api-collections",
+    "title": "Filter and Group Collections with Java Streams",
+    "publishedDate": "2026-12-06",
+    "updatedDate": "2026-12-06",
+    "category": {
+      "id": "programming",
+      "name": "Programming",
+      "color": "blue",
+      "icon": "code"
+    },
+    "summary": "Use Java streams to filter inventory, transform names, group items, and handle duplicate keys, with a runnable example and tests.",
+    "thumbnail": "/images/java-stream-api-collections-thumbnail.webp",
+    "topics": [
+      {
+        "id": "java",
+        "name": "Java",
+        "color": "red"
+      },
+      {
+        "id": "beginner-guide",
+        "name": "Beginner Guide",
+        "color": "pink"
+      }
+    ],
+    "readingTimeMin": 3,
+    "searchText": "filter and group collections with java streams use java streams to filter inventory transform names group items and handle duplicate keys with a runnable example and tests java beginner guide",
+    "source": "blog"
+  },
+  {
+    "id": "kotlin-collections-transformations",
+    "title": "Filtering and Transforming Kotlin Collections",
+    "publishedDate": "2026-12-06",
+    "updatedDate": "2026-12-06",
+    "category": {
+      "id": "programming",
+      "name": "Programming",
+      "color": "blue",
+      "icon": "code"
+    },
+    "summary": "Filter inventory, transform nullable values, group and count records, and compare eager collections with lazy sequences using a tested Kotlin example.",
+    "thumbnail": "/images/kotlin-collections-transformations-thumbnail.webp",
+    "topics": [
+      {
+        "id": "kotlin",
+        "name": "Kotlin",
+        "color": "purple"
+      }
+    ],
+    "readingTimeMin": 3,
+    "searchText": "filtering and transforming kotlin collections filter inventory transform nullable values group and count records and compare eager collections with lazy sequences using a tested kotlin example kotlin",
+    "source": "blog"
+  },
+  {
+    "id": "go-http-api-testing-httptest",
+    "title": "Testing Go HTTP APIs with httptest",
+    "publishedDate": "2026-12-06",
+    "updatedDate": "2026-12-06",
+    "category": {
+      "id": "programming",
+      "name": "Programming",
+      "color": "blue",
+      "icon": "code"
+    },
+    "summary": "Test a JSON endpoint with table-driven handler cases and a local HTTP server using only the Go standard library.",
+    "thumbnail": "/images/go-http-api-testing-httptest-thumbnail.webp",
+    "topics": [
+      {
+        "id": "go",
+        "name": "Go",
+        "color": "brown"
+      },
+      {
+        "id": "rest-api",
+        "name": "REST API",
+        "color": "blue"
+      },
+      {
+        "id": "testing",
+        "name": "Testing",
+        "color": "orange"
+      }
+    ],
+    "readingTimeMin": 3,
+    "searchText": "testing go http apis with httptest test a json endpoint with table driven handler cases and a local http server using only the go standard library go rest api testing",
+    "source": "blog"
+  },
+  {
+    "id": "go-json-request-validation",
+    "title": "Validate JSON Requests in Go REST APIs",
+    "publishedDate": "2026-12-06",
+    "updatedDate": "2026-12-06",
+    "category": {
+      "id": "programming",
+      "name": "Programming",
+      "color": "blue",
+      "icon": "code"
+    },
+    "summary": "Build and test a Go HTTP endpoint that limits JSON bodies, checks request fields, and returns predictable errors for invalid input.",
+    "thumbnail": "/images/go-json-request-validation-thumbnail.webp",
+    "topics": [
+      {
+        "id": "go",
+        "name": "Go",
+        "color": "brown"
+      },
+      {
+        "id": "rest-api",
+        "name": "REST API",
+        "color": "blue"
+      },
+      {
+        "id": "security",
+        "name": "Security",
+        "color": "yellow"
+      }
+    ],
+    "readingTimeMin": 3,
+    "searchText": "validate json requests in go rest apis build and test a go http endpoint that limits json bodies checks request fields and returns predictable errors for invalid input go rest api security",
+    "source": "blog"
+  },
+  {
+    "id": "go-worker-pool-concurrency",
+    "title": "Build a Bounded Worker Pool in Go",
+    "publishedDate": "2026-12-06",
+    "updatedDate": "2026-12-06",
+    "category": {
+      "id": "programming",
+      "name": "Programming",
+      "color": "blue",
+      "icon": "code"
+    },
+    "summary": "Limit concurrent work and queued jobs in Go with a worker pool that handles per-job errors, backpressure, cancellation, and shutdown.",
+    "thumbnail": "/images/go-worker-pool-concurrency-thumbnail.webp",
+    "topics": [
+      {
+        "id": "go",
+        "name": "Go",
+        "color": "brown"
+      },
+      {
+        "id": "concurrency",
+        "name": "Concurrency",
+        "color": "purple"
+      },
+      {
+        "id": "async-tasks",
+        "name": "Async Tasks",
+        "color": "blue"
+      }
+    ],
+    "readingTimeMin": 3,
+    "searchText": "build a bounded worker pool in go limit concurrent work and queued jobs in go with a worker pool that handles per job errors backpressure cancellation and shutdown go concurrency async tasks",
+    "source": "blog"
+  },
+  {
+    "id": "kubernetes-kustomize-environments",
+    "title": "Kubernetes Kustomize Bases and Environment Overlays",
+    "publishedDate": "2026-12-06",
+    "updatedDate": "2026-12-06",
+    "category": {
+      "id": "programming",
+      "name": "Programming",
+      "color": "blue",
+      "icon": "code"
+    },
+    "summary": "Build a shared Kubernetes base and development and production overlays, then render, test, and deploy their environment-specific resources.",
+    "thumbnail": "/images/kubernetes-kustomize-environments-thumbnail.webp",
+    "topics": [
+      {
+        "id": "kubernetes",
+        "name": "Kubernetes",
+        "color": "blue"
+      },
+      {
+        "id": "configuration",
+        "name": "Configuration",
+        "color": "cyan"
+      }
+    ],
+    "readingTimeMin": 4,
+    "searchText": "kubernetes kustomize bases and environment overlays build a shared kubernetes base and development and production overlays then render test and deploy their environment specific resources kubernetes configuration",
+    "source": "blog"
+  },
+  {
+    "id": "kubernetes-pvc-backup-restore",
+    "title": "Kubernetes PVC Backup and Restore",
+    "publishedDate": "2026-12-06",
+    "updatedDate": "2026-12-06",
+    "category": {
+      "id": "programming",
+      "name": "Programming",
+      "color": "blue",
+      "icon": "code"
+    },
+    "summary": "Create a CSI snapshot and a separate file archive, restore a PVC, and verify the recovered data in an isolated Kubernetes example.",
+    "thumbnail": "/images/kubernetes-pvc-backup-restore-thumbnail.webp",
+    "topics": [
+      {
+        "id": "kubernetes",
+        "name": "Kubernetes",
+        "color": "blue"
+      },
+      {
+        "id": "persistent-storage",
+        "name": "Persistent Storage",
+        "color": "green"
+      }
+    ],
+    "readingTimeMin": 5,
+    "searchText": "kubernetes pvc backup and restore create a csi snapshot and a separate file archive restore a pvc and verify the recovered data in an isolated kubernetes example kubernetes persistent storage",
+    "source": "blog"
+  },
+  {
+    "id": "kubernetes-network-troubleshooting",
+    "title": "Kubernetes Network Troubleshooting from Pod to Service",
+    "publishedDate": "2026-12-06",
+    "updatedDate": "2026-12-06",
+    "category": {
+      "id": "programming",
+      "name": "Programming",
+      "color": "blue",
+      "icon": "code"
+    },
+    "summary": "Trace a request from a client Pod through DNS and a Service to its endpoints, then diagnose selector, port, readiness, and NetworkPolicy failures.",
+    "thumbnail": "/images/kubernetes-network-troubleshooting-thumbnail.webp",
+    "topics": [
+      {
+        "id": "kubernetes",
+        "name": "Kubernetes",
+        "color": "blue"
+      },
+      {
+        "id": "containerization",
+        "name": "Containerization",
+        "color": "orange"
+      }
+    ],
+    "readingTimeMin": 5,
+    "searchText": "kubernetes network troubleshooting from pod to service trace a request from a client pod through dns and a service to its endpoints then diagnose selector port readiness and networkpolicy failures kubernetes containerization",
+    "source": "blog"
+  },
+  {
+    "id": "helm-template-functions",
+    "title": "Helm Templates: Include, With, and Range",
+    "publishedDate": "2026-12-06",
+    "updatedDate": "2026-12-06",
+    "category": {
+      "id": "programming",
+      "name": "Programming",
+      "color": "blue",
+      "icon": "code"
+    },
+    "summary": "Build and test a Helm chart that uses named templates, scoped values, loops, and pipelines to render a ConfigMap.",
+    "thumbnail": "/images/helm-template-functions-thumbnail.webp",
+    "topics": [
+      {
+        "id": "kubernetes",
+        "name": "Kubernetes",
+        "color": "blue"
+      },
+      {
+        "id": "helm",
+        "name": "Helm",
+        "color": "purple"
+      }
+    ],
+    "readingTimeMin": 4,
+    "searchText": "helm templates include with and range build and test a helm chart that uses named templates scoped values loops and pipelines to render a configmap kubernetes helm",
+    "source": "blog"
+  },
+  {
+    "id": "terraform-sensitive-variables-secrets",
+    "title": "Terraform Sensitive Variables and Secrets",
+    "publishedDate": "2026-12-06",
+    "updatedDate": "2026-12-06",
+    "category": {
+      "id": "programming",
+      "name": "Programming",
+      "color": "blue",
+      "icon": "code"
+    },
+    "summary": "Mark Terraform inputs as sensitive, inspect what still reaches state and plans, and choose safer paths for secrets with ephemeral values.",
+    "thumbnail": "/images/terraform-sensitive-variables-secrets-thumbnail.webp",
+    "topics": [
+      {
+        "id": "terraform",
+        "name": "Terraform",
+        "color": "green"
+      },
+      {
+        "id": "infrastructure-as-code",
+        "name": "Infrastructure as Code",
+        "color": "brown"
+      },
+      {
+        "id": "security",
+        "name": "Security",
+        "color": "yellow"
+      }
+    ],
+    "readingTimeMin": 5,
+    "searchText": "terraform sensitive variables and secrets mark terraform inputs as sensitive inspect what still reaches state and plans and choose safer paths for secrets with ephemeral values terraform infrastructure as code security",
+    "source": "blog"
+  },
+  {
+    "id": "docker-volume-backup-restore",
+    "title": "Back Up and Restore Docker Volumes",
+    "publishedDate": "2026-12-06",
+    "updatedDate": "2026-12-06",
+    "category": {
+      "id": "programming",
+      "name": "Programming",
+      "color": "blue",
+      "icon": "code"
+    },
+    "summary": "Archive a Docker named volume, restore it into a fresh volume, and verify the data while accounting for application consistency and backup security.",
+    "thumbnail": "/images/docker-volume-backup-restore-thumbnail.webp",
+    "topics": [
+      {
+        "id": "docker",
+        "name": "Docker",
+        "color": "blue"
+      },
+      {
+        "id": "containerization",
+        "name": "Containerization",
+        "color": "orange"
+      }
+    ],
+    "readingTimeMin": 4,
+    "searchText": "back up and restore docker volumes archive a docker named volume restore it into a fresh volume and verify the data while accounting for application consistency and backup security docker containerization",
+    "source": "blog"
+  },
+  {
+    "id": "kafka-schema-registry-avro",
+    "title": "Kafka Schema Registry and Avro Schema Evolution",
+    "publishedDate": "2026-12-06",
+    "updatedDate": "2026-12-06",
+    "category": {
+      "id": "programming",
+      "name": "Programming",
+      "color": "blue",
+      "icon": "code"
+    },
+    "summary": "Publish Avro events with Kafka and Schema Registry, test compatible schema changes, and understand how readers handle older records.",
+    "thumbnail": "/images/kafka-schema-registry-avro-thumbnail.webp",
+    "topics": [
+      {
+        "id": "kafka",
+        "name": "Kafka",
+        "color": "orange"
+      },
+      {
+        "id": "java",
+        "name": "Java",
+        "color": "red"
+      }
+    ],
+    "readingTimeMin": 5,
+    "searchText": "kafka schema registry and avro schema evolution publish avro events with kafka and schema registry test compatible schema changes and understand how readers handle older records kafka java",
+    "source": "blog"
+  },
+  {
+    "id": "redis-cache-stampede",
+    "title": "Preventing Redis Cache Stampedes",
+    "publishedDate": "2026-12-06",
+    "updatedDate": "2026-12-06",
+    "category": {
+      "id": "programming",
+      "name": "Programming",
+      "color": "blue",
+      "icon": "code"
+    },
+    "summary": "Use a Redis lease, bounded retries, and ownership-checked writes to reduce concurrent cache misses, then test the races against a real server.",
+    "thumbnail": "/images/redis-cache-stampede-thumbnail.webp",
+    "topics": [
+      {
+        "id": "redis",
+        "name": "Redis",
+        "color": "orange"
+      },
+      {
+        "id": "caching",
+        "name": "Caching",
+        "color": "brown"
+      }
+    ],
+    "readingTimeMin": 4,
+    "searchText": "preventing redis cache stampedes use a redis lease bounded retries and ownership checked writes to reduce concurrent cache misses then test the races against a real server redis caching",
+    "source": "blog"
+  },
+  {
+    "id": "nextjs-internationalization-app-router",
+    "title": "Next.js App Router Internationalization",
+    "publishedDate": "2026-12-06",
+    "updatedDate": "2026-12-06",
+    "category": {
+      "id": "programming",
+      "name": "Programming",
+      "color": "blue",
+      "icon": "code"
+    },
+    "summary": "Build English and Turkish routes with App Router, typed dictionaries, locale-aware metadata, and checks for a static export.",
+    "thumbnail": "/images/nextjs-internationalization-app-router-thumbnail.webp",
+    "topics": [
+      {
+        "id": "nextjs",
+        "name": "Next.js",
+        "color": "red"
+      },
+      {
+        "id": "react",
+        "name": "React",
+        "color": "cyan"
+      },
+      {
+        "id": "typescript",
+        "name": "TypeScript",
+        "color": "yellow"
+      }
+    ],
+    "readingTimeMin": 3,
+    "searchText": "next js app router internationalization build english and turkish routes with app router typed dictionaries locale aware metadata and checks for a static export next js react typescript",
+    "source": "blog"
+  },
+  {
+    "id": "react-custom-hooks",
+    "title": "Reusable Stateful Logic with React Custom Hooks",
+    "publishedDate": "2026-12-06",
+    "updatedDate": "2026-12-06",
+    "category": {
+      "id": "programming",
+      "name": "Programming",
+      "color": "blue",
+      "icon": "code"
+    },
+    "summary": "Extract a typed debounce hook, use it in two independent inputs, and test timing, updates, and cleanup with React Testing Library.",
+    "thumbnail": "/images/react-custom-hooks-thumbnail.webp",
+    "topics": [
+      {
+        "id": "react",
+        "name": "React",
+        "color": "cyan"
+      },
+      {
+        "id": "typescript",
+        "name": "TypeScript",
+        "color": "yellow"
+      },
+      {
+        "id": "testing",
+        "name": "Testing",
+        "color": "orange"
+      }
+    ],
+    "readingTimeMin": 3,
+    "searchText": "reusable stateful logic with react custom hooks extract a typed debounce hook use it in two independent inputs and test timing updates and cleanup with react testing library react typescript testing",
+    "source": "blog"
+  },
+  {
+    "id": "openzeppelin-erc1155-multi-token",
+    "title": "Build an ERC-1155 Multi-Token Contract with OpenZeppelin",
+    "publishedDate": "2026-12-06",
+    "updatedDate": "2026-12-06",
+    "category": {
+      "id": "programming",
+      "name": "Programming",
+      "color": "blue",
+      "icon": "code"
+    },
+    "summary": "Build and test an owner-minted ERC-1155 contract with single and batch transfers, operator approvals, receiver checks, and token metadata.",
+    "thumbnail": "/images/openzeppelin-erc1155-multi-token-thumbnail.webp",
+    "topics": [
+      {
+        "id": "solidity",
+        "name": "Solidity",
+        "color": "purple"
+      },
+      {
+        "id": "openzeppelin",
+        "name": "OpenZeppelin",
+        "color": "green"
+      },
+      {
+        "id": "ethereum",
+        "name": "Ethereum",
+        "color": "red"
+      },
+      {
+        "id": "testing",
+        "name": "Testing",
+        "color": "orange"
+      }
+    ],
+    "readingTimeMin": 3,
+    "searchText": "build an erc 1155 multi token contract with openzeppelin build and test an owner minted erc 1155 contract with single and batch transfers operator approvals receiver checks and token metadata solidity openzeppelin ethereum testing",
+    "source": "blog"
+  },
+  {
     "id": "java-collections-inventory-list-set-map",
     "title": "Build an Inventory with Java Collections",
     "summary": "Build a small Java inventory and learn when an ordered List, a unique-value Set, and a key-based Map each make the code simpler.",
