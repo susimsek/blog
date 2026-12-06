@@ -1,6 +1,6 @@
 ---
 title: 'Build a Bounded Worker Pool in Go'
-publishedDate: '2026-12-06'
+publishedDate: '2026-10-27'
 category:
   id: programming
   name: Programming

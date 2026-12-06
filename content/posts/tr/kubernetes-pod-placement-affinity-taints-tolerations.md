@@ -1,6 +1,6 @@
 ---
 title: 'Kubernetes’te Pod Yerleşimini Yönetme'
-publishedDate: '2026-11-27'
+publishedDate: '2026-08-05'
 updatedDate: '2026-11-29'
 category:
   id: programming

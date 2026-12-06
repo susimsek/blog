@@ -1,12 +1,12 @@
 ---
 title: 'Spring Boot Asenkron Görevler'
-publishedDate: '2025-02-20'
+publishedDate: '2026-06-06'
 category:
   id: programming
   name: Programlama
   color: blue
   icon: code
-updatedDate: '2025-02-21'
+updatedDate: '2026-06-06'
 summary: 'Spring Boot ile @Async kullanarak görevleri ana threadi engellemeden asenkron olarak nasıl çalıştıracağınızı öğrenin.'
 thumbnail: '/images/spring-boot-async-thumbnail.webp'
 readingTime: '3 dk okuma'

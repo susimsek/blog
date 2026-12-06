@@ -1,6 +1,6 @@
 ---
 title: 'Go ile WebSocket Tabanlı Sohbet Uygulaması Geliştirme'
-publishedDate: '2026-12-06'
+publishedDate: '2026-11-21'
 category:
   id: programming
   name: Programlama

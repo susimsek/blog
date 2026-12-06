@@ -1,6 +1,6 @@
 ---
 title: 'Preventing Redis Cache Stampedes'
-publishedDate: '2026-12-06'
+publishedDate: '2026-10-19'
 category:
   id: programming
   name: Programming

@@ -1,6 +1,6 @@
 ---
 title: 'Docker Compose ile Yerel Geliştirme Ortamı'
-publishedDate: '2026-12-05'
+publishedDate: '2026-09-06'
 category:
   id: programming
   name: Programlama

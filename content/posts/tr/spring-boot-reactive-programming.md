@@ -1,12 +1,12 @@
 ---
 title: 'Spring Boot Reaktif Programlama'
-publishedDate: '2025-02-19'
+publishedDate: '2026-06-04'
 category:
   id: programming
   name: Programlama
   color: blue
   icon: code
-updatedDate: '2025-02-20'
+updatedDate: '2026-06-04'
 summary: 'Spring Boot ile Project Reactor ve WebFlux kullanarak yüksek performanslı, eşzamanlı işleme sahip reaktif uygulamalar oluşturmayı öğrenin.'
 thumbnail: '/images/spring-boot-reactive-thumbnail.webp'
 readingTime: '3 dk okuma'

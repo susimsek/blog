@@ -1,6 +1,6 @@
 ---
 title: 'Upgrading to Spring Boot 4.2: A Practical Migration from 3.x'
-publishedDate: '2026-12-05'
+publishedDate: '2026-09-04'
 category:
   id: programming
   name: Programming

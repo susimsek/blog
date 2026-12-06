@@ -1,6 +1,6 @@
 ---
 title: 'REST API Idempotency Keys: Safely Handle Retries'
-publishedDate: '2026-12-06'
+publishedDate: '2026-09-16'
 category:
   id: programming
   name: Programming

@@ -1,6 +1,6 @@
 ---
 title: 'Database Migrations with Spring Boot and Liquibase'
-publishedDate: '2026-12-06'
+publishedDate: '2026-11-04'
 category:
   id: programming
   name: Programming

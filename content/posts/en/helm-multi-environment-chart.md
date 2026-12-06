@@ -1,6 +1,6 @@
 ---
 title: 'One Helm Chart, Multiple Environments'
-publishedDate: '2026-11-26'
+publishedDate: '2026-07-28'
 category:
   id: programming
   name: Programming

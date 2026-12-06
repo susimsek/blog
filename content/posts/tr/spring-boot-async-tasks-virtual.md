@@ -1,12 +1,12 @@
 ---
 title: 'Spring Boot Sanal Thread’li Asenkron Görevler'
-publishedDate: '2025-04-26'
+publishedDate: '2026-06-15'
 category:
   id: programming
   name: Programlama
   color: blue
   icon: code
-updatedDate: '2025-04-27'
+updatedDate: '2026-06-15'
 summary: 'Spring Boot’ta JDK 21 sanal thread’leri ve `@Async` anotasyonunu kullanarak hafif ve ölçeklenebilir asenkron görevleri nasıl oluşturacağınızı öğrenin.'
 thumbnail: '/images/spring-boot-async-virtual-thumbnail.webp'
 readingTime: '3 dk okuma'

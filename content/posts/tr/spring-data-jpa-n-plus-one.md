@@ -1,6 +1,6 @@
 ---
 title: 'Spring Data JPA ile N+1 Sorgularını Çözmek'
-publishedDate: '2026-12-06'
+publishedDate: '2026-11-01'
 category:
   id: programming
   name: Programlama

@@ -1,6 +1,6 @@
 ---
 title: 'Go Concurrency with Goroutines and Channels'
-publishedDate: '2026-11-25'
+publishedDate: '2026-07-15'
 category:
   id: programming
   name: Programming

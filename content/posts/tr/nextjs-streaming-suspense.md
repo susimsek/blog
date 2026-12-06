@@ -1,6 +1,6 @@
 ---
 title: 'Next.js’te Suspense ile Streaming: Sayfayı Parça Parça Oluşturma'
-publishedDate: '2026-12-06'
+publishedDate: '2026-09-24'
 updatedDate: '2026-12-06'
 category:
   id: programming

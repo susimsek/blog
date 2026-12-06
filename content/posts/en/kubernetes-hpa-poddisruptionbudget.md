@@ -1,6 +1,6 @@
 ---
 title: 'Kubernetes Scaling and Safer Deployments with HPA and PodDisruptionBudget'
-publishedDate: '2026-11-24'
+publishedDate: '2026-07-09'
 category:
   id: programming
   name: Programming

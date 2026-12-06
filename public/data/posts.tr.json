@@ -1,8 +1,332 @@
 [
   {
+    "id": "spring-boot-websocket-live-notifications",
+    "title": "Spring Boot’ta WebSocket ile Gerçek Zamanlı Bildirimler",
+    "publishedDate": "2026-12-05",
+    "updatedDate": "2026-12-06",
+    "category": {
+      "id": "programming",
+      "name": "Programlama",
+      "color": "blue",
+      "icon": "code"
+    },
+    "summary": "Spring Boot, WebSocket üzerinden STOMP ve doğrulanan bir HTTP isteğiyle yerel bir gerçek zamanlı bildirim örneği oluşturun.",
+    "thumbnail": "/images/spring-boot-websocket-live-notifications-thumbnail.webp",
+    "topics": [
+      {
+        "id": "spring-boot",
+        "name": "Spring Boot",
+        "color": "green"
+      },
+      {
+        "id": "java",
+        "name": "Java",
+        "color": "red"
+      }
+    ],
+    "readingTimeMin": 3,
+    "source": "blog",
+    "searchText": "spring boot ta websocket ile gercek zamanli bildirimler spring boot websocket uzerinden stomp ve dogrulanan bir http istegiyle yerel bir gercek zamanli bildirim ornegi olusturun spring boot java"
+  },
+  {
+    "id": "spring-boot-application-events-eventlistener",
+    "title": "Spring Boot Uygulama Olayları ve EventListener",
+    "publishedDate": "2026-12-04",
+    "updatedDate": "2026-12-06",
+    "category": {
+      "id": "programming",
+      "name": "Programlama",
+      "color": "blue",
+      "icon": "code"
+    },
+    "summary": "Spring Boot ile özel bir uygulama olayı yayınlayıp dinleyin; senkron iletimi ve dinleyici hatalarını gözlemleyin.",
+    "thumbnail": "/images/spring-boot-application-events-eventlistener-thumbnail.webp",
+    "topics": [
+      {
+        "id": "spring-boot",
+        "name": "Spring Boot",
+        "color": "green"
+      },
+      {
+        "id": "java",
+        "name": "Java",
+        "color": "red"
+      }
+    ],
+    "readingTimeMin": 3,
+    "source": "blog",
+    "searchText": "spring boot uygulama olaylari ve eventlistener spring boot ile ozel bir uygulama olayi yayinlayip dinleyin senkron iletimi ve dinleyici hatalarini gozlemleyin spring boot java"
+  },
+  {
+    "id": "spring-data-jpa-soft-delete",
+    "title": "Spring Data JPA ile Soft Delete",
+    "publishedDate": "2026-12-03",
+    "updatedDate": "2026-12-06",
+    "category": {
+      "id": "programming",
+      "name": "Programlama",
+      "color": "blue",
+      "icon": "code"
+    },
+    "summary": "Spring Data JPA ile Hibernate soft delete özelliğini kullanın, saklanan satırları doğrulayın ve bir kaydı veritabanında geri yükleyin.",
+    "thumbnail": "/images/spring-data-jpa-soft-delete-thumbnail.webp",
+    "topics": [
+      {
+        "id": "spring-boot",
+        "name": "Spring Boot",
+        "color": "green"
+      },
+      {
+        "id": "spring-data",
+        "name": "Spring Data",
+        "color": "yellow"
+      },
+      {
+        "id": "jpa",
+        "name": "JPA",
+        "color": "blue"
+      },
+      {
+        "id": "java",
+        "name": "Java",
+        "color": "red"
+      }
+    ],
+    "readingTimeMin": 3,
+    "source": "blog",
+    "searchText": "spring data jpa ile soft delete spring data jpa ile hibernate soft delete ozelligini kullanin saklanan satirlari dogrulayin ve bir kaydi veritabaninda geri yukleyin spring boot spring data jpa java"
+  },
+  {
+    "id": "docker-build-cache-optimization",
+    "title": "Docker Build Cache ile Daha Hızlı İmaj Oluşturma",
+    "publishedDate": "2026-12-02",
+    "updatedDate": "2026-12-06",
+    "category": {
+      "id": "programming",
+      "name": "Programlama",
+      "color": "blue",
+      "icon": "code"
+    },
+    "summary": "Dockerfile katmanlarını sıralayın ve BuildKit önbellek bağlamasıyla küçük bir Node.js uygulamasının yeniden derlenmesinde gereksiz indirmeleri azaltın.",
+    "thumbnail": "/images/docker-build-cache-optimization-thumbnail.webp",
+    "topics": [
+      {
+        "id": "docker",
+        "name": "Docker",
+        "color": "blue"
+      },
+      {
+        "id": "containerization",
+        "name": "Konteynerizasyon",
+        "color": "orange"
+      }
+    ],
+    "readingTimeMin": 3,
+    "source": "blog",
+    "searchText": "docker build cache ile daha hizli imaj olusturma dockerfile katmanlarini siralayin ve buildkit onbellek baglamasiyla kucuk bir node js uygulamasinin yeniden derlenmesinde gereksiz indirmeleri azaltin docker konteynerizasyon"
+  },
+  {
+    "id": "terraform-dynamic-blocks-nested-structures",
+    "title": "Terraform’da Dinamik Bloklar ve İç İçe Yapılar",
+    "publishedDate": "2026-12-01",
+    "updatedDate": "2026-12-06",
+    "category": {
+      "id": "programming",
+      "name": "Programlama",
+      "color": "blue",
+      "icon": "code"
+    },
+    "summary": "Türlenmiş girdiden iç içe Terraform blokları oluşturun ve AWS dinleyici kuralını yerel olarak sahte sağlayıcıyla test edin.",
+    "thumbnail": "/images/terraform-dynamic-blocks-nested-structures-thumbnail.webp",
+    "topics": [
+      {
+        "id": "terraform",
+        "name": "Terraform",
+        "color": "green"
+      },
+      {
+        "id": "infrastructure-as-code",
+        "name": "Kod Olarak Altyapı",
+        "color": "brown"
+      }
+    ],
+    "readingTimeMin": 3,
+    "source": "blog",
+    "searchText": "terraform da dinamik bloklar ve ic ice yapilar turlenmis girdiden ic ice terraform bloklari olusturun ve aws dinleyici kuralini yerel olarak sahte saglayiciyla test edin terraform kod olarak altyapi"
+  },
+  {
+    "id": "spring-boot-api-versioning",
+    "title": "Spring Boot ile API Versiyonlama",
+    "publishedDate": "2026-11-30",
+    "updatedDate": "2026-12-06",
+    "category": {
+      "id": "programming",
+      "name": "Programlama",
+      "color": "blue",
+      "icon": "code"
+    },
+    "summary": "Bir istek başlığıyla iki Spring MVC uç nokta versiyonu oluşturup test edin; versiyon hatalarını, önbelleği ve güvenlik sınırlarını inceleyin.",
+    "thumbnail": "/images/spring-boot-api-versioning-thumbnail.webp",
+    "topics": [
+      {
+        "id": "spring-boot",
+        "name": "Spring Boot",
+        "color": "green"
+      },
+      {
+        "id": "java",
+        "name": "Java",
+        "color": "red"
+      }
+    ],
+    "readingTimeMin": 3,
+    "source": "blog",
+    "searchText": "spring boot ile api versiyonlama bir istek basligiyla iki spring mvc uc nokta versiyonu olusturup test edin versiyon hatalarini onbellegi ve guvenlik sinirlarini inceleyin spring boot java"
+  },
+  {
+    "id": "spring-security-oauth2-login",
+    "title": "Spring Security OAuth2 ile GitHub Girişi",
+    "publishedDate": "2026-11-29",
+    "updatedDate": "2026-12-06",
+    "category": {
+      "id": "programming",
+      "name": "Programlama",
+      "color": "blue",
+      "icon": "code"
+    },
+    "summary": "GitHub OAuth2 ile giriş yapan, profil uç noktasını koruyan ve oturum ile CSRF davranışını test eden bir Spring Boot uygulaması geliştirin.",
+    "thumbnail": "/images/spring-security-oauth2-login-thumbnail.webp",
+    "topics": [
+      {
+        "id": "spring-boot",
+        "name": "Spring Boot",
+        "color": "green"
+      },
+      {
+        "id": "security",
+        "name": "Güvenlik",
+        "color": "yellow"
+      },
+      {
+        "id": "java",
+        "name": "Java",
+        "color": "red"
+      }
+    ],
+    "readingTimeMin": 3,
+    "source": "blog",
+    "searchText": "spring security oauth2 ile github girisi github oauth2 ile giris yapan profil uc noktasini koruyan ve oturum ile csrf davranisini test eden bir spring boot uygulamasi gelistirin spring boot guvenlik java"
+  },
+  {
+    "id": "helm-chart-lookup-kubernetes-resources",
+    "title": "Helm lookup ile Kubernetes Kaynaklarını Okuma",
+    "publishedDate": "2026-11-28",
+    "updatedDate": "2026-12-06",
+    "category": {
+      "id": "programming",
+      "name": "Programlama",
+      "color": "blue",
+      "icon": "code"
+    },
+    "summary": "Helm lookup ile mevcut bir ConfigMap okuyun; yerel ve küme bağlantılı çıktıları, eksik veri ve erişim hatalarını inceleyin.",
+    "thumbnail": "/images/helm-chart-lookup-kubernetes-resources-thumbnail.webp",
+    "topics": [
+      {
+        "id": "kubernetes",
+        "name": "Kubernetes",
+        "color": "blue"
+      },
+      {
+        "id": "helm",
+        "name": "Helm",
+        "color": "purple"
+      }
+    ],
+    "readingTimeMin": 3,
+    "source": "blog",
+    "searchText": "helm lookup ile kubernetes kaynaklarini okuma helm lookup ile mevcut bir configmap okuyun yerel ve kume baglantili ciktilari eksik veri ve erisim hatalarini inceleyin kubernetes helm"
+  },
+  {
+    "id": "go-http-file-upload-api",
+    "title": "Go ile Dosya Yükleme API’si Geliştirme",
+    "publishedDate": "2026-11-27",
+    "updatedDate": "2026-12-06",
+    "category": {
+      "id": "programming",
+      "name": "Programlama",
+      "color": "blue",
+      "icon": "code"
+    },
+    "summary": "İstek ve dosya boyutu sınırları, üretilen dosya adları ve hata temizliği içeren yerel bir multipart yükleme API’si geliştirin ve test edin.",
+    "thumbnail": "/images/go-http-file-upload-api-thumbnail.webp",
+    "topics": [
+      {
+        "id": "go",
+        "name": "Go",
+        "color": "brown"
+      }
+    ],
+    "readingTimeMin": 3,
+    "source": "blog",
+    "searchText": "go ile dosya yukleme api si gelistirme istek ve dosya boyutu sinirlari uretilen dosya adlari ve hata temizligi iceren yerel bir multipart yukleme api si gelistirin ve test edin go"
+  },
+  {
+    "id": "go-workspace-multi-module-project",
+    "title": "Go Workspace ile Çok Modüllü Proje Yönetimi",
+    "publishedDate": "2026-11-26",
+    "updatedDate": "2026-12-06",
+    "category": {
+      "id": "programming",
+      "name": "Programlama",
+      "color": "blue",
+      "icon": "code"
+    },
+    "summary": "İki yerel Go modülünü birlikte geliştirin ve test edin; workspace kapatıldığında bağımlılığın nasıl çözüldüğünü inceleyin.",
+    "thumbnail": "/images/go-workspace-multi-module-project-thumbnail.webp",
+    "topics": [
+      {
+        "id": "go",
+        "name": "Go",
+        "color": "brown"
+      }
+    ],
+    "readingTimeMin": 3,
+    "source": "blog",
+    "searchText": "go workspace ile cok modullu proje yonetimi iki yerel go modulunu birlikte gelistirin ve test edin workspace kapatildiginda bagimliligin nasil cozuldugunu inceleyin go"
+  },
+  {
+    "id": "kubernetes-pod-priority-preemption",
+    "title": "Kubernetes Pod Priority ve Preemption Uygulaması",
+    "publishedDate": "2026-11-25",
+    "updatedDate": "2026-12-06",
+    "category": {
+      "id": "programming",
+      "name": "Programlama",
+      "color": "blue",
+      "icon": "code"
+    },
+    "summary": "Tek kullanımlık bir Kubernetes kümesinde Pod önceliğinin ve preemption davranışının zamanlamayı nasıl etkilediğini ve risklerini inceleyin.",
+    "thumbnail": "/images/kubernetes-pod-priority-preemption-thumbnail.webp",
+    "topics": [
+      {
+        "id": "kubernetes",
+        "name": "Kubernetes",
+        "color": "blue"
+      },
+      {
+        "id": "containerization",
+        "name": "Konteynerizasyon",
+        "color": "orange"
+      }
+    ],
+    "readingTimeMin": 3,
+    "source": "blog",
+    "searchText": "kubernetes pod priority ve preemption uygulamasi tek kullanimlik bir kubernetes kumesinde pod onceliginin ve preemption davranisinin zamanlamayi nasil etkiledigini ve risklerini inceleyin kubernetes konteynerizasyon"
+  },
+  {
     "id": "docker-compose-healthchecks-dependencies",
     "title": "Docker Compose ile Healthcheck ve Servis Bağımlılıkları",
-    "publishedDate": "2026-12-06",
+    "publishedDate": "2026-11-24",
     "updatedDate": "2026-12-06",
     "category": {
       "id": "programming",
@@ -31,7 +355,7 @@
   {
     "id": "go-dependency-injection-interface-testing",
     "title": "Go’da Bağımlılık Enjeksiyonu ve Arayüzlerle Test",
-    "publishedDate": "2026-12-06",
+    "publishedDate": "2026-11-23",
     "updatedDate": "2026-12-06",
     "category": {
       "id": "programming",
@@ -60,7 +384,7 @@
   {
     "id": "go-file-operations-json",
     "title": "Go Dosya İşlemleri: Okuma, Yazma ve JSON",
-    "publishedDate": "2026-12-06",
+    "publishedDate": "2026-11-22",
     "updatedDate": "2026-12-06",
     "category": {
       "id": "programming",
@@ -84,8 +408,8 @@
   {
     "id": "go-websocket-chat",
     "title": "Go ile WebSocket Tabanlı Sohbet Uygulaması Geliştirme",
-    "publishedDate": "2026-12-06",
-    "updatedDate": "2026-12-06",
+    "publishedDate": "2026-11-21",
+    "updatedDate": "2026-11-21",
     "category": {
       "id": "programming",
       "name": "Programlama",
@@ -108,7 +432,7 @@
   {
     "id": "helm-environment-configuration-management",
     "title": "Helm ile Ortama Göre Yapılandırma Yönetimi",
-    "publishedDate": "2026-12-06",
+    "publishedDate": "2026-11-20",
     "updatedDate": "2026-12-06",
     "category": {
       "id": "programming",
@@ -137,7 +461,7 @@
   {
     "id": "java-completablefuture-parallel-operations",
     "title": "Java CompletableFuture ile Paralel İşlemler",
-    "publishedDate": "2026-12-06",
+    "publishedDate": "2026-11-19",
     "updatedDate": "2026-12-06",
     "category": {
       "id": "programming",
@@ -166,7 +490,7 @@
   {
     "id": "java-pdf-report-generation",
     "title": "Java ve PDFBox ile PDF Raporu Oluşturma",
-    "publishedDate": "2026-12-06",
+    "publishedDate": "2026-11-18",
     "updatedDate": "2026-12-06",
     "category": {
       "id": "programming",
@@ -195,7 +519,7 @@
   {
     "id": "kafka-partitions-message-ordering",
     "title": "Kafka Partition ve Mesaj Sıralaması",
-    "publishedDate": "2026-12-06",
+    "publishedDate": "2026-11-17",
     "updatedDate": "2026-12-06",
     "category": {
       "id": "programming",
@@ -219,7 +543,7 @@
   {
     "id": "kotlin-exceptions-result",
     "title": "Kotlin’de Exception Handling ve Result Kullanımı",
-    "publishedDate": "2026-12-06",
+    "publishedDate": "2026-11-16",
     "updatedDate": "2026-12-06",
     "category": {
       "id": "programming",
@@ -243,8 +567,8 @@
   {
     "id": "kubernetes-cert-manager-tls",
     "title": "cert-manager ile Kubernetes TLS Sertifika Yönetimi",
-    "publishedDate": "2026-12-06",
-    "updatedDate": "2026-12-06",
+    "publishedDate": "2026-11-15",
+    "updatedDate": "2026-11-15",
     "category": {
       "id": "programming",
       "name": "Programlama",
@@ -272,7 +596,7 @@
   {
     "id": "kubernetes-daemonset-log-collection",
     "title": "Kubernetes DaemonSet ile Her Node’da Log Toplama",
-    "publishedDate": "2026-12-06",
+    "publishedDate": "2026-11-14",
     "updatedDate": "2026-12-06",
     "category": {
       "id": "programming",
@@ -301,7 +625,7 @@
   {
     "id": "kubernetes-headless-service-pod-dns",
     "title": "Kubernetes’te Headless Service ve Pod DNS",
-    "publishedDate": "2026-12-06",
+    "publishedDate": "2026-11-13",
     "updatedDate": "2026-12-06",
     "category": {
       "id": "programming",
@@ -330,8 +654,8 @@
   {
     "id": "nextjs-route-handlers-bff",
     "title": "Next.js Route Handler ile Backend for Frontend Geliştirin",
-    "publishedDate": "2026-12-06",
-    "updatedDate": "2026-12-06",
+    "publishedDate": "2026-11-12",
+    "updatedDate": "2026-11-12",
     "category": {
       "id": "programming",
       "name": "Programlama",
@@ -359,7 +683,7 @@
   {
     "id": "react-form-validation-typescript",
     "title": "TypeScript ile React Form Doğrulama",
-    "publishedDate": "2026-12-06",
+    "publishedDate": "2026-11-11",
     "updatedDate": "2026-12-06",
     "category": {
       "id": "programming",
@@ -388,7 +712,7 @@
   {
     "id": "redis-api-rate-limiting",
     "title": "Redis ile Atomik Sayaç Kullanarak API Rate Limiting",
-    "publishedDate": "2026-12-06",
+    "publishedDate": "2026-11-10",
     "updatedDate": "2026-12-06",
     "category": {
       "id": "programming",
@@ -417,7 +741,7 @@
   {
     "id": "spring-boot-email-sending",
     "title": "Spring Boot ve SMTP ile E-posta Gönderimi",
-    "publishedDate": "2026-12-06",
+    "publishedDate": "2026-11-09",
     "updatedDate": "2026-12-06",
     "category": {
       "id": "programming",
@@ -446,8 +770,8 @@
   {
     "id": "spring-boot-file-upload-download",
     "title": "Spring Boot ile Dosya Yükleme ve İndirme",
-    "publishedDate": "2026-12-06",
-    "updatedDate": "2026-12-06",
+    "publishedDate": "2026-11-08",
+    "updatedDate": "2026-11-08",
     "category": {
       "id": "programming",
       "name": "Programlama",
@@ -475,8 +799,8 @@
   {
     "id": "spring-data-jpa-dynamic-filtering",
     "title": "Spring Data JPA ile Dinamik Filtreleme",
-    "publishedDate": "2026-12-06",
-    "updatedDate": "2026-12-06",
+    "publishedDate": "2026-11-07",
+    "updatedDate": "2026-11-07",
     "category": {
       "id": "programming",
       "name": "Programlama",
@@ -514,7 +838,7 @@
   {
     "id": "spring-security-refresh-token-management",
     "title": "Spring Security ile Refresh Token Rotasyonu",
-    "publishedDate": "2026-12-06",
+    "publishedDate": "2026-11-06",
     "updatedDate": "2026-12-06",
     "category": {
       "id": "programming",
@@ -548,7 +872,7 @@
   {
     "id": "terraform-s3-static-site",
     "title": "Terraform ile S3 Üzerinde Statik Site Yayınlama",
-    "publishedDate": "2026-12-06",
+    "publishedDate": "2026-11-05",
     "updatedDate": "2026-12-06",
     "category": {
       "id": "programming",
@@ -577,7 +901,7 @@
   {
     "id": "spring-boot-liquibase-database-migrations",
     "title": "Spring Boot ve Liquibase ile Veritabanı Migration Yönetimi",
-    "publishedDate": "2026-12-06",
+    "publishedDate": "2026-11-04",
     "updatedDate": "2026-12-06",
     "category": {
       "id": "programming",
@@ -611,7 +935,7 @@
   {
     "id": "spring-data-jpa-optimistic-locking",
     "title": "Spring Data JPA ile @Version ve İyimser Kilitleme",
-    "publishedDate": "2026-12-06",
+    "publishedDate": "2026-11-03",
     "updatedDate": "2026-12-06",
     "category": {
       "id": "programming",
@@ -650,7 +974,7 @@
   {
     "id": "spring-boot-webmvctest-mockmvc",
     "title": "Spring Boot ile MockMvc REST API Testleri",
-    "publishedDate": "2026-12-06",
+    "publishedDate": "2026-11-02",
     "updatedDate": "2026-12-06",
     "category": {
       "id": "programming",
@@ -684,7 +1008,7 @@
   {
     "id": "spring-data-jpa-n-plus-one",
     "title": "Spring Data JPA ile N+1 Sorgularını Çözmek",
-    "publishedDate": "2026-12-06",
+    "publishedDate": "2026-11-01",
     "updatedDate": "2026-12-06",
     "category": {
       "id": "programming",
@@ -723,7 +1047,7 @@
   {
     "id": "java-stream-api-collections",
     "title": "Java Stream ile Collection Filtreleme ve Gruplama",
-    "publishedDate": "2026-12-06",
+    "publishedDate": "2026-10-31",
     "updatedDate": "2026-12-06",
     "category": {
       "id": "programming",
@@ -752,7 +1076,7 @@
   {
     "id": "kotlin-collections-transformations",
     "title": "Kotlin Koleksiyonlarında Filtreleme ve Dönüşüm",
-    "publishedDate": "2026-12-06",
+    "publishedDate": "2026-10-30",
     "updatedDate": "2026-12-06",
     "category": {
       "id": "programming",
@@ -776,7 +1100,7 @@
   {
     "id": "go-http-api-testing-httptest",
     "title": "Go HTTP API Testleri: httptest Kullanımı",
-    "publishedDate": "2026-12-06",
+    "publishedDate": "2026-10-29",
     "updatedDate": "2026-12-06",
     "category": {
       "id": "programming",
@@ -810,7 +1134,7 @@
   {
     "id": "go-json-request-validation",
     "title": "Go REST API İsteklerinde JSON Doğrulama",
-    "publishedDate": "2026-12-06",
+    "publishedDate": "2026-10-28",
     "updatedDate": "2026-12-06",
     "category": {
       "id": "programming",
@@ -844,7 +1168,7 @@
   {
     "id": "go-worker-pool-concurrency",
     "title": "Go ile Sınırlı Worker Pool Oluşturma",
-    "publishedDate": "2026-12-06",
+    "publishedDate": "2026-10-27",
     "updatedDate": "2026-12-06",
     "category": {
       "id": "programming",
@@ -878,7 +1202,7 @@
   {
     "id": "kubernetes-kustomize-environments",
     "title": "Kubernetes Kustomize ile Ortam Yapılandırması",
-    "publishedDate": "2026-12-06",
+    "publishedDate": "2026-10-26",
     "updatedDate": "2026-12-06",
     "category": {
       "id": "programming",
@@ -907,7 +1231,7 @@
   {
     "id": "kubernetes-pvc-backup-restore",
     "title": "Kubernetes PVC Yedekleme ve Geri Yükleme",
-    "publishedDate": "2026-12-06",
+    "publishedDate": "2026-10-25",
     "updatedDate": "2026-12-06",
     "category": {
       "id": "programming",
@@ -936,7 +1260,7 @@
   {
     "id": "kubernetes-network-troubleshooting",
     "title": "Kubernetes Ağ Sorunlarını Pod’dan Service’e Giderme",
-    "publishedDate": "2026-12-06",
+    "publishedDate": "2026-10-24",
     "updatedDate": "2026-12-06",
     "category": {
       "id": "programming",
@@ -965,7 +1289,7 @@
   {
     "id": "helm-template-functions",
     "title": "Helm Şablonlarında Include, With ve Range",
-    "publishedDate": "2026-12-06",
+    "publishedDate": "2026-10-23",
     "updatedDate": "2026-12-06",
     "category": {
       "id": "programming",
@@ -994,7 +1318,7 @@
   {
     "id": "terraform-sensitive-variables-secrets",
     "title": "Terraform ile Hassas Değişkenler ve Sırlar",
-    "publishedDate": "2026-12-06",
+    "publishedDate": "2026-10-22",
     "updatedDate": "2026-12-06",
     "category": {
       "id": "programming",
@@ -1028,7 +1352,7 @@
   {
     "id": "docker-volume-backup-restore",
     "title": "Docker Volume Yedekleme ve Geri Yükleme",
-    "publishedDate": "2026-12-06",
+    "publishedDate": "2026-10-21",
     "updatedDate": "2026-12-06",
     "category": {
       "id": "programming",
@@ -1057,7 +1381,7 @@
   {
     "id": "kafka-schema-registry-avro",
     "title": "Kafka Schema Registry ile Avro Şema Yönetimi",
-    "publishedDate": "2026-12-06",
+    "publishedDate": "2026-10-20",
     "updatedDate": "2026-12-06",
     "category": {
       "id": "programming",
@@ -1086,7 +1410,7 @@
   {
     "id": "redis-cache-stampede",
     "title": "Redis Cache Stampede Nasıl Önlenir?",
-    "publishedDate": "2026-12-06",
+    "publishedDate": "2026-10-19",
     "updatedDate": "2026-12-06",
     "category": {
       "id": "programming",
@@ -1115,7 +1439,7 @@
   {
     "id": "nextjs-internationalization-app-router",
     "title": "Next.js App Router ile Çoklu Dil Desteği",
-    "publishedDate": "2026-12-06",
+    "publishedDate": "2026-10-18",
     "updatedDate": "2026-12-06",
     "category": {
       "id": "programming",
@@ -1149,7 +1473,7 @@
   {
     "id": "react-custom-hooks",
     "title": "React Custom Hook ile Tekrar Kullanılabilir State Mantığı",
-    "publishedDate": "2026-12-06",
+    "publishedDate": "2026-10-17",
     "updatedDate": "2026-12-06",
     "category": {
       "id": "programming",
@@ -1183,7 +1507,7 @@
   {
     "id": "openzeppelin-erc1155-multi-token",
     "title": "OpenZeppelin ile ERC-1155 Çoklu Token Sözleşmesi",
-    "publishedDate": "2026-12-06",
+    "publishedDate": "2026-10-16",
     "updatedDate": "2026-12-06",
     "category": {
       "id": "programming",
@@ -1236,7 +1560,7 @@
         "color": "pink"
       }
     ],
-    "publishedDate": "2026-12-06",
+    "publishedDate": "2026-10-15",
     "updatedDate": "2026-12-06",
     "source": "blog",
     "category": {
@@ -1260,7 +1584,7 @@
         "color": "red"
       }
     ],
-    "publishedDate": "2026-12-06",
+    "publishedDate": "2026-10-14",
     "updatedDate": "2026-12-06",
     "source": "blog",
     "category": {
@@ -1284,7 +1608,7 @@
         "color": "red"
       }
     ],
-    "publishedDate": "2026-12-06",
+    "publishedDate": "2026-10-13",
     "updatedDate": "2026-12-06",
     "source": "blog",
     "category": {
@@ -1308,7 +1632,7 @@
         "color": "purple"
       }
     ],
-    "publishedDate": "2026-12-06",
+    "publishedDate": "2026-10-12",
     "updatedDate": "2026-12-06",
     "source": "blog",
     "category": {
@@ -1332,7 +1656,7 @@
         "color": "purple"
       }
     ],
-    "publishedDate": "2026-12-06",
+    "publishedDate": "2026-10-11",
     "updatedDate": "2026-12-06",
     "source": "blog",
     "category": {
@@ -1356,7 +1680,7 @@
         "color": "brown"
       }
     ],
-    "publishedDate": "2026-12-06",
+    "publishedDate": "2026-10-10",
     "updatedDate": "2026-12-06",
     "source": "blog",
     "category": {
@@ -1385,7 +1709,7 @@
         "color": "blue"
       }
     ],
-    "publishedDate": "2026-12-06",
+    "publishedDate": "2026-10-09",
     "updatedDate": "2026-12-06",
     "source": "blog",
     "category": {
@@ -1409,7 +1733,7 @@
         "color": "brown"
       }
     ],
-    "publishedDate": "2026-12-06",
+    "publishedDate": "2026-10-08",
     "updatedDate": "2026-12-06",
     "source": "blog",
     "category": {
@@ -1438,7 +1762,7 @@
         "color": "cyan"
       }
     ],
-    "publishedDate": "2026-12-06",
+    "publishedDate": "2026-10-07",
     "updatedDate": "2026-12-06",
     "source": "blog",
     "category": {
@@ -1467,7 +1791,7 @@
         "color": "blue"
       }
     ],
-    "publishedDate": "2026-12-06",
+    "publishedDate": "2026-10-06",
     "updatedDate": "2026-12-06",
     "source": "blog",
     "category": {
@@ -1496,7 +1820,7 @@
         "color": "blue"
       }
     ],
-    "publishedDate": "2026-12-06",
+    "publishedDate": "2026-10-05",
     "updatedDate": "2026-12-06",
     "source": "blog",
     "category": {
@@ -1525,7 +1849,7 @@
         "color": "yellow"
       }
     ],
-    "publishedDate": "2026-12-06",
+    "publishedDate": "2026-10-04",
     "updatedDate": "2026-12-06",
     "source": "blog",
     "category": {
@@ -1554,7 +1878,7 @@
         "color": "brown"
       }
     ],
-    "publishedDate": "2026-12-06",
+    "publishedDate": "2026-10-03",
     "updatedDate": "2026-12-06",
     "source": "blog",
     "category": {
@@ -1583,7 +1907,7 @@
         "color": "orange"
       }
     ],
-    "publishedDate": "2026-12-06",
+    "publishedDate": "2026-10-02",
     "updatedDate": "2026-12-06",
     "source": "blog",
     "category": {
@@ -1612,7 +1936,7 @@
         "color": "orange"
       }
     ],
-    "publishedDate": "2026-12-06",
+    "publishedDate": "2026-10-01",
     "updatedDate": "2026-12-06",
     "source": "blog",
     "category": {
@@ -1641,7 +1965,7 @@
         "color": "orange"
       }
     ],
-    "publishedDate": "2026-12-06",
+    "publishedDate": "2026-09-30",
     "updatedDate": "2026-12-06",
     "source": "blog",
     "category": {
@@ -1675,7 +1999,7 @@
         "color": "green"
       }
     ],
-    "publishedDate": "2026-12-06",
+    "publishedDate": "2026-09-29",
     "updatedDate": "2026-12-06",
     "source": "blog",
     "category": {
@@ -1709,7 +2033,7 @@
         "color": "purple"
       }
     ],
-    "publishedDate": "2026-12-06",
+    "publishedDate": "2026-09-28",
     "updatedDate": "2026-12-06",
     "source": "blog",
     "category": {
@@ -1743,7 +2067,7 @@
         "color": "orange"
       }
     ],
-    "publishedDate": "2026-12-06",
+    "publishedDate": "2026-09-27",
     "updatedDate": "2026-12-06",
     "source": "blog",
     "category": {
@@ -1777,7 +2101,7 @@
         "color": "yellow"
       }
     ],
-    "publishedDate": "2026-12-06",
+    "publishedDate": "2026-09-26",
     "updatedDate": "2026-12-06",
     "source": "blog",
     "category": {
@@ -1806,7 +2130,7 @@
         "color": "cyan"
       }
     ],
-    "publishedDate": "2026-12-06",
+    "publishedDate": "2026-09-25",
     "updatedDate": "2026-12-06",
     "source": "blog",
     "category": {
@@ -1835,7 +2159,7 @@
         "color": "cyan"
       }
     ],
-    "publishedDate": "2026-12-06",
+    "publishedDate": "2026-09-24",
     "updatedDate": "2026-12-06",
     "source": "blog",
     "category": {
@@ -1859,7 +2183,7 @@
         "color": "red"
       }
     ],
-    "publishedDate": "2026-12-06",
+    "publishedDate": "2026-09-23",
     "updatedDate": "2026-12-06",
     "source": "blog",
     "category": {
@@ -1888,7 +2212,7 @@
         "color": "red"
       }
     ],
-    "publishedDate": "2026-12-06",
+    "publishedDate": "2026-09-22",
     "updatedDate": "2026-12-06",
     "source": "blog",
     "category": {
@@ -1917,7 +2241,7 @@
         "color": "red"
       }
     ],
-    "publishedDate": "2026-12-06",
+    "publishedDate": "2026-09-21",
     "updatedDate": "2026-12-06",
     "source": "blog",
     "category": {
@@ -1951,7 +2275,7 @@
         "color": "orange"
       }
     ],
-    "publishedDate": "2026-12-06",
+    "publishedDate": "2026-09-20",
     "updatedDate": "2026-12-06",
     "source": "blog",
     "category": {
@@ -1975,7 +2299,7 @@
         "color": "pink"
       }
     ],
-    "publishedDate": "2026-12-06",
+    "publishedDate": "2026-09-19",
     "updatedDate": "2026-12-06",
     "source": "blog",
     "category": {
@@ -2004,7 +2328,7 @@
         "color": "brown"
       }
     ],
-    "publishedDate": "2026-12-06",
+    "publishedDate": "2026-09-18",
     "updatedDate": "2026-12-06",
     "source": "blog",
     "category": {
@@ -2033,7 +2357,7 @@
         "color": "brown"
       }
     ],
-    "publishedDate": "2026-12-06",
+    "publishedDate": "2026-09-17",
     "updatedDate": "2026-12-06",
     "source": "blog",
     "category": {
@@ -2062,7 +2386,7 @@
         "color": "green"
       }
     ],
-    "publishedDate": "2026-12-06",
+    "publishedDate": "2026-09-16",
     "updatedDate": "2026-12-06",
     "source": "blog",
     "category": {
@@ -2092,7 +2416,7 @@
       }
     ],
     "updatedDate": "2026-12-05",
-    "publishedDate": "2026-12-05",
+    "publishedDate": "2026-09-15",
     "source": "blog",
     "category": {
       "id": "programming",
@@ -2131,7 +2455,7 @@
       }
     ],
     "updatedDate": "2026-12-05",
-    "publishedDate": "2026-12-05",
+    "publishedDate": "2026-09-14",
     "source": "blog",
     "category": {
       "id": "programming",
@@ -2160,7 +2484,7 @@
       }
     ],
     "updatedDate": "2026-12-05",
-    "publishedDate": "2026-12-05",
+    "publishedDate": "2026-09-13",
     "source": "blog",
     "category": {
       "id": "programming",
@@ -2194,7 +2518,7 @@
       }
     ],
     "updatedDate": "2026-12-05",
-    "publishedDate": "2026-12-05",
+    "publishedDate": "2026-09-12",
     "source": "blog",
     "category": {
       "id": "programming",
@@ -2228,7 +2552,7 @@
       }
     ],
     "updatedDate": "2026-12-05",
-    "publishedDate": "2026-12-05",
+    "publishedDate": "2026-09-11",
     "source": "blog",
     "category": {
       "id": "programming",
@@ -2267,7 +2591,7 @@
       }
     ],
     "updatedDate": "2026-12-05",
-    "publishedDate": "2026-12-05",
+    "publishedDate": "2026-09-10",
     "source": "blog",
     "category": {
       "id": "programming",
@@ -2301,7 +2625,7 @@
       }
     ],
     "updatedDate": "2026-12-05",
-    "publishedDate": "2026-12-05",
+    "publishedDate": "2026-09-09",
     "source": "blog",
     "category": {
       "id": "programming",
@@ -2335,7 +2659,7 @@
       }
     ],
     "updatedDate": "2026-12-05",
-    "publishedDate": "2026-12-05",
+    "publishedDate": "2026-09-08",
     "source": "blog",
     "category": {
       "id": "programming",
@@ -2369,7 +2693,7 @@
       }
     ],
     "updatedDate": "2026-12-05",
-    "publishedDate": "2026-12-05",
+    "publishedDate": "2026-09-07",
     "source": "blog",
     "category": {
       "id": "programming",
@@ -2408,7 +2732,7 @@
       }
     ],
     "updatedDate": "2026-12-05",
-    "publishedDate": "2026-12-05",
+    "publishedDate": "2026-09-06",
     "source": "blog",
     "category": {
       "id": "programming",
@@ -2442,7 +2766,7 @@
       }
     ],
     "updatedDate": "2026-12-05",
-    "publishedDate": "2026-12-05",
+    "publishedDate": "2026-09-05",
     "source": "blog",
     "category": {
       "id": "programming",
@@ -2476,7 +2800,7 @@
       }
     ],
     "updatedDate": "2026-12-05",
-    "publishedDate": "2026-12-05",
+    "publishedDate": "2026-09-04",
     "source": "blog",
     "category": {
       "id": "programming",
@@ -2510,7 +2834,7 @@
       }
     ],
     "updatedDate": "2026-12-05",
-    "publishedDate": "2026-12-05",
+    "publishedDate": "2026-09-03",
     "source": "blog",
     "category": {
       "id": "programming",
@@ -2544,7 +2868,7 @@
       }
     ],
     "updatedDate": "2026-12-05",
-    "publishedDate": "2026-12-05",
+    "publishedDate": "2026-09-02",
     "source": "blog",
     "category": {
       "id": "programming",
@@ -2578,7 +2902,7 @@
       }
     ],
     "updatedDate": "2026-12-05",
-    "publishedDate": "2026-12-05",
+    "publishedDate": "2026-09-01",
     "source": "blog",
     "category": {
       "id": "programming",
@@ -2612,7 +2936,7 @@
       }
     ],
     "updatedDate": "2026-12-05",
-    "publishedDate": "2026-12-05",
+    "publishedDate": "2026-08-31",
     "source": "blog",
     "category": {
       "id": "programming",
@@ -2646,7 +2970,7 @@
       }
     ],
     "updatedDate": "2026-12-05",
-    "publishedDate": "2026-12-05",
+    "publishedDate": "2026-08-30",
     "source": "blog",
     "category": {
       "id": "programming",
@@ -2680,7 +3004,7 @@
       }
     ],
     "updatedDate": "2026-12-05",
-    "publishedDate": "2026-12-05",
+    "publishedDate": "2026-08-29",
     "source": "blog",
     "category": {
       "id": "programming",
@@ -2714,7 +3038,7 @@
       }
     ],
     "updatedDate": "2026-12-05",
-    "publishedDate": "2026-12-05",
+    "publishedDate": "2026-08-28",
     "source": "blog",
     "category": {
       "id": "programming",
@@ -2743,7 +3067,7 @@
       }
     ],
     "updatedDate": "2026-12-04",
-    "publishedDate": "2026-12-03",
+    "publishedDate": "2026-08-27",
     "source": "blog",
     "category": {
       "id": "programming",
@@ -2777,7 +3101,7 @@
       }
     ],
     "updatedDate": "2026-12-04",
-    "publishedDate": "2026-12-03",
+    "publishedDate": "2026-08-26",
     "source": "blog",
     "category": {
       "id": "programming",
@@ -2811,7 +3135,7 @@
       }
     ],
     "updatedDate": "2026-12-04",
-    "publishedDate": "2026-12-02",
+    "publishedDate": "2026-08-25",
     "source": "blog",
     "category": {
       "id": "programming",
@@ -2845,7 +3169,7 @@
       }
     ],
     "updatedDate": "2026-12-04",
-    "publishedDate": "2026-12-02",
+    "publishedDate": "2026-08-24",
     "source": "blog",
     "category": {
       "id": "programming",
@@ -2879,7 +3203,7 @@
       }
     ],
     "updatedDate": "2026-12-04",
-    "publishedDate": "2026-12-02",
+    "publishedDate": "2026-08-23",
     "source": "blog",
     "category": {
       "id": "programming",
@@ -2913,7 +3237,7 @@
       }
     ],
     "updatedDate": "2026-12-04",
-    "publishedDate": "2026-12-01",
+    "publishedDate": "2026-08-22",
     "source": "blog",
     "category": {
       "id": "programming",
@@ -2947,7 +3271,7 @@
       }
     ],
     "updatedDate": "2026-12-04",
-    "publishedDate": "2026-12-01",
+    "publishedDate": "2026-08-21",
     "source": "blog",
     "category": {
       "id": "programming",
@@ -2981,7 +3305,7 @@
       }
     ],
     "updatedDate": "2026-12-04",
-    "publishedDate": "2026-12-01",
+    "publishedDate": "2026-08-20",
     "source": "blog",
     "category": {
       "id": "programming",
@@ -3015,7 +3339,7 @@
       }
     ],
     "updatedDate": "2026-12-04",
-    "publishedDate": "2026-11-30",
+    "publishedDate": "2026-08-19",
     "source": "blog",
     "category": {
       "id": "programming",
@@ -3049,7 +3373,7 @@
       }
     ],
     "updatedDate": "2026-12-04",
-    "publishedDate": "2026-11-30",
+    "publishedDate": "2026-08-18",
     "source": "blog",
     "category": {
       "id": "programming",
@@ -3083,7 +3407,7 @@
       }
     ],
     "updatedDate": "2026-12-04",
-    "publishedDate": "2026-11-30",
+    "publishedDate": "2026-08-17",
     "source": "blog",
     "category": {
       "id": "programming",
@@ -3117,7 +3441,7 @@
       }
     ],
     "updatedDate": "2026-11-30",
-    "publishedDate": "2026-11-30",
+    "publishedDate": "2026-08-16",
     "source": "blog",
     "category": {
       "id": "programming",
@@ -3151,7 +3475,7 @@
       }
     ],
     "updatedDate": "2026-11-30",
-    "publishedDate": "2026-11-30",
+    "publishedDate": "2026-08-15",
     "source": "blog",
     "category": {
       "id": "programming",
@@ -3180,7 +3504,7 @@
       }
     ],
     "updatedDate": "2026-11-30",
-    "publishedDate": "2026-11-30",
+    "publishedDate": "2026-08-14",
     "source": "blog",
     "category": {
       "id": "programming",
@@ -3209,7 +3533,7 @@
       }
     ],
     "updatedDate": "2026-11-30",
-    "publishedDate": "2026-11-30",
+    "publishedDate": "2026-08-13",
     "source": "blog",
     "category": {
       "id": "programming",
@@ -3243,7 +3567,7 @@
       }
     ],
     "updatedDate": "2026-11-30",
-    "publishedDate": "2026-11-30",
+    "publishedDate": "2026-08-12",
     "source": "blog",
     "category": {
       "id": "programming",
@@ -3272,7 +3596,7 @@
       }
     ],
     "updatedDate": "2026-11-30",
-    "publishedDate": "2026-11-30",
+    "publishedDate": "2026-08-11",
     "source": "blog",
     "category": {
       "id": "programming",
@@ -3311,7 +3635,7 @@
       }
     ],
     "updatedDate": "2026-11-30",
-    "publishedDate": "2026-11-30",
+    "publishedDate": "2026-08-10",
     "source": "blog",
     "category": {
       "id": "programming",
@@ -3345,7 +3669,7 @@
       }
     ],
     "updatedDate": "2026-11-30",
-    "publishedDate": "2026-11-30",
+    "publishedDate": "2026-08-09",
     "source": "blog",
     "category": {
       "id": "programming",
@@ -3379,7 +3703,7 @@
       }
     ],
     "updatedDate": "2026-11-30",
-    "publishedDate": "2026-11-27",
+    "publishedDate": "2026-08-08",
     "source": "blog",
     "category": {
       "id": "programming",
@@ -3413,7 +3737,7 @@
       }
     ],
     "updatedDate": "2026-11-30",
-    "publishedDate": "2026-11-27",
+    "publishedDate": "2026-08-07",
     "source": "blog",
     "category": {
       "id": "programming",
@@ -3447,7 +3771,7 @@
       }
     ],
     "updatedDate": "2026-11-29",
-    "publishedDate": "2026-11-27",
+    "publishedDate": "2026-08-06",
     "source": "blog",
     "category": {
       "id": "programming",
@@ -3476,7 +3800,7 @@
       }
     ],
     "updatedDate": "2026-11-29",
-    "publishedDate": "2026-11-27",
+    "publishedDate": "2026-08-05",
     "source": "blog",
     "category": {
       "id": "programming",
@@ -3510,7 +3834,7 @@
       }
     ],
     "updatedDate": "2026-11-30",
-    "publishedDate": "2026-11-27",
+    "publishedDate": "2026-08-04",
     "source": "blog",
     "category": {
       "id": "programming",
@@ -3544,7 +3868,7 @@
       }
     ],
     "updatedDate": "2026-11-30",
-    "publishedDate": "2026-11-27",
+    "publishedDate": "2026-08-03",
     "source": "blog",
     "category": {
       "id": "programming",
@@ -3580,7 +3904,7 @@
     "readingTimeMin": 4,
     "searchText": "go kodunda test ve fuzzing adlandirilmis tablo testleri anlamli coverage raporlari ve ayristirici degismezlerini sinayan yerlesik fuzz hedefiyle go test paketinizi guclendirin go test fuzz testi",
     "updatedDate": "2026-11-30",
-    "publishedDate": "2026-11-27",
+    "publishedDate": "2026-08-02",
     "category": {
       "id": "programming",
       "name": "Programlama",
@@ -3613,7 +3937,7 @@
     "readingTimeMin": 4,
     "searchText": "go servislerinde graceful shutdown ve health check go http servisinde liveness ve readiness kontrollerini ayirin sigint veya sigterm geldiginde acik istekleri sure siniri icinde tamamlayip servisi duzenli kapatin go mikroservis guvenilirlik",
     "updatedDate": "2026-11-30",
-    "publishedDate": "2026-11-27",
+    "publishedDate": "2026-08-01",
     "category": {
       "id": "programming",
       "name": "Programlama",
@@ -3639,7 +3963,7 @@
       }
     ],
     "updatedDate": "2026-11-27",
-    "publishedDate": "2026-11-27",
+    "publishedDate": "2026-07-31",
     "source": "blog",
     "category": {
       "id": "programming",
@@ -3668,7 +3992,7 @@
       }
     ],
     "updatedDate": "2026-11-30",
-    "publishedDate": "2026-11-26",
+    "publishedDate": "2026-07-30",
     "source": "blog",
     "category": {
       "id": "programming",
@@ -3702,7 +4026,7 @@
       }
     ],
     "updatedDate": "2026-11-30",
-    "publishedDate": "2026-11-26",
+    "publishedDate": "2026-07-29",
     "source": "blog",
     "category": {
       "id": "programming",
@@ -3736,7 +4060,7 @@
       }
     ],
     "updatedDate": "2026-11-29",
-    "publishedDate": "2026-11-26",
+    "publishedDate": "2026-07-28",
     "source": "blog",
     "category": {
       "id": "programming",
@@ -3765,7 +4089,7 @@
       }
     ],
     "updatedDate": "2026-11-29",
-    "publishedDate": "2026-11-26",
+    "publishedDate": "2026-07-27",
     "source": "blog",
     "category": {
       "id": "programming",
@@ -3799,7 +4123,7 @@
       }
     ],
     "updatedDate": "2026-11-30",
-    "publishedDate": "2026-11-26",
+    "publishedDate": "2026-07-26",
     "source": "blog",
     "category": {
       "id": "programming",
@@ -3833,7 +4157,7 @@
       }
     ],
     "updatedDate": "2026-11-30",
-    "publishedDate": "2026-11-26",
+    "publishedDate": "2026-07-25",
     "source": "blog",
     "category": {
       "id": "programming",
@@ -3869,7 +4193,7 @@
     "readingTimeMin": 3,
     "searchText": "net http ve servemux ile guvenilir http sunuculari standart go kutuphanesiyle yontem duyarli servemux rotalari sunucu zaman asimi sinirlari kontrollu kapanis ve httptest kontrolleri iceren kucuk bir http api kurun go rest api guvenlik",
     "updatedDate": "2026-11-30",
-    "publishedDate": "2026-11-26",
+    "publishedDate": "2026-07-24",
     "category": {
       "id": "programming",
       "name": "Programlama",
@@ -3902,7 +4226,7 @@
     "readingTimeMin": 4,
     "searchText": "go uygulamalarinda profil ve performans olcumu tekrarlanabilir benchmark olcumleri alin cpu ve bellek profillerini inceleyin pprof erisimini guvenli bicimde sinirlandirin go performans test",
     "updatedDate": "2026-11-30",
-    "publishedDate": "2026-11-26",
+    "publishedDate": "2026-07-23",
     "category": {
       "id": "programming",
       "name": "Programlama",
@@ -3923,7 +4247,7 @@
       }
     ],
     "updatedDate": "2026-11-26",
-    "publishedDate": "2026-11-26",
+    "publishedDate": "2026-07-22",
     "source": "blog",
     "category": {
       "id": "programming",
@@ -3957,7 +4281,7 @@
       }
     ],
     "updatedDate": "2026-11-30",
-    "publishedDate": "2026-11-25",
+    "publishedDate": "2026-07-21",
     "source": "blog",
     "category": {
       "id": "programming",
@@ -3986,7 +4310,7 @@
       }
     ],
     "updatedDate": "2026-11-30",
-    "publishedDate": "2026-11-25",
+    "publishedDate": "2026-07-20",
     "source": "blog",
     "category": {
       "id": "programming",
@@ -4020,7 +4344,7 @@
       }
     ],
     "updatedDate": "2026-11-29",
-    "publishedDate": "2026-11-25",
+    "publishedDate": "2026-07-19",
     "source": "blog",
     "category": {
       "id": "programming",
@@ -4049,7 +4373,7 @@
       }
     ],
     "updatedDate": "2026-11-29",
-    "publishedDate": "2026-11-25",
+    "publishedDate": "2026-07-18",
     "source": "blog",
     "category": {
       "id": "programming",
@@ -4083,7 +4407,7 @@
       }
     ],
     "updatedDate": "2026-11-30",
-    "publishedDate": "2026-11-25",
+    "publishedDate": "2026-07-17",
     "source": "blog",
     "category": {
       "id": "programming",
@@ -4117,7 +4441,7 @@
       }
     ],
     "updatedDate": "2026-11-30",
-    "publishedDate": "2026-11-25",
+    "publishedDate": "2026-07-16",
     "source": "blog",
     "category": {
       "id": "programming",
@@ -4153,7 +4477,7 @@
     "readingTimeMin": 3,
     "searchText": "goroutine ve channel ile go da eszamanlilik goroutine ve channel kullanarak sinirli bir go is havuzu kurun context ile zaman sinirini ve iptali tasiyip siralama hata ve kapanis davranisini test edin go eszamanlilik asenkron gorevler",
     "updatedDate": "2026-11-30",
-    "publishedDate": "2026-11-25",
+    "publishedDate": "2026-07-15",
     "category": {
       "id": "programming",
       "name": "Programlama",
@@ -4186,7 +4510,7 @@
     "readingTimeMin": 4,
     "searchText": "go da log slog ile yapilandirilmis loglama go nun standart log slog paketiyle json loglayici kurun istek baglamini acikca iliskilendirin hassas alanlari koruyun ve kayitlari test edin go izleme yapilandirilmis loglama",
     "updatedDate": "2026-11-30",
-    "publishedDate": "2026-11-25",
+    "publishedDate": "2026-07-14",
     "category": {
       "id": "programming",
       "name": "Programlama",
@@ -4212,7 +4536,7 @@
       }
     ],
     "updatedDate": "2026-11-25",
-    "publishedDate": "2026-11-25",
+    "publishedDate": "2026-07-13",
     "source": "blog",
     "category": {
       "id": "programming",
@@ -4246,7 +4570,7 @@
       }
     ],
     "updatedDate": "2026-11-30",
-    "publishedDate": "2026-11-24",
+    "publishedDate": "2026-07-12",
     "source": "blog",
     "category": {
       "id": "programming",
@@ -4275,7 +4599,7 @@
       }
     ],
     "updatedDate": "2026-11-30",
-    "publishedDate": "2026-11-24",
+    "publishedDate": "2026-07-11",
     "source": "blog",
     "category": {
       "id": "programming",
@@ -4309,7 +4633,7 @@
       }
     ],
     "updatedDate": "2026-11-29",
-    "publishedDate": "2026-11-24",
+    "publishedDate": "2026-07-10",
     "source": "blog",
     "category": {
       "id": "programming",
@@ -4338,7 +4662,7 @@
       }
     ],
     "updatedDate": "2026-11-24",
-    "publishedDate": "2026-11-24",
+    "publishedDate": "2026-07-09",
     "source": "blog",
     "category": {
       "id": "programming",
@@ -4372,7 +4696,7 @@
       }
     ],
     "updatedDate": "2026-11-30",
-    "publishedDate": "2026-11-24",
+    "publishedDate": "2026-07-08",
     "source": "blog",
     "category": {
       "id": "programming",
@@ -4406,7 +4730,7 @@
       }
     ],
     "updatedDate": "2026-11-30",
-    "publishedDate": "2026-11-24",
+    "publishedDate": "2026-07-07",
     "source": "blog",
     "category": {
       "id": "programming",
@@ -4442,7 +4766,7 @@
     "readingTimeMin": 3,
     "searchText": "go da hata yonetimi ve hata sarma hatalara baglam eklerken kararli hata kategorilerini ve yapilandirilmis ayrintilari errors is ile errors as uzerinden kullanilabilir tutun go hata yonetimi temiz kodlama",
     "updatedDate": "2026-11-30",
-    "publishedDate": "2026-11-24",
+    "publishedDate": "2026-07-06",
     "category": {
       "id": "programming",
       "name": "Programlama",
@@ -4475,7 +4799,7 @@
     "readingTimeMin": 4,
     "searchText": "go da veritabani erisimi ve transaction yonetimi go da paylasilan database sql baglanti havuzunu kurun parametreli sorgu context zaman asimi ve birbiriyle tutarli yazma islemleri icin transaction kullanin go veritabani guvenlik",
     "updatedDate": "2026-11-30",
-    "publishedDate": "2026-11-24",
+    "publishedDate": "2026-07-05",
     "category": {
       "id": "programming",
       "name": "Programlama",
@@ -4506,7 +4830,7 @@
       }
     ],
     "updatedDate": "2026-11-24",
-    "publishedDate": "2026-11-24",
+    "publishedDate": "2026-07-04",
     "source": "blog",
     "category": {
       "id": "programming",
@@ -4535,7 +4859,7 @@
       }
     ],
     "updatedDate": "2026-11-30",
-    "publishedDate": "2026-11-23",
+    "publishedDate": "2026-07-03",
     "source": "blog",
     "category": {
       "id": "programming",
@@ -4564,7 +4888,7 @@
       }
     ],
     "updatedDate": "2026-11-30",
-    "publishedDate": "2026-11-23",
+    "publishedDate": "2026-07-02",
     "source": "blog",
     "category": {
       "id": "programming",
@@ -4598,7 +4922,7 @@
       }
     ],
     "updatedDate": "2026-11-29",
-    "publishedDate": "2026-11-23",
+    "publishedDate": "2026-07-01",
     "source": "blog",
     "category": {
       "id": "programming",
@@ -4627,7 +4951,7 @@
       }
     ],
     "updatedDate": "2026-11-29",
-    "publishedDate": "2026-11-23",
+    "publishedDate": "2026-06-30",
     "source": "blog",
     "category": {
       "id": "programming",
@@ -4661,7 +4985,7 @@
       }
     ],
     "updatedDate": "2026-11-30",
-    "publishedDate": "2026-11-23",
+    "publishedDate": "2026-06-29",
     "source": "blog",
     "category": {
       "id": "programming",
@@ -4690,7 +5014,7 @@
       }
     ],
     "updatedDate": "2026-11-30",
-    "publishedDate": "2026-11-23",
+    "publishedDate": "2026-06-28",
     "source": "blog",
     "category": {
       "id": "programming",
@@ -4726,7 +5050,7 @@
     "readingTimeMin": 4,
     "searchText": "go modulleri bagimliliklari yonetme ve surumleri sabitleme go modulu olusturmayi bagimlilik ekleyip surum secmeyi go mod ile go sum dosyalarini anlamayi ve degisiklikleri dogrulamayi uygulamali olarak ogrenin go go modulleri bagimlilik yonetimi",
     "updatedDate": "2026-11-30",
-    "publishedDate": "2026-11-23",
+    "publishedDate": "2026-06-27",
     "category": {
       "id": "programming",
       "name": "Programlama",
@@ -4759,7 +5083,7 @@
     "readingTimeMin": 3,
     "searchText": "go interface ve generics ile yeniden kullanilabilir api tasarimi go arayuzleri ile generic tur parametrelerini dogru yerde kullanin context destegi hatalari saran bir batch dogrulayici ve yinelenen anahtarlari reddeden tip guvenli bir indeks kurun go generics temiz kodlama",
     "updatedDate": "2026-11-30",
-    "publishedDate": "2026-11-23",
+    "publishedDate": "2026-06-26",
     "category": {
       "id": "programming",
       "name": "Programlama",
@@ -4785,7 +5109,7 @@
       }
     ],
     "updatedDate": "2026-11-23",
-    "publishedDate": "2026-11-23",
+    "publishedDate": "2026-06-25",
     "source": "blog",
     "category": {
       "id": "programming",
@@ -4836,7 +5160,7 @@
     "readingTimeMin": 6,
     "searchText": "spring boot ile grpc protobuf sozlesmeleri jwt kimlik dogrulama dogrulama jpa ve in process test destegiyle spring boot uzerinde guvenli bir grpc api gelistirmeyi ogrenin java kotlin spring boot grpc guvenlik dogrulama",
     "updatedDate": "2026-08-04",
-    "publishedDate": "2026-08-04",
+    "publishedDate": "2026-06-24",
     "source": "blog",
     "category": {
       "id": "programming",
@@ -4869,8 +5193,8 @@
     ],
     "readingTimeMin": 3,
     "searchText": "captain tsubasa 2 world fighters captain tsubasa 2 world fighters icin bandai namco resmi sayfasi ve topluluk takibine dayali detayli bir inceleme platformlar oynanis olcegi bilinen bilgiler ve cikis oncesi acik noktalar captain tsubasa anime oyunu spor oyunu",
-    "updatedDate": "2026-02-28",
-    "publishedDate": "2026-02-27",
+    "updatedDate": "2026-06-23",
+    "publishedDate": "2026-06-23",
     "source": "blog",
     "category": {
       "id": "gaming",
@@ -4903,8 +5227,8 @@
     ],
     "readingTimeMin": 4,
     "searchText": "captain tsubasa rise of new champions captain tsubasa rise of new champions oyununun oynanisini surumlerini dlc iceriklerini ve topluluk kaynaklarini inceleyin captain tsubasa anime oyunu spor oyunu",
-    "updatedDate": "2026-02-27",
-    "publishedDate": "2026-02-26",
+    "updatedDate": "2026-06-22",
+    "publishedDate": "2026-06-22",
     "source": "blog",
     "category": {
       "id": "gaming",
@@ -4942,8 +5266,8 @@
     ],
     "readingTimeMin": 3,
     "searchText": "spring boot configuration properties configurationproperties ile tip guvenli yapilandirma tanimlamayi validated ile ayarlari dogrulamayi ve profile specific application profile yml dosyalariyla ortama gore deger yonetimini ogrenin java kotlin spring boot yapilandirma",
-    "updatedDate": "2026-02-17",
-    "publishedDate": "2026-02-04",
+    "updatedDate": "2026-06-21",
+    "publishedDate": "2026-06-21",
     "category": {
       "id": "programming",
       "name": "Programlama",
@@ -4995,8 +5319,8 @@
     ],
     "readingTimeMin": 6,
     "searchText": "spring boot graphql jwe kimlik dogrulama stateless sifreli jwt ler jwe ile spring boot graphql api lerinizi guvenli hale getirmeyi kullanici kimligi ve rolleri jpa ile bir veritabaninda saklamayi ogrenin java kotlin spring boot guvenlik jwt jwe graphql",
-    "updatedDate": "2025-05-18",
-    "publishedDate": "2025-05-17",
+    "updatedDate": "2026-06-20",
+    "publishedDate": "2026-06-20",
     "category": {
       "id": "programming",
       "name": "Programlama",
@@ -5048,8 +5372,8 @@
     ],
     "readingTimeMin": 6,
     "searchText": "spring boot jpa ile jwe kimlik dogrulamasi stateless sifreli jwt ler jwe kullanarak spring boot api lerinizi guvenli hale getirirken kullanici kimliklerini ve rolleri jpa destekli bir veritabaninda nasil saklayacaginizi ogrenin java kotlin spring boot guvenlik jwt jwe jpa",
-    "updatedDate": "2025-05-12",
-    "publishedDate": "2025-05-11",
+    "updatedDate": "2026-06-19",
+    "publishedDate": "2026-06-19",
     "category": {
       "id": "programming",
       "name": "Programlama",
@@ -5101,8 +5425,8 @@
     ],
     "readingTimeMin": 5,
     "searchText": "spring boot ldap ve jwe kimlik dogrulama ldap kimlik dogrulama ve jwe sifreli jwt lerle spring boot api lerinizi external directory entegrasyonu ve token gizliligi ile nasil guvene alacaginizi ogrenin java kotlin spring boot guvenlik jwt jwe ldap",
-    "updatedDate": "2025-05-11",
-    "publishedDate": "2025-05-10",
+    "updatedDate": "2026-06-18",
+    "publishedDate": "2026-06-18",
     "category": {
       "id": "programming",
       "name": "Programlama",
@@ -5149,8 +5473,8 @@
     ],
     "readingTimeMin": 4,
     "searchText": "spring boot jwe kimlik dogrulama jwt lerinizi jwe ile sifreleyerek gizlilik ve butunlugu saglamak icin spring boot api lerinizi nasil guvence altina alacaginizi ogrenin java kotlin spring boot guvenlik jwt jwe",
-    "updatedDate": "2025-05-04",
-    "publishedDate": "2025-05-03",
+    "updatedDate": "2026-06-17",
+    "publishedDate": "2026-06-17",
     "category": {
       "id": "programming",
       "name": "Programlama",
@@ -5192,8 +5516,8 @@
     ],
     "readingTimeMin": 3,
     "searchText": "spring boot http interface client deklaratif tip guvenli http cagrilari icin spring boot 3 2 http interface client nasil kullanilir ogrenin java kotlin spring boot rest api rest client",
-    "updatedDate": "2025-04-28",
-    "publishedDate": "2025-04-27",
+    "updatedDate": "2026-06-16",
+    "publishedDate": "2026-06-16",
     "category": {
       "id": "programming",
       "name": "Programlama",
@@ -5235,8 +5559,8 @@
     ],
     "readingTimeMin": 3,
     "searchText": "spring boot sanal thread li asenkron gorevler spring boot ta jdk 21 sanal thread leri ve async anotasyonunu kullanarak hafif ve olceklenebilir asenkron gorevleri nasil olusturacaginizi ogrenin java kotlin spring boot asenkron gorevler sanal thread",
-    "updatedDate": "2025-04-27",
-    "publishedDate": "2025-04-26",
+    "updatedDate": "2026-06-15",
+    "publishedDate": "2026-06-15",
     "category": {
       "id": "programming",
       "name": "Programlama",
@@ -5278,8 +5602,1068 @@
     ],
     "readingTimeMin": 3,
     "searchText": "spring boot ai entegrasyonu moduler tasinabilir ve gozlemlenebilir ai is akislari icin spring ai kullanarak spring boot uygulamalarina ai modellerini nasil entegre edeceginizi ogrenin java kotlin spring boot spring ai yapay zeka",
-    "updatedDate": "2025-04-24",
-    "publishedDate": "2025-04-23",
+    "updatedDate": "2026-06-14",
+    "publishedDate": "2026-06-14",
+    "category": {
+      "id": "programming",
+      "name": "Programlama",
+      "color": "blue",
+      "icon": "code"
+    }
+  },
+  {
+    "id": "spring-boot-jpa-auditing",
+    "title": "Spring Boot JPA Auditing",
+    "summary": "Spring Boot uygulamalarında JPA Auditing ile oluşturulma/değiştirilme tarihlerini ve kullanıcılarını otomatik olarak nasıl yakalayacağınızı öğrenin.",
+    "thumbnail": "/images/spring-boot-jpa-auditing-thumbnail.webp",
+    "topics": [
+      {
+        "id": "java",
+        "name": "Java",
+        "color": "red"
+      },
+      {
+        "id": "kotlin",
+        "name": "Kotlin",
+        "color": "purple"
+      },
+      {
+        "id": "spring-boot",
+        "name": "Spring Boot",
+        "color": "green"
+      },
+      {
+        "id": "spring-data",
+        "name": "Spring Data",
+        "color": "yellow"
+      },
+      {
+        "id": "jpa",
+        "name": "JPA",
+        "color": "blue"
+      },
+      {
+        "id": "auditing",
+        "name": "Auditing",
+        "color": "orange"
+      }
+    ],
+    "readingTimeMin": 3,
+    "searchText": "spring boot jpa auditing spring boot uygulamalarinda jpa auditing ile olusturulma degistirilme tarihlerini ve kullanicilarini otomatik olarak nasil yakalayacaginizi ogrenin java kotlin spring boot spring data jpa auditing",
+    "updatedDate": "2026-06-13",
+    "publishedDate": "2026-06-13",
+    "category": {
+      "id": "programming",
+      "name": "Programlama",
+      "color": "blue",
+      "icon": "code"
+    }
+  },
+  {
+    "id": "spring-boot-tdd",
+    "title": "Spring Boot ile Test Odaklı Geliştirme",
+    "summary": "Spring Boot ile TDD yaklaşımını uygulamayı; önce test yazarak, iş mantığını geliştirerek ve testlerle kaliteyi garanti altına alarak öğrenin.",
+    "thumbnail": "/images/spring-boot-tdd-thumbnail.webp",
+    "topics": [
+      {
+        "id": "java",
+        "name": "Java",
+        "color": "red"
+      },
+      {
+        "id": "kotlin",
+        "name": "Kotlin",
+        "color": "purple"
+      },
+      {
+        "id": "spring-boot",
+        "name": "Spring Boot",
+        "color": "green"
+      },
+      {
+        "id": "tdd",
+        "name": "TDD",
+        "color": "blue"
+      },
+      {
+        "id": "testing",
+        "name": "Test",
+        "color": "orange"
+      }
+    ],
+    "readingTimeMin": 3,
+    "searchText": "spring boot ile test odakli gelistirme spring boot ile tdd yaklasimini uygulamayi once test yazarak is mantigini gelistirerek ve testlerle kaliteyi garanti altina alarak ogrenin java kotlin spring boot tdd test",
+    "updatedDate": "2026-06-12",
+    "publishedDate": "2026-06-12",
+    "category": {
+      "id": "programming",
+      "name": "Programlama",
+      "color": "blue",
+      "icon": "code"
+    }
+  },
+  {
+    "id": "spring-boot-circuit-breaker",
+    "title": "Spring Boot Circuit Breaker",
+    "summary": "Spring Boot uygulamalarında Circuit Breaker kullanımını öğrenerek mikro hizmetlerin dayanıklılığını artırın.",
+    "thumbnail": "/images/spring-boot-circuit-breaker-thumbnail.webp",
+    "topics": [
+      {
+        "id": "java",
+        "name": "Java",
+        "color": "red"
+      },
+      {
+        "id": "kotlin",
+        "name": "Kotlin",
+        "color": "purple"
+      },
+      {
+        "id": "spring-boot",
+        "name": "Spring Boot",
+        "color": "green"
+      },
+      {
+        "id": "spring-cloud",
+        "name": "Spring Cloud",
+        "color": "pink"
+      },
+      {
+        "id": "circuit-breaker",
+        "name": "Circuit Breaker",
+        "color": "blue"
+      },
+      {
+        "id": "microservice",
+        "name": "Mikroservis",
+        "color": "orange"
+      }
+    ],
+    "readingTimeMin": 3,
+    "searchText": "spring boot circuit breaker spring boot uygulamalarinda circuit breaker kullanimini ogrenerek mikro hizmetlerin dayanikliligini artirin java kotlin spring boot spring cloud circuit breaker mikroservis",
+    "updatedDate": "2026-06-11",
+    "publishedDate": "2026-06-11",
+    "category": {
+      "id": "programming",
+      "name": "Programlama",
+      "color": "blue",
+      "icon": "code"
+    }
+  },
+  {
+    "id": "spring-boot-eureka-server",
+    "title": "Spring Boot Eureka Server",
+    "summary": "Mikro hizmet mimarisinde servis keşfi için Spring Boot Eureka serverın nasıl kurulacağını ve yapılandırılacağını öğrenin.",
+    "thumbnail": "/images/spring-boot-eureka-server-thumbnail.webp",
+    "topics": [
+      {
+        "id": "java",
+        "name": "Java",
+        "color": "red"
+      },
+      {
+        "id": "kotlin",
+        "name": "Kotlin",
+        "color": "purple"
+      },
+      {
+        "id": "spring-boot",
+        "name": "Spring Boot",
+        "color": "green"
+      },
+      {
+        "id": "spring-cloud",
+        "name": "Spring Cloud",
+        "color": "pink"
+      },
+      {
+        "id": "eureka-server",
+        "name": "Eureka Server",
+        "color": "blue"
+      },
+      {
+        "id": "microservice",
+        "name": "Mikroservis",
+        "color": "orange"
+      }
+    ],
+    "readingTimeMin": 3,
+    "searchText": "spring boot eureka server mikro hizmet mimarisinde servis kesfi icin spring boot eureka serverin nasil kurulacagini ve yapilandirilacagini ogrenin java kotlin spring boot spring cloud eureka server mikroservis",
+    "updatedDate": "2026-06-10",
+    "publishedDate": "2026-06-10",
+    "category": {
+      "id": "programming",
+      "name": "Programlama",
+      "color": "blue",
+      "icon": "code"
+    }
+  },
+  {
+    "id": "spring-boot-config-server",
+    "title": "Spring Boot Config Server",
+    "summary": "Spring Boot Config Server kullanarak merkezi yapılandırma yönetimini nasıl gerçekleştireceğinizi öğrenin.",
+    "thumbnail": "/images/spring-boot-config-server-thumbnail.webp",
+    "topics": [
+      {
+        "id": "java",
+        "name": "Java",
+        "color": "red"
+      },
+      {
+        "id": "kotlin",
+        "name": "Kotlin",
+        "color": "purple"
+      },
+      {
+        "id": "spring-boot",
+        "name": "Spring Boot",
+        "color": "green"
+      },
+      {
+        "id": "spring-cloud",
+        "name": "Spring Cloud",
+        "color": "pink"
+      },
+      {
+        "id": "config-server",
+        "name": "Config Server",
+        "color": "blue"
+      },
+      {
+        "id": "microservice",
+        "name": "Mikroservis",
+        "color": "orange"
+      }
+    ],
+    "readingTimeMin": 3,
+    "searchText": "spring boot config server spring boot config server kullanarak merkezi yapilandirma yonetimini nasil gerceklestireceginizi ogrenin java kotlin spring boot spring cloud config server mikroservis",
+    "updatedDate": "2026-06-09",
+    "publishedDate": "2026-06-09",
+    "category": {
+      "id": "programming",
+      "name": "Programlama",
+      "color": "blue",
+      "icon": "code"
+    }
+  },
+  {
+    "id": "spring-boot-docker",
+    "title": "Spring Boot Docker Entegrasyonu",
+    "summary": "Spring Boot uygulamalarını Docker kullanarak Buildpacks ve Jib ile nasıl oluşturup dağıtabileceğinizi öğrenin.",
+    "thumbnail": "/images/spring-boot-docker-thumbnail.webp",
+    "topics": [
+      {
+        "id": "java",
+        "name": "Java",
+        "color": "red"
+      },
+      {
+        "id": "kotlin",
+        "name": "Kotlin",
+        "color": "purple"
+      },
+      {
+        "id": "spring-boot",
+        "name": "Spring Boot",
+        "color": "green"
+      },
+      {
+        "id": "docker",
+        "name": "Docker",
+        "color": "blue"
+      },
+      {
+        "id": "containerization",
+        "name": "Konteynerizasyon",
+        "color": "orange"
+      },
+      {
+        "id": "jib",
+        "name": "Jib",
+        "color": "pink"
+      }
+    ],
+    "readingTimeMin": 3,
+    "searchText": "spring boot docker entegrasyonu spring boot uygulamalarini docker kullanarak buildpacks ve jib ile nasil olusturup dagitabileceginizi ogrenin java kotlin spring boot docker konteynerizasyon jib",
+    "updatedDate": "2026-06-08",
+    "publishedDate": "2026-06-08",
+    "category": {
+      "id": "programming",
+      "name": "Programlama",
+      "color": "blue",
+      "icon": "code"
+    }
+  },
+  {
+    "id": "spring-boot-kubernetes",
+    "title": "Spring Boot Kubernetes Entegrasyonu",
+    "summary": "Spring Boot uygulamalarını Kubernetes üzerinde nasıl ölçeklenebilir ve konteyner tabanlı olarak dağıtabileceğinizi öğrenin.",
+    "thumbnail": "/images/spring-boot-kubernetes-thumbnail.webp",
+    "topics": [
+      {
+        "id": "java",
+        "name": "Java",
+        "color": "red"
+      },
+      {
+        "id": "kotlin",
+        "name": "Kotlin",
+        "color": "purple"
+      },
+      {
+        "id": "spring-boot",
+        "name": "Spring Boot",
+        "color": "green"
+      },
+      {
+        "id": "kubernetes",
+        "name": "Kubernetes",
+        "color": "blue"
+      },
+      {
+        "id": "microservice",
+        "name": "Mikroservis",
+        "color": "orange"
+      },
+      {
+        "id": "containerization",
+        "name": "Konteynerizasyon",
+        "color": "orange"
+      }
+    ],
+    "readingTimeMin": 3,
+    "searchText": "spring boot kubernetes entegrasyonu spring boot uygulamalarini kubernetes uzerinde nasil olceklenebilir ve konteyner tabanli olarak dagitabileceginizi ogrenin java kotlin spring boot kubernetes mikroservis konteynerizasyon",
+    "updatedDate": "2026-06-07",
+    "publishedDate": "2026-06-07",
+    "category": {
+      "id": "programming",
+      "name": "Programlama",
+      "color": "blue",
+      "icon": "code"
+    }
+  },
+  {
+    "id": "spring-boot-async-tasks",
+    "title": "Spring Boot Asenkron Görevler",
+    "summary": "Spring Boot ile @Async kullanarak görevleri ana threadi engellemeden asenkron olarak nasıl çalıştıracağınızı öğrenin.",
+    "thumbnail": "/images/spring-boot-async-thumbnail.webp",
+    "topics": [
+      {
+        "id": "java",
+        "name": "Java",
+        "color": "red"
+      },
+      {
+        "id": "kotlin",
+        "name": "Kotlin",
+        "color": "purple"
+      },
+      {
+        "id": "spring-boot",
+        "name": "Spring Boot",
+        "color": "green"
+      },
+      {
+        "id": "async-tasks",
+        "name": "Asenkron Görevler",
+        "color": "blue"
+      }
+    ],
+    "readingTimeMin": 3,
+    "searchText": "spring boot asenkron gorevler spring boot ile async kullanarak gorevleri ana threadi engellemeden asenkron olarak nasil calistiracaginizi ogrenin java kotlin spring boot asenkron gorevler",
+    "updatedDate": "2026-06-06",
+    "publishedDate": "2026-06-06",
+    "category": {
+      "id": "programming",
+      "name": "Programlama",
+      "color": "blue",
+      "icon": "code"
+    }
+  },
+  {
+    "id": "spring-boot-scheduled-tasks",
+    "title": "Spring Boot Planlanmış Görevler",
+    "summary": "Spring Boot ile @Scheduled anotasyonunu kullanarak belirli aralıklarla veya cron ifadeleriyle arka plan görevlerini nasıl çalıştıracağınızı öğrenin.",
+    "thumbnail": "/images/spring-boot-scheduled-thumbnail.webp",
+    "topics": [
+      {
+        "id": "java",
+        "name": "Java",
+        "color": "red"
+      },
+      {
+        "id": "kotlin",
+        "name": "Kotlin",
+        "color": "purple"
+      },
+      {
+        "id": "spring-boot",
+        "name": "Spring Boot",
+        "color": "green"
+      },
+      {
+        "id": "scheduled-tasks",
+        "name": "Planlanmış Görevler",
+        "color": "blue"
+      }
+    ],
+    "readingTimeMin": 3,
+    "searchText": "spring boot planlanmis gorevler spring boot ile scheduled anotasyonunu kullanarak belirli araliklarla veya cron ifadeleriyle arka plan gorevlerini nasil calistiracaginizi ogrenin java kotlin spring boot planlanmis gorevler",
+    "updatedDate": "2026-06-05",
+    "publishedDate": "2026-06-05",
+    "category": {
+      "id": "programming",
+      "name": "Programlama",
+      "color": "blue",
+      "icon": "code"
+    }
+  },
+  {
+    "id": "spring-boot-reactive-programming",
+    "title": "Spring Boot Reaktif Programlama",
+    "summary": "Spring Boot ile Project Reactor ve WebFlux kullanarak yüksek performanslı, eşzamanlı işleme sahip reaktif uygulamalar oluşturmayı öğrenin.",
+    "thumbnail": "/images/spring-boot-reactive-thumbnail.webp",
+    "topics": [
+      {
+        "id": "java",
+        "name": "Java",
+        "color": "red"
+      },
+      {
+        "id": "kotlin",
+        "name": "Kotlin",
+        "color": "purple"
+      },
+      {
+        "id": "spring-boot",
+        "name": "Spring Boot",
+        "color": "green"
+      },
+      {
+        "id": "reactive-programming",
+        "name": "Reaktif Programlama",
+        "color": "blue"
+      },
+      {
+        "id": "webflux",
+        "name": "Spring WebFlux",
+        "color": "orange"
+      }
+    ],
+    "readingTimeMin": 3,
+    "searchText": "spring boot reaktif programlama spring boot ile project reactor ve webflux kullanarak yuksek performansli eszamanli isleme sahip reaktif uygulamalar olusturmayi ogrenin java kotlin spring boot reaktif programlama spring webflux",
+    "updatedDate": "2026-06-04",
+    "publishedDate": "2026-06-04",
+    "category": {
+      "id": "programming",
+      "name": "Programlama",
+      "color": "blue",
+      "icon": "code"
+    }
+  },
+  {
+    "id": "spring-boot-graalvm",
+    "title": "Spring Boot ile GraalVM Native Uygulama",
+    "summary": "Spring Boot uygulamalarınızı GraalVM native imajı olarak derleyerek daha hızlı başlatma süreleri ve azaltılmış kaynak kullanımı elde etmeyi öğrenin.",
+    "thumbnail": "/images/spring-boot-graalvm-thumbnail.webp",
+    "topics": [
+      {
+        "id": "java",
+        "name": "Java",
+        "color": "red"
+      },
+      {
+        "id": "kotlin",
+        "name": "Kotlin",
+        "color": "purple"
+      },
+      {
+        "id": "spring-boot",
+        "name": "Spring Boot",
+        "color": "green"
+      },
+      {
+        "id": "graalvm",
+        "name": "GraalVM",
+        "color": "pink"
+      },
+      {
+        "id": "native-image",
+        "name": "Native İmaj",
+        "color": "orange"
+      }
+    ],
+    "readingTimeMin": 3,
+    "searchText": "spring boot ile graalvm native uygulama spring boot uygulamalarinizi graalvm native imaji olarak derleyerek daha hizli baslatma sureleri ve azaltilmis kaynak kullanimi elde etmeyi ogrenin java kotlin spring boot graalvm native imaj",
+    "updatedDate": "2026-06-03",
+    "publishedDate": "2026-06-03",
+    "category": {
+      "id": "programming",
+      "name": "Programlama",
+      "color": "blue",
+      "icon": "code"
+    }
+  },
+  {
+    "id": "spring-boot-kafka",
+    "title": "Spring Boot ile Kafka Entegrasyonu",
+    "summary": "Spring Boot uygulamanızın Kafka topicleri aracılığıyla JSON mesajları göndermesini ve tüketmesini nasıl entegre edeceğinizi öğrenin.",
+    "thumbnail": "/images/spring-boot-kafka-thumbnail.webp",
+    "topics": [
+      {
+        "id": "java",
+        "name": "Java",
+        "color": "red"
+      },
+      {
+        "id": "kotlin",
+        "name": "Kotlin",
+        "color": "purple"
+      },
+      {
+        "id": "spring-boot",
+        "name": "Spring Boot",
+        "color": "green"
+      },
+      {
+        "id": "kafka",
+        "name": "Kafka",
+        "color": "orange"
+      },
+      {
+        "id": "messaging",
+        "name": "Mesajlaşma",
+        "color": "brown"
+      }
+    ],
+    "readingTimeMin": 3,
+    "searchText": "spring boot ile kafka entegrasyonu spring boot uygulamanizin kafka topicleri araciligiyla json mesajlari gondermesini ve tuketmesini nasil entegre edeceginizi ogrenin java kotlin spring boot kafka mesajlasma",
+    "updatedDate": "2026-06-02",
+    "publishedDate": "2026-06-02",
+    "category": {
+      "id": "programming",
+      "name": "Programlama",
+      "color": "blue",
+      "icon": "code"
+    }
+  },
+  {
+    "id": "spring-boot-redis-caching",
+    "title": "Spring Boot ile Redis Önbellekleme",
+    "summary": "Spring Boot uygulamanıza Redis önbellekleme uygulayarak performansını ve verimliliğini artırmayı öğrenin.",
+    "thumbnail": "/images/spring-boot-redis-thumbnail.webp",
+    "topics": [
+      {
+        "id": "java",
+        "name": "Java",
+        "color": "red"
+      },
+      {
+        "id": "kotlin",
+        "name": "Kotlin",
+        "color": "purple"
+      },
+      {
+        "id": "spring-boot",
+        "name": "Spring Boot",
+        "color": "green"
+      },
+      {
+        "id": "redis",
+        "name": "Redis",
+        "color": "orange"
+      },
+      {
+        "id": "caching",
+        "name": "Önbellekleme",
+        "color": "brown"
+      }
+    ],
+    "readingTimeMin": 3,
+    "searchText": "spring boot ile redis onbellekleme spring boot uygulamaniza redis onbellekleme uygulayarak performansini ve verimliligini artirmayi ogrenin java kotlin spring boot redis onbellekleme",
+    "updatedDate": "2026-06-01",
+    "publishedDate": "2026-06-01",
+    "category": {
+      "id": "programming",
+      "name": "Programlama",
+      "color": "blue",
+      "icon": "code"
+    }
+  },
+  {
+    "id": "spring-boot-openapi",
+    "title": "Spring Boot ile OpenAPI",
+    "summary": "SpringDoc kullanarak Spring Boot uygulamanızda OpenAPI entegrasyonu ile API dokümantasyonu ve test yöntemlerini öğrenin.",
+    "thumbnail": "/images/spring-boot-openapi-thumbnail.webp",
+    "topics": [
+      {
+        "id": "java",
+        "name": "Java",
+        "color": "red"
+      },
+      {
+        "id": "kotlin",
+        "name": "Kotlin",
+        "color": "purple"
+      },
+      {
+        "id": "spring-boot",
+        "name": "Spring Boot",
+        "color": "green"
+      },
+      {
+        "id": "openapi",
+        "name": "OpenAPI",
+        "color": "orange"
+      },
+      {
+        "id": "documentation",
+        "name": "Dokümantasyon",
+        "color": "brown"
+      }
+    ],
+    "readingTimeMin": 3,
+    "searchText": "spring boot ile openapi springdoc kullanarak spring boot uygulamanizda openapi entegrasyonu ile api dokumantasyonu ve test yontemlerini ogrenin java kotlin spring boot openapi dokumantasyon",
+    "updatedDate": "2026-05-31",
+    "publishedDate": "2026-05-31",
+    "category": {
+      "id": "programming",
+      "name": "Programlama",
+      "color": "blue",
+      "icon": "code"
+    }
+  },
+  {
+    "id": "spring-boot-clean-coding",
+    "title": "Spring Boot Temiz Kodlama Pratikleri",
+    "summary": "Spring Boot projelerinde temiz kodlama ilkelerini uygulamayı öğrenin. En iyi uygulamalar, örnekler ve Java'da Lombok ile Kotlin temiz kodlama tekniklerinin faydaları.",
+    "thumbnail": "/images/spring-boot-clean-coding-thumbnail.webp",
+    "topics": [
+      {
+        "id": "java",
+        "name": "Java",
+        "color": "red"
+      },
+      {
+        "id": "kotlin",
+        "name": "Kotlin",
+        "color": "purple"
+      },
+      {
+        "id": "spring-boot",
+        "name": "Spring Boot",
+        "color": "green"
+      },
+      {
+        "id": "clean-coding",
+        "name": "Temiz Kodlama",
+        "color": "orange"
+      }
+    ],
+    "readingTimeMin": 3,
+    "searchText": "spring boot temiz kodlama pratikleri spring boot projelerinde temiz kodlama ilkelerini uygulamayi ogrenin en iyi uygulamalar ornekler ve java da lombok ile kotlin temiz kodlama tekniklerinin faydalari java kotlin spring boot temiz kodlama",
+    "updatedDate": "2026-05-30",
+    "publishedDate": "2026-05-30",
+    "category": {
+      "id": "programming",
+      "name": "Programlama",
+      "color": "blue",
+      "icon": "code"
+    }
+  },
+  {
+    "id": "spring-boot-devtools",
+    "title": "Spring Boot DevTools",
+    "summary": "Spring Boot DevTools ile canlı yeniden yükleme, önbellek ayarları, yeniden başlatma istisnaları ve hata ayıklamayı yapılandırın.",
+    "thumbnail": "/images/spring-boot-devtools-thumbnail.webp",
+    "topics": [
+      {
+        "id": "java",
+        "name": "Java",
+        "color": "red"
+      },
+      {
+        "id": "kotlin",
+        "name": "Kotlin",
+        "color": "purple"
+      },
+      {
+        "id": "spring-boot",
+        "name": "Spring Boot",
+        "color": "green"
+      },
+      {
+        "id": "devtools",
+        "name": "Geliştirme Araçları",
+        "color": "orange"
+      }
+    ],
+    "readingTimeMin": 3,
+    "searchText": "spring boot devtools spring boot devtools ile canli yeniden yukleme onbellek ayarlari yeniden baslatma istisnalari ve hata ayiklamayi yapilandirin java kotlin spring boot gelistirme araclari",
+    "updatedDate": "2026-05-29",
+    "publishedDate": "2026-05-29",
+    "category": {
+      "id": "programming",
+      "name": "Programlama",
+      "color": "blue",
+      "icon": "code"
+    }
+  },
+  {
+    "id": "spring-boot-actuator",
+    "title": "Spring Boot Actuator",
+    "summary": "Spring Boot Actuator kullanarak uygulamalarınızı izleme ve yönetme. Endpointler, özelleştirme ve güvenlik örneklerini içerir.",
+    "thumbnail": "/images/spring-boot-actuator-thumbnail.webp",
+    "topics": [
+      {
+        "id": "java",
+        "name": "Java",
+        "color": "red"
+      },
+      {
+        "id": "kotlin",
+        "name": "Kotlin",
+        "color": "purple"
+      },
+      {
+        "id": "spring-boot",
+        "name": "Spring Boot",
+        "color": "green"
+      },
+      {
+        "id": "actuator",
+        "name": "Actuator",
+        "color": "orange"
+      },
+      {
+        "id": "monitoring",
+        "name": "İzleme",
+        "color": "cyan"
+      }
+    ],
+    "readingTimeMin": 3,
+    "searchText": "spring boot actuator spring boot actuator kullanarak uygulamalarinizi izleme ve yonetme endpointler ozellestirme ve guvenlik orneklerini icerir java kotlin spring boot actuator izleme",
+    "updatedDate": "2026-05-28",
+    "publishedDate": "2026-05-28",
+    "category": {
+      "id": "programming",
+      "name": "Programlama",
+      "color": "blue",
+      "icon": "code"
+    }
+  },
+  {
+    "id": "spring-boot-aop",
+    "title": "Spring Boot ile Aspect-Oriented Programming",
+    "summary": "Spring Boot ile AOP uygulamasını nasıl yapacağınızı öğrenin. Java ve Kotlin örnekleri ile temel kavramlar ve uygulamalar.",
+    "thumbnail": "/images/spring-boot-aop-thumbnail.webp",
+    "topics": [
+      {
+        "id": "java",
+        "name": "Java",
+        "color": "red"
+      },
+      {
+        "id": "kotlin",
+        "name": "Kotlin",
+        "color": "purple"
+      },
+      {
+        "id": "spring-boot",
+        "name": "Spring Boot",
+        "color": "green"
+      },
+      {
+        "id": "aop",
+        "name": "AOP",
+        "color": "orange"
+      }
+    ],
+    "readingTimeMin": 3,
+    "searchText": "spring boot ile aspect oriented programming spring boot ile aop uygulamasini nasil yapacaginizi ogrenin java ve kotlin ornekleri ile temel kavramlar ve uygulamalar java kotlin spring boot aop",
+    "updatedDate": "2026-05-27",
+    "publishedDate": "2026-05-27",
+    "category": {
+      "id": "programming",
+      "name": "Programlama",
+      "color": "blue",
+      "icon": "code"
+    }
+  },
+  {
+    "id": "spring-boot-di",
+    "title": "Spring Boot ile Dependency Injection",
+    "summary": "Spring Boot ile Bağımlılık Enjeksiyonu (Dependency Injection - DI) nasıl çalışır? Java ve Kotlin örnekleriyle temel kavramlar, anotasyonlar ve pratik kullanım senaryolarını öğrenin.",
+    "thumbnail": "/images/spring-boot-di-thumbnail.webp",
+    "topics": [
+      {
+        "id": "java",
+        "name": "Java",
+        "color": "red"
+      },
+      {
+        "id": "kotlin",
+        "name": "Kotlin",
+        "color": "purple"
+      },
+      {
+        "id": "spring-boot",
+        "name": "Spring Boot",
+        "color": "green"
+      },
+      {
+        "id": "dependency-injection",
+        "name": "Bağımlılık Enjeksiyonu",
+        "color": "orange"
+      }
+    ],
+    "readingTimeMin": 3,
+    "searchText": "spring boot ile dependency injection spring boot ile bagimlilik enjeksiyonu dependency injection di nasil calisir java ve kotlin ornekleriyle temel kavramlar anotasyonlar ve pratik kullanim senaryolarini ogrenin java kotlin spring boot bagimlilik enjeksiyonu",
+    "updatedDate": "2026-05-26",
+    "publishedDate": "2026-05-26",
+    "category": {
+      "id": "programming",
+      "name": "Programlama",
+      "color": "blue",
+      "icon": "code"
+    }
+  },
+  {
+    "id": "object-relational-mapping",
+    "title": "Object-Relational Mapping",
+    "summary": "Java ve Kotlin ile Spring Boot, Go ile Gin kullanarak PostgreSQL destekli ORM ve CRUD API örnekleri oluşturun.",
+    "thumbnail": "/images/orm-thumbnail.webp",
+    "topics": [
+      {
+        "id": "java",
+        "name": "Java",
+        "color": "red"
+      },
+      {
+        "id": "kotlin",
+        "name": "Kotlin",
+        "color": "purple"
+      },
+      {
+        "id": "go",
+        "name": "Go",
+        "color": "brown"
+      },
+      {
+        "id": "spring-boot",
+        "name": "Spring Boot",
+        "color": "green"
+      },
+      {
+        "id": "gin",
+        "name": "Gin",
+        "color": "green"
+      },
+      {
+        "id": "orm",
+        "name": "ORM",
+        "color": "orange"
+      }
+    ],
+    "readingTimeMin": 3,
+    "searchText": "object relational mapping java ve kotlin ile spring boot go ile gin kullanarak postgresql destekli orm ve crud api ornekleri olusturun java kotlin go spring boot gin orm",
+    "updatedDate": "2026-05-25",
+    "publishedDate": "2026-05-25",
+    "category": {
+      "id": "programming",
+      "name": "Programlama",
+      "color": "blue",
+      "icon": "code"
+    }
+  },
+  {
+    "id": "rest-api-input-validation",
+    "title": "REST API’lerde Girdi Doğrulama",
+    "summary": "Spring Boot ve Gin ile Java, Kotlin ve Go’da REST API girdi doğrulamasını uygulamayı öğrenin. Anotasyon, özel doğrulama ve hata yönetimi örnekleri içerir.",
+    "thumbnail": "/images/input-validation-thumbnail.webp",
+    "topics": [
+      {
+        "id": "java",
+        "name": "Java",
+        "color": "red"
+      },
+      {
+        "id": "kotlin",
+        "name": "Kotlin",
+        "color": "purple"
+      },
+      {
+        "id": "go",
+        "name": "Go",
+        "color": "brown"
+      },
+      {
+        "id": "spring-boot",
+        "name": "Spring Boot",
+        "color": "green"
+      },
+      {
+        "id": "gin",
+        "name": "Gin",
+        "color": "green"
+      },
+      {
+        "id": "validation",
+        "name": "Doğrulama",
+        "color": "orange"
+      }
+    ],
+    "readingTimeMin": 3,
+    "searchText": "rest api lerde girdi dogrulama spring boot ve gin ile java kotlin ve go da rest api girdi dogrulamasini uygulamayi ogrenin anotasyon ozel dogrulama ve hata yonetimi ornekleri icerir java kotlin go spring boot gin dogrulama",
+    "updatedDate": "2026-05-24",
+    "publishedDate": "2026-05-24",
+    "category": {
+      "id": "programming",
+      "name": "Programlama",
+      "color": "blue",
+      "icon": "code"
+    }
+  },
+  {
+    "id": "spring-boot-graphql",
+    "title": "Spring GraphQL ile API Oluşturma",
+    "summary": "Java ve Kotlin kullanarak Spring for GraphQL ile GraphQL API’leri nasıl oluşturacağınızı öğrenin. Şema oluşturma, sorgu işleme ve entegrasyonu içerir.",
+    "thumbnail": "/images/spring-boot-graphql-thumbnail.webp",
+    "topics": [
+      {
+        "id": "java",
+        "name": "Java",
+        "color": "red"
+      },
+      {
+        "id": "kotlin",
+        "name": "Kotlin",
+        "color": "purple"
+      },
+      {
+        "id": "spring-boot",
+        "name": "Spring Boot",
+        "color": "green"
+      },
+      {
+        "id": "graphql",
+        "name": "GraphQL",
+        "color": "pink"
+      }
+    ],
+    "readingTimeMin": 3,
+    "searchText": "spring graphql ile api olusturma java ve kotlin kullanarak spring for graphql ile graphql api leri nasil olusturacaginizi ogrenin sema olusturma sorgu isleme ve entegrasyonu icerir java kotlin spring boot graphql",
+    "updatedDate": "2026-05-23",
+    "publishedDate": "2026-05-23",
+    "category": {
+      "id": "programming",
+      "name": "Programlama",
+      "color": "blue",
+      "icon": "code"
+    }
+  },
+  {
+    "id": "golang-gin-first-application",
+    "title": "Gin - İlk Uygulama",
+    "summary": "Gin ile bir Go projesi oluşturun, JSON endpoint’i geliştirin ve uygulamayı yerel ortamda çalıştırın.",
+    "thumbnail": "/images/golang-gin-first-app-thumbnail.webp",
+    "topics": [
+      {
+        "id": "go",
+        "name": "Go",
+        "color": "brown"
+      },
+      {
+        "id": "gin",
+        "name": "Gin",
+        "color": "green"
+      },
+      {
+        "id": "beginner-guide",
+        "name": "Başlangıç Rehberi",
+        "color": "pink"
+      }
+    ],
+    "readingTimeMin": 3,
+    "searchText": "gin ilk uygulama gin ile bir go projesi olusturun json endpoint i gelistirin ve uygulamayi yerel ortamda calistirin go gin baslangic rehberi",
+    "updatedDate": "2026-05-22",
+    "publishedDate": "2026-05-22",
+    "category": {
+      "id": "programming",
+      "name": "Programlama",
+      "color": "blue",
+      "icon": "code"
+    }
+  },
+  {
+    "id": "building-a-rest-api-with-spring-boot",
+    "title": "Spring Boot ile REST API Geliştirme",
+    "summary": "Spring Boot kullanarak REST API nasıl geliştirilir? HTTP metodları, JSON veri işleme, Lombok entegrasyonu ve curl ile test etme.",
+    "thumbnail": "/images/spring-boot-rest-api-thumbnail.webp",
+    "topics": [
+      {
+        "id": "java",
+        "name": "Java",
+        "color": "red"
+      },
+      {
+        "id": "kotlin",
+        "name": "Kotlin",
+        "color": "purple"
+      },
+      {
+        "id": "spring-boot",
+        "name": "Spring Boot",
+        "color": "green"
+      },
+      {
+        "id": "rest-api",
+        "name": "REST API",
+        "color": "blue"
+      }
+    ],
+    "readingTimeMin": 3,
+    "searchText": "spring boot ile rest api gelistirme spring boot kullanarak rest api nasil gelistirilir http metodlari json veri isleme lombok entegrasyonu ve curl ile test etme java kotlin spring boot rest api",
+    "updatedDate": "2026-05-21",
+    "publishedDate": "2026-05-21",
+    "category": {
+      "id": "programming",
+      "name": "Programlama",
+      "color": "blue",
+      "icon": "code"
+    }
+  },
+  {
+    "id": "spring-boot-first-application",
+    "title": "Spring Boot - İlk Uygulama",
+    "summary": "Bir Spring Boot projesi oluşturun, ilk endpoint’i geliştirin ve uygulamayı yerel ortamda çalıştırın.",
+    "thumbnail": "/images/spring-boot-first-app-thumbnail.webp",
+    "topics": [
+      {
+        "id": "java",
+        "name": "Java",
+        "color": "red"
+      },
+      {
+        "id": "kotlin",
+        "name": "Kotlin",
+        "color": "purple"
+      },
+      {
+        "id": "spring-boot",
+        "name": "Spring Boot",
+        "color": "green"
+      },
+      {
+        "id": "beginner-guide",
+        "name": "Başlangıç Rehberi",
+        "color": "pink"
+      }
+    ],
+    "readingTimeMin": 3,
+    "searchText": "spring boot ilk uygulama bir spring boot projesi olusturun ilk endpoint i gelistirin ve uygulamayi yerel ortamda calistirin java kotlin spring boot baslangic rehberi",
+    "updatedDate": "2026-05-20",
+    "publishedDate": "2026-05-20",
     "category": {
       "id": "programming",
       "name": "Programlama",
@@ -5330,1066 +6714,6 @@
     "source": "medium",
     "link": "https://medium.com/yapi-kredi-teknoloji/spring-boot-graalvm-native-image-3703a3b9fd29?source=rss-bda589f2335a------2",
     "searchText": "spring boot graalvm native image introduction java applications often suffer from long startup times and high memory consumption making modern software development more challenging however graalvm native image offers a groundbr upx kubernetes spring boot native image graalvm"
-  },
-  {
-    "id": "spring-boot-jpa-auditing",
-    "title": "Spring Boot JPA Auditing",
-    "summary": "Spring Boot uygulamalarında JPA Auditing ile oluşturulma/değiştirilme tarihlerini ve kullanıcılarını otomatik olarak nasıl yakalayacağınızı öğrenin.",
-    "thumbnail": "/images/spring-boot-jpa-auditing-thumbnail.webp",
-    "topics": [
-      {
-        "id": "java",
-        "name": "Java",
-        "color": "red"
-      },
-      {
-        "id": "kotlin",
-        "name": "Kotlin",
-        "color": "purple"
-      },
-      {
-        "id": "spring-boot",
-        "name": "Spring Boot",
-        "color": "green"
-      },
-      {
-        "id": "spring-data",
-        "name": "Spring Data",
-        "color": "yellow"
-      },
-      {
-        "id": "jpa",
-        "name": "JPA",
-        "color": "blue"
-      },
-      {
-        "id": "auditing",
-        "name": "Auditing",
-        "color": "orange"
-      }
-    ],
-    "readingTimeMin": 3,
-    "searchText": "spring boot jpa auditing spring boot uygulamalarinda jpa auditing ile olusturulma degistirilme tarihlerini ve kullanicilarini otomatik olarak nasil yakalayacaginizi ogrenin java kotlin spring boot spring data jpa auditing",
-    "updatedDate": "2025-04-11",
-    "publishedDate": "2025-04-10",
-    "category": {
-      "id": "programming",
-      "name": "Programlama",
-      "color": "blue",
-      "icon": "code"
-    }
-  },
-  {
-    "id": "spring-boot-tdd",
-    "title": "Spring Boot ile Test Odaklı Geliştirme",
-    "summary": "Spring Boot ile TDD yaklaşımını uygulamayı; önce test yazarak, iş mantığını geliştirerek ve testlerle kaliteyi garanti altına alarak öğrenin.",
-    "thumbnail": "/images/spring-boot-tdd-thumbnail.webp",
-    "topics": [
-      {
-        "id": "java",
-        "name": "Java",
-        "color": "red"
-      },
-      {
-        "id": "kotlin",
-        "name": "Kotlin",
-        "color": "purple"
-      },
-      {
-        "id": "spring-boot",
-        "name": "Spring Boot",
-        "color": "green"
-      },
-      {
-        "id": "tdd",
-        "name": "TDD",
-        "color": "blue"
-      },
-      {
-        "id": "testing",
-        "name": "Test",
-        "color": "orange"
-      }
-    ],
-    "readingTimeMin": 3,
-    "searchText": "spring boot ile test odakli gelistirme spring boot ile tdd yaklasimini uygulamayi once test yazarak is mantigini gelistirerek ve testlerle kaliteyi garanti altina alarak ogrenin java kotlin spring boot tdd test",
-    "updatedDate": "2025-04-10",
-    "publishedDate": "2025-04-09",
-    "category": {
-      "id": "programming",
-      "name": "Programlama",
-      "color": "blue",
-      "icon": "code"
-    }
-  },
-  {
-    "id": "spring-boot-circuit-breaker",
-    "title": "Spring Boot Circuit Breaker",
-    "summary": "Spring Boot uygulamalarında Circuit Breaker kullanımını öğrenerek mikro hizmetlerin dayanıklılığını artırın.",
-    "thumbnail": "/images/spring-boot-circuit-breaker-thumbnail.webp",
-    "topics": [
-      {
-        "id": "java",
-        "name": "Java",
-        "color": "red"
-      },
-      {
-        "id": "kotlin",
-        "name": "Kotlin",
-        "color": "purple"
-      },
-      {
-        "id": "spring-boot",
-        "name": "Spring Boot",
-        "color": "green"
-      },
-      {
-        "id": "spring-cloud",
-        "name": "Spring Cloud",
-        "color": "pink"
-      },
-      {
-        "id": "circuit-breaker",
-        "name": "Circuit Breaker",
-        "color": "blue"
-      },
-      {
-        "id": "microservice",
-        "name": "Mikroservis",
-        "color": "orange"
-      }
-    ],
-    "readingTimeMin": 3,
-    "searchText": "spring boot circuit breaker spring boot uygulamalarinda circuit breaker kullanimini ogrenerek mikro hizmetlerin dayanikliligini artirin java kotlin spring boot spring cloud circuit breaker mikroservis",
-    "updatedDate": "2025-03-14",
-    "publishedDate": "2025-03-13",
-    "category": {
-      "id": "programming",
-      "name": "Programlama",
-      "color": "blue",
-      "icon": "code"
-    }
-  },
-  {
-    "id": "spring-boot-eureka-server",
-    "title": "Spring Boot Eureka Server",
-    "summary": "Mikro hizmet mimarisinde servis keşfi için Spring Boot Eureka serverın nasıl kurulacağını ve yapılandırılacağını öğrenin.",
-    "thumbnail": "/images/spring-boot-eureka-server-thumbnail.webp",
-    "topics": [
-      {
-        "id": "java",
-        "name": "Java",
-        "color": "red"
-      },
-      {
-        "id": "kotlin",
-        "name": "Kotlin",
-        "color": "purple"
-      },
-      {
-        "id": "spring-boot",
-        "name": "Spring Boot",
-        "color": "green"
-      },
-      {
-        "id": "spring-cloud",
-        "name": "Spring Cloud",
-        "color": "pink"
-      },
-      {
-        "id": "eureka-server",
-        "name": "Eureka Server",
-        "color": "blue"
-      },
-      {
-        "id": "microservice",
-        "name": "Mikroservis",
-        "color": "orange"
-      }
-    ],
-    "readingTimeMin": 3,
-    "searchText": "spring boot eureka server mikro hizmet mimarisinde servis kesfi icin spring boot eureka serverin nasil kurulacagini ve yapilandirilacagini ogrenin java kotlin spring boot spring cloud eureka server mikroservis",
-    "updatedDate": "2025-02-24",
-    "publishedDate": "2025-02-23",
-    "category": {
-      "id": "programming",
-      "name": "Programlama",
-      "color": "blue",
-      "icon": "code"
-    }
-  },
-  {
-    "id": "spring-boot-config-server",
-    "title": "Spring Boot Config Server",
-    "summary": "Spring Boot Config Server kullanarak merkezi yapılandırma yönetimini nasıl gerçekleştireceğinizi öğrenin.",
-    "thumbnail": "/images/spring-boot-config-server-thumbnail.webp",
-    "topics": [
-      {
-        "id": "java",
-        "name": "Java",
-        "color": "red"
-      },
-      {
-        "id": "kotlin",
-        "name": "Kotlin",
-        "color": "purple"
-      },
-      {
-        "id": "spring-boot",
-        "name": "Spring Boot",
-        "color": "green"
-      },
-      {
-        "id": "spring-cloud",
-        "name": "Spring Cloud",
-        "color": "pink"
-      },
-      {
-        "id": "config-server",
-        "name": "Config Server",
-        "color": "blue"
-      },
-      {
-        "id": "microservice",
-        "name": "Mikroservis",
-        "color": "orange"
-      }
-    ],
-    "readingTimeMin": 3,
-    "searchText": "spring boot config server spring boot config server kullanarak merkezi yapilandirma yonetimini nasil gerceklestireceginizi ogrenin java kotlin spring boot spring cloud config server mikroservis",
-    "updatedDate": "2025-02-23",
-    "publishedDate": "2025-02-22",
-    "category": {
-      "id": "programming",
-      "name": "Programlama",
-      "color": "blue",
-      "icon": "code"
-    }
-  },
-  {
-    "id": "spring-boot-docker",
-    "title": "Spring Boot Docker Entegrasyonu",
-    "summary": "Spring Boot uygulamalarını Docker kullanarak Buildpacks ve Jib ile nasıl oluşturup dağıtabileceğinizi öğrenin.",
-    "thumbnail": "/images/spring-boot-docker-thumbnail.webp",
-    "topics": [
-      {
-        "id": "java",
-        "name": "Java",
-        "color": "red"
-      },
-      {
-        "id": "kotlin",
-        "name": "Kotlin",
-        "color": "purple"
-      },
-      {
-        "id": "spring-boot",
-        "name": "Spring Boot",
-        "color": "green"
-      },
-      {
-        "id": "docker",
-        "name": "Docker",
-        "color": "blue"
-      },
-      {
-        "id": "containerization",
-        "name": "Konteynerizasyon",
-        "color": "orange"
-      },
-      {
-        "id": "jib",
-        "name": "Jib",
-        "color": "pink"
-      }
-    ],
-    "readingTimeMin": 3,
-    "searchText": "spring boot docker entegrasyonu spring boot uygulamalarini docker kullanarak buildpacks ve jib ile nasil olusturup dagitabileceginizi ogrenin java kotlin spring boot docker konteynerizasyon jib",
-    "updatedDate": "2025-02-22",
-    "publishedDate": "2025-02-21",
-    "category": {
-      "id": "programming",
-      "name": "Programlama",
-      "color": "blue",
-      "icon": "code"
-    }
-  },
-  {
-    "id": "spring-boot-kubernetes",
-    "title": "Spring Boot Kubernetes Entegrasyonu",
-    "summary": "Spring Boot uygulamalarını Kubernetes üzerinde nasıl ölçeklenebilir ve konteyner tabanlı olarak dağıtabileceğinizi öğrenin.",
-    "thumbnail": "/images/spring-boot-kubernetes-thumbnail.webp",
-    "topics": [
-      {
-        "id": "java",
-        "name": "Java",
-        "color": "red"
-      },
-      {
-        "id": "kotlin",
-        "name": "Kotlin",
-        "color": "purple"
-      },
-      {
-        "id": "spring-boot",
-        "name": "Spring Boot",
-        "color": "green"
-      },
-      {
-        "id": "kubernetes",
-        "name": "Kubernetes",
-        "color": "blue"
-      },
-      {
-        "id": "microservice",
-        "name": "Mikroservis",
-        "color": "orange"
-      },
-      {
-        "id": "containerization",
-        "name": "Konteynerizasyon",
-        "color": "orange"
-      }
-    ],
-    "readingTimeMin": 3,
-    "searchText": "spring boot kubernetes entegrasyonu spring boot uygulamalarini kubernetes uzerinde nasil olceklenebilir ve konteyner tabanli olarak dagitabileceginizi ogrenin java kotlin spring boot kubernetes mikroservis konteynerizasyon",
-    "updatedDate": "2025-02-22",
-    "publishedDate": "2025-02-21",
-    "category": {
-      "id": "programming",
-      "name": "Programlama",
-      "color": "blue",
-      "icon": "code"
-    }
-  },
-  {
-    "id": "spring-boot-async-tasks",
-    "title": "Spring Boot Asenkron Görevler",
-    "summary": "Spring Boot ile @Async kullanarak görevleri ana threadi engellemeden asenkron olarak nasıl çalıştıracağınızı öğrenin.",
-    "thumbnail": "/images/spring-boot-async-thumbnail.webp",
-    "topics": [
-      {
-        "id": "java",
-        "name": "Java",
-        "color": "red"
-      },
-      {
-        "id": "kotlin",
-        "name": "Kotlin",
-        "color": "purple"
-      },
-      {
-        "id": "spring-boot",
-        "name": "Spring Boot",
-        "color": "green"
-      },
-      {
-        "id": "async-tasks",
-        "name": "Asenkron Görevler",
-        "color": "blue"
-      }
-    ],
-    "readingTimeMin": 3,
-    "searchText": "spring boot asenkron gorevler spring boot ile async kullanarak gorevleri ana threadi engellemeden asenkron olarak nasil calistiracaginizi ogrenin java kotlin spring boot asenkron gorevler",
-    "updatedDate": "2025-02-21",
-    "publishedDate": "2025-02-20",
-    "category": {
-      "id": "programming",
-      "name": "Programlama",
-      "color": "blue",
-      "icon": "code"
-    }
-  },
-  {
-    "id": "spring-boot-scheduled-tasks",
-    "title": "Spring Boot Planlanmış Görevler",
-    "summary": "Spring Boot ile @Scheduled anotasyonunu kullanarak belirli aralıklarla veya cron ifadeleriyle arka plan görevlerini nasıl çalıştıracağınızı öğrenin.",
-    "thumbnail": "/images/spring-boot-scheduled-thumbnail.webp",
-    "topics": [
-      {
-        "id": "java",
-        "name": "Java",
-        "color": "red"
-      },
-      {
-        "id": "kotlin",
-        "name": "Kotlin",
-        "color": "purple"
-      },
-      {
-        "id": "spring-boot",
-        "name": "Spring Boot",
-        "color": "green"
-      },
-      {
-        "id": "scheduled-tasks",
-        "name": "Planlanmış Görevler",
-        "color": "blue"
-      }
-    ],
-    "readingTimeMin": 3,
-    "searchText": "spring boot planlanmis gorevler spring boot ile scheduled anotasyonunu kullanarak belirli araliklarla veya cron ifadeleriyle arka plan gorevlerini nasil calistiracaginizi ogrenin java kotlin spring boot planlanmis gorevler",
-    "updatedDate": "2025-02-21",
-    "publishedDate": "2025-02-20",
-    "category": {
-      "id": "programming",
-      "name": "Programlama",
-      "color": "blue",
-      "icon": "code"
-    }
-  },
-  {
-    "id": "spring-boot-reactive-programming",
-    "title": "Spring Boot Reaktif Programlama",
-    "summary": "Spring Boot ile Project Reactor ve WebFlux kullanarak yüksek performanslı, eşzamanlı işleme sahip reaktif uygulamalar oluşturmayı öğrenin.",
-    "thumbnail": "/images/spring-boot-reactive-thumbnail.webp",
-    "topics": [
-      {
-        "id": "java",
-        "name": "Java",
-        "color": "red"
-      },
-      {
-        "id": "kotlin",
-        "name": "Kotlin",
-        "color": "purple"
-      },
-      {
-        "id": "spring-boot",
-        "name": "Spring Boot",
-        "color": "green"
-      },
-      {
-        "id": "reactive-programming",
-        "name": "Reaktif Programlama",
-        "color": "blue"
-      },
-      {
-        "id": "webflux",
-        "name": "Spring WebFlux",
-        "color": "orange"
-      }
-    ],
-    "readingTimeMin": 3,
-    "searchText": "spring boot reaktif programlama spring boot ile project reactor ve webflux kullanarak yuksek performansli eszamanli isleme sahip reaktif uygulamalar olusturmayi ogrenin java kotlin spring boot reaktif programlama spring webflux",
-    "updatedDate": "2025-02-20",
-    "publishedDate": "2025-02-19",
-    "category": {
-      "id": "programming",
-      "name": "Programlama",
-      "color": "blue",
-      "icon": "code"
-    }
-  },
-  {
-    "id": "spring-boot-graalvm",
-    "title": "Spring Boot ile GraalVM Native Uygulama",
-    "summary": "Spring Boot uygulamalarınızı GraalVM native imajı olarak derleyerek daha hızlı başlatma süreleri ve azaltılmış kaynak kullanımı elde etmeyi öğrenin.",
-    "thumbnail": "/images/spring-boot-graalvm-thumbnail.webp",
-    "topics": [
-      {
-        "id": "java",
-        "name": "Java",
-        "color": "red"
-      },
-      {
-        "id": "kotlin",
-        "name": "Kotlin",
-        "color": "purple"
-      },
-      {
-        "id": "spring-boot",
-        "name": "Spring Boot",
-        "color": "green"
-      },
-      {
-        "id": "graalvm",
-        "name": "GraalVM",
-        "color": "pink"
-      },
-      {
-        "id": "native-image",
-        "name": "Native İmaj",
-        "color": "orange"
-      }
-    ],
-    "readingTimeMin": 3,
-    "searchText": "spring boot ile graalvm native uygulama spring boot uygulamalarinizi graalvm native imaji olarak derleyerek daha hizli baslatma sureleri ve azaltilmis kaynak kullanimi elde etmeyi ogrenin java kotlin spring boot graalvm native imaj",
-    "updatedDate": "2024-12-29",
-    "publishedDate": "2024-12-28",
-    "category": {
-      "id": "programming",
-      "name": "Programlama",
-      "color": "blue",
-      "icon": "code"
-    }
-  },
-  {
-    "id": "spring-boot-kafka",
-    "title": "Spring Boot ile Kafka Entegrasyonu",
-    "summary": "Spring Boot uygulamanızın Kafka topicleri aracılığıyla JSON mesajları göndermesini ve tüketmesini nasıl entegre edeceğinizi öğrenin.",
-    "thumbnail": "/images/spring-boot-kafka-thumbnail.webp",
-    "topics": [
-      {
-        "id": "java",
-        "name": "Java",
-        "color": "red"
-      },
-      {
-        "id": "kotlin",
-        "name": "Kotlin",
-        "color": "purple"
-      },
-      {
-        "id": "spring-boot",
-        "name": "Spring Boot",
-        "color": "green"
-      },
-      {
-        "id": "kafka",
-        "name": "Kafka",
-        "color": "orange"
-      },
-      {
-        "id": "messaging",
-        "name": "Mesajlaşma",
-        "color": "brown"
-      }
-    ],
-    "readingTimeMin": 3,
-    "searchText": "spring boot ile kafka entegrasyonu spring boot uygulamanizin kafka topicleri araciligiyla json mesajlari gondermesini ve tuketmesini nasil entegre edeceginizi ogrenin java kotlin spring boot kafka mesajlasma",
-    "updatedDate": "2024-12-26",
-    "publishedDate": "2024-12-25",
-    "category": {
-      "id": "programming",
-      "name": "Programlama",
-      "color": "blue",
-      "icon": "code"
-    }
-  },
-  {
-    "id": "spring-boot-redis-caching",
-    "title": "Spring Boot ile Redis Önbellekleme",
-    "summary": "Spring Boot uygulamanıza Redis önbellekleme uygulayarak performansını ve verimliliğini artırmayı öğrenin.",
-    "thumbnail": "/images/spring-boot-redis-thumbnail.webp",
-    "topics": [
-      {
-        "id": "java",
-        "name": "Java",
-        "color": "red"
-      },
-      {
-        "id": "kotlin",
-        "name": "Kotlin",
-        "color": "purple"
-      },
-      {
-        "id": "spring-boot",
-        "name": "Spring Boot",
-        "color": "green"
-      },
-      {
-        "id": "redis",
-        "name": "Redis",
-        "color": "orange"
-      },
-      {
-        "id": "caching",
-        "name": "Önbellekleme",
-        "color": "brown"
-      }
-    ],
-    "readingTimeMin": 3,
-    "searchText": "spring boot ile redis onbellekleme spring boot uygulamaniza redis onbellekleme uygulayarak performansini ve verimliligini artirmayi ogrenin java kotlin spring boot redis onbellekleme",
-    "updatedDate": "2024-12-23",
-    "publishedDate": "2024-12-22",
-    "category": {
-      "id": "programming",
-      "name": "Programlama",
-      "color": "blue",
-      "icon": "code"
-    }
-  },
-  {
-    "id": "spring-boot-openapi",
-    "title": "Spring Boot ile OpenAPI",
-    "summary": "SpringDoc kullanarak Spring Boot uygulamanızda OpenAPI entegrasyonu ile API dokümantasyonu ve test yöntemlerini öğrenin.",
-    "thumbnail": "/images/spring-boot-openapi-thumbnail.webp",
-    "topics": [
-      {
-        "id": "java",
-        "name": "Java",
-        "color": "red"
-      },
-      {
-        "id": "kotlin",
-        "name": "Kotlin",
-        "color": "purple"
-      },
-      {
-        "id": "spring-boot",
-        "name": "Spring Boot",
-        "color": "green"
-      },
-      {
-        "id": "openapi",
-        "name": "OpenAPI",
-        "color": "orange"
-      },
-      {
-        "id": "documentation",
-        "name": "Dokümantasyon",
-        "color": "brown"
-      }
-    ],
-    "readingTimeMin": 3,
-    "searchText": "spring boot ile openapi springdoc kullanarak spring boot uygulamanizda openapi entegrasyonu ile api dokumantasyonu ve test yontemlerini ogrenin java kotlin spring boot openapi dokumantasyon",
-    "updatedDate": "2024-12-21",
-    "publishedDate": "2024-12-20",
-    "category": {
-      "id": "programming",
-      "name": "Programlama",
-      "color": "blue",
-      "icon": "code"
-    }
-  },
-  {
-    "id": "spring-boot-clean-coding",
-    "title": "Spring Boot Temiz Kodlama Pratikleri",
-    "summary": "Spring Boot projelerinde temiz kodlama ilkelerini uygulamayı öğrenin. En iyi uygulamalar, örnekler ve Java'da Lombok ile Kotlin temiz kodlama tekniklerinin faydaları.",
-    "thumbnail": "/images/spring-boot-clean-coding-thumbnail.webp",
-    "topics": [
-      {
-        "id": "java",
-        "name": "Java",
-        "color": "red"
-      },
-      {
-        "id": "kotlin",
-        "name": "Kotlin",
-        "color": "purple"
-      },
-      {
-        "id": "spring-boot",
-        "name": "Spring Boot",
-        "color": "green"
-      },
-      {
-        "id": "clean-coding",
-        "name": "Temiz Kodlama",
-        "color": "orange"
-      }
-    ],
-    "readingTimeMin": 3,
-    "searchText": "spring boot temiz kodlama pratikleri spring boot projelerinde temiz kodlama ilkelerini uygulamayi ogrenin en iyi uygulamalar ornekler ve java da lombok ile kotlin temiz kodlama tekniklerinin faydalari java kotlin spring boot temiz kodlama",
-    "updatedDate": "2024-12-20",
-    "publishedDate": "2024-12-19",
-    "category": {
-      "id": "programming",
-      "name": "Programlama",
-      "color": "blue",
-      "icon": "code"
-    }
-  },
-  {
-    "id": "spring-boot-devtools",
-    "title": "Spring Boot DevTools",
-    "summary": "Spring Boot DevTools ile canlı yeniden yükleme, önbellek ayarları, yeniden başlatma istisnaları ve hata ayıklamayı yapılandırın.",
-    "thumbnail": "/images/spring-boot-devtools-thumbnail.webp",
-    "topics": [
-      {
-        "id": "java",
-        "name": "Java",
-        "color": "red"
-      },
-      {
-        "id": "kotlin",
-        "name": "Kotlin",
-        "color": "purple"
-      },
-      {
-        "id": "spring-boot",
-        "name": "Spring Boot",
-        "color": "green"
-      },
-      {
-        "id": "devtools",
-        "name": "Geliştirme Araçları",
-        "color": "orange"
-      }
-    ],
-    "readingTimeMin": 3,
-    "searchText": "spring boot devtools spring boot devtools ile canli yeniden yukleme onbellek ayarlari yeniden baslatma istisnalari ve hata ayiklamayi yapilandirin java kotlin spring boot gelistirme araclari",
-    "updatedDate": "2024-12-20",
-    "publishedDate": "2024-12-19",
-    "category": {
-      "id": "programming",
-      "name": "Programlama",
-      "color": "blue",
-      "icon": "code"
-    }
-  },
-  {
-    "id": "spring-boot-actuator",
-    "title": "Spring Boot Actuator",
-    "summary": "Spring Boot Actuator kullanarak uygulamalarınızı izleme ve yönetme. Endpointler, özelleştirme ve güvenlik örneklerini içerir.",
-    "thumbnail": "/images/spring-boot-actuator-thumbnail.webp",
-    "topics": [
-      {
-        "id": "java",
-        "name": "Java",
-        "color": "red"
-      },
-      {
-        "id": "kotlin",
-        "name": "Kotlin",
-        "color": "purple"
-      },
-      {
-        "id": "spring-boot",
-        "name": "Spring Boot",
-        "color": "green"
-      },
-      {
-        "id": "actuator",
-        "name": "Actuator",
-        "color": "orange"
-      },
-      {
-        "id": "monitoring",
-        "name": "İzleme",
-        "color": "cyan"
-      }
-    ],
-    "readingTimeMin": 3,
-    "searchText": "spring boot actuator spring boot actuator kullanarak uygulamalarinizi izleme ve yonetme endpointler ozellestirme ve guvenlik orneklerini icerir java kotlin spring boot actuator izleme",
-    "updatedDate": "2024-12-19",
-    "publishedDate": "2024-12-18",
-    "category": {
-      "id": "programming",
-      "name": "Programlama",
-      "color": "blue",
-      "icon": "code"
-    }
-  },
-  {
-    "id": "spring-boot-aop",
-    "title": "Spring Boot ile Aspect-Oriented Programming",
-    "summary": "Spring Boot ile AOP uygulamasını nasıl yapacağınızı öğrenin. Java ve Kotlin örnekleri ile temel kavramlar ve uygulamalar.",
-    "thumbnail": "/images/spring-boot-aop-thumbnail.webp",
-    "topics": [
-      {
-        "id": "java",
-        "name": "Java",
-        "color": "red"
-      },
-      {
-        "id": "kotlin",
-        "name": "Kotlin",
-        "color": "purple"
-      },
-      {
-        "id": "spring-boot",
-        "name": "Spring Boot",
-        "color": "green"
-      },
-      {
-        "id": "aop",
-        "name": "AOP",
-        "color": "orange"
-      }
-    ],
-    "readingTimeMin": 3,
-    "searchText": "spring boot ile aspect oriented programming spring boot ile aop uygulamasini nasil yapacaginizi ogrenin java ve kotlin ornekleri ile temel kavramlar ve uygulamalar java kotlin spring boot aop",
-    "updatedDate": "2024-12-19",
-    "publishedDate": "2024-12-18",
-    "category": {
-      "id": "programming",
-      "name": "Programlama",
-      "color": "blue",
-      "icon": "code"
-    }
-  },
-  {
-    "id": "spring-boot-di",
-    "title": "Spring Boot ile Dependency Injection",
-    "summary": "Spring Boot ile Bağımlılık Enjeksiyonu (Dependency Injection - DI) nasıl çalışır? Java ve Kotlin örnekleriyle temel kavramlar, anotasyonlar ve pratik kullanım senaryolarını öğrenin.",
-    "thumbnail": "/images/spring-boot-di-thumbnail.webp",
-    "topics": [
-      {
-        "id": "java",
-        "name": "Java",
-        "color": "red"
-      },
-      {
-        "id": "kotlin",
-        "name": "Kotlin",
-        "color": "purple"
-      },
-      {
-        "id": "spring-boot",
-        "name": "Spring Boot",
-        "color": "green"
-      },
-      {
-        "id": "dependency-injection",
-        "name": "Bağımlılık Enjeksiyonu",
-        "color": "orange"
-      }
-    ],
-    "readingTimeMin": 3,
-    "searchText": "spring boot ile dependency injection spring boot ile bagimlilik enjeksiyonu dependency injection di nasil calisir java ve kotlin ornekleriyle temel kavramlar anotasyonlar ve pratik kullanim senaryolarini ogrenin java kotlin spring boot bagimlilik enjeksiyonu",
-    "updatedDate": "2024-12-19",
-    "publishedDate": "2024-12-18",
-    "category": {
-      "id": "programming",
-      "name": "Programlama",
-      "color": "blue",
-      "icon": "code"
-    }
-  },
-  {
-    "id": "object-relational-mapping",
-    "title": "Object-Relational Mapping",
-    "summary": "Java ve Kotlin ile Spring Boot, Go ile Gin kullanarak PostgreSQL destekli ORM ve CRUD API örnekleri oluşturun.",
-    "thumbnail": "/images/orm-thumbnail.webp",
-    "topics": [
-      {
-        "id": "java",
-        "name": "Java",
-        "color": "red"
-      },
-      {
-        "id": "kotlin",
-        "name": "Kotlin",
-        "color": "purple"
-      },
-      {
-        "id": "go",
-        "name": "Go",
-        "color": "brown"
-      },
-      {
-        "id": "spring-boot",
-        "name": "Spring Boot",
-        "color": "green"
-      },
-      {
-        "id": "gin",
-        "name": "Gin",
-        "color": "green"
-      },
-      {
-        "id": "orm",
-        "name": "ORM",
-        "color": "orange"
-      }
-    ],
-    "readingTimeMin": 3,
-    "searchText": "object relational mapping java ve kotlin ile spring boot go ile gin kullanarak postgresql destekli orm ve crud api ornekleri olusturun java kotlin go spring boot gin orm",
-    "updatedDate": "2024-12-17",
-    "publishedDate": "2024-12-16",
-    "category": {
-      "id": "programming",
-      "name": "Programlama",
-      "color": "blue",
-      "icon": "code"
-    }
-  },
-  {
-    "id": "rest-api-input-validation",
-    "title": "REST API’lerde Girdi Doğrulama",
-    "summary": "Spring Boot ve Gin ile Java, Kotlin ve Go’da REST API girdi doğrulamasını uygulamayı öğrenin. Anotasyon, özel doğrulama ve hata yönetimi örnekleri içerir.",
-    "thumbnail": "/images/input-validation-thumbnail.webp",
-    "topics": [
-      {
-        "id": "java",
-        "name": "Java",
-        "color": "red"
-      },
-      {
-        "id": "kotlin",
-        "name": "Kotlin",
-        "color": "purple"
-      },
-      {
-        "id": "go",
-        "name": "Go",
-        "color": "brown"
-      },
-      {
-        "id": "spring-boot",
-        "name": "Spring Boot",
-        "color": "green"
-      },
-      {
-        "id": "gin",
-        "name": "Gin",
-        "color": "green"
-      },
-      {
-        "id": "validation",
-        "name": "Doğrulama",
-        "color": "orange"
-      }
-    ],
-    "readingTimeMin": 3,
-    "searchText": "rest api lerde girdi dogrulama spring boot ve gin ile java kotlin ve go da rest api girdi dogrulamasini uygulamayi ogrenin anotasyon ozel dogrulama ve hata yonetimi ornekleri icerir java kotlin go spring boot gin dogrulama",
-    "updatedDate": "2024-12-16",
-    "publishedDate": "2024-12-15",
-    "category": {
-      "id": "programming",
-      "name": "Programlama",
-      "color": "blue",
-      "icon": "code"
-    }
-  },
-  {
-    "id": "spring-boot-graphql",
-    "title": "Spring GraphQL ile API Oluşturma",
-    "summary": "Java ve Kotlin kullanarak Spring for GraphQL ile GraphQL API’leri nasıl oluşturacağınızı öğrenin. Şema oluşturma, sorgu işleme ve entegrasyonu içerir.",
-    "thumbnail": "/images/spring-boot-graphql-thumbnail.webp",
-    "topics": [
-      {
-        "id": "java",
-        "name": "Java",
-        "color": "red"
-      },
-      {
-        "id": "kotlin",
-        "name": "Kotlin",
-        "color": "purple"
-      },
-      {
-        "id": "spring-boot",
-        "name": "Spring Boot",
-        "color": "green"
-      },
-      {
-        "id": "graphql",
-        "name": "GraphQL",
-        "color": "pink"
-      }
-    ],
-    "readingTimeMin": 3,
-    "searchText": "spring graphql ile api olusturma java ve kotlin kullanarak spring for graphql ile graphql api leri nasil olusturacaginizi ogrenin sema olusturma sorgu isleme ve entegrasyonu icerir java kotlin spring boot graphql",
-    "updatedDate": "2024-12-16",
-    "publishedDate": "2024-12-15",
-    "category": {
-      "id": "programming",
-      "name": "Programlama",
-      "color": "blue",
-      "icon": "code"
-    }
-  },
-  {
-    "id": "golang-gin-first-application",
-    "title": "Gin - İlk Uygulama",
-    "summary": "Gin ile bir Go projesi oluşturun, JSON endpoint’i geliştirin ve uygulamayı yerel ortamda çalıştırın.",
-    "thumbnail": "/images/golang-gin-first-app-thumbnail.webp",
-    "topics": [
-      {
-        "id": "go",
-        "name": "Go",
-        "color": "brown"
-      },
-      {
-        "id": "gin",
-        "name": "Gin",
-        "color": "green"
-      },
-      {
-        "id": "beginner-guide",
-        "name": "Başlangıç Rehberi",
-        "color": "pink"
-      }
-    ],
-    "readingTimeMin": 3,
-    "searchText": "gin ilk uygulama gin ile bir go projesi olusturun json endpoint i gelistirin ve uygulamayi yerel ortamda calistirin go gin baslangic rehberi",
-    "updatedDate": "2024-12-15",
-    "publishedDate": "2024-12-14",
-    "category": {
-      "id": "programming",
-      "name": "Programlama",
-      "color": "blue",
-      "icon": "code"
-    }
-  },
-  {
-    "id": "building-a-rest-api-with-spring-boot",
-    "title": "Spring Boot ile REST API Geliştirme",
-    "summary": "Spring Boot kullanarak REST API nasıl geliştirilir? HTTP metodları, JSON veri işleme, Lombok entegrasyonu ve curl ile test etme.",
-    "thumbnail": "/images/spring-boot-rest-api-thumbnail.webp",
-    "topics": [
-      {
-        "id": "java",
-        "name": "Java",
-        "color": "red"
-      },
-      {
-        "id": "kotlin",
-        "name": "Kotlin",
-        "color": "purple"
-      },
-      {
-        "id": "spring-boot",
-        "name": "Spring Boot",
-        "color": "green"
-      },
-      {
-        "id": "rest-api",
-        "name": "REST API",
-        "color": "blue"
-      }
-    ],
-    "readingTimeMin": 3,
-    "searchText": "spring boot ile rest api gelistirme spring boot kullanarak rest api nasil gelistirilir http metodlari json veri isleme lombok entegrasyonu ve curl ile test etme java kotlin spring boot rest api",
-    "updatedDate": "2024-12-11",
-    "publishedDate": "2024-12-10",
-    "category": {
-      "id": "programming",
-      "name": "Programlama",
-      "color": "blue",
-      "icon": "code"
-    }
-  },
-  {
-    "id": "spring-boot-first-application",
-    "title": "Spring Boot - İlk Uygulama",
-    "summary": "Bir Spring Boot projesi oluşturun, ilk endpoint’i geliştirin ve uygulamayı yerel ortamda çalıştırın.",
-    "thumbnail": "/images/spring-boot-first-app-thumbnail.webp",
-    "topics": [
-      {
-        "id": "java",
-        "name": "Java",
-        "color": "red"
-      },
-      {
-        "id": "kotlin",
-        "name": "Kotlin",
-        "color": "purple"
-      },
-      {
-        "id": "spring-boot",
-        "name": "Spring Boot",
-        "color": "green"
-      },
-      {
-        "id": "beginner-guide",
-        "name": "Başlangıç Rehberi",
-        "color": "pink"
-      }
-    ],
-    "readingTimeMin": 3,
-    "searchText": "spring boot ilk uygulama bir spring boot projesi olusturun ilk endpoint i gelistirin ve uygulamayi yerel ortamda calistirin java kotlin spring boot baslangic rehberi",
-    "updatedDate": "2024-12-11",
-    "publishedDate": "2024-12-10",
-    "category": {
-      "id": "programming",
-      "name": "Programlama",
-      "color": "blue",
-      "icon": "code"
-    }
   },
   {
     "id": "https://medium.com/p/eb227e1a748b",

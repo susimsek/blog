@@ -1,6 +1,6 @@
 ---
 title: 'Dependency Injection and Interface Testing in Go'
-publishedDate: '2026-12-06'
+publishedDate: '2026-11-23'
 category:
   id: programming
   name: Programming

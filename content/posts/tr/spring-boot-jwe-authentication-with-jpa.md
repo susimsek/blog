@@ -1,12 +1,12 @@
 ---
 title: 'Spring Boot JPA ile JWE Kimlik Doğrulaması'
-publishedDate: '2025-05-11'
+publishedDate: '2026-06-19'
 category:
   id: programming
   name: Programlama
   color: blue
   icon: code
-updatedDate: '2025-05-12'
+updatedDate: '2026-06-19'
 summary: 'Stateless şifreli JWT’ler (JWE) kullanarak Spring Boot API’lerinizi güvenli hale getirirken, kullanıcı kimliklerini ve rolleri JPA destekli bir veritabanında nasıl saklayacağınızı öğrenin.'
 thumbnail: '/images/spring-boot-jwe-auth-with-jpa-thumbnail.webp'
 readingTime: '5 dk okuma'

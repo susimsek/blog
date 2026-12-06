@@ -1,6 +1,6 @@
 ---
 title: 'Terraform Workflow: Plan, Apply, and Drift Detection'
-publishedDate: '2026-11-25'
+publishedDate: '2026-07-16'
 updatedDate: '2026-11-30'
 category:
   id: programming

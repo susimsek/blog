@@ -1,6 +1,6 @@
 ---
 title: 'Package and Publish Helm Charts to an OCI Registry'
-publishedDate: '2026-11-27'
+publishedDate: '2026-08-04'
 category:
   id: programming
   name: Programming

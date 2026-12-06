@@ -1,6 +1,6 @@
 ---
 title: 'Upgradeable Solidity Contracts: Secure UUPS and Transparent Proxies'
-publishedDate: '2026-11-30'
+publishedDate: '2026-08-19'
 category:
   id: programming
   name: Programming

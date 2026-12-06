@@ -1,6 +1,6 @@
 ---
 title: 'Next.js’te Loading, Error ve Not Found Ekranları'
-publishedDate: '2026-12-05'
+publishedDate: '2026-09-11'
 category:
   id: programming
   name: Programlama

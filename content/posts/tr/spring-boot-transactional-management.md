@@ -1,6 +1,6 @@
 ---
 title: 'Spring Boot Transaction Yönetimi: @Transactional Kullanımı'
-publishedDate: '2026-12-06'
+publishedDate: '2026-10-07'
 category:
   id: programming
   name: Programlama

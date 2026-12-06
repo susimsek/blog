@@ -1,6 +1,6 @@
 ---
 title: 'External Secrets Operator ve Vault ile Kubernetes Secret Yönetimi'
-publishedDate: '2026-11-23'
+publishedDate: '2026-07-02'
 category:
   id: programming
   name: Programlama

@@ -1,6 +1,6 @@
 ---
 title: 'Go gRPC Service: Deadlines, Logging and Health Checks'
-publishedDate: '2026-11-30'
+publishedDate: '2026-08-18'
 category:
   id: programming
   name: Programming

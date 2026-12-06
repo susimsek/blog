@@ -1,6 +1,6 @@
 ---
 title: 'Terraform Workspace’leri mi Ortamlar için Ayrı State’ler mi?'
-publishedDate: '2026-11-26'
+publishedDate: '2026-07-25'
 category:
   id: programming
   name: Programlama

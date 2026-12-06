@@ -1,6 +1,6 @@
 ---
 title: 'Spring Boot OAuth2 Resource Server: JWT Doğrulama ve Yetkilendirme'
-publishedDate: '2026-11-27'
+publishedDate: '2026-08-07'
 category:
   id: programming
   name: Programlama

@@ -1,6 +1,6 @@
 ---
 title: 'Publish a Static Site on S3 with Terraform'
-publishedDate: '2026-12-06'
+publishedDate: '2026-11-05'
 updatedDate: '2026-12-06'
 category:
   id: programming

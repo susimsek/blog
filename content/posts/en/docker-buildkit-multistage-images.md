@@ -1,6 +1,6 @@
 ---
 title: 'BuildKit Multi-Stage Dockerfiles for Small, Repeatable Images'
-publishedDate: '2026-12-06'
+publishedDate: '2026-10-01'
 category:
   id: programming
   name: Programming

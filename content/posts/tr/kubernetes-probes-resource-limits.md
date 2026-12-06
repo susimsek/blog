@@ -1,6 +1,6 @@
 ---
 title: 'Uygulamayı Üretime Hazırlamak: Health Check ve Kaynak Limitleri'
-publishedDate: '2026-11-24'
+publishedDate: '2026-07-10'
 updatedDate: '2026-11-29'
 category:
   id: programming

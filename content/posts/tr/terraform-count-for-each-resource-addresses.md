@@ -1,6 +1,6 @@
 ---
 title: 'Terraform count ve for_each: Kaynak Adresleri ve Güvenli Refactor'
-publishedDate: '2026-11-24'
+publishedDate: '2026-07-11'
 updatedDate: '2026-11-30'
 category:
   id: programming

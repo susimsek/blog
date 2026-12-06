@@ -1,6 +1,6 @@
 ---
 title: 'Go Uygulamalarında Profil ve Performans Ölçümü'
-publishedDate: '2026-11-26'
+publishedDate: '2026-07-23'
 category:
   id: programming
   name: Programlama

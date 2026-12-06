@@ -1,6 +1,6 @@
 ---
 title: 'Spring AI’ı MCP Server’lara Bağlama: Uygulamalı MCP Client'
-publishedDate: '2026-12-05'
+publishedDate: '2026-08-31'
 category:
   id: programming
   name: Programlama

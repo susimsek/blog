@@ -1,6 +1,6 @@
 ---
 title: 'Spring Security ile Refresh Token Rotasyonu'
-publishedDate: '2026-12-06'
+publishedDate: '2026-11-06'
 category:
   id: programming
   name: Programlama

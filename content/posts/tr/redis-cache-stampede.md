@@ -1,6 +1,6 @@
 ---
 title: 'Redis Cache Stampede Nasıl Önlenir?'
-publishedDate: '2026-12-06'
+publishedDate: '2026-10-19'
 category:
   id: programming
   name: Programlama

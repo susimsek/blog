@@ -1,6 +1,6 @@
 ---
 title: 'Next.js 16’da Veri Çekme ve Cache Revalidation'
-publishedDate: '2026-12-02'
+publishedDate: '2026-08-24'
 category:
   id: programming
   name: Programlama

@@ -1,6 +1,6 @@
 ---
 title: 'Access Control in Solidity: Build a Safer Escrow Contract'
-publishedDate: '2026-11-30'
+publishedDate: '2026-08-11'
 updatedDate: '2026-11-30'
 category:
   id: programming

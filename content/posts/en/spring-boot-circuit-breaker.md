@@ -1,12 +1,12 @@
 ---
 title: 'Spring Boot Circuit Breaker'
-publishedDate: '2025-03-13'
+publishedDate: '2026-06-11'
 category:
   id: programming
   name: Programming
   color: blue
   icon: code
-updatedDate: '2025-03-14'
+updatedDate: '2026-06-11'
 summary: 'Learn how to implement Circuit Breaker in Spring Boot applications for resilient microservices.'
 thumbnail: '/images/spring-boot-circuit-breaker-thumbnail.webp'
 readingTime: '3 min read'

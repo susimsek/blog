@@ -1,6 +1,6 @@
 ---
 title: 'Progressive Kubernetes Releases with Argo Rollouts: Canary and Blue-Green'
-publishedDate: '2026-12-06'
+publishedDate: '2026-09-28'
 category:
   id: programming
   name: Programming

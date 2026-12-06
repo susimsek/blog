@@ -1,6 +1,6 @@
 ---
 title: 'Distributed Tracing in Spring Boot with OpenTelemetry'
-publishedDate: '2026-12-05'
+publishedDate: '2026-09-03'
 category:
   id: programming
   name: Programming

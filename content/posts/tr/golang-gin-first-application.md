@@ -1,12 +1,12 @@
 ---
 title: 'Gin - İlk Uygulama'
-publishedDate: '2024-12-14'
+publishedDate: '2026-05-22'
 category:
   id: programming
   name: Programlama
   color: blue
   icon: code
-updatedDate: '2024-12-15'
+updatedDate: '2026-05-22'
 summary: 'Gin ile bir Go projesi oluşturun, JSON endpoint’i geliştirin ve uygulamayı yerel ortamda çalıştırın.'
 thumbnail: '/images/golang-gin-first-app-thumbnail.webp'
 readingTime: '1 dk okuma'

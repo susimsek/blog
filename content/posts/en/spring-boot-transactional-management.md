@@ -1,6 +1,6 @@
 ---
 title: 'Spring Boot Transactions: When to Use @Transactional'
-publishedDate: '2026-12-06'
+publishedDate: '2026-10-07'
 category:
   id: programming
   name: Programming

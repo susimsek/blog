@@ -1,6 +1,6 @@
 ---
 title: 'Go Slices, Maps, and Structs: Build a Small Contact Book'
-publishedDate: '2026-12-05'
+publishedDate: '2026-09-15'
 category:
   id: programming
   name: Programming

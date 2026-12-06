@@ -1,6 +1,6 @@
 ---
 title: 'Kubernetes Secret Management with External Secrets Operator and Vault'
-publishedDate: '2026-11-23'
+publishedDate: '2026-07-02'
 category:
   id: programming
   name: Programming

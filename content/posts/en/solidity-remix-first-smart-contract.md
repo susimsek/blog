@@ -1,6 +1,6 @@
 ---
 title: 'Your First Solidity Contract: Write and Deploy with Remix'
-publishedDate: '2026-11-30'
+publishedDate: '2026-08-15'
 category:
   id: programming
   name: Programming

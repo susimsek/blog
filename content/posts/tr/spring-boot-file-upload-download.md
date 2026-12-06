@@ -1,6 +1,6 @@
 ---
 title: 'Spring Boot ile Dosya Yükleme ve İndirme'
-publishedDate: '2026-12-06'
+publishedDate: '2026-11-08'
 category:
   id: programming
   name: Programlama

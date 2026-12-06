@@ -1,6 +1,6 @@
 ---
 title: 'Java Class ve Record ile Alışveriş Sepeti Modelleme'
-publishedDate: '2026-12-06'
+publishedDate: '2026-10-14'
 category:
   id: programming
   name: Programlama

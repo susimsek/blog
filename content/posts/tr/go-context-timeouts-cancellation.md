@@ -1,6 +1,6 @@
 ---
 title: 'Go’da context.Context: Timeout ve İptal Edilebilir İşlemler'
-publishedDate: '2026-12-06'
+publishedDate: '2026-10-10'
 category:
   id: programming
   name: Programlama

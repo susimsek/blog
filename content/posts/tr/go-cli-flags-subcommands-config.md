@@ -1,6 +1,6 @@
 ---
 title: 'Go ile Komut Satırı Uygulaması: Flag’ler, Alt Komutlar ve Yapılandırma'
-publishedDate: '2026-12-06'
+publishedDate: '2026-10-08'
 category:
   id: programming
   name: Programlama

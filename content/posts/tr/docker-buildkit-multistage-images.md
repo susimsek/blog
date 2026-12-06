@@ -1,6 +1,6 @@
 ---
 title: 'BuildKit ile Çok Aşamalı Dockerfile: Küçük ve Tekrarlanabilir İmajlar'
-publishedDate: '2026-12-06'
+publishedDate: '2026-10-01'
 category:
   id: programming
   name: Programlama

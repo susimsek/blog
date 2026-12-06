@@ -1,6 +1,6 @@
 ---
 title: 'Building and Validating Terraform Modules'
-publishedDate: '2026-11-23'
+publishedDate: '2026-06-28'
 category:
   id: programming
   name: Programming

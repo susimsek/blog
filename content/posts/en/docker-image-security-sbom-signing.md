@@ -1,6 +1,6 @@
 ---
 title: 'Docker Image Security: SBOMs, Signing, and Verification in CI'
-publishedDate: '2026-12-05'
+publishedDate: '2026-09-09'
 updatedDate: '2026-12-05'
 category:
   id: programming

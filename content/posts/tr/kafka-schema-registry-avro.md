@@ -1,6 +1,6 @@
 ---
 title: 'Kafka Schema Registry ile Avro Şema Yönetimi'
-publishedDate: '2026-12-06'
+publishedDate: '2026-10-20'
 updatedDate: '2026-12-06'
 category:
   id: programming

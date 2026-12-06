@@ -1,6 +1,6 @@
 ---
 title: 'Use Terraform Provider Aliases Across AWS Accounts and Regions'
-publishedDate: '2026-12-06'
+publishedDate: '2026-09-26'
 category:
   id: programming
   name: Programming

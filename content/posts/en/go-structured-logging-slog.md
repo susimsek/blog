@@ -1,6 +1,6 @@
 ---
 title: 'Structured Logging in Go with log/slog'
-publishedDate: '2026-11-25'
+publishedDate: '2026-07-14'
 category:
   id: programming
   name: Programming

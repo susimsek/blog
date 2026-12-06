@@ -1,6 +1,6 @@
 ---
 title: 'Java Error Handling: Custom Exceptions and try-with-resources'
-publishedDate: '2026-12-06'
+publishedDate: '2026-10-13'
 category:
   id: programming
   name: Programming

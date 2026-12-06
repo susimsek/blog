@@ -1,6 +1,6 @@
 ---
 title: 'Kubernetes Kustomize Bases and Environment Overlays'
-publishedDate: '2026-12-06'
+publishedDate: '2026-10-26'
 category:
   id: programming
   name: Programming

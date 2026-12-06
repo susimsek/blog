@@ -1,6 +1,6 @@
 ---
 title: 'Spring Boot Error Handling with Problem Details'
-publishedDate: '2026-12-06'
+publishedDate: '2026-10-05'
 category:
   id: programming
   name: Programming

@@ -1,12 +1,12 @@
 ---
 title: 'Spring Boot Async Tasks with Virtual Thread'
-publishedDate: '2025-04-26'
+publishedDate: '2026-06-15'
 category:
   id: programming
   name: Programming
   color: blue
   icon: code
-updatedDate: '2025-04-27'
+updatedDate: '2026-06-15'
 summary: 'Learn how to run asynchronous tasks with `@Async` on JDK 21 virtual threads in Spring Boot.'
 thumbnail: '/images/spring-boot-async-virtual-thumbnail.webp'
 readingTime: '3 min read'

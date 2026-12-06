@@ -1,6 +1,6 @@
 ---
 title: 'Deploying a Next.js Static Export'
-publishedDate: '2026-12-03'
+publishedDate: '2026-08-26'
 category:
   id: programming
   name: Programming

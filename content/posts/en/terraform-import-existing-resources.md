@@ -1,6 +1,6 @@
 ---
 title: 'Import Existing Infrastructure with Terraform Import Blocks'
-publishedDate: '2026-12-06'
+publishedDate: '2026-09-27'
 category:
   id: programming
   name: Programming

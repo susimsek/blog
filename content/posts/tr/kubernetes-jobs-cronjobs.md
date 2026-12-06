@@ -1,6 +1,6 @@
 ---
 title: 'Kubernetes Job ve CronJob ile Tek Seferlik ve Zamanlanmış İşler'
-publishedDate: '2026-11-26'
+publishedDate: '2026-07-27'
 category:
   id: programming
   name: Programlama

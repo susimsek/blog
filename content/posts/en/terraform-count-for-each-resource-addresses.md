@@ -1,6 +1,6 @@
 ---
 title: 'Terraform count vs for_each: Resource Addresses and Safe Refactoring'
-publishedDate: '2026-11-24'
+publishedDate: '2026-07-11'
 updatedDate: '2026-11-30'
 category:
   id: programming

@@ -1,12 +1,12 @@
 ---
 title: 'Spring Boot Planlanmış Görevler'
-publishedDate: '2025-02-20'
+publishedDate: '2026-06-05'
 category:
   id: programming
   name: Programlama
   color: blue
   icon: code
-updatedDate: '2025-02-21'
+updatedDate: '2026-06-05'
 summary: 'Spring Boot ile @Scheduled anotasyonunu kullanarak belirli aralıklarla veya cron ifadeleriyle arka plan görevlerini nasıl çalıştıracağınızı öğrenin.'
 thumbnail: '/images/spring-boot-scheduled-thumbnail.webp'
 readingTime: '3 dk okuma'

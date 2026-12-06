@@ -1,6 +1,6 @@
 ---
 title: 'Spring Data JPA Optimistic Locking with @Version'
-publishedDate: '2026-12-06'
+publishedDate: '2026-11-03'
 category:
   id: programming
   name: Programming

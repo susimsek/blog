@@ -1,6 +1,6 @@
 ---
 title: 'Go Modules in Practice: Build, Version, and Maintain Dependencies'
-publishedDate: '2026-11-23'
+publishedDate: '2026-06-27'
 category:
   id: programming
   name: Programming

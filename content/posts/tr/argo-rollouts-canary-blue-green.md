@@ -1,6 +1,6 @@
 ---
 title: 'Argo Rollouts ile Kubernetes’te Canary ve Blue-Green Yayın'
-publishedDate: '2026-12-06'
+publishedDate: '2026-09-28'
 category:
   id: programming
   name: Programlama

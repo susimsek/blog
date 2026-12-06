@@ -1,6 +1,6 @@
 ---
 title: 'Solidity’de Upgradeable Contract’lar: UUPS ve Transparent Proxy’leri Güvenli Kurmak'
-publishedDate: '2026-11-30'
+publishedDate: '2026-08-19'
 category:
   id: programming
   name: Programlama

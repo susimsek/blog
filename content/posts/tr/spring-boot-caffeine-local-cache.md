@@ -1,6 +1,6 @@
 ---
 title: 'Spring Boot’ta Caffeine ile Yerel Önbellekleme'
-publishedDate: '2026-12-06'
+publishedDate: '2026-10-03'
 category:
   id: programming
   name: Programlama

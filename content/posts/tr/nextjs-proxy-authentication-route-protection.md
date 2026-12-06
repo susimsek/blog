@@ -1,6 +1,6 @@
 ---
 title: 'Next.js 16’da Kimlik Doğrulama: Proxy Matcher ve Sunucu Tarafı Yetkilendirme'
-publishedDate: '2026-12-03'
+publishedDate: '2026-08-27'
 category:
   id: programming
   name: Programlama

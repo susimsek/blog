@@ -1,6 +1,6 @@
 ---
 title: 'Terraform State ve Remote Backend: Taşıma, Kilitleme ve Güvenlik'
-publishedDate: '2026-11-24'
+publishedDate: '2026-07-07'
 category:
   id: programming
   name: Programlama

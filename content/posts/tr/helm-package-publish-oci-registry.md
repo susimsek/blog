@@ -1,6 +1,6 @@
 ---
 title: 'Helm Chart’larını OCI Registry’ye Paketleme ve Yayımlama'
-publishedDate: '2026-11-27'
+publishedDate: '2026-08-04'
 category:
   id: programming
   name: Programlama

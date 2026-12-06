@@ -1,6 +1,6 @@
 ---
 title: 'Kubernetes PVC Yedekleme ve Geri Yükleme'
-publishedDate: '2026-12-06'
+publishedDate: '2026-10-25'
 category:
   id: programming
   name: Programlama

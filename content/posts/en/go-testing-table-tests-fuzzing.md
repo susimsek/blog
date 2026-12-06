@@ -1,6 +1,6 @@
 ---
 title: 'Testing and Fuzzing Go Code'
-publishedDate: '2026-11-27'
+publishedDate: '2026-08-02'
 category:
   id: programming
   name: Programming

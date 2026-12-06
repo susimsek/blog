@@ -1,6 +1,6 @@
 ---
 title: 'Kubernetes VPA: Pod Resource Recommendations and Update Modes'
-publishedDate: '2026-11-23'
+publishedDate: '2026-07-03'
 category:
   id: programming
   name: Programming

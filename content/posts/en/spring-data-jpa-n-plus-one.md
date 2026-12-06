@@ -1,6 +1,6 @@
 ---
 title: 'Fixing N+1 Queries with Spring Data JPA'
-publishedDate: '2026-12-06'
+publishedDate: '2026-11-01'
 category:
   id: programming
   name: Programming

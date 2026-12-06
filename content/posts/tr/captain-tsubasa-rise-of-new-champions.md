@@ -1,12 +1,12 @@
 ---
 title: 'Captain Tsubasa: Rise of New Champions'
-publishedDate: '2026-02-26'
+publishedDate: '2026-06-22'
 category:
   id: gaming
   name: Oyun
   color: red
   icon: gamepad
-updatedDate: '2026-02-27'
+updatedDate: '2026-06-22'
 summary: 'Captain Tsubasa: Rise of New Champions oyununun oynanışını, sürümlerini, DLC içeriklerini ve topluluk kaynaklarını inceleyin.'
 thumbnail: '/images/captain-tsubasa-rise-of-new-champions-thumbnail.webp'
 readingTime: '5 dk okuma'

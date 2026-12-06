@@ -1,6 +1,6 @@
 ---
 title: 'Spring Boot gRPC'
-publishedDate: '2026-08-04'
+publishedDate: '2026-06-24'
 category:
   id: programming
   name: Programming

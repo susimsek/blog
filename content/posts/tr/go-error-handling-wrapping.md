@@ -1,6 +1,6 @@
 ---
 title: 'Go’da Hata Yönetimi ve Hata Sarma'
-publishedDate: '2026-11-24'
+publishedDate: '2026-07-06'
 category:
   id: programming
   name: Programlama

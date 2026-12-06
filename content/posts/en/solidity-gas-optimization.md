@@ -1,6 +1,6 @@
 ---
 title: 'Solidity Gas Optimization with Foundry'
-publishedDate: '2026-12-05'
+publishedDate: '2026-08-29'
 category:
   id: programming
   name: Programming

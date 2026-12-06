@@ -1,6 +1,6 @@
 ---
 title: 'Terraform State and Remote Backends: Migration, Locking, and Security'
-publishedDate: '2026-11-24'
+publishedDate: '2026-07-07'
 category:
   id: programming
   name: Programming

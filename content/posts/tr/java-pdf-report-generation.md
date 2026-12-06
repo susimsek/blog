@@ -1,6 +1,6 @@
 ---
 title: 'Java ve PDFBox ile PDF Raporu Oluşturma'
-publishedDate: '2026-12-06'
+publishedDate: '2026-11-18'
 category:
   id: programming
   name: Programlama

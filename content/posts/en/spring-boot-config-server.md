@@ -1,12 +1,12 @@
 ---
 title: 'Spring Boot Config Server'
-publishedDate: '2025-02-22'
+publishedDate: '2026-06-09'
 category:
   id: programming
   name: Programming
   color: blue
   icon: code
-updatedDate: '2025-02-23'
+updatedDate: '2026-06-09'
 summary: 'Learn how to use Spring Boot Config Server to centralize and manage application configurations efficiently.'
 thumbnail: '/images/spring-boot-config-server-thumbnail.webp'
 readingTime: '4 min read'

@@ -1,6 +1,6 @@
 ---
 title: 'OpenCost ile Kubernetes Maliyet İzleme: Namespace ve Workload Analizi'
-publishedDate: '2026-12-05'
+publishedDate: '2026-08-30'
 updatedDate: '2026-12-05'
 category:
   id: programming

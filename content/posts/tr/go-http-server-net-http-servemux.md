@@ -1,6 +1,6 @@
 ---
 title: 'net/http ve ServeMux ile Güvenilir HTTP Sunucuları'
-publishedDate: '2026-11-26'
+publishedDate: '2026-07-24'
 category:
   id: programming
   name: Programlama

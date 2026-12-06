@@ -1,12 +1,12 @@
 ---
 title: 'Object-Relational Mapping'
-publishedDate: '2024-12-16'
+publishedDate: '2026-05-25'
 category:
   id: programming
   name: Programlama
   color: blue
   icon: code
-updatedDate: '2024-12-17'
+updatedDate: '2026-05-25'
 summary: 'Java ve Kotlin ile Spring Boot, Go ile Gin kullanarak PostgreSQL destekli ORM ve CRUD API örnekleri oluşturun.'
 thumbnail: '/images/orm-thumbnail.webp'
 readingTime: '3 dk okuma'

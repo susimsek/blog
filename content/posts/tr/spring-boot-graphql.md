@@ -1,12 +1,12 @@
 ---
 title: 'Spring GraphQL ile API Oluşturma'
-publishedDate: '2024-12-15'
+publishedDate: '2026-05-23'
 category:
   id: programming
   name: Programlama
   color: blue
   icon: code
-updatedDate: '2024-12-16'
+updatedDate: '2026-05-23'
 summary: 'Java ve Kotlin kullanarak Spring for GraphQL ile GraphQL API’leri nasıl oluşturacağınızı öğrenin. Şema oluşturma, sorgu işleme ve entegrasyonu içerir.'
 thumbnail: '/images/spring-boot-graphql-thumbnail.webp'
 readingTime: '3 dk okuma'

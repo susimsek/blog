@@ -1,6 +1,6 @@
 ---
 title: 'Kubernetes’te Trafik Yönlendirme'
-publishedDate: '2026-11-23'
+publishedDate: '2026-06-30'
 category:
   id: programming
   name: Programlama

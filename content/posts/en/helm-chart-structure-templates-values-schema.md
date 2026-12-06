@@ -1,6 +1,6 @@
 ---
 title: 'Building and Validating Helm Charts'
-publishedDate: '2026-11-23'
+publishedDate: '2026-06-29'
 category:
   id: programming
   name: Programming

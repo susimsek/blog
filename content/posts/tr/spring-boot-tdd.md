@@ -1,12 +1,12 @@
 ---
 title: 'Spring Boot ile Test Odaklı Geliştirme'
-publishedDate: '2025-04-09'
+publishedDate: '2026-06-12'
 category:
   id: programming
   name: Programlama
   color: blue
   icon: code
-updatedDate: '2025-04-10'
+updatedDate: '2026-06-12'
 summary: 'Spring Boot ile TDD yaklaşımını uygulamayı; önce test yazarak, iş mantığını geliştirerek ve testlerle kaliteyi garanti altına alarak öğrenin.'
 thumbnail: '/images/spring-boot-tdd-thumbnail.webp'
 readingTime: '1 dk okuma'

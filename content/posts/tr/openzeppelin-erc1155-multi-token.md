@@ -1,6 +1,6 @@
 ---
 title: 'OpenZeppelin ile ERC-1155 Çoklu Token Sözleşmesi'
-publishedDate: '2026-12-06'
+publishedDate: '2026-10-16'
 updatedDate: '2026-12-06'
 category:
   id: programming

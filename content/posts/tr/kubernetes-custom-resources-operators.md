@@ -1,6 +1,6 @@
 ---
 title: 'Kubernetes CRD ve Operator’ları: Custom Resource’tan Controller’a'
-publishedDate: '2026-11-26'
+publishedDate: '2026-07-22'
 updatedDate: '2026-11-26'
 category:
   id: programming

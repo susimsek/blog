@@ -1,6 +1,6 @@
 ---
 title: 'Write Solidity Fuzz and Invariant Tests with Foundry'
-publishedDate: '2026-12-06'
+publishedDate: '2026-09-20'
 category:
   id: programming
   name: Programming

@@ -1,12 +1,12 @@
 ---
 title: 'Spring Boot ile OpenAPI'
-publishedDate: '2024-12-20'
+publishedDate: '2026-05-31'
 category:
   id: programming
   name: Programlama
   color: blue
   icon: code
-updatedDate: '2024-12-21'
+updatedDate: '2026-05-31'
 summary: 'SpringDoc kullanarak Spring Boot uygulamanızda OpenAPI entegrasyonu ile API dokümantasyonu ve test yöntemlerini öğrenin.'
 thumbnail: '/images/spring-boot-openapi-thumbnail.webp'
 readingTime: '3 dk okuma'

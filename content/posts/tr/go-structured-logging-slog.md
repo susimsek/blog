@@ -1,6 +1,6 @@
 ---
 title: 'Go’da log/slog ile Yapılandırılmış Loglama'
-publishedDate: '2026-11-25'
+publishedDate: '2026-07-14'
 category:
   id: programming
   name: Programlama

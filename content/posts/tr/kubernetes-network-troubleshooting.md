@@ -1,6 +1,6 @@
 ---
 title: 'Kubernetes Ağ Sorunlarını Pod’dan Service’e Giderme'
-publishedDate: '2026-12-06'
+publishedDate: '2026-10-24'
 updatedDate: '2026-12-06'
 category:
   id: programming

@@ -1,12 +1,12 @@
 ---
 title: 'Spring Boot Actuator'
-publishedDate: '2024-12-18'
+publishedDate: '2026-05-28'
 category:
   id: programming
   name: Programlama
   color: blue
   icon: code
-updatedDate: '2024-12-19'
+updatedDate: '2026-05-28'
 summary: 'Spring Boot Actuator kullanarak uygulamalarınızı izleme ve yönetme. Endpointler, özelleştirme ve güvenlik örneklerini içerir.'
 thumbnail: '/images/spring-boot-actuator-thumbnail.webp'
 readingTime: '2 dk okuma'

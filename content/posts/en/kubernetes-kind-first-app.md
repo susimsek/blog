@@ -1,6 +1,6 @@
 ---
 title: 'Kubernetes First Steps: Deploy Your First App to a Local Cluster'
-publishedDate: '2026-11-23'
+publishedDate: '2026-07-01'
 category:
   id: programming
   name: Programming

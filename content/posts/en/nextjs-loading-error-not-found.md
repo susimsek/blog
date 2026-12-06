@@ -1,6 +1,6 @@
 ---
 title: 'Loading, Error, and Not Found UI in Next.js App Router'
-publishedDate: '2026-12-05'
+publishedDate: '2026-09-11'
 category:
   id: programming
   name: Programming

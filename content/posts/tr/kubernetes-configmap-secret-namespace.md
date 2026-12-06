@@ -1,6 +1,6 @@
 ---
 title: 'Kubernetes İş Yüklerini Yapılandırma'
-publishedDate: '2026-11-25'
+publishedDate: '2026-07-19'
 category:
   id: programming
   name: Programlama

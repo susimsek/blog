@@ -1,6 +1,6 @@
 ---
 title: 'Spring Boot and Kafka Transactional Outbox: Reliable Event Publishing'
-publishedDate: '2026-11-27'
+publishedDate: '2026-08-08'
 category:
   id: programming
   name: Programming

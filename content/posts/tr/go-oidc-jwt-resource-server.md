@@ -1,6 +1,6 @@
 ---
 title: 'Go API’lerinde OIDC ve JWT Doğrulama'
-publishedDate: '2026-11-30'
+publishedDate: '2026-08-17'
 category:
   id: programming
   name: Programlama

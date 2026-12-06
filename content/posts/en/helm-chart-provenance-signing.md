@@ -1,6 +1,6 @@
 ---
 title: 'Signing and Verifying Helm Charts: Provenance for Trusted Releases'
-publishedDate: '2026-12-01'
+publishedDate: '2026-08-20'
 category:
   id: programming
   name: Programming

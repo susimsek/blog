@@ -1,6 +1,6 @@
 ---
 title: "Kubernetes'e İlk Adım: Yerel Kümede İlk Uygulamanı Yayına Al"
-publishedDate: '2026-11-23'
+publishedDate: '2026-07-01'
 category:
   id: programming
   name: Programlama

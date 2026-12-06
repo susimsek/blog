@@ -1,6 +1,6 @@
 ---
 title: 'Kubernetes Headless Services and Pod DNS'
-publishedDate: '2026-12-06'
+publishedDate: '2026-11-13'
 category:
   id: programming
   name: Programming

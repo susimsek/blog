@@ -1,6 +1,6 @@
 ---
 title: 'Go’da Bağımlılık Enjeksiyonu ve Arayüzlerle Test'
-publishedDate: '2026-12-06'
+publishedDate: '2026-11-23'
 category:
   id: programming
   name: Programlama

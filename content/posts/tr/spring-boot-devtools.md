@@ -1,12 +1,12 @@
 ---
 title: 'Spring Boot DevTools'
-publishedDate: '2024-12-19'
+publishedDate: '2026-05-29'
 category:
   id: programming
   name: Programlama
   color: blue
   icon: code
-updatedDate: '2024-12-20'
+updatedDate: '2026-05-29'
 summary: 'Spring Boot DevTools ile canlı yeniden yükleme, önbellek ayarları, yeniden başlatma istisnaları ve hata ayıklamayı yapılandırın.'
 thumbnail: '/images/spring-boot-devtools-thumbnail.webp'
 readingTime: '2 dk okuma'

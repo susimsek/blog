@@ -1,6 +1,6 @@
 ---
 title: 'Helm Yapılandırması: Değer Önceliği ve Güvenli Sır Yönetimi'
-publishedDate: '2026-11-24'
+publishedDate: '2026-07-08'
 category:
   id: programming
   name: Programlama

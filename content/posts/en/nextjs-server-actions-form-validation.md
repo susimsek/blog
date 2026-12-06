@@ -1,6 +1,6 @@
 ---
 title: 'Next.js Server Actions: Forms and Validation'
-publishedDate: '2026-12-02'
+publishedDate: '2026-08-23'
 category:
   id: programming
   name: Programming

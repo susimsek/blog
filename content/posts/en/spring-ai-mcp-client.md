@@ -1,6 +1,6 @@
 ---
 title: 'Connect Spring AI to MCP Servers: A Practical MCP Client'
-publishedDate: '2026-12-05'
+publishedDate: '2026-08-31'
 category:
   id: programming
   name: Programming

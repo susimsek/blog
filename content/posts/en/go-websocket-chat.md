@@ -1,6 +1,6 @@
 ---
 title: 'Build a WebSocket Chat Application with Go'
-publishedDate: '2026-12-06'
+publishedDate: '2026-11-21'
 category:
   id: programming
   name: Programming

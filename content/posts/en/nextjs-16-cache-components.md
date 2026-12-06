@@ -1,6 +1,6 @@
 ---
 title: 'Caching with Next.js 16 Cache Components'
-publishedDate: '2026-12-05'
+publishedDate: '2026-09-08'
 category:
   id: programming
   name: Programming

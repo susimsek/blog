@@ -1,12 +1,12 @@
 ---
 title: 'Spring Boot JWE Authentication'
-publishedDate: '2025-05-03'
+publishedDate: '2026-06-17'
 category:
   id: programming
   name: Programming
   color: blue
   icon: code
-updatedDate: '2025-05-04'
+updatedDate: '2026-06-17'
 summary: 'Learn how to use JWE to encrypt your JWTs and secure your Spring Boot APIs for confidentiality and integrity.'
 thumbnail: '/images/spring-boot-jwe-auth-thumbnail.webp'
 readingTime: '5 min read'

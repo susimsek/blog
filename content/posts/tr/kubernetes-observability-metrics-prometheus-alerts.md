@@ -1,6 +1,6 @@
 ---
 title: 'Prometheus ile Kubernetes Metrikleri ve Alarmlar'
-publishedDate: '2026-11-27'
+publishedDate: '2026-07-31'
 category:
   id: programming
   name: Programlama

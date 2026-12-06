@@ -1,6 +1,6 @@
 ---
 title: 'Create and Test an ERC-20 Token with OpenZeppelin'
-publishedDate: '2026-11-30'
+publishedDate: '2026-08-10'
 category:
   id: programming
   name: Programming

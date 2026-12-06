@@ -1,6 +1,6 @@
 ---
 title: 'Spring Boot 4.2’ye Geçiş: 3.x’ten Uygulamalı Migration'
-publishedDate: '2026-12-05'
+publishedDate: '2026-09-04'
 category:
   id: programming
   name: Programlama

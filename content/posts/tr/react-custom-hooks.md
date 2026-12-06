@@ -1,6 +1,6 @@
 ---
 title: 'React Custom Hook ile Tekrar Kullanılabilir State Mantığı'
-publishedDate: '2026-12-06'
+publishedDate: '2026-10-17'
 category:
   id: programming
   name: Programlama

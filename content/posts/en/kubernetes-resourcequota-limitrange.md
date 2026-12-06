@@ -1,6 +1,6 @@
 ---
 title: 'Limit Namespace Resources with Kubernetes ResourceQuota and LimitRange'
-publishedDate: '2026-12-06'
+publishedDate: '2026-09-30'
 category:
   id: programming
   name: Programming

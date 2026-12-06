@@ -1,12 +1,12 @@
 ---
 title: 'Captain Tsubasa 2: World Fighters'
-publishedDate: '2026-02-27'
+publishedDate: '2026-06-23'
 category:
   id: gaming
   name: Oyun
   color: red
   icon: gamepad
-updatedDate: '2026-02-28'
+updatedDate: '2026-06-23'
 summary: 'Captain Tsubasa 2: World Fighters için Bandai Namco resmi sayfası ve topluluk takibine dayalı detaylı bir inceleme: platformlar, oynanış ölçeği, bilinen bilgiler ve çıkış öncesi açık noktalar.'
 thumbnail: '/images/captain-tsubasa-2-world-fighters-thumbnail.webp'
 readingTime: '5 dk okuma'

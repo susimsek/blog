@@ -1,6 +1,6 @@
 ---
 title: 'Solidity Güvenliği: Reentrancy ve Yaygın Akıllı Sözleşme Hataları'
-publishedDate: '2026-11-30'
+publishedDate: '2026-08-09'
 category:
   id: programming
   name: Programlama

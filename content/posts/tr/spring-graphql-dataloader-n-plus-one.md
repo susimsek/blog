@@ -1,6 +1,6 @@
 ---
 title: 'Spring GraphQL: DataLoader ile N+1 Sorununu Çözme'
-publishedDate: '2026-12-01'
+publishedDate: '2026-08-22'
 category:
   id: programming
   name: Programlama

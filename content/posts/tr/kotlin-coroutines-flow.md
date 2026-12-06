@@ -1,6 +1,6 @@
 ---
 title: 'Kotlin Coroutines ve Flow: Structured Concurrency Temelleri'
-publishedDate: '2026-12-05'
+publishedDate: '2026-08-28'
 category:
   id: programming
   name: Programlama

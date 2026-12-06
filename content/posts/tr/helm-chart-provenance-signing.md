@@ -1,6 +1,6 @@
 ---
 title: 'Helm Chart İmzalama ve Doğrulama: Provenance ile Güvenilir Sürümleme'
-publishedDate: '2026-12-01'
+publishedDate: '2026-08-20'
 category:
   id: programming
   name: Programlama

@@ -1,6 +1,6 @@
 ---
 title: 'Kubernetes VPA ile Pod Kaynaklarını Ayarlama: Öneriler ve Güncelleme Modları'
-publishedDate: '2026-11-23'
+publishedDate: '2026-07-03'
 category:
   id: programming
   name: Programlama

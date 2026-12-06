@@ -1,6 +1,6 @@
 ---
 title: 'Kubernetes Pod Güvenliği: SecurityContext ve Pod Security Admission'
-publishedDate: '2026-11-25'
+publishedDate: '2026-07-13'
 category:
   id: programming
   name: Programlama

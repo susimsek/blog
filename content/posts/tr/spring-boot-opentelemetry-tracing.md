@@ -1,6 +1,6 @@
 ---
 title: 'Spring Boot’ta OpenTelemetry ile Dağıtık Trace'
-publishedDate: '2026-12-05'
+publishedDate: '2026-09-03'
 category:
   id: programming
   name: Programlama

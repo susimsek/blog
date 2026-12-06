@@ -1,6 +1,6 @@
 ---
 title: 'Go Interfaces and Generics: Design Reusable APIs'
-publishedDate: '2026-11-23'
+publishedDate: '2026-06-26'
 category:
   id: programming
   name: Programming

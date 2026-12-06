@@ -1,6 +1,6 @@
 ---
 title: 'Kubernetes PVC Backup and Restore'
-publishedDate: '2026-12-06'
+publishedDate: '2026-10-25'
 category:
   id: programming
   name: Programming

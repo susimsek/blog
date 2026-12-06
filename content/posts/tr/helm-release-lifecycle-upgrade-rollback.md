@@ -1,6 +1,6 @@
 ---
 title: 'Helm Release Yaşam Döngüsünü Yönetme'
-publishedDate: '2026-11-25'
+publishedDate: '2026-07-17'
 category:
   id: programming
   name: Programlama

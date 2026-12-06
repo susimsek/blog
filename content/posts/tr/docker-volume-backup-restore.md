@@ -1,6 +1,6 @@
 ---
 title: 'Docker Volume Yedekleme ve Geri Yükleme'
-publishedDate: '2026-12-06'
+publishedDate: '2026-10-21'
 category:
   id: programming
   name: Programlama

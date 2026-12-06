@@ -1,6 +1,6 @@
 ---
 title: 'Goroutine ve Channel ile Go’da Eşzamanlılık'
-publishedDate: '2026-11-25'
+publishedDate: '2026-07-15'
 category:
   id: programming
   name: Programlama

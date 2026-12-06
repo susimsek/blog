@@ -1,6 +1,6 @@
 ---
 title: 'Next.js App Router ile Çoklu Dil Desteği'
-publishedDate: '2026-12-06'
+publishedDate: '2026-10-18'
 category:
   id: programming
   name: Programlama

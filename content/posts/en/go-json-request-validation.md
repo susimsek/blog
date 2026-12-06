@@ -1,6 +1,6 @@
 ---
 title: 'Validate JSON Requests in Go REST APIs'
-publishedDate: '2026-12-06'
+publishedDate: '2026-10-28'
 updatedDate: '2026-12-06'
 category:
   id: programming

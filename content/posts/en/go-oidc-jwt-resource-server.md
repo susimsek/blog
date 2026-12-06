@@ -1,6 +1,6 @@
 ---
 title: 'OIDC and JWT Validation in Go APIs'
-publishedDate: '2026-11-30'
+publishedDate: '2026-08-17'
 category:
   id: programming
   name: Programming

@@ -1,6 +1,6 @@
 ---
 title: 'Send Email with Spring Boot and SMTP'
-publishedDate: '2026-12-06'
+publishedDate: '2026-11-09'
 category:
   id: programming
   name: Programming

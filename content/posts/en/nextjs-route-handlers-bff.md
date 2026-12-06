@@ -1,6 +1,6 @@
 ---
 title: 'Build a Backend for Frontend with Next.js Route Handlers'
-publishedDate: '2026-12-06'
+publishedDate: '2026-11-12'
 category:
   id: programming
   name: Programming

@@ -1,6 +1,6 @@
 ---
 title: 'Kubernetes StatefulSet ile Kalıcı Depolama'
-publishedDate: '2026-11-27'
+publishedDate: '2026-08-06'
 category:
   id: programming
   name: Programlama

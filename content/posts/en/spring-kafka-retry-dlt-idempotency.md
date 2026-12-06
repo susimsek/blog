@@ -1,6 +1,6 @@
 ---
 title: 'Reliable Message Processing with Spring Kafka'
-publishedDate: '2026-12-05'
+publishedDate: '2026-09-02'
 category:
   id: programming
   name: Programming

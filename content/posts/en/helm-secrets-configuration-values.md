@@ -1,6 +1,6 @@
 ---
 title: 'Helm Configuration: Values Precedence and Secret-Safe Deployments'
-publishedDate: '2026-11-24'
+publishedDate: '2026-07-08'
 category:
   id: programming
   name: Programming

@@ -1,6 +1,6 @@
 ---
 title: 'Go Modülleri: Bağımlılıkları Yönetme ve Sürümleri Sabitleme'
-publishedDate: '2026-11-23'
+publishedDate: '2026-06-27'
 category:
   id: programming
   name: Programlama

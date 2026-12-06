@@ -1,6 +1,6 @@
 ---
 title: 'CI ile Helm Chart Testleri'
-publishedDate: '2026-11-24'
+publishedDate: '2026-07-12'
 category:
   id: programming
   name: Programlama

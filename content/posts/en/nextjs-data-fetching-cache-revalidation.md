@@ -1,6 +1,6 @@
 ---
 title: 'Data Fetching and Cache Revalidation in Next.js 16'
-publishedDate: '2026-12-02'
+publishedDate: '2026-08-24'
 category:
   id: programming
   name: Programming

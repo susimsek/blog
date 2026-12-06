@@ -1,6 +1,6 @@
 ---
 title: 'Go HTTP Middleware: Request ID, Logging ve Panic Recovery'
-publishedDate: '2026-12-06'
+publishedDate: '2026-10-09'
 category:
   id: programming
   name: Programlama

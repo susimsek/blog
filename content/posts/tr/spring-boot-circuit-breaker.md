@@ -1,12 +1,12 @@
 ---
 title: 'Spring Boot Circuit Breaker'
-publishedDate: '2025-03-13'
+publishedDate: '2026-06-11'
 category:
   id: programming
   name: Programlama
   color: blue
   icon: code
-updatedDate: '2025-03-14'
+updatedDate: '2026-06-11'
 summary: 'Spring Boot uygulamalarında Circuit Breaker kullanımını öğrenerek mikro hizmetlerin dayanıklılığını artırın.'
 thumbnail: '/images/spring-boot-circuit-breaker-thumbnail.webp'
 readingTime: '3 dk okuma'

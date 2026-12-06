@@ -1,6 +1,6 @@
 ---
 title: 'Authentication in Next.js 16: Proxy Matching and Server-Side Authorization'
-publishedDate: '2026-12-03'
+publishedDate: '2026-08-27'
 category:
   id: programming
   name: Programming

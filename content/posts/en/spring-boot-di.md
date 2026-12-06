@@ -1,12 +1,12 @@
 ---
 title: 'Dependency Injection in Spring Boot'
-publishedDate: '2024-12-18'
+publishedDate: '2026-05-26'
 category:
   id: programming
   name: Programming
   color: blue
   icon: code
-updatedDate: '2024-12-19'
+updatedDate: '2026-05-26'
 summary: 'Learn how Dependency Injection (DI) works in Spring Boot, including examples in Java and Kotlin. Covers key concepts, annotations, and practical use cases.'
 thumbnail: '/images/spring-boot-di-thumbnail.webp'
 readingTime: '2 min read'
