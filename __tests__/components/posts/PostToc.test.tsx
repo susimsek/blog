@@ -304,6 +304,61 @@ describe('PostToc', () => {
     expect(disconnect).toHaveBeenCalled();
   });
 
+  it('reattaches heading tracking when the rendered article replaces heading nodes', async () => {
+    const root = createRoot([
+      { tag: 'h2', text: 'First', id: 'first' },
+      { tag: 'h2', text: 'Second', id: 'second' },
+      { tag: 'h2', text: 'Third', id: 'third' },
+    ]);
+    const mutationCallbacks: Array<() => void> = [];
+
+    class TrackingMutationObserver {
+      constructor(callback: MutationCallback) {
+        mutationCallbacks.push(() => callback([], this as unknown as MutationObserver));
+      }
+
+      observe() {}
+      disconnect() {}
+      takeRecords() {
+        return [];
+      }
+    }
+
+    Object.defineProperty(globalThis, 'MutationObserver', {
+      configurable: true,
+      writable: true,
+      value: TrackingMutationObserver,
+    });
+
+    render(<PostToc postId="sample-post" content="content" rootRef={{ current: root }} />);
+
+    const setTop = (heading: HTMLElement, top: number) => {
+      jest.spyOn(heading, 'getBoundingClientRect').mockImplementation(() => ({ top }) as DOMRect);
+    };
+    const replacements = [
+      { tag: 'h2' as const, text: 'First', id: 'first', top: 40 },
+      { tag: 'h2' as const, text: 'Second', id: 'second', top: 80 },
+      { tag: 'h2' as const, text: 'Third', id: 'third', top: 200 },
+    ].map(({ tag, text, id, top }) => {
+      const heading = document.createElement(tag);
+      heading.id = id;
+      heading.textContent = text;
+      setTop(heading, top);
+      return heading;
+    });
+
+    act(() => {
+      root.replaceChildren(...replacements);
+      mutationCallbacks.forEach(callback => callback());
+      window.dispatchEvent(new Event('scroll'));
+    });
+
+    await waitFor(() => {
+      expect(screen.getByRole('link', { name: 'Second' })).toHaveClass('is-active');
+      expect(screen.getByRole('link', { name: 'Third' })).not.toHaveClass('is-active');
+    });
+  });
+
   it('clears active heading when heading ids cannot be resolved', async () => {
     const root = createRoot([{ tag: 'h2', text: 'Section' }]);
     const getElementByIdSpy = jest.spyOn(document, 'getElementById').mockImplementation(() => null);
