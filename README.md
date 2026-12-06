@@ -58,57 +58,57 @@ This repository is a multilingual blog platform with a static-exported Next.js f
 
 ### Frontend
 
-| Path | Purpose |
-| --- | --- |
-| `src/app` | App Router routes and layouts |
-| `src/app/(default)` | Default route group, including `/admin` |
-| `src/app/(localized)/[locale]` | Locale-prefixed pages |
-| `src/app/(default)/admin` | Admin panel route (`/admin`) |
-| `src/views` | Route-level page views |
-| `src/components` | Shared UI and game components |
-| `src/lib` | Frontend helpers, Markdown/content utilities, and metadata helpers |
-| `src/i18n` | Locale runtime and translation loading |
-| `public/locales` | Translation namespaces |
+| Path                           | Purpose                                                            |
+| ------------------------------ | ------------------------------------------------------------------ |
+| `src/app`                      | App Router routes and layouts                                      |
+| `src/app/(default)`            | Default route group, including `/admin`                            |
+| `src/app/(localized)/[locale]` | Locale-prefixed pages                                              |
+| `src/app/(default)/admin`      | Admin panel route (`/admin`)                                       |
+| `src/views`                    | Route-level page views                                             |
+| `src/components`               | Shared UI and game components                                      |
+| `src/lib`                      | Frontend helpers, Markdown/content utilities, and metadata helpers |
+| `src/i18n`                     | Locale runtime and translation loading                             |
+| `public/locales`               | Translation namespaces                                             |
 
 ### Backend
 
-| Path | Purpose |
-| --- | --- |
-| `api/graphql/index.go` | GraphQL and GraphiQL HTTP handler |
-| `api/admin-graphql/index.go` | Admin GraphQL HTTP handler |
-| `api/admin-avatar/index.go` | Admin avatar endpoint |
-| `api/github/*`, `api/google/*` | Reader OAuth connect/callback handlers |
-| `api/reader-auth/index.go` | Reader session and logout endpoint |
-| `api/newsletter-dispatch/index.go` | Newsletter dispatch endpoint |
-| `internal/config` | Backend-only environment and configuration resolution |
-| `internal/domain` | Domain entities and shared records |
-| `internal/graphql` | Schema, generated execution code, resolvers, and mapping helpers |
-| `internal/service` | Business service orchestration |
-| `internal/repository` | MongoDB-backed repository implementations |
-| `pkg/graphql` | GraphiQL page handler |
-| `pkg/newsletter` | Mail templates, unsubscribe tokens/status, and dispatch helpers |
-| `pkg/apperrors` | Normalized backend error types |
-| `pkg/httpapi` | JSON error response helpers |
-| `pkg/httpauth` | Cookie/JWT auth helpers for admin and reader flows |
-| `pkg/adminmail` | Admin email-change status page templates and helpers |
-| `pkg/commentsub` | Comment subscription helpers |
-| `pkg/web` | HTTP handler layer for admin/reader auth, OAuth, and newsletter dispatch |
-| `cmd/app/main.go` | Local backend entrypoint |
-| `api/*` | Transport and HTTP entrypoints |
-| `internal/*` | Private config, domain, service, repository, and GraphQL internals |
-| `pkg/*` | Reusable shared packages and helpers |
+| Path                               | Purpose                                                                  |
+| ---------------------------------- | ------------------------------------------------------------------------ |
+| `api/graphql/index.go`             | GraphQL and GraphiQL HTTP handler                                        |
+| `api/admin-graphql/index.go`       | Admin GraphQL HTTP handler                                               |
+| `api/admin-avatar/index.go`        | Admin avatar endpoint                                                    |
+| `api/github/*`, `api/google/*`     | Reader OAuth connect/callback handlers                                   |
+| `api/reader-auth/index.go`         | Reader session and logout endpoint                                       |
+| `api/newsletter-dispatch/index.go` | Newsletter dispatch endpoint                                             |
+| `internal/config`                  | Backend-only environment and configuration resolution                    |
+| `internal/domain`                  | Domain entities and shared records                                       |
+| `internal/graphql`                 | Schema, generated execution code, resolvers, and mapping helpers         |
+| `internal/service`                 | Business service orchestration                                           |
+| `internal/repository`              | MongoDB-backed repository implementations                                |
+| `pkg/graphql`                      | GraphiQL page handler                                                    |
+| `pkg/newsletter`                   | Mail templates, unsubscribe tokens/status, and dispatch helpers          |
+| `pkg/apperrors`                    | Normalized backend error types                                           |
+| `pkg/httpapi`                      | JSON error response helpers                                              |
+| `pkg/httpauth`                     | Cookie/JWT auth helpers for admin and reader flows                       |
+| `pkg/adminmail`                    | Admin email-change status page templates and helpers                     |
+| `pkg/commentsub`                   | Comment subscription helpers                                             |
+| `pkg/web`                          | HTTP handler layer for admin/reader auth, OAuth, and newsletter dispatch |
+| `cmd/app/main.go`                  | Local backend entrypoint                                                 |
+| `api/*`                            | Transport and HTTP entrypoints                                           |
+| `internal/*`                       | Private config, domain, service, repository, and GraphQL internals       |
+| `pkg/*`                            | Reusable shared packages and helpers                                     |
 
 Do not introduce new feature-first Go package trees.
 
 ### Content and Data
 
-| Path | Purpose |
-| --- | --- |
-| `content/posts/en/*.md`, `content/posts/tr/*.md` | English and Turkish Markdown posts |
-| `public/data/posts.<locale>.json` | Generated post indexes by locale |
-| `public/data/topics.<locale>.json` | Generated topic indexes by locale |
-| `public/data/categories.<locale>.json` | Generated category indexes by locale |
-| `content/external/medium-feed.json` | External Medium feed data |
+| Path                                             | Purpose                              |
+| ------------------------------------------------ | ------------------------------------ |
+| `content/posts/en/*.md`, `content/posts/tr/*.md` | English and Turkish Markdown posts   |
+| `public/data/posts.<locale>.json`                | Generated post indexes by locale     |
+| `public/data/topics.<locale>.json`               | Generated topic indexes by locale    |
+| `public/data/categories.<locale>.json`           | Generated category indexes by locale |
+| `content/external/medium-feed.json`              | External Medium feed data            |
 
 ## Local Development
 
@@ -171,10 +171,19 @@ Routes registered by `cmd/app/main.go`:
 
 ### Admin
 
-| Method             | Path                 | Purpose                      |
-| ------------------ | -------------------- | ---------------------------- |
-| `GET/POST/OPTIONS` | `/api/admin/graphql` | Admin GraphQL endpoint.      |
-| `GET/HEAD/OPTIONS` | `/api/admin-avatar`  | Admin avatar fetch endpoint. |
+| Method             | Path                 | Purpose                                     |
+| ------------------ | -------------------- | ------------------------------------------- |
+| `GET/POST/OPTIONS` | `/api/admin/graphql` | Admin GraphQL endpoint.                     |
+| `GET/HEAD/OPTIONS` | `/api/admin-avatar`  | Admin avatar fetch endpoint.                |
+| `POST`             | `/api/mcp`           | Authenticated streamable HTTP MCP endpoint. |
+
+### Blog MCP
+
+Create a personal access token in **Settings > Security**. The token is displayed only when created; store it in a secret manager and send it as an `Authorization: Bearer <token>` header with every MCP request. Use HTTPS outside a trusted local machine. Tokens expire, can be revoked, and are invalidated when the owner's password version changes. Tokens default to content read access; enable writing explicitly when needed. Browser-origin requests are rejected.
+
+The MCP server supports catalog and article reads, taxonomy reads, an article-idea context tool and a suggestion prompt. A write-enabled token can create draft articles and update article content or metadata. Suggestions are generated by the connected MCP client, not by an AI model in the backend. Review all generated content before publication.
+
+Drafts are stored in the backend and are not automatically published. This site's article routes and metadata are statically exported from the repository; a database draft does not add a static page. Admin detail routes are also generated from the repository, so a new draft can be edited through MCP but its admin detail URL is unavailable until it has been added to the repository and rebuilt. To publish a new article, incorporate its approved content into the repository's content workflow and deploy a new static build. MCP changes do not automatically commit, sync, or deploy repository files.
 
 ### Shared and System
 

@@ -1262,6 +1262,7 @@ func syncLocale(
 				"$setOnInsert": bson.M{
 					"createdAt": now,
 				},
+				"$unset": bson.M{"mcpCreated": ""},
 			},
 			options.UpdateOne().SetUpsert(true),
 		)
@@ -1314,10 +1315,7 @@ func syncLocale(
 		activeCategoryIDList = append(activeCategoryIDList, categoryID)
 	}
 
-	postDeleteFilter := bson.M{"locale": locale}
-	if len(activePostIDList) > 0 {
-		postDeleteFilter["id"] = bson.M{"$nin": activePostIDList}
-	}
+	postDeleteFilter := stalePostFilter(locale, activePostIDList)
 	if _, err := postsCollection.DeleteMany(ctx, postDeleteFilter); err != nil {
 		return 0, 0, 0, fmt.Errorf("stale post cleanup failed: %w", err)
 	}
@@ -1339,6 +1337,14 @@ func syncLocale(
 	}
 
 	return postCount, topicCount, categoryCount, nil
+}
+
+func stalePostFilter(locale string, activeIDs []string) bson.M {
+	filter := bson.M{"locale": locale, "mcpCreated": bson.M{"$ne": true}}
+	if len(activeIDs) > 0 {
+		filter["id"] = bson.M{"$nin": activeIDs}
+	}
+	return filter
 }
 
 func main() {

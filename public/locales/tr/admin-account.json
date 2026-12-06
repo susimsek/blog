@@ -1,5 +1,28 @@
 {
   "adminAccount": {
+    "personalAccessTokens": {
+      "title": "Kişisel erişim token'ları",
+      "description": "Blog MCP sunucusu için token oluşturun. Okuma izni dahildir; yazma için ayrıca izin gerekir.",
+      "name": "Token adı",
+      "expiry": "Geçerlilik süresi (gün)",
+      "write": "Makale oluşturmaya ve düzenlemeye izin ver",
+      "create": "Token oluştur",
+      "existing": "Token'lar",
+      "empty": "Henüz token yok.",
+      "readOnly": "Yalnızca okuma",
+      "readWrite": "Okuma ve yazma",
+      "revoked": "İptal edildi",
+      "expired": "Süresi doldu",
+      "expiresAt": "Bitiş",
+      "revoke": "İptal et",
+      "confirmRevoke": "Bu token iptal edilsin mi? Kullanan istemcilerin erişimi hemen sona erer.",
+      "showOnce": "Token'ı şimdi kopyalayın. Bir daha gösterilmeyecek.",
+      "secret": "Kişisel erişim token'ı",
+      "copy": "Token'ı kopyala",
+      "copied": "Kopyalandı",
+      "copyError": "Token kopyalanamadı. Seçip elle kopyalayın.",
+      "error": "Token işlemi tamamlanamadı. Tekrar deneyin."
+    },
     "meta": {
       "title": "Ayarlar",
       "description": "Yönetici güvenlik ayarlarını, oturumları ve parolanı yönet."

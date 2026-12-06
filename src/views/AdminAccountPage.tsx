@@ -15,6 +15,7 @@ import AdminAccountErrorsSection from '@/components/admin/account/AdminAccountEr
 import AdminAccountNewsletterSection from '@/components/admin/account/AdminAccountNewsletterSection';
 import AdminAccountProfileSection from '@/components/admin/account/AdminAccountProfileSection';
 import AdminAccountSecuritySection from '@/components/admin/account/AdminAccountSecuritySection';
+import AdminPersonalAccessTokens from '@/components/admin/account/AdminPersonalAccessTokens';
 import AdminAccountSessionsSection from '@/components/admin/account/AdminAccountSessionsSection';
 import useAutoClearValue from '@/hooks/useAutoClearValue';
 import { MAX_NAME_LENGTH, MIN_NAME_LENGTH, resolveSessionDeviceIcon } from '@/views/admin-account/adminAccountShared';
@@ -871,61 +872,64 @@ export default function AdminAccountPage({ section }: Readonly<AdminAccountPageP
               ) : null}
 
               {isSecuritySection ? (
-                <AdminAccountSecuritySection
-                  adminUser={adminUser}
-                  t={t}
-                  formatSessionDate={formatSessionDate}
-                  securityErrorMessage={securitySection.securityErrorMessage}
-                  securitySuccessMessage={securitySection.securitySuccessMessage}
-                  googleConnectMessage={googleConnectMessage}
-                  googleConnectMessageVariant={googleConnectMessageVariant}
-                  githubConnectMessage={githubConnectMessage}
-                  githubConnectMessageVariant={githubConnectMessageVariant}
-                  googleActionErrorMessage={securitySection.googleActionErrorMessage}
-                  githubActionErrorMessage={securitySection.githubActionErrorMessage}
-                  isSecurityPasswordExpanded={securitySection.isSecurityPasswordExpanded}
-                  onToggleSecurityPassword={securitySection.toggleSecurityPasswordExpanded}
-                  onManageEmail={() => router.push(ADMIN_ROUTES.settings.email)}
-                  handleSecuritySubmit={securitySection.handleSecuritySubmit}
-                  currentPassword={securitySection.currentPassword}
-                  newPassword={securitySection.newPassword}
-                  confirmPassword={securitySection.confirmPassword}
-                  handleCurrentPasswordChange={securitySection.handleCurrentPasswordChange}
-                  handleNewPasswordChange={securitySection.handleNewPasswordChange}
-                  handleConfirmPasswordChange={securitySection.handleConfirmPasswordChange}
-                  showCurrentPassword={securitySection.showCurrentPassword}
-                  showNewPassword={securitySection.showNewPassword}
-                  showConfirmPassword={securitySection.showConfirmPassword}
-                  onToggleCurrentPassword={securitySection.toggleCurrentPassword}
-                  onToggleNewPassword={securitySection.toggleNewPassword}
-                  onToggleConfirmPassword={securitySection.toggleConfirmPassword}
-                  showCurrentPasswordError={securitySection.showCurrentPasswordError}
-                  showNewPasswordError={securitySection.showNewPasswordError}
-                  showConfirmPasswordError={securitySection.showConfirmPasswordError}
-                  securityCurrentPasswordError={securitySection.securityCurrentPasswordError}
-                  securityNewPasswordError={securitySection.securityNewPasswordError}
-                  securityConfirmPasswordError={securitySection.securityConfirmPasswordError}
-                  passwordStrength={securitySection.passwordStrength}
-                  isSecuritySubmitting={securitySection.isSecuritySubmitting}
-                  googleAuthStatus={googleAuthStatus}
-                  githubAuthStatus={githubAuthStatus}
-                  isGoogleAuthStatusLoading={isGoogleAuthStatusLoading}
-                  isGithubAuthStatusLoading={isGithubAuthStatusLoading}
-                  isGoogleConnectSubmitting={securitySection.isGoogleConnectSubmitting}
-                  isGoogleDisconnectSubmitting={securitySection.isGoogleDisconnectSubmitting}
-                  isGithubConnectSubmitting={securitySection.isGithubConnectSubmitting}
-                  isGithubDisconnectSubmitting={securitySection.isGithubDisconnectSubmitting}
-                  onGoogleConnect={securitySection.handleGoogleConnect}
-                  onOpenGoogleDisconnectModal={securitySection.openGoogleDisconnectModal}
-                  onCloseGoogleDisconnectModal={securitySection.closeGoogleDisconnectModal}
-                  onGoogleDisconnect={securitySection.handleGoogleDisconnect}
-                  onGithubConnect={securitySection.handleGithubConnect}
-                  onOpenGithubDisconnectModal={securitySection.openGithubDisconnectModal}
-                  onCloseGithubDisconnectModal={securitySection.closeGithubDisconnectModal}
-                  onGithubDisconnect={securitySection.handleGithubDisconnect}
-                  isGoogleDisconnectModalOpen={securitySection.isGoogleDisconnectModalOpen}
-                  isGithubDisconnectModalOpen={securitySection.isGithubDisconnectModalOpen}
-                />
+                <>
+                  <AdminAccountSecuritySection
+                    adminUser={adminUser}
+                    t={t}
+                    formatSessionDate={formatSessionDate}
+                    securityErrorMessage={securitySection.securityErrorMessage}
+                    securitySuccessMessage={securitySection.securitySuccessMessage}
+                    googleConnectMessage={googleConnectMessage}
+                    googleConnectMessageVariant={googleConnectMessageVariant}
+                    githubConnectMessage={githubConnectMessage}
+                    githubConnectMessageVariant={githubConnectMessageVariant}
+                    googleActionErrorMessage={securitySection.googleActionErrorMessage}
+                    githubActionErrorMessage={securitySection.githubActionErrorMessage}
+                    isSecurityPasswordExpanded={securitySection.isSecurityPasswordExpanded}
+                    onToggleSecurityPassword={securitySection.toggleSecurityPasswordExpanded}
+                    onManageEmail={() => router.push(ADMIN_ROUTES.settings.email)}
+                    handleSecuritySubmit={securitySection.handleSecuritySubmit}
+                    currentPassword={securitySection.currentPassword}
+                    newPassword={securitySection.newPassword}
+                    confirmPassword={securitySection.confirmPassword}
+                    handleCurrentPasswordChange={securitySection.handleCurrentPasswordChange}
+                    handleNewPasswordChange={securitySection.handleNewPasswordChange}
+                    handleConfirmPasswordChange={securitySection.handleConfirmPasswordChange}
+                    showCurrentPassword={securitySection.showCurrentPassword}
+                    showNewPassword={securitySection.showNewPassword}
+                    showConfirmPassword={securitySection.showConfirmPassword}
+                    onToggleCurrentPassword={securitySection.toggleCurrentPassword}
+                    onToggleNewPassword={securitySection.toggleNewPassword}
+                    onToggleConfirmPassword={securitySection.toggleConfirmPassword}
+                    showCurrentPasswordError={securitySection.showCurrentPasswordError}
+                    showNewPasswordError={securitySection.showNewPasswordError}
+                    showConfirmPasswordError={securitySection.showConfirmPasswordError}
+                    securityCurrentPasswordError={securitySection.securityCurrentPasswordError}
+                    securityNewPasswordError={securitySection.securityNewPasswordError}
+                    securityConfirmPasswordError={securitySection.securityConfirmPasswordError}
+                    passwordStrength={securitySection.passwordStrength}
+                    isSecuritySubmitting={securitySection.isSecuritySubmitting}
+                    googleAuthStatus={googleAuthStatus}
+                    githubAuthStatus={githubAuthStatus}
+                    isGoogleAuthStatusLoading={isGoogleAuthStatusLoading}
+                    isGithubAuthStatusLoading={isGithubAuthStatusLoading}
+                    isGoogleConnectSubmitting={securitySection.isGoogleConnectSubmitting}
+                    isGoogleDisconnectSubmitting={securitySection.isGoogleDisconnectSubmitting}
+                    isGithubConnectSubmitting={securitySection.isGithubConnectSubmitting}
+                    isGithubDisconnectSubmitting={securitySection.isGithubDisconnectSubmitting}
+                    onGoogleConnect={securitySection.handleGoogleConnect}
+                    onOpenGoogleDisconnectModal={securitySection.openGoogleDisconnectModal}
+                    onCloseGoogleDisconnectModal={securitySection.closeGoogleDisconnectModal}
+                    onGoogleDisconnect={securitySection.handleGoogleDisconnect}
+                    onGithubConnect={securitySection.handleGithubConnect}
+                    onOpenGithubDisconnectModal={securitySection.openGithubDisconnectModal}
+                    onCloseGithubDisconnectModal={securitySection.closeGithubDisconnectModal}
+                    onGithubDisconnect={securitySection.handleGithubDisconnect}
+                    isGoogleDisconnectModalOpen={securitySection.isGoogleDisconnectModalOpen}
+                    isGithubDisconnectModalOpen={securitySection.isGithubDisconnectModalOpen}
+                  />
+                  <AdminPersonalAccessTokens t={t} formatDate={formatSessionDate} />
+                </>
               ) : null}
             </div>
           </div>

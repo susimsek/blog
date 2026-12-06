@@ -189,6 +189,11 @@ type ComplexityRoot struct {
 		Total func(childComplexity int) int
 	}
 
+	AdminCreatePersonalAccessTokenPayload struct {
+		Metadata func(childComplexity int) int
+		Token    func(childComplexity int) int
+	}
+
 	AdminDashboard struct {
 		ContentHealth    func(childComplexity int) int
 		TopLikedPosts    func(childComplexity int) int
@@ -347,6 +352,7 @@ type ComplexityRoot struct {
 		CreateContentCategory            func(childComplexity int, input model.AdminContentCategoryInput) int
 		CreateContentTopic               func(childComplexity int, input model.AdminContentTopicInput) int
 		CreateErrorMessage               func(childComplexity int, input model.AdminCreateErrorMessageInput) int
+		CreatePersonalAccessToken        func(childComplexity int, input model.AdminCreatePersonalAccessTokenInput) int
 		DeleteAccount                    func(childComplexity int, input model.AdminDeleteAccountInput) int
 		DeleteComment                    func(childComplexity int, input model.AdminDeleteCommentInput) int
 		DeleteContentCategory            func(childComplexity int, input model.AdminContentEntityKeyInput) int
@@ -365,6 +371,7 @@ type ComplexityRoot struct {
 		RequestPasswordReset             func(childComplexity int, input model.AdminRequestPasswordResetInput) int
 		RestoreContentPostRevision       func(childComplexity int, input model.AdminRestoreContentPostRevisionInput) int
 		RevokeAllSessions                func(childComplexity int) int
+		RevokePersonalAccessToken        func(childComplexity int, id string) int
 		RevokeSession                    func(childComplexity int, sessionID string) int
 		SendTestNewsletter               func(childComplexity int, input model.AdminSendTestNewsletterInput) int
 		StartGithubConnect               func(childComplexity int, input model.AdminStartGithubConnectInput) int
@@ -487,6 +494,16 @@ type ComplexityRoot struct {
 		Status func(childComplexity int) int
 	}
 
+	AdminPersonalAccessToken struct {
+		CreatedAt  func(childComplexity int) int
+		ExpiresAt  func(childComplexity int) int
+		ID         func(childComplexity int) int
+		LastUsedAt func(childComplexity int) int
+		Name       func(childComplexity int) int
+		RevokedAt  func(childComplexity int) int
+		Scopes     func(childComplexity int) int
+	}
+
 	AdminQuery struct {
 		ActiveSessions             func(childComplexity int) int
 		Comments                   func(childComplexity int, filter *model.AdminCommentFilterInput) int
@@ -507,6 +524,7 @@ type ComplexityRoot struct {
 		NewsletterCampaignFailures func(childComplexity int, filter model.AdminNewsletterDeliveryFailureFilterInput) int
 		NewsletterCampaigns        func(childComplexity int, filter *model.AdminNewsletterCampaignFilterInput) int
 		NewsletterSubscribers      func(childComplexity int, filter *model.AdminNewsletterSubscriberFilterInput) int
+		PersonalAccessTokens       func(childComplexity int) int
 		ValidatePasswordResetToken func(childComplexity int, token string, locale *scalars.Locale) int
 	}
 
@@ -567,6 +585,8 @@ type AdminMutationResolver interface {
 	ChangePassword(ctx context.Context, input model.AdminChangePasswordInput) (*model.AdminPasswordChangePayload, error)
 	RevokeSession(ctx context.Context, sessionID string) (*model.AdminSessionRevokePayload, error)
 	RevokeAllSessions(ctx context.Context) (*model.AdminSessionRevokePayload, error)
+	CreatePersonalAccessToken(ctx context.Context, input model.AdminCreatePersonalAccessTokenInput) (*model.AdminCreatePersonalAccessTokenPayload, error)
+	RevokePersonalAccessToken(ctx context.Context, id string) (*model.AdminSessionRevokePayload, error)
 	UpdateCommentStatus(ctx context.Context, input model.AdminUpdateCommentStatusInput) (*model.AdminComment, error)
 	DeleteComment(ctx context.Context, input model.AdminDeleteCommentInput) (*model.AdminDeletePayload, error)
 	BulkUpdateCommentStatus(ctx context.Context, input model.AdminBulkUpdateCommentStatusInput) (*model.AdminBulkCommentMutationPayload, error)
@@ -600,6 +620,7 @@ type AdminQueryResolver interface {
 	Dashboard(ctx context.Context) (*model.AdminDashboard, error)
 	Comments(ctx context.Context, filter *model.AdminCommentFilterInput) (*model.AdminCommentListPayload, error)
 	ActiveSessions(ctx context.Context) ([]*model.AdminSession, error)
+	PersonalAccessTokens(ctx context.Context) ([]*model.AdminPersonalAccessToken, error)
 	NewsletterSubscribers(ctx context.Context, filter *model.AdminNewsletterSubscriberFilterInput) (*model.AdminNewsletterSubscriberListPayload, error)
 	NewsletterCampaigns(ctx context.Context, filter *model.AdminNewsletterCampaignFilterInput) (*model.AdminNewsletterCampaignListPayload, error)
 	NewsletterCampaignFailures(ctx context.Context, filter model.AdminNewsletterDeliveryFailureFilterInput) (*model.AdminNewsletterDeliveryFailureListPayload, error)
@@ -1267,6 +1288,19 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 
 		return e.ComplexityRoot.AdminContentTopicListPayload.Total(childComplexity), true
 
+	case "AdminCreatePersonalAccessTokenPayload.metadata":
+		if e.ComplexityRoot.AdminCreatePersonalAccessTokenPayload.Metadata == nil {
+			break
+		}
+
+		return e.ComplexityRoot.AdminCreatePersonalAccessTokenPayload.Metadata(childComplexity), true
+	case "AdminCreatePersonalAccessTokenPayload.token":
+		if e.ComplexityRoot.AdminCreatePersonalAccessTokenPayload.Token == nil {
+			break
+		}
+
+		return e.ComplexityRoot.AdminCreatePersonalAccessTokenPayload.Token(childComplexity), true
+
 	case "AdminDashboard.contentHealth":
 		if e.ComplexityRoot.AdminDashboard.ContentHealth == nil {
 			break
@@ -1907,6 +1941,17 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.ComplexityRoot.AdminMutation.CreateErrorMessage(childComplexity, args["input"].(model.AdminCreateErrorMessageInput)), true
+	case "AdminMutation.createPersonalAccessToken":
+		if e.ComplexityRoot.AdminMutation.CreatePersonalAccessToken == nil {
+			break
+		}
+
+		args, err := ec.field_AdminMutation_createPersonalAccessToken_args(ctx, rawArgs)
+		if err != nil {
+			return 0, false
+		}
+
+		return e.ComplexityRoot.AdminMutation.CreatePersonalAccessToken(childComplexity, args["input"].(model.AdminCreatePersonalAccessTokenInput)), true
 	case "AdminMutation.deleteAccount":
 		if e.ComplexityRoot.AdminMutation.DeleteAccount == nil {
 			break
@@ -2080,6 +2125,17 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.ComplexityRoot.AdminMutation.RevokeAllSessions(childComplexity), true
+	case "AdminMutation.revokePersonalAccessToken":
+		if e.ComplexityRoot.AdminMutation.RevokePersonalAccessToken == nil {
+			break
+		}
+
+		args, err := ec.field_AdminMutation_revokePersonalAccessToken_args(ctx, rawArgs)
+		if err != nil {
+			return 0, false
+		}
+
+		return e.ComplexityRoot.AdminMutation.RevokePersonalAccessToken(childComplexity, args["id"].(string)), true
 	case "AdminMutation.revokeSession":
 		if e.ComplexityRoot.AdminMutation.RevokeSession == nil {
 			break
@@ -2640,6 +2696,49 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 
 		return e.ComplexityRoot.AdminPasswordResetValidationPayload.Status(childComplexity), true
 
+	case "AdminPersonalAccessToken.createdAt":
+		if e.ComplexityRoot.AdminPersonalAccessToken.CreatedAt == nil {
+			break
+		}
+
+		return e.ComplexityRoot.AdminPersonalAccessToken.CreatedAt(childComplexity), true
+	case "AdminPersonalAccessToken.expiresAt":
+		if e.ComplexityRoot.AdminPersonalAccessToken.ExpiresAt == nil {
+			break
+		}
+
+		return e.ComplexityRoot.AdminPersonalAccessToken.ExpiresAt(childComplexity), true
+	case "AdminPersonalAccessToken.id":
+		if e.ComplexityRoot.AdminPersonalAccessToken.ID == nil {
+			break
+		}
+
+		return e.ComplexityRoot.AdminPersonalAccessToken.ID(childComplexity), true
+	case "AdminPersonalAccessToken.lastUsedAt":
+		if e.ComplexityRoot.AdminPersonalAccessToken.LastUsedAt == nil {
+			break
+		}
+
+		return e.ComplexityRoot.AdminPersonalAccessToken.LastUsedAt(childComplexity), true
+	case "AdminPersonalAccessToken.name":
+		if e.ComplexityRoot.AdminPersonalAccessToken.Name == nil {
+			break
+		}
+
+		return e.ComplexityRoot.AdminPersonalAccessToken.Name(childComplexity), true
+	case "AdminPersonalAccessToken.revokedAt":
+		if e.ComplexityRoot.AdminPersonalAccessToken.RevokedAt == nil {
+			break
+		}
+
+		return e.ComplexityRoot.AdminPersonalAccessToken.RevokedAt(childComplexity), true
+	case "AdminPersonalAccessToken.scopes":
+		if e.ComplexityRoot.AdminPersonalAccessToken.Scopes == nil {
+			break
+		}
+
+		return e.ComplexityRoot.AdminPersonalAccessToken.Scopes(childComplexity), true
+
 	case "AdminQuery.activeSessions":
 		if e.ComplexityRoot.AdminQuery.ActiveSessions == nil {
 			break
@@ -2825,6 +2924,12 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.ComplexityRoot.AdminQuery.NewsletterSubscribers(childComplexity, args["filter"].(*model.AdminNewsletterSubscriberFilterInput)), true
+	case "AdminQuery.personalAccessTokens":
+		if e.ComplexityRoot.AdminQuery.PersonalAccessTokens == nil {
+			break
+		}
+
+		return e.ComplexityRoot.AdminQuery.PersonalAccessTokens(childComplexity), true
 	case "AdminQuery.validatePasswordResetToken":
 		if e.ComplexityRoot.AdminQuery.ValidatePasswordResetToken == nil {
 			break
@@ -3007,6 +3112,7 @@ func (e *executableSchema) Exec(ctx context.Context) graphql.ResponseHandler {
 			graphql.NewInputUnmarshaler("AdminContentTaxonomyFilterInput", ec.unmarshalInputAdminContentTaxonomyFilterInput),
 			graphql.NewInputUnmarshaler("AdminContentTopicInput", ec.unmarshalInputAdminContentTopicInput),
 			graphql.NewInputUnmarshaler("AdminCreateErrorMessageInput", ec.unmarshalInputAdminCreateErrorMessageInput),
+			graphql.NewInputUnmarshaler("AdminCreatePersonalAccessTokenInput", ec.unmarshalInputAdminCreatePersonalAccessTokenInput),
 			graphql.NewInputUnmarshaler("AdminDeleteAccountInput", ec.unmarshalInputAdminDeleteAccountInput),
 			graphql.NewInputUnmarshaler("AdminDeleteCommentInput", ec.unmarshalInputAdminDeleteCommentInput),
 			graphql.NewInputUnmarshaler("AdminDeleteNewsletterSubscriberInput", ec.unmarshalInputAdminDeleteNewsletterSubscriberInput),
@@ -3424,6 +3530,16 @@ func (ec *executionContext) childFields_AdminContentTopicListPayload(ctx context
 		return ec.fieldContext_AdminContentTopicListPayload_size(ctx, field)
 	}
 	return nil, fmt.Errorf("no field named %q was found under type AdminContentTopicListPayload", field.Name)
+}
+
+func (ec *executionContext) childFields_AdminCreatePersonalAccessTokenPayload(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+	switch field.Name {
+	case "token":
+		return ec.fieldContext_AdminCreatePersonalAccessTokenPayload_token(ctx, field)
+	case "metadata":
+		return ec.fieldContext_AdminCreatePersonalAccessTokenPayload_metadata(ctx, field)
+	}
+	return nil, fmt.Errorf("no field named %q was found under type AdminCreatePersonalAccessTokenPayload", field.Name)
 }
 
 func (ec *executionContext) childFields_AdminDashboard(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
@@ -3932,6 +4048,26 @@ func (ec *executionContext) childFields_AdminPasswordResetValidationPayload(ctx 
 	return nil, fmt.Errorf("no field named %q was found under type AdminPasswordResetValidationPayload", field.Name)
 }
 
+func (ec *executionContext) childFields_AdminPersonalAccessToken(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+	switch field.Name {
+	case "id":
+		return ec.fieldContext_AdminPersonalAccessToken_id(ctx, field)
+	case "name":
+		return ec.fieldContext_AdminPersonalAccessToken_name(ctx, field)
+	case "scopes":
+		return ec.fieldContext_AdminPersonalAccessToken_scopes(ctx, field)
+	case "createdAt":
+		return ec.fieldContext_AdminPersonalAccessToken_createdAt(ctx, field)
+	case "expiresAt":
+		return ec.fieldContext_AdminPersonalAccessToken_expiresAt(ctx, field)
+	case "lastUsedAt":
+		return ec.fieldContext_AdminPersonalAccessToken_lastUsedAt(ctx, field)
+	case "revokedAt":
+		return ec.fieldContext_AdminPersonalAccessToken_revokedAt(ctx, field)
+	}
+	return nil, fmt.Errorf("no field named %q was found under type AdminPersonalAccessToken", field.Name)
+}
+
 func (ec *executionContext) childFields_AdminSession(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
 	switch field.Name {
 	case "id":
@@ -4276,6 +4412,20 @@ func (ec *executionContext) field_AdminMutation_createErrorMessage_args(ctx cont
 	return args, nil
 }
 
+func (ec *executionContext) field_AdminMutation_createPersonalAccessToken_args(ctx context.Context, rawArgs map[string]any) (map[string]any, error) {
+	var err error
+	args := map[string]any{}
+	arg0, err := graphql.ProcessArgField(ctx, rawArgs, "input",
+		func(ctx context.Context, v any) (model.AdminCreatePersonalAccessTokenInput, error) {
+			return ec.unmarshalNAdminCreatePersonalAccessTokenInput2suaybsimsekᚗcomᚋblogᚑapiᚋinternalᚋgraphqlᚋadminᚋmodelᚐAdminCreatePersonalAccessTokenInput(ctx, v)
+		})
+	if err != nil {
+		return nil, err
+	}
+	args["input"] = arg0
+	return args, nil
+}
+
 func (ec *executionContext) field_AdminMutation_deleteAccount_args(ctx context.Context, rawArgs map[string]any) (map[string]any, error) {
 	var err error
 	args := map[string]any{}
@@ -4463,6 +4613,20 @@ func (ec *executionContext) field_AdminMutation_restoreContentPostRevision_args(
 		return nil, err
 	}
 	args["input"] = arg0
+	return args, nil
+}
+
+func (ec *executionContext) field_AdminMutation_revokePersonalAccessToken_args(ctx context.Context, rawArgs map[string]any) (map[string]any, error) {
+	var err error
+	args := map[string]any{}
+	arg0, err := graphql.ProcessArgField(ctx, rawArgs, "id",
+		func(ctx context.Context, v any) (string, error) {
+			return ec.unmarshalNID2string(ctx, v)
+		})
+	if err != nil {
+		return nil, err
+	}
+	args["id"] = arg0
 	return args, nil
 }
 
@@ -7468,6 +7632,61 @@ func (ec *executionContext) fieldContext_AdminContentTopicListPayload_size(_ con
 	return graphql.NewScalarFieldContext("AdminContentTopicListPayload", field, false, false, "Int")
 }
 
+func (ec *executionContext) _AdminCreatePersonalAccessTokenPayload_token(ctx context.Context, field graphql.CollectedField, obj *model.AdminCreatePersonalAccessTokenPayload) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_AdminCreatePersonalAccessTokenPayload_token(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.Token, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v string) graphql.Marshaler {
+			return ec.marshalNString2string(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_AdminCreatePersonalAccessTokenPayload_token(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("AdminCreatePersonalAccessTokenPayload", field, false, false, "String")
+}
+
+func (ec *executionContext) _AdminCreatePersonalAccessTokenPayload_metadata(ctx context.Context, field graphql.CollectedField, obj *model.AdminCreatePersonalAccessTokenPayload) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_AdminCreatePersonalAccessTokenPayload_metadata(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.Metadata, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v *model.AdminPersonalAccessToken) graphql.Marshaler {
+			return ec.marshalNAdminPersonalAccessToken2ᚖsuaybsimsekᚗcomᚋblogᚑapiᚋinternalᚋgraphqlᚋadminᚋmodelᚐAdminPersonalAccessToken(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_AdminCreatePersonalAccessTokenPayload_metadata(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "AdminCreatePersonalAccessTokenPayload",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.childFields_AdminPersonalAccessToken(ctx, field)
+		},
+	}
+	return fc, nil
+}
+
 func (ec *executionContext) _AdminDashboard_totalPosts(ctx context.Context, field graphql.CollectedField, obj *model.AdminDashboard) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
@@ -10199,6 +10418,94 @@ func (ec *executionContext) fieldContext_AdminMutation_revokeAllSessions(_ conte
 	return fc, nil
 }
 
+func (ec *executionContext) _AdminMutation_createPersonalAccessToken(ctx context.Context, field graphql.CollectedField) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_AdminMutation_createPersonalAccessToken(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			fc := graphql.GetFieldContext(ctx)
+			return ec.Resolvers.AdminMutation().CreatePersonalAccessToken(ctx, fc.Args["input"].(model.AdminCreatePersonalAccessTokenInput))
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v *model.AdminCreatePersonalAccessTokenPayload) graphql.Marshaler {
+			return ec.marshalNAdminCreatePersonalAccessTokenPayload2ᚖsuaybsimsekᚗcomᚋblogᚑapiᚋinternalᚋgraphqlᚋadminᚋmodelᚐAdminCreatePersonalAccessTokenPayload(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_AdminMutation_createPersonalAccessToken(ctx context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "AdminMutation",
+		Field:      field,
+		IsMethod:   true,
+		IsResolver: true,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.childFields_AdminCreatePersonalAccessTokenPayload(ctx, field)
+		},
+	}
+	defer func() {
+		if r := recover(); r != nil {
+			err = ec.Recover(ctx, r)
+			ec.Error(ctx, err)
+		}
+	}()
+	ctx = graphql.WithFieldContext(ctx, fc)
+	if fc.Args, err = ec.field_AdminMutation_createPersonalAccessToken_args(ctx, field.ArgumentMap(ec.Variables)); err != nil {
+		ec.Error(ctx, err)
+		return fc, err
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _AdminMutation_revokePersonalAccessToken(ctx context.Context, field graphql.CollectedField) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_AdminMutation_revokePersonalAccessToken(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			fc := graphql.GetFieldContext(ctx)
+			return ec.Resolvers.AdminMutation().RevokePersonalAccessToken(ctx, fc.Args["id"].(string))
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v *model.AdminSessionRevokePayload) graphql.Marshaler {
+			return ec.marshalNAdminSessionRevokePayload2ᚖsuaybsimsekᚗcomᚋblogᚑapiᚋinternalᚋgraphqlᚋadminᚋmodelᚐAdminSessionRevokePayload(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_AdminMutation_revokePersonalAccessToken(ctx context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "AdminMutation",
+		Field:      field,
+		IsMethod:   true,
+		IsResolver: true,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.childFields_AdminSessionRevokePayload(ctx, field)
+		},
+	}
+	defer func() {
+		if r := recover(); r != nil {
+			err = ec.Recover(ctx, r)
+			ec.Error(ctx, err)
+		}
+	}()
+	ctx = graphql.WithFieldContext(ctx, fc)
+	if fc.Args, err = ec.field_AdminMutation_revokePersonalAccessToken_args(ctx, field.ArgumentMap(ec.Variables)); err != nil {
+		ec.Error(ctx, err)
+		return fc, err
+	}
+	return fc, nil
+}
+
 func (ec *executionContext) _AdminMutation_updateCommentStatus(ctx context.Context, field graphql.CollectedField) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
@@ -12843,6 +13150,167 @@ func (ec *executionContext) fieldContext_AdminPasswordResetValidationPayload_loc
 	return graphql.NewScalarFieldContext("AdminPasswordResetValidationPayload", field, false, false, "Locale")
 }
 
+func (ec *executionContext) _AdminPersonalAccessToken_id(ctx context.Context, field graphql.CollectedField, obj *model.AdminPersonalAccessToken) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_AdminPersonalAccessToken_id(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.ID, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v string) graphql.Marshaler {
+			return ec.marshalNID2string(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_AdminPersonalAccessToken_id(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("AdminPersonalAccessToken", field, false, false, "ID")
+}
+
+func (ec *executionContext) _AdminPersonalAccessToken_name(ctx context.Context, field graphql.CollectedField, obj *model.AdminPersonalAccessToken) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_AdminPersonalAccessToken_name(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.Name, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v string) graphql.Marshaler {
+			return ec.marshalNString2string(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_AdminPersonalAccessToken_name(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("AdminPersonalAccessToken", field, false, false, "String")
+}
+
+func (ec *executionContext) _AdminPersonalAccessToken_scopes(ctx context.Context, field graphql.CollectedField, obj *model.AdminPersonalAccessToken) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_AdminPersonalAccessToken_scopes(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.Scopes, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v []string) graphql.Marshaler {
+			return ec.marshalNString2ᚕstringᚄ(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_AdminPersonalAccessToken_scopes(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("AdminPersonalAccessToken", field, false, false, "String")
+}
+
+func (ec *executionContext) _AdminPersonalAccessToken_createdAt(ctx context.Context, field graphql.CollectedField, obj *model.AdminPersonalAccessToken) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_AdminPersonalAccessToken_createdAt(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.CreatedAt, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v string) graphql.Marshaler {
+			return ec.marshalNString2string(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_AdminPersonalAccessToken_createdAt(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("AdminPersonalAccessToken", field, false, false, "String")
+}
+
+func (ec *executionContext) _AdminPersonalAccessToken_expiresAt(ctx context.Context, field graphql.CollectedField, obj *model.AdminPersonalAccessToken) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_AdminPersonalAccessToken_expiresAt(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.ExpiresAt, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v string) graphql.Marshaler {
+			return ec.marshalNString2string(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_AdminPersonalAccessToken_expiresAt(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("AdminPersonalAccessToken", field, false, false, "String")
+}
+
+func (ec *executionContext) _AdminPersonalAccessToken_lastUsedAt(ctx context.Context, field graphql.CollectedField, obj *model.AdminPersonalAccessToken) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_AdminPersonalAccessToken_lastUsedAt(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.LastUsedAt, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v *string) graphql.Marshaler {
+			return ec.marshalOString2ᚖstring(ctx, selections, v)
+		},
+		true,
+		false,
+	)
+}
+func (ec *executionContext) fieldContext_AdminPersonalAccessToken_lastUsedAt(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("AdminPersonalAccessToken", field, false, false, "String")
+}
+
+func (ec *executionContext) _AdminPersonalAccessToken_revokedAt(ctx context.Context, field graphql.CollectedField, obj *model.AdminPersonalAccessToken) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_AdminPersonalAccessToken_revokedAt(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.RevokedAt, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v *string) graphql.Marshaler {
+			return ec.marshalOString2ᚖstring(ctx, selections, v)
+		},
+		true,
+		false,
+	)
+}
+func (ec *executionContext) fieldContext_AdminPersonalAccessToken_revokedAt(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("AdminPersonalAccessToken", field, false, false, "String")
+}
+
 func (ec *executionContext) _AdminQuery_me(ctx context.Context, field graphql.CollectedField) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
@@ -13086,6 +13554,38 @@ func (ec *executionContext) fieldContext_AdminQuery_activeSessions(_ context.Con
 		IsResolver: true,
 		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
 			return ec.childFields_AdminSession(ctx, field)
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _AdminQuery_personalAccessTokens(ctx context.Context, field graphql.CollectedField) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_AdminQuery_personalAccessTokens(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return ec.Resolvers.AdminQuery().PersonalAccessTokens(ctx)
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v []*model.AdminPersonalAccessToken) graphql.Marshaler {
+			return ec.marshalNAdminPersonalAccessToken2ᚕᚖsuaybsimsekᚗcomᚋblogᚑapiᚋinternalᚋgraphqlᚋadminᚋmodelᚐAdminPersonalAccessTokenᚄ(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_AdminQuery_personalAccessTokens(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "AdminQuery",
+		Field:      field,
+		IsMethod:   true,
+		IsResolver: true,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.childFields_AdminPersonalAccessToken(ctx, field)
 		},
 	}
 	return fc, nil
@@ -16176,6 +16676,66 @@ func UnmarshalAdminCreateErrorMessageInput(ctx context.Context, raw any) (model.
 	return out, err
 }
 
+func (ec *executionContext) unmarshalInputAdminCreatePersonalAccessTokenInput(ctx context.Context, obj any) (model.AdminCreatePersonalAccessTokenInput, error) {
+	var it model.AdminCreatePersonalAccessTokenInput
+	if obj == nil {
+		return it, nil
+	}
+
+	asMap := map[string]any{}
+	for k, v := range obj.(map[string]any) {
+		asMap[k] = v
+	}
+
+	if _, present := asMap["write"]; !present {
+		asMap["write"] = false
+	}
+
+	fieldsInOrder := [...]string{"name", "write", "expiresInDays"}
+	for _, k := range fieldsInOrder {
+		v, ok := asMap[k]
+		if !ok {
+			continue
+		}
+		switch k {
+		case "name":
+			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("name"))
+			data, err := ec.unmarshalNString2string(ctx, v)
+			if err != nil {
+				return it, err
+			}
+			it.Name = data
+		case "write":
+			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("write"))
+			data, err := ec.unmarshalNBoolean2bool(ctx, v)
+			if err != nil {
+				return it, err
+			}
+			it.Write = data
+		case "expiresInDays":
+			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("expiresInDays"))
+			data, err := ec.unmarshalNInt2int(ctx, v)
+			if err != nil {
+				return it, err
+			}
+			it.ExpiresInDays = data
+		}
+	}
+	return it, nil
+}
+
+// UnmarshalAdminCreatePersonalAccessTokenInput unmarshals raw into the AdminCreatePersonalAccessTokenInput input type, using the
+// unmarshaler bound to ctx's request. Call it from a resolver to decode an input
+// object that was not passed as a field argument.
+//
+// ctx must come from a gqlgen request; outside one there is no unmarshaler to use
+// and the returned error says so.
+func UnmarshalAdminCreatePersonalAccessTokenInput(ctx context.Context, raw any) (model.AdminCreatePersonalAccessTokenInput, error) {
+	var out model.AdminCreatePersonalAccessTokenInput
+	err := graphql.UnmarshalNamedInputFromContext(ctx, "AdminCreatePersonalAccessTokenInput", raw, &out)
+	return out, err
+}
+
 func (ec *executionContext) unmarshalInputAdminDeleteAccountInput(ctx context.Context, obj any) (model.AdminDeleteAccountInput, error) {
 	var it model.AdminDeleteAccountInput
 	if obj == nil {
@@ -18393,6 +18953,44 @@ func (ec *executionContext) _AdminContentTopicListPayload(ctx context.Context, s
 	return out
 }
 
+var adminCreatePersonalAccessTokenPayloadImplementors = []string{"AdminCreatePersonalAccessTokenPayload"}
+
+func (ec *executionContext) _AdminCreatePersonalAccessTokenPayload(ctx context.Context, sel ast.SelectionSet, obj *model.AdminCreatePersonalAccessTokenPayload) graphql.Marshaler {
+	fields := graphql.CollectFields(ec.OperationContext, sel, adminCreatePersonalAccessTokenPayloadImplementors)
+
+	out := graphql.NewFieldSet(fields)
+	deferred := graphql.NewDeferredGroup(ctx)
+	for i, field := range fields {
+		switch field.Name {
+		case "__typename":
+			out.Values[i] = graphql.MarshalString("AdminCreatePersonalAccessTokenPayload")
+		case "token":
+			out.Values[i] = ec._AdminCreatePersonalAccessTokenPayload_token(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "metadata":
+			out.Values[i] = ec._AdminCreatePersonalAccessTokenPayload_metadata(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		default:
+			panic("unknown field " + strconv.Quote(field.Name))
+		}
+	}
+	out.Dispatch(ctx)
+	if out.Invalids > 0 {
+		return graphql.Null
+	}
+
+	if n := len(deferred.Defers); n > 0 {
+		atomic.AddInt32(&ec.Deferred, int32(min(n, math.MaxInt32)))
+		ec.ProcessDeferredGroup(deferred)
+	}
+
+	return out
+}
+
 var adminDashboardImplementors = []string{"AdminDashboard"}
 
 func (ec *executionContext) _AdminDashboard(ctx context.Context, sel ast.SelectionSet, obj *model.AdminDashboard) graphql.Marshaler {
@@ -19541,6 +20139,20 @@ func (ec *executionContext) _AdminMutation(ctx context.Context, sel ast.Selectio
 			if out.Values[i] == graphql.Null {
 				out.Invalids++
 			}
+		case "createPersonalAccessToken":
+			out.Values[i] = ec.OperationContext.RootResolverMiddleware(innerCtx, func(ctx context.Context) (res graphql.Marshaler) {
+				return ec._AdminMutation_createPersonalAccessToken(ctx, field)
+			})
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "revokePersonalAccessToken":
+			out.Values[i] = ec.OperationContext.RootResolverMiddleware(innerCtx, func(ctx context.Context) (res graphql.Marshaler) {
+				return ec._AdminMutation_revokePersonalAccessToken(ctx, field)
+			})
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
 		case "updateCommentStatus":
 			out.Values[i] = ec.OperationContext.RootResolverMiddleware(innerCtx, func(ctx context.Context) (res graphql.Marshaler) {
 				return ec._AdminMutation_updateCommentStatus(ctx, field)
@@ -20430,6 +21042,69 @@ func (ec *executionContext) _AdminPasswordResetValidationPayload(ctx context.Con
 	return out
 }
 
+var adminPersonalAccessTokenImplementors = []string{"AdminPersonalAccessToken"}
+
+func (ec *executionContext) _AdminPersonalAccessToken(ctx context.Context, sel ast.SelectionSet, obj *model.AdminPersonalAccessToken) graphql.Marshaler {
+	fields := graphql.CollectFields(ec.OperationContext, sel, adminPersonalAccessTokenImplementors)
+
+	out := graphql.NewFieldSet(fields)
+	deferred := graphql.NewDeferredGroup(ctx)
+	for i, field := range fields {
+		switch field.Name {
+		case "__typename":
+			out.Values[i] = graphql.MarshalString("AdminPersonalAccessToken")
+		case "id":
+			out.Values[i] = ec._AdminPersonalAccessToken_id(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "name":
+			out.Values[i] = ec._AdminPersonalAccessToken_name(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "scopes":
+			out.Values[i] = ec._AdminPersonalAccessToken_scopes(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "createdAt":
+			out.Values[i] = ec._AdminPersonalAccessToken_createdAt(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "expiresAt":
+			out.Values[i] = ec._AdminPersonalAccessToken_expiresAt(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "lastUsedAt":
+			out.Values[i] = ec._AdminPersonalAccessToken_lastUsedAt(ctx, field, obj)
+			if out.Values[i] == graphql.RequiredNull {
+				out.Invalids++
+			}
+		case "revokedAt":
+			out.Values[i] = ec._AdminPersonalAccessToken_revokedAt(ctx, field, obj)
+			if out.Values[i] == graphql.RequiredNull {
+				out.Invalids++
+			}
+		default:
+			panic("unknown field " + strconv.Quote(field.Name))
+		}
+	}
+	out.Dispatch(ctx)
+	if out.Invalids > 0 {
+		return graphql.Null
+	}
+
+	if n := len(deferred.Defers); n > 0 {
+		atomic.AddInt32(&ec.Deferred, int32(min(n, math.MaxInt32)))
+		ec.ProcessDeferredGroup(deferred)
+	}
+
+	return out
+}
+
 var adminQueryImplementors = []string{"AdminQuery"}
 
 func (ec *executionContext) _AdminQuery(ctx context.Context, sel ast.SelectionSet) graphql.Marshaler {
@@ -20490,6 +21165,12 @@ func (ec *executionContext) _AdminQuery(ctx context.Context, sel ast.SelectionSe
 				true, true,
 				func(ctx context.Context) graphql.Marshaler {
 					return ec._AdminQuery_activeSessions(ctx, field)
+				})
+		case "personalAccessTokens":
+			out.ResolveRootConcurrently(innerCtx, ec.OperationContext, i,
+				true, true,
+				func(ctx context.Context) graphql.Marshaler {
+					return ec._AdminQuery_personalAccessTokens(ctx, field)
 				})
 		case "newsletterSubscribers":
 			out.ResolveRootConcurrently(innerCtx, ec.OperationContext, i,
@@ -21491,6 +22172,19 @@ func (ec *executionContext) unmarshalNAdminCreateErrorMessageInput2suaybsimsek�
 	return res, graphql.ErrorOnPath(ctx, err)
 }
 
+func (ec *executionContext) unmarshalNAdminCreatePersonalAccessTokenInput2suaybsimsekᚗcomᚋblogᚑapiᚋinternalᚋgraphqlᚋadminᚋmodelᚐAdminCreatePersonalAccessTokenInput(ctx context.Context, v any) (model.AdminCreatePersonalAccessTokenInput, error) {
+	res, err := ec.unmarshalInputAdminCreatePersonalAccessTokenInput(ctx, v)
+	return res, graphql.ErrorOnPath(ctx, err)
+}
+
+func (ec *executionContext) marshalNAdminCreatePersonalAccessTokenPayload2ᚖsuaybsimsekᚗcomᚋblogᚑapiᚋinternalᚋgraphqlᚋadminᚋmodelᚐAdminCreatePersonalAccessTokenPayload(ctx context.Context, sel ast.SelectionSet, v *model.AdminCreatePersonalAccessTokenPayload) graphql.Marshaler {
+	if v == nil {
+		graphql.AddInvalidNullError(ctx, "AdminCreatePersonalAccessTokenPayload!")
+		return graphql.Null
+	}
+	return ec._AdminCreatePersonalAccessTokenPayload(ctx, sel, v)
+}
+
 func (ec *executionContext) marshalNAdminDashboard2ᚖsuaybsimsekᚗcomᚋblogᚑapiᚋinternalᚋgraphqlᚋadminᚋmodelᚐAdminDashboard(ctx context.Context, sel ast.SelectionSet, v *model.AdminDashboard) graphql.Marshaler {
 	if v == nil {
 		graphql.AddInvalidNullError(ctx, "AdminDashboard!")
@@ -21972,6 +22666,30 @@ func (ec *executionContext) marshalNAdminPasswordResetValidationPayload2ᚖsuayb
 		return graphql.Null
 	}
 	return ec._AdminPasswordResetValidationPayload(ctx, sel, v)
+}
+
+func (ec *executionContext) marshalNAdminPersonalAccessToken2ᚕᚖsuaybsimsekᚗcomᚋblogᚑapiᚋinternalᚋgraphqlᚋadminᚋmodelᚐAdminPersonalAccessTokenᚄ(ctx context.Context, sel ast.SelectionSet, v []*model.AdminPersonalAccessToken) graphql.Marshaler {
+	ret := graphql.MarshalSliceConcurrently(ctx, len(v), 0, false, func(ctx context.Context, i int) graphql.Marshaler {
+		fc := graphql.GetFieldContext(ctx)
+		fc.Result = &v[i]
+		return ec.marshalNAdminPersonalAccessToken2ᚖsuaybsimsekᚗcomᚋblogᚑapiᚋinternalᚋgraphqlᚋadminᚋmodelᚐAdminPersonalAccessToken(ctx, sel, v[i])
+	})
+
+	for _, e := range ret {
+		if e == graphql.Null {
+			return graphql.Null
+		}
+	}
+
+	return ret
+}
+
+func (ec *executionContext) marshalNAdminPersonalAccessToken2ᚖsuaybsimsekᚗcomᚋblogᚑapiᚋinternalᚋgraphqlᚋadminᚋmodelᚐAdminPersonalAccessToken(ctx context.Context, sel ast.SelectionSet, v *model.AdminPersonalAccessToken) graphql.Marshaler {
+	if v == nil {
+		graphql.AddInvalidNullError(ctx, "AdminPersonalAccessToken!")
+		return graphql.Null
+	}
+	return ec._AdminPersonalAccessToken(ctx, sel, v)
 }
 
 func (ec *executionContext) unmarshalNAdminRequestEmailChangeInput2suaybsimsekᚗcomᚋblogᚑapiᚋinternalᚋgraphqlᚋadminᚋmodelᚐAdminRequestEmailChangeInput(ctx context.Context, v any) (model.AdminRequestEmailChangeInput, error) {

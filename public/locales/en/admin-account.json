@@ -1,5 +1,28 @@
 {
   "adminAccount": {
+    "personalAccessTokens": {
+      "title": "Personal access tokens",
+      "description": "Create a token for the blog MCP server. Read access is included; writing requires explicit permission.",
+      "name": "Token name",
+      "expiry": "Expires in days",
+      "write": "Allow creating and editing articles",
+      "create": "Create token",
+      "existing": "Tokens",
+      "empty": "No tokens yet.",
+      "readOnly": "Read only",
+      "readWrite": "Read and write",
+      "revoked": "Revoked",
+      "expired": "Expired",
+      "expiresAt": "Expires",
+      "revoke": "Revoke",
+      "confirmRevoke": "Revoke this token? Clients using it will lose access immediately.",
+      "showOnce": "Copy this token now. It will not be shown again.",
+      "secret": "Personal access token",
+      "copy": "Copy token",
+      "copied": "Copied",
+      "copyError": "Could not copy the token. Select and copy it manually.",
+      "error": "Could not complete the token operation. Try again."
+    },
     "meta": {
       "title": "Settings",
       "description": "Manage your admin security settings, sessions, and password."
