@@ -1,5 +1,5 @@
 ---
-title: 'Go Database Access: database/sql, Transactions, and Safe Queries'
+title: 'Database Access and Transactions in Go'
 publishedDate: '2026-11-24'
 category:
   id: programming

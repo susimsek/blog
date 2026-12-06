@@ -31,8 +31,6 @@ Spring Boot provides an easy way to run asynchronous tasks using the `@Async` an
 
 ## 🌟 Why Use @Async in Spring Boot?
 
-In this section, we clarify Why Use @Async in Spring Boot? and summarize the key points you will apply in implementation.
-
 - Non-Blocking Execution: Runs tasks asynchronously without blocking the main thread.
 - Improved Performance: Executes independent tasks in parallel.
 - Better Scalability: Frees up resources for other processes.
@@ -120,6 +118,8 @@ fun main(args: Array<String>) {
 
 Define an asynchronous method using `@Async`.
 
+For Kotlin, use a Spring Initializr project with the `kotlin-spring` compiler plugin so the service can be proxied. Invoke the method through another Spring bean, as the controller below does; a call from within the same instance bypasses the proxy.
+
 :::tabs
 @tab Java [icon=java]
 
@@ -174,14 +174,16 @@ Create a REST controller to trigger the asynchronous task.
 package com.example.async;
 
 import org.springframework.web.bind.annotation.*;
-import lombok.RequiredArgsConstructor;
 
 @RestController
 @RequestMapping("/async")
-@RequiredArgsConstructor
 public class AsyncController {
 
     private final AsyncTask asyncTask;
+
+    public AsyncController(AsyncTask asyncTask) {
+        this.asyncTask = asyncTask;
+    }
 
     @GetMapping("/run")
     public String triggerAsyncTask() {
@@ -234,8 +236,6 @@ gradle bootRun
 
 ## 🧪 Testing the Async Task
 
-In this section, we clarify Testing the Async Task and summarize the key points you will apply in implementation.
-
 ### Trigger Async Task:
 
 Call this endpoint to trigger the async workflow and observe execution flow in logs.
@@ -256,4 +256,4 @@ Async task executed at: 12:00:01
 
 ## 🏁 Conclusion
 
-You now have a practical Spring Boot Async Tasks implementation with a clear, production-friendly Spring Boot structure. As a next step, adapt configuration and tests to your own domain, then validate behavior under realistic traffic and failure scenarios.
+An `@Async` service method runs after the controller triggers it. Use the endpoint and console output to follow the task separately from the request.

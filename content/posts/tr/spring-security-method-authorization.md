@@ -31,6 +31,8 @@ URL kuralları HTTP giriş noktalarını korur; ancak aynı iş işlemi daha son
 - Spring Boot bağımlılık yönetimini kullanan Maven veya Gradle projesi.
 - Yetkilendirme kontrolü için `spring-security-test` ve MockMvc.
 
+Aşağıdaki test için `spring-boot-starter-webmvc`, `spring-boot-starter-security` ve test kapsamındaki `spring-boot-starter-webmvc-test` ile `spring-security-test` bağımlılıklarını içeren bir Spring Boot 4.x uygulaması kullanın. Uygulama, yapılandırma, servis ve controller sınıflarını aynı pakete veya uygulamanın taradığı bir pakete; testi karşılık gelen test paketine yerleştirin. Boot 3’te `AutoConfigureMockMvc` paketi farklıdır.
+
 ## 🛠️ Adım 1: Metot Güvenliğini Etkinleştirin
 
 Yapılandırma sınıfına metot güvenliğini ekleyin. Starter filter chain’i sağlar; anotasyon ise `@PreAuthorize` gibi metot interceptor’larını etkinleştirir.
@@ -98,21 +100,75 @@ public class ReportService {
 
 Yetkilendirme ifadelerini korudukları işleme yakın tutun; ancak karmaşık politikaları uzun SpEL ifadelerine doldurmayın. Zor kontrolleri özel bir yetkilendirme bean’ine veya odaklı bir politika servisine taşıyın.
 
+Korunan işlemi bir controller üzerinden sunun. İstek kuralı kimlik doğrulaması ister; servis daha sıkı rol kontrolünü uygular.
+
+```java filename="ReportController.java"
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
+
+@RestController
+@RequestMapping("/api/reports")
+public class ReportController {
+  private final ReportService reports;
+
+  public ReportController(ReportService reports) {
+    this.reports = reports;
+  }
+
+  @GetMapping("/internal")
+  public String internal() {
+    return reports.generateInternalReport();
+  }
+}
+```
+
 ## 🧪 Adım 4: İzin Verilen ve Reddedilen Çağrıları Test Edin
 
 Test kullanıcıları oluşturmak için Spring Security’nin MockMvc istek yardımcılarını kullanın. Bu kontroller HTTP filter chain’i ve metot interceptor’ını birlikte çalıştırır; gerçek bir kimlik sağlayıcısı gerektirmez.
 
 ```java filename="ReportControllerTest.java"
-mockMvc.perform(get("/api/reports/internal")
-        .with(user("alice").roles("ADMIN")))
-    .andExpect(status().isOk());
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.test.web.servlet.MockMvc;
 
-mockMvc.perform(get("/api/reports/internal")
-        .with(user("bob").roles("USER")))
-    .andExpect(status().isForbidden());
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+@SpringBootTest
+@AutoConfigureMockMvc
+class ReportControllerTest {
+  @Autowired
+  MockMvc mockMvc;
+
+  @Test
+  void adminCanReadReport() throws Exception {
+    mockMvc.perform(get("/api/reports/internal")
+            .with(user("alice").roles("ADMIN")))
+        .andExpect(status().isOk())
+        .andExpect(content().string("Internal report"));
+  }
+
+  @Test
+  void userWithoutAdminRoleIsDenied() throws Exception {
+    mockMvc.perform(get("/api/reports/internal")
+            .with(user("bob").roles("USER")))
+        .andExpect(status().isForbidden());
+  }
+
+  @Test
+  void anonymousRequestIsRejected() throws Exception {
+    mockMvc.perform(get("/api/reports/internal"))
+        .andExpect(status().isUnauthorized());
+  }
+}
 ```
 
-Yönetici isteği handler’a ulaşmalı; `ROLE_ADMIN` yetkisi olmayan oturum açmış kullanıcı `403` almalıdır. Kimliği doğrulanmamış istek `401` alır. `MockMvc` enjekte edin, `@AutoConfigureMockMvc` kullanın ve test bağımlılığı olarak `spring-security-test` ekleyin.
+Projenizin wrapper’ı ile `./mvnw test` veya `./gradlew test` çalıştırın. Üç test de geçmelidir: yönetici raporu alır, `ROLE_ADMIN` yetkisi olmayan oturum açmış kullanıcı `403`, kimliği doğrulanmamış istek ise `401` alır. Test kullanıcıları gerçek kimlik sağlayıcısını veya parola doğrulamasını değil, yetkilendirmeyi sınar.
 
 ## 🛠️ Adım 5: Proxy Atlamalarını Önleyin
 

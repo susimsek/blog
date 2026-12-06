@@ -160,13 +160,13 @@ describe('Box UUPS upgrade', function () {
 
     const implementation = await BoxV1.deploy();
     await implementation.waitForDeployment();
-    await expect(implementation.initialize(7n, owner.address)).to.be.reverted;
+    await expect(implementation.initialize(7n, owner.address)).to.revert(ethers);
 
     const proxy = await upgradesApi.deployProxy(BoxV1, [41n, owner.address], { kind: 'uups' });
     const proxyAddress = await proxy.getAddress();
 
     expect(await proxy.value()).to.equal(41n);
-    await expect(proxy.initialize(99n, owner.address)).to.be.reverted;
+    await expect(proxy.initialize(99n, owner.address)).to.revert(ethers);
 
     await upgradesApi.validateUpgrade(proxyAddress, BoxV2, { kind: 'uups' });
     const upgraded = await upgradesApi.upgradeProxy(proxyAddress, BoxV2, { kind: 'uups' });
@@ -178,8 +178,9 @@ describe('Box UUPS upgrade', function () {
 
     const nextImplementation = await BoxV2.deploy();
     await nextImplementation.waitForDeployment();
-    await expect(upgraded.connect(outsider).upgradeToAndCall(await nextImplementation.getAddress(), '0x')).to.be
-      .reverted;
+    await expect(upgraded.connect(outsider).upgradeToAndCall(await nextImplementation.getAddress(), '0x')).to.revert(
+      ethers,
+    );
   });
 });
 ```
@@ -247,7 +248,23 @@ main().catch(error => {
 });
 ```
 
-Dağıtım komutlarını çalıştırmadan önce hedef ağı ve imzalayanı Hardhat’te yapılandırın. Yükseltme aynı proxy adresini korumalı ve `Preserved value: 41` yazdırmalıdır. Storage uyumsuzluğu doğrulamayı durdurmalıdır; `unsafeSkipStorageCheck` ile uyarıyı susturmayın. Multisig veya yönetişim sahibi kullanıyorsanız, implementation’ı ayrı doğrulayıp dağıtmak için `prepareUpgrade` kullanın ve yetkili UUPS çağrısını yönetişim sistemi üzerinden gönderin. Kesin seçenekler ve davranış için [Hardhat Upgrades API](https://docs.openzeppelin.com/upgrades-plugins/api-hardhat-upgrades#validateupgrade) belgesine bakın.
+Betikleri `scripts/deploy-box.ts` ve `scripts/upgrade-box.ts` olarak kaydedin. Yerel prova için ayrı bir terminalde kalıcı geliştirme düğümünü başlatıp açık bırakın:
+
+```bash
+npx hardhat node
+```
+
+Proje terminalinde dağıtımı bu düğüme yapın, `BOX_PROXY_ADDRESS` değişkenine yazdırılan proxy adresini koyun ve yükseltmeyi aynı düğümde çalıştırın:
+
+```bash
+npx hardhat run scripts/deploy-box.ts --network localhost
+export BOX_PROXY_ADDRESS=0xYourDeployedProxyAddress
+npx hardhat run scripts/upgrade-box.ts --network localhost
+```
+
+Yükseltmeden önce örnek değeri gerçek adresle değiştirin. Ayrı varsayılan simülasyon çalıştırmaları zincir durumunu paylaşmaz; yerel düğümü açık tutmak proxy'yi iki komut arasında korur. Yükseltme aynı proxy adresini korumalı ve `Preserved value: 41` yazdırmalıdır. Testten sonra düğümü durdurun; geliştirme hesapları ve anahtarları herkese açık test verisidir, bunları herkese açık ağlarda kullanmayın.
+
+Test ağı için hedef ağı ve imzalayanı Hardhat’te yapılandırın; iki komutta da aynı ağı kullanın. Storage uyumsuzluğu doğrulamayı durdurmalıdır; `unsafeSkipStorageCheck` ile uyarıyı susturmayın. Multisig veya yönetişim sahibi kullanıyorsanız, implementation’ı ayrı doğrulayıp dağıtmak için `prepareUpgrade` kullanın ve yetkili UUPS çağrısını yönetişim sistemi üzerinden gönderin. Kesin seçenekler ve davranış için [Hardhat Upgrades API](https://docs.openzeppelin.com/upgrades-plugins/api-hardhat-upgrades#validateupgrade) belgesine bakın.
 
 ## 🛠️ Adım 6: Proxy farklarını karşılaştırın ve operasyonları güçlendirin
 

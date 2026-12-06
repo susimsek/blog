@@ -33,7 +33,7 @@ This pattern does not make two environments equivalent by itself. Promote the sa
 ## 📋 Prerequisites
 
 - Helm CLI installed and available as `helm`.
-- `kubectl` configured for a Kubernetes cluster where you are allowed to create namespaces and workloads.
+- `kubectl` configured for a disposable Kubernetes cluster where you are allowed to create namespaces and workloads. Use new `web-dev` and `web-prod` namespaces; do not upgrade an existing release owned by another workload.
 - A container image that can be pulled by that cluster. The example uses the public `nginx:stable-alpine` image to make the chart runnable; pin a reviewed image digest for production.
 - Basic familiarity with YAML and Kubernetes Deployments.
 
@@ -173,6 +173,13 @@ Do not put passwords, tokens, private keys, or other credentials in `values-dev.
 Provision credentials through a managed secret store or a Kubernetes Secret workflow with encryption at rest and least-privilege RBAC. If the application needs a Secret, adapt the chart to reference an existing Secret or use a secret-management controller; avoid committing plaintext credentials or decrypted files. Protect access to Helm release data as well.
 
 For production, also pin chart and image versions, validate rendered manifests in CI, define resource and availability policies from measured workload behavior, and test rollback against the actual release process.
+
+When finished, uninstall only the releases created for this lab. Helm does not remove their namespaces automatically:
+
+```bash
+helm uninstall web-dev --namespace web-dev
+helm uninstall web-prod --namespace web-prod
+```
 
 ## 🛠️ Further Reading
 

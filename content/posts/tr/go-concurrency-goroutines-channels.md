@@ -1,5 +1,5 @@
 ---
-title: 'Go’da Eşzamanlılık: Goroutine, Channel ve İptal'
+title: 'Goroutine ve Channel ile Go’da Eşzamanlılık'
 publishedDate: '2026-11-25'
 category:
   id: programming

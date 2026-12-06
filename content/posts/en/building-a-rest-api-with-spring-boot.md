@@ -35,7 +35,7 @@ REST (Representational State Transfer) is an architectural style for designing w
 
 ### HTTP Methods
 
-In this subsection, we frame HTTP Methods with concise context so the next example is easier to follow.
+The Todo API uses these methods to read and change resources.
 
 | Method | Description                    | Example Endpoint |
 | ------ | ------------------------------ | ---------------- |
@@ -68,6 +68,8 @@ You can create a Spring Boot project using [Spring Initializr](https://start.spr
 
 Download the project, open it in your IDE, and get ready to run it.
 
+For Kotlin, retain the generated Kotlin Spring plugin and Jackson Kotlin module. The in-memory list is reset whenever the application restarts.
+
 ---
 
 ## 🛠️ Step 2: Create a Model Class
@@ -96,7 +98,7 @@ public class Todo {
 package com.example.demo.model
 
 data class Todo(
-    var id: Long,
+    var id: Long = 0,
     var title: String,
     var completed: Boolean
 )
@@ -121,27 +123,29 @@ import org.springframework.web.bind.annotation.*;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.atomic.AtomicLong;
 
 @RestController
 @RequestMapping("/api/todos")
 public class TodoController {
 
-    private List<Todo> todos = new ArrayList<>();
+    private final List<Todo> todos = new ArrayList<>();
+    private final AtomicLong nextId = new AtomicLong(1);
 
     @GetMapping
-    public List<Todo> getAllTodos() {
-        return todos;
+    public synchronized List<Todo> getAllTodos() {
+        return new ArrayList<>(todos);
     }
 
     @PostMapping
-    public Todo createTodo(@RequestBody Todo todo) {
-        todo.setId((long) (todos.size() + 1));
+    public synchronized Todo createTodo(@RequestBody Todo todo) {
+        todo.setId(nextId.getAndIncrement());
         todos.add(todo);
         return todo;
     }
 
     @PutMapping("/{id}")
-    public Todo updateTodo(@PathVariable Long id, @RequestBody Todo updatedTodo) {
+    public synchronized Todo updateTodo(@PathVariable Long id, @RequestBody Todo updatedTodo) {
         Todo todo = todos.stream().filter(t -> t.getId().equals(id)).findFirst().orElse(null);
         if (todo != null) {
             todo.setTitle(updatedTodo.getTitle());
@@ -151,7 +155,7 @@ public class TodoController {
     }
 
     @DeleteMapping("/{id}")
-    public void deleteTodo(@PathVariable Long id) {
+    public synchronized void deleteTodo(@PathVariable Long id) {
         todos.removeIf(todo -> todo.getId().equals(id));
     }
 }
@@ -164,24 +168,29 @@ package com.example.demo.controller
 
 import com.example.demo.model.Todo
 import org.springframework.web.bind.annotation.*
+import java.util.concurrent.atomic.AtomicLong
 
 @RestController
 @RequestMapping("/api/todos")
 class TodoController {
 
     private val todos = mutableListOf<Todo>()
+    private val nextId = AtomicLong(1)
 
     @GetMapping
-    fun getAllTodos(): List<Todo> = todos
+    @Synchronized
+    fun getAllTodos(): List<Todo> = todos.toList()
 
     @PostMapping
+    @Synchronized
     fun createTodo(@RequestBody todo: Todo): Todo {
-        todo.id = (todos.size + 1).toLong()
+        todo.id = nextId.getAndIncrement()
         todos.add(todo)
         return todo
     }
 
     @PutMapping("/{id}")
+    @Synchronized
     fun updateTodo(@PathVariable id: Long, @RequestBody updatedTodo: Todo): Todo? {
         val todo = todos.find { it.id == id }
         todo?.apply {
@@ -192,6 +201,7 @@ class TodoController {
     }
 
     @DeleteMapping("/{id}")
+    @Synchronized
     fun deleteTodo(@PathVariable id: Long) {
         todos.removeIf { it.id == id }
     }
@@ -234,4 +244,4 @@ curl -X DELETE http://localhost:8080/api/todos/1
 
 ## 🏁 Conclusion
 
-You now have a practical Building a REST API with Spring Boot implementation with a clear, production-friendly Spring Boot structure. As a next step, adapt configuration and tests to your own domain, then validate behavior under realistic traffic and failure scenarios.
+The Todo controller exposes CRUD operations over HTTP. Use the curl examples to check each operation before extending the model or adding persistence.

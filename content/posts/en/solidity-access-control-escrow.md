@@ -193,7 +193,11 @@ contract SimpleEscrowTest is Test {
         SimpleEscrow failing = new SimpleEscrow(payable(address(rejector)), AMOUNT);
         vm.prank(buyer);
         failing.deposit{value: AMOUNT}();
-        vm.expectRevert(SimpleEscrow.EtherTransferFailed.selector);
+        vm.expectRevert(
+            abi.encodeWithSelector(
+                SimpleEscrow.EtherTransferFailed.selector, address(rejector), AMOUNT
+            )
+        );
         vm.prank(buyer);
         failing.release();
         assertEq(uint256(failing.state()), uint256(SimpleEscrow.State.Funded));
@@ -202,7 +206,7 @@ contract SimpleEscrowTest is Test {
 }
 ```
 
-The suite covers a valid release, a caller that lacks permission, the two-party refund path, and a recipient that rejects ETH. You can add cases for wrong deposit values, duplicate calls, and cancelling a refund request; each should assert both the revert and the unchanged state.
+The suite covers a valid release, a caller that lacks permission, the two-party refund path, and a recipient that rejects ETH. The payout test matches the complete custom error, including recipient and amount; a selector alone does not match those encoded arguments. You can add cases for wrong deposit values, duplicate calls, and cancelling a refund request; each should assert both the revert and the unchanged state.
 
 Foundry runs `setUp` before each test. `vm.deal` funds the test account, while `vm.prank` changes `msg.sender` for one contract call. The assertions check both the recipient balance and the enum state: a transfer alone does not prove it happened only once, and a state change alone does not prove the value arrived.
 

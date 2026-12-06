@@ -40,7 +40,7 @@ Demo, tek uygulamanın farklı roller ve servis adlarıyla iki örneğini çalı
 
 ## 🛠️ Adım 1: Spring Boot ve OpenTelemetry Bağımlılıklarını Ekleyin
 
-Bağımlılık sürümlerini yönetmesi için Spring Boot parent’ını kullanın. `spring-boot-starter-opentelemetry`, Spring tracing desteğini OpenTelemetry ve OTLP’ye bağlar; `spring-boot-starter-webmvc` servlet tabanlı HTTP uç noktalarını sağlar. Resmi [Spring Boot 4.2.0 sürüm notları](https://spring.io/blog/2026/11/19/spring-boot-4-2-0-available-now) ve [tracing kılavuzu](https://docs.spring.io/spring-boot/reference/actuator/tracing.html) bu kurulumu açıklar.
+Bağımlılık sürümlerini yönetmesi için Spring Boot parent’ını kullanın. `spring-boot-starter-opentelemetry`, Spring tracing desteğini OpenTelemetry ve OTLP’ye bağlar; `spring-boot-starter-webmvc` servlet tabanlı HTTP uç noktalarını sağlar. Ayrı `spring-boot-starter-restclient` bağımlılığı, checkout’un kullandığı otomatik yapılandırılmış `RestClient.Builder` bileşenini sağlar. Resmi [Spring Boot 4.2.0 sürüm notları](https://spring.io/blog/2026/11/19/spring-boot-4-2-0-available-now) ve [tracing kılavuzu](https://docs.spring.io/spring-boot/reference/actuator/tracing.html) bu kurulumu açıklar.
 
 ```xml filename="pom.xml"
 <project xmlns="http://maven.apache.org/POM/4.0.0"
@@ -66,6 +66,10 @@ Bağımlılık sürümlerini yönetmesi için Spring Boot parent’ını kullan�
     </dependency>
     <dependency>
       <groupId>org.springframework.boot</groupId>
+      <artifactId>spring-boot-starter-restclient</artifactId>
+    </dependency>
+    <dependency>
+      <groupId>org.springframework.boot</groupId>
       <artifactId>spring-boot-starter-opentelemetry</artifactId>
     </dependency>
   </dependencies>
@@ -82,7 +86,7 @@ Bağımlılık sürümlerini yönetmesi için Spring Boot parent’ını kullan�
 
 ## 🛠️ Adım 2: İki Servis Rolü Oluşturun
 
-Her iki örnek de aynı çalıştırılabilir dosyayı kullanır. `APP_ROLE` hangi controller’ın kaydedileceğini belirler; checkout rolü inventory adresine çağrı yapar. Böylece örnek küçük kalırken aynı süreçteki iki span’in dağıtık aktarımı kanıtladığı izlenimi verilmez.
+Her iki örnek de aynı çalıştırılabilir dosyayı kullanır. `APP_ROLE` hangi controller’ın kaydedileceğini belirler; checkout rolü inventory adresine çağrı yapar. Böylece örnek küçük kalırken aynı süreçteki iki span’in dağıtık aktarımı kanıtladığı izlenimi verilmez. Dört Java dosyasını `src/main/java/dev/example/tracing/` dizinine, 3. adımdaki yapılandırmayı ise `src/main/resources/application.yaml` konumuna yerleştirin.
 
 ```java filename="TraceDemoApplication.java"
 package dev.example.tracing;
@@ -188,6 +192,10 @@ server:
 inventory:
   base-url: ${INVENTORY_BASE_URL:http://localhost:8081}
 management:
+  otlp:
+    metrics:
+      export:
+        enabled: false
   tracing:
     sampling:
       probability: 1.0
@@ -200,7 +208,7 @@ management:
           endpoint: ${OTEL_EXPORTER_OTLP_TRACES_ENDPOINT:http://localhost:4318/v1/traces}
 ```
 
-`1.0` örnekleme olasılığı, demo doğrulanırken her isteğin görünmesini sağlar; üretim varsayılanı değildir. Spring Boot tracing kılavuzu örnekleme özelliğini, [OpenTelemetry ortam değişkeni eşlemesi](https://docs.spring.io/spring-boot/reference/actuator/observability.html#actuator.micrometer-observation.opentelemetry) ise OTLP uç noktalarının Boot özelliklerine nasıl bağlandığını açıklar. Aynı servisin kopyalarında trace ve servis adlarını tutarlı, farklı servislerde ise farklı kullanın.
+`1.0` örnekleme olasılığı, demo doğrulanırken her isteğin görünmesini sağlar; üretim varsayılanı değildir. Bu Jaeger kurulumu yalnızca trace için kullanıldığından demo, ayrı OTLP metrik dışa aktarımını kapatır; trace dışa aktarımı devam eder. Spring Boot tracing kılavuzu örnekleme özelliğini, [OpenTelemetry ortam değişkeni eşlemesi](https://docs.spring.io/spring-boot/reference/actuator/observability.html#actuator.micrometer-observation.opentelemetry) ise OTLP uç noktalarının Boot özelliklerine nasıl bağlandığını açıklar. Aynı servisin kopyalarında trace ve servis adlarını tutarlı, farklı servislerde ise farklı kullanın.
 
 ## ▶️ Adım 4: Jaeger’ı ve Uygulamaları Başlatın
 

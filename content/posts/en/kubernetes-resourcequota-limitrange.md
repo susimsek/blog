@@ -58,7 +58,7 @@ metadata:
 spec:
   hard:
     pods: '10'
-    requests.cpu: '2'
+    requests.cpu: '1'
     requests.memory: 2Gi
     limits.cpu: '4'
     limits.memory: 4Gi
@@ -71,7 +71,7 @@ kubectl apply -f namespace-budget.yaml
 kubectl describe resourcequota workload-budget -n quota-lab
 ```
 
-Expected result: the quota exists and shows limits of 10 Pods, 2 CPU cores and 2 GiB of requested memory, plus 4 CPU cores and 4 GiB of memory limits. Current usage should be zero before workloads are created.
+Expected result: the quota exists and shows limits of 10 Pods, 1 CPU core and 2 GiB of requested memory, plus 4 CPU cores and 4 GiB of memory limits. Current usage should be zero before workloads are created.
 
 ## 🛠️ Step 2: Set Container Defaults and Bounds
 
@@ -150,7 +150,7 @@ Expected result: both Pods become `Ready`. The quota should show aggregate usage
 
 ## 🧪 Step 4: Observe a Quota Rejection
 
-The following Pod requests 3 CPU cores, above the namespace's total `requests.cpu` quota of 2. Kubernetes should reject Pod admission rather than partially granting the request.
+The following Pod requests 1 CPU core, within the per-container maximum. Together with the two existing Pods' 200m request, it exceeds the namespace's `requests.cpu` quota of 1 core. Kubernetes should reject Pod admission rather than partially granting the request.
 
 ```yaml filename="over-budget-pod.yaml"
 apiVersion: v1
@@ -164,10 +164,10 @@ spec:
       image: registry.k8s.io/pause:3.10
       resources:
         requests:
-          cpu: '3'
+          cpu: '1'
           memory: 128Mi
         limits:
-          cpu: '3'
+          cpu: '1'
           memory: 256Mi
 ```
 

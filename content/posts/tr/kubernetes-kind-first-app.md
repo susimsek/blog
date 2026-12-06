@@ -53,7 +53,13 @@ kubectl cluster-info --context kind-first-app
 kubectl get nodes --context kind-first-app
 ```
 
-İlk komut kontrol düzlemi bilgilerini göstermeli, düğümün durumu da sonunda `Ready` olmalıdır. Düğüm hâlâ başlatılıyorsa biraz bekleyip `kubectl get nodes` komutunu yeniden çalıştır.
+İlk komut kontrol düzlemi bilgilerini göstermeli, düğümün durumu da sonunda `Ready` olmalıdır. Düğüm hâlâ başlatılıyorsa biraz bekleyip `kubectl get nodes --context kind-first-app` komutunu yeniden çalıştır. Kalan komutlar geçerli context'i kullanır; bu nedenle kaynakları uygulamadan önce yeni kümeyi açıkça seç:
+
+```bash
+kubectl config use-context kind-first-app
+```
+
+Bu komut sonraki `kubectl` işlemlerinin geçerli context'ini değiştirir. Gerekirse laboratuvar sonrasında önceki context'e geri dön.
 
 ## 🛠️ Adım 2: Deployment ve Service Tanımla
 

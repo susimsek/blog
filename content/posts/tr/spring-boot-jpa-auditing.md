@@ -31,13 +31,11 @@ topics:
     color: 'orange'
 ---
 
-Spring Boot'ta JPA Auditing, bir varlığın kim tarafından ve ne zaman oluşturulduğunu veya değiştirildiğini otomatik olarak izlemenizi sağlar. Bu, denetim kayıtları, geçmiş izleme ve hata ayıklama için oldukça kullanışlıdır.
+Spring Boot'ta JPA Auditing, bir entity'nin oluşturucusunu, son değiştireni ve zamanlarını alanlara yazabilir. Bu alanlar güncel durumu gösterir; değiştirilemez denetim günlüğü veya tüm değişikliklerin geçmişi değildir.
 
 ---
 
 ## 🌟 Neden JPA Auditing Kullanmalıyım?
-
-Bu bölümde Neden JPA Auditing Kullanmalıyım? konusunu netleştirip uygulamada kullanacağınız temel noktaları özetliyoruz.
 
 - 📅 `createdDate`, `lastModifiedDate` alanlarını otomatik takip edin
 - 👤 `createdBy`, `modifiedBy` bilgilerini kaydedin
@@ -122,12 +120,17 @@ fun main(args: Array<String>) {
 
 ## 🛠️ Adım 3: AuditorAware Bean'i Oluşturun
 
-Bu bean, Spring'e geçerli kullanıcıyı bildirir. Statik bir kullanıcı örneği aşağıda:
+Bu bean, auditing altyapısına kaydedilecek kimliği bildirir. Aşağıdaki sabit ad yerel gösterim içindir; geçerli kullanıcıyı okumaz veya doğrulamaz. Gerçek uygulamada doğrulanmış kullanıcı veya açık sistem kimliği gerekir; bkz. [Spring Data auditing rehberi](https://docs.spring.io/spring-data/jpa/reference/auditing.html).
 
 :::tabs
 @tab Java [icon=java]
 
 ```java filename="AuditingConfig.java"
+import java.util.Optional;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+import org.springframework.data.domain.AuditorAware;
+
 @Configuration
 public class AuditingConfig {
 
@@ -141,6 +144,11 @@ public class AuditingConfig {
 @tab Kotlin [icon=kotlin]
 
 ```kotlin filename="AuditingConfig.kt"
+import java.util.Optional
+import org.springframework.context.annotation.Bean
+import org.springframework.context.annotation.Configuration
+import org.springframework.data.domain.AuditorAware
+
 @Configuration
 class AuditingConfig {
 
@@ -155,7 +163,7 @@ class AuditingConfig {
 
 ## 🛠️ Adım 4: Entity Sınıfına Anotasyonları Ekle
 
-Aşağıdaki gibi denetim anotasyonlarını kullanın: `@CreatedDate`, `@LastModifiedDate`, vb.
+Aşağıdaki entity parçalarında import'lar ve Java getter/setter metotları gösterilmemiştir; bunları projenize ekleyin. Kotlin JPA entity'leri uygun no-arg ve all-open derleyici eklentileri veya eşdeğer açık yapılandırma gerektirir. `@CreatedDate` ve `@LastModifiedDate` gibi anotasyonları kullanın.
 
 :::tabs
 @tab Java [icon=java]
@@ -225,7 +233,7 @@ Artık bir entityi `JpaRepository` ile kaydettiğinizde, denetim alanları otoma
 
 ## 🧪 Test Etme
 
-Bir entity kaydederek denetim alanlarının otomatik olarak doldurulup doldurulmadığını test edebilirsiniz.
+Bu test parçaları `ArticleRepository extends JpaRepository<Article, Long>`, JUnit ve Spring test bağımlılıkları, gömülü test veritabanı ve gerekli import'ları varsayar. Yalnızca eklemeyi kapsar; güncelleme ve flush testi ekleyin, gerçek auditor sağlayıcınızı ayrıca sınayın.
 
 :::tabs
 @tab Java [icon=java]
@@ -287,4 +295,4 @@ class ArticleRepositoryTest {
 
 ## 🏁 Sonuç
 
-Artık Spring Boot JPA Auditing için üretim odaklı bir Spring Boot temeliniz var. Sonraki adımda ayarları kendi domainine uyarlayıp test ve gözlemlenebilirlik katmanını ekleyerek gerçek trafik altında doğrulayın.
+JPA auditing, entity'nin oluşturulma ve değiştirilme bilgilerini kaydediyor; yapılandırılan `AuditorAware` bean'i ise işlemi yapan kullanıcıyı sağlıyor. Bu alanları görmek için bir entity oluşturup güncelleyin.

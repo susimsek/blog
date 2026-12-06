@@ -1,5 +1,5 @@
 ---
-title: 'Helm Release Yaşam Döngüsü: Kurulum, Yükseltme ve Geri Alma'
+title: 'Helm Release Yaşam Döngüsünü Yönetme'
 publishedDate: '2026-11-25'
 category:
   id: programming

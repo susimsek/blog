@@ -32,7 +32,7 @@ Amaç, her geçişli paketi elle sabitlemek değildir. Amaç; hangi modül sür�
 
 ## 📋 Gereksinimler
 
-- Terminalde `go` komutunu çalıştırabileceğiniz bir Go araç zinciri. Modülün `go` yönergesi ve bağımlılıkları hangi araç zinciri sürümlerinin kullanılabileceğini etkiler.
+- [Resmî kurulum rehberiyle](https://go.dev/doc/install) kurulmuş, terminalde `go` komutuyla erişilebilen Go 1.21 veya üstü. `go version` ile kontrol edin. Modülün `go` yönergesi ve bağımlılıkları hangi araç zinciri sürümlerinin kullanılabileceğini etkiler.
 - Proje klasöründe çalışmak için bir terminal ve değişiklikleri incelemek için Git.
 - İlk indirme sırasında bir Go modül proxy'sine veya bağımlılığın kaynak deposuna ağ erişimi.
 
@@ -71,24 +71,29 @@ Modülün kök dizininde bilinen sürümü ekleyip programı çalıştırın:
 
 ```bash
 go get rsc.io/quote@v1.5.2
+go mod tidy
 go run .
 ```
 
 `go get`, modül gereksinimlerini günceller ve ihtiyaç duyulan kaynak kodunu indirir; tek başına çalıştırılabilir bir program yükleme komutu değildir. Sürümü açıkça yazmak, istenen değişikliğin kod incelemesinde anlaşılmasını kolaylaştırır. Belirli sürüm ekleme ve bağımlılık yönetimi akışı için [resmî Go rehberine](https://go.dev/doc/modules/managing-dependencies) bakın.
 
+`go mod tidy`, gereksinimleri import edilen paketlerle eşitler ve `rsc.io/quote` bağımlılığını doğrudan olarak işaretler. Program şu çıktıyı verir:
+
+```text
+Don't communicate by sharing memory, share memory by communicating.
+```
+
 ## 🛠️ Adım 3: `go.mod` ve `go.sum` dosyalarını birlikte okuyun
 
-Paketi ekledikten sonra Go'nun oluşturduğu veya değiştirdiği dosyaları inceleyin. `go.mod` dosyasında aşağıdakine benzer satırlar bulunur. `go` yönergesinin ve dolaylı gereksinimlerin tam biçimi, araç zincirine ve çözümlenen grafiğe bağlıdır:
+Paketi ekledikten sonra Go'nun oluşturduğu veya değiştirdiği dosyaları inceleyin. Aşağıdaki gösterim, `go.mod` dosyasının tamamı değil bir bölümüdür; `go` yönergesi ve dolaylı gereksinimlerin tam biçimi araç zincirine ve çözümlenen grafiğe bağlıdır:
 
 ```go filename="go.mod"
 module example.com/acme/ledger
 
-go 1.XX
-
 require rsc.io/quote v1.5.2
 ```
 
-Buradaki `go 1.XX` örnek gösterimdir; doğrudan kopyalanacak bir sürüm değildir. En düşük Go sürümünü ve modül davranışını bilinçli olarak değiştirmediğiniz sürece, kendi araç zincirinizin yazdığı yönergeyi koruyun. `require` satırındaki sürüm, modül grafiğinde bir alt sınır belirtir; başka bir modülün seçilen sürümü yükseltmesini engellemez.
+Gerçek dosyada araç zincirinizin yazdığı bir `go` yönergesi de bulunur; en düşük Go sürümünü ve modül davranışını bilinçli olarak değiştirmediğiniz sürece bunu koruyun. `require` satırındaki sürüm, modül grafiğinde bir alt sınır belirtir; başka bir modülün seçilen sürümü yükseltmesini engellemez.
 
 `go.sum`, modül içeriğinin ve gerektiğinde modül meta verisinin kriptografik özetlerini tutar. Go, modül verisini alırken bu özetleri denetler. `go.mod` ile `go.sum` dosyalarının ikisini de sürüm kontrolüne ekleyin; özet satırlarını elle düzenlemeyin veya uyuşmazlığı gizlemek için dosyayı silmeyin. `go.sum`, doğrudan import edilen paketlerin elle tutulan bir listesi değildir. Ayrıntılar için [`go.sum` ve doğrulama davranışı](https://go.dev/ref/mod#go-sum-files) bölümüne bakın.
 
@@ -113,7 +118,7 @@ Ana sürümü 2 veya daha yüksek modüllerde bu sürüm, `example.com/library/v
 
 ## 🛠️ Adım 5: `replace` yönergesini yalnızca gerektiğinde kullanın
 
-`replace`, kaynak kodundaki özgün import yolunu korurken bir gereksinimi yerel çalışma kopyasına veya bir çatala yönlendirebilir. Yerel geliştirme için yönerge şu şekilde görünebilir:
+`replace`, kaynak kodundaki özgün import yolunu korurken bir gereksinimi yerel çalışma kopyasına veya bir çatala yönlendirebilir. Aşağıdaki örnek parça `ledger` örneğinden ayrıdır ve `example.com/acme/shared` için mevcut bir gereksinim olduğunu varsayar:
 
 ```go filename="go.mod"
 replace example.com/acme/shared => ../shared
@@ -139,14 +144,20 @@ go build ./...
 
 Beklenen sonuç: `tidy` ilk çalışmada dosyaları değiştirebilir; aynı araç zinciriyle ikinci kez çalıştırıldığında açıklanamayan yeni bir fark bırakmamalıdır. Güncelleme birleştirilmeden önce doğrulama, test, statik denetim ve derleme başarıyla tamamlanmalıdır.
 
-Bağımlılıkların bir kopyasını depoda tutması gereken projelerde `go mod vendor` çalıştırın; oluşan `vendor/` ağacını ve `vendor/modules.txt` dosyasını inceleyip modül dosyalarıyla birlikte ekleyin. CI'da bu çalışma biçimini açıkça doğrulayabilirsiniz:
+Bağımlılıkların bir kopyasını depoda tutması gereken projelerde `vendor/` ağacını ve `vendor/modules.txt` dosyasını oluşturup inceleyin:
+
+```bash
+go mod vendor
+```
+
+Bunları modül dosyalarıyla birlikte sürüm kontrolüne ekleyin. CI'da bu çalışma biçimini açıkça doğrulayabilirsiniz:
 
 ```bash
 go test -mod=vendor ./...
 go build -mod=vendor ./...
 ```
 
-Vendoring isteğe bağlıdır. Yerel geliştirme ve CI'da tek bir bağımlılık kaynağı kullanın; bağımlılıklar değiştikçe vendor ağacını elle düzenlemek yerine yeniden üretin.
+Vendoring isteğe bağlıdır. `go` yönergesi 1.14 veya üstüyse ve `vendor/modules.txt` tutarlıysa Go otomatik olarak vendor modunu seçebilir; açık bayrak CI seçimini belirginleştirir. Bağımlılıklar değiştikçe vendor ağacını elle düzenlemek yerine yeniden üretin.
 
 ---
 

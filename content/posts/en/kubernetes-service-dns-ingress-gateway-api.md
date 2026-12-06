@@ -1,5 +1,5 @@
 ---
-title: 'Routing Traffic in Kubernetes: Services, DNS, Ingress, and Gateway API'
+title: 'Routing Traffic in Kubernetes'
 publishedDate: '2026-11-23'
 category:
   id: programming
@@ -114,10 +114,10 @@ Start a temporary diagnostic Pod in the same Namespace and look up and call the 
 ```bash
 kubectl run dns-check -n traffic-demo --rm -i --restart=Never \
   --image=busybox:1.36 -- sh -c \
-  'nslookup web && nslookup web.traffic-demo.svc.cluster.local && wget -qO- http://web/'
+  'nslookup web && nslookup web.traffic-demo && wget -qO- http://web/'
 ```
 
-The lookup should return the same cluster IP shown by `kubectl get service`, and the request should return the NGINX welcome page HTML. The default cluster domain is `cluster.local`, so the full name is commonly `web.traffic-demo.svc.cluster.local`; clusters can configure a different domain. The short name within the Service's Namespace avoids hard-coding that domain.
+The lookup should return the same cluster IP shown by `kubectl get service`, and the request should return the NGINX welcome page HTML. The default cluster domain is `cluster.local`, so the full name is commonly `web.traffic-demo.svc.cluster.local`; clusters can configure a different domain. To test the full name explicitly, substitute your cluster's domain. The names used above avoid hard-coding it.
 
 ## 🛠️ Step 4: Route HTTP Requests with Ingress
 

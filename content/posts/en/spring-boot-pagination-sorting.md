@@ -219,7 +219,7 @@ public record PageResponse<T>(
 
 Spring's `PageRequest` uses a zero-based index: `page=0` is the first page. The controller rejects negative page numbers and sizes outside `1..100`. It also maps the public sort names to known entity properties instead of passing arbitrary request text to `Sort.by`.
 
-Appending `id ASC` creates a deterministic tie-breaker. Without it, two books with the same title or date can change relative positions between requests, which can produce duplicates or omissions when a user moves across pages while data is changing.
+Appending `id ASC` creates a deterministic tie-breaker. Without it, two books with the same title or date can change relative positions between requests, producing duplicates or omissions across pages. This does not make separate requests a consistent snapshot: inserts, deletes, or changes to a sort key can still shift offset-based pages. For a changing dataset, consider keyset pagination or an explicit snapshot strategy according to the API's consistency requirements.
 
 ```java filename="BookController.java"
 import org.springframework.data.domain.Page;

@@ -1,5 +1,5 @@
 ---
-title: 'Go Performance: Benchmarks, pprof, and Profiling'
+title: 'Profiling and Benchmarking Go Applications'
 publishedDate: '2026-11-26'
 category:
   id: programming

@@ -1,5 +1,5 @@
 ---
-title: 'Kubernetes’te GitOps: Argo CD ile Declarative Deploy, Sync ve Drift Yönetimi'
+title: 'Kubernetes ve Argo CD ile GitOps'
 publishedDate: '2026-12-01'
 category:
   id: programming
@@ -26,14 +26,14 @@ Kubernetes manifestleri istenen durumu tanımlar; güvenilir bir dağıtım akı
 
 ## 🌟 Neler Kuracaksınız
 
-Depoda bir uygulama dizini altında Deployment ve Service manifestleri, bu dizine işaret eden bir Argo CD `Application` kaynağı bulunacak. Önce manuel sync yapacak, ardından prune ve self-heal açık otomatik sync’i etkinleştireceksiniz. Örnek herkese açık bir NGINX imajı kullanır ve hiçbir kimlik bilgisi içermez.
+Depoda bir uygulama dizini altında Deployment ve Service manifestleri, bu dizine işaret eden bir Argo CD `Application` kaynağı bulunacak. Otomatik sync ile başlayacak, bir değişiklik için manuel sync'e geçecek, ardından prune ve self-heal açık otomatik sync'i yeniden etkinleştireceksiniz. Örnek herkese açık bir NGINX imajı kullanır ve hiçbir kimlik bilgisi içermez.
 
 İki durumu birbirinden ayırmak önemlidir: `Synced`, canlı kaynakların Git’ten üretilen durumla eşleştiğini; `Healthy` ise Argo CD’nin bu kaynaklardan çıkardığı sağlık durumunu belirtir. Bir uygulama sync edilmiş ama sağlıksız olabilir veya sağlıklı görünürken hâlâ Git ile eşleşmiyor olabilir. Bu durumlardan hiçbiri her kullanıcı isteğinin ya da iş işleminin başarılı olduğunu tek başına kanıtlamaz. Ayrıntılar için resmi [Argo CD health modeline](https://argo-cd.readthedocs.io/en/stable/operator-manual/health/) bakın.
 
 ## 📋 Gereksinimler
 
 - Erişilebilir bir Kubernetes kümesi ve yapılandırılmış `kubectl` bağlamı.
-- Kümede kurulu Argo CD, API erişimi ve CLI (`argocd`). Resmi [kurulum kılavuzuna](https://argo-cd.readthedocs.io/en/stable/getting_started/) bakın.
+- Kümede kurulu Argo CD, API erişimi ve kimlik doğrulaması yapılmış CLI oturumu (`argocd login`). Resmi [kurulum kılavuzuna](https://argo-cd.readthedocs.io/en/stable/getting_started/) bakın.
 - Argo CD’nin okuyabildiği bir Git deposu. Örnek herkese açık HTTPS deposu kullanır; özel depo kimlik bilgileri uygulama dosyalarına eklenmemeli, Argo CD’de yapılandırılmalıdır.
 - Hedef kümede namespace, Deployment ve Service oluşturma yetkisi.
 - Küme node’larının NGINX imajını çekebilmesi için Git ve ağ erişimi.
@@ -216,14 +216,27 @@ git add argocd/applications/gitops-demo-application.yaml
 git commit -m "chore: switch GitOps demo to manual sync"
 git push origin main
 kubectl apply -f argocd/applications/gitops-demo-application.yaml
-argocd app diff gitops-demo
+```
+
+Şimdi `apps/gitops-demo/deployment.yaml` içindeki `replicas` değerini `2`'den `3`'e çıkarıp değişikliği commit ve push edin. Uygulamadan önce farkı inceleyin:
+
+```bash
+git add apps/gitops-demo/deployment.yaml
+git commit -m "feat: scale GitOps demo to three replicas"
+git push origin main
+argocd app diff gitops-demo --hard-refresh
+```
+
+Diff replica değişikliğini göstermeli ve fark bulunduğunda `1` çıkış kodu vermelidir. İnceledikten sonra çalıştırın:
+
+```bash
 argocd app sync gitops-demo
 argocd app wait gitops-demo --sync --health --timeout 180
 ```
 
 Beklenen sonuç: diff Git’te bekleyen değişiklikleri gösterir, `app sync` bunları uygular ve bekleme komutu Application’ın sync edilmiş ve sağlıklı olduğunu bildirir. Operatörün yayını onaylaması gereken yerlerde manuel sync uygundur; ancak operatörün değişecek kaynakları diff üzerinden incelemesi yine gerekir.
 
-Otomatik sync’i yeniden denemek için izlenen manifestteki `automated` ayarlarını geri yükleyin, commit edip push edin ve canlı `Application` kaynağında otomasyonu açmak için manifesti uygulayın. `deployment.yaml` içindeki `replicas` değerini `2`’den `3`’e çıkarıp ayrıca commit ve push edin. Argo CD kaynağı yeniledikten sonra `argocd app sync` çalıştırmadan canlı Deployment üç replikaya ulaşmalıdır:
+Otomatik sync’i yeniden denemek için izlenen manifestteki `automated` ayarlarını geri yükleyin, commit edip push edin ve canlı `Application` kaynağında otomasyonu açmak için manifesti uygulayın. `deployment.yaml` içindeki `replicas` değerini `3`'ten `4`'e çıkarıp ayrıca commit ve push edin. Argo CD kaynağı yeniledikten sonra `argocd app sync` çalıştırmadan canlı Deployment dört replikaya ulaşmalıdır:
 
 ```bash
 git add argocd/applications/gitops-demo-application.yaml
@@ -231,13 +244,14 @@ git commit -m "chore: enable automated sync for GitOps demo"
 git push origin main
 kubectl apply -f argocd/applications/gitops-demo-application.yaml
 git add apps/gitops-demo/deployment.yaml
-git commit -m "feat: scale GitOps demo to three replicas"
+git commit -m "feat: scale GitOps demo to four replicas"
 git push origin main
+argocd app get gitops-demo --hard-refresh
 argocd app wait gitops-demo --sync --health --timeout 180
 kubectl get deployment gitops-demo -n gitops-demo
 ```
 
-`READY` sütunu `3/3` olmalıdır. Depo yenileme ve reconciliation aralıklı çalışır; `git push` sonrasındaki kısa gecikmeyi tek başına dağıtım hatası saymayın, Application koşullarını ve yapılandırılmış yenileme davranışını inceleyin.
+`READY` sütunu `4/4` olmalıdır. Depo yenileme ve reconciliation aralıklı çalışır; `git push` sonrasındaki kısa gecikmeyi tek başına dağıtım hatası saymayın, Application koşullarını ve yapılandırılmış yenileme davranışını inceleyin.
 
 ## 🧪 Adım 6: Prune, Self-Heal ve Health’i Doğrulayın
 
@@ -251,7 +265,7 @@ kubectl get deployment gitops-demo -n gitops-demo
 argocd app get gitops-demo
 ```
 
-Deployment kısa süreliğine bir replica gösterebilir; ardından Argo CD Git’te tanımlanan üç replica değerini geri yüklemelidir. `Synced`, Git ile karşılaştırmayı; `Healthy` ise sağlık değerlendirmesini gösterir. Pod’ları hazır olmayan bir uygulama yine de `Synced` olabilir. Prune denemesi için yalnızca geçici bir branch’te, izlenen uygulama dizininden `service.yaml` dosyasını kaldırıp push edin ve Service’in prune edildiğini doğrulayın. Sonra dosyayı hemen geri yükleyin. Bu yıkıcı denemeyi paylaşılan veya production kaynaklarında yapmayın.
+Deployment kısa süreliğine bir replica gösterebilir; ardından Argo CD Git’te tanımlanan dört replica değerini geri yüklemelidir. `Synced`, Git ile karşılaştırmayı; `Healthy` ise sağlık değerlendirmesini gösterir. Pod’ları hazır olmayan bir uygulama yine de `Synced` olabilir. Prune denemesi için geçici bir branch'i izleyen ayrı bir geçici Application kullanın; bu branch'te `service.yaml` dosyasını kaldırıp push edin ve Service'in prune edildiğini doğrulayın. Yukarıdaki örnek `main` izlediğinden yalnızca başka bir branch'teki değişiklik onu etkilemez. Sonra dosyayı hemen geri yükleyin. Bu yıkıcı denemeyi paylaşılan veya production kaynaklarında yapmayın.
 
 `allowEmpty: false`, üretilen uygulama beklenmedik biçimde hiç kaynak içermediğinde otomatik prune’a karşı koruma sağlar. Kaynakları olan bir uygulamadan tek bir kaynağın bilinçli olarak silinmesini engellemez. Stateful kaynaklarda prune açmadan önce silme davranışını ve yedekleri ayrıca değerlendirin.
 
@@ -260,21 +274,23 @@ Deployment kısa süreliğine bir replica gösterebilir; ardından Argo CD Git�
 Otomatik sync açıkken Argo CD’nin application rollback işlemi kullanılamaz. GitOps kurtarma yolu hatalı commit’i revert edip push etmek ve Argo CD’nin incelenmiş bu durumu eşitlemesini beklemektir:
 
 ```bash
-git revert <bad-commit-sha>
+BAD_COMMIT_SHA=REPLACE_WITH_BAD_COMMIT_SHA
+git revert "$BAD_COMMIT_SHA"
 git push origin main
 argocd app wait gitops-demo --sync --health --timeout 180
 ```
 
-Yer tutucuyu hatalı istenen durumu getiren commit ile değiştirin. Beklenen sonuç: Git’te yeni bir revert commit oluşur, Argo CD bu revision’ı sync eder ve Application önceki tanımlı yapılandırmasına döner. Böylece Git ile küme yeniden eşleşir ve kurtarma denetlenebilir bir kayıt olarak kalır.
+`BAD_COMMIT_SHA` değerini hatalı istenen durumu getiren commit ile değiştirin. Beklenen sonuç: Git’te yeni bir revert commit oluşur, Argo CD bu revision’ı sync eder ve Application önceki tanımlı yapılandırmasına döner. Böylece Git ile küme yeniden eşleşir ve kurtarma denetlenebilir bir kayıt olarak kalır.
 
 Otomatik sync kapalı bir Application için Argo CD, geçmişte tutulmuş bir kaynağa rollback yapabilir:
 
 ```bash
 argocd app history gitops-demo
-argocd app rollback gitops-demo <HISTORY_ID>
+HISTORY_ID=REPLACE_WITH_HISTORY_ID
+argocd app rollback gitops-demo "$HISTORY_ID"
 ```
 
-Bu işlem Git branch’ini değil, dağıtılmış revision’ı değiştirir. Branch daha yeni sürümü tanımlamaya devam ediyorsa sonraki bir sync o sürümü yeniden uygulayabilir. Acil rollback sonrasında istenen kurtarma durumunun Git ile eşleşmesi için Git’i revert veya düzeltin. Kısıtlar için Argo CD’nin resmi [rollback komut belgesine](https://argo-cd.readthedocs.io/en/stable/user-guide/commands/argocd_app_rollback/) bakın.
+`HISTORY_ID` değerini geçmiş çıktısındaki istenen ID ile değiştirin. Bu işlem Git branch’ini değil, dağıtılmış revision’ı değiştirir. Branch daha yeni sürümü tanımlamaya devam ediyorsa sonraki bir sync o sürümü yeniden uygulayabilir. Acil rollback sonrasında istenen kurtarma durumunun Git ile eşleşmesi için Git’i revert veya düzeltin. Kısıtlar için Argo CD’nin resmi [rollback komut belgesine](https://argo-cd.readthedocs.io/en/stable/user-guide/commands/argocd_app_rollback/) bakın.
 
 ## 🛠️ Adım 8: Secret Değerlerini Git Dışında Tutun
 

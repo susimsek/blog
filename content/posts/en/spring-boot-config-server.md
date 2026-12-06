@@ -31,16 +31,14 @@ topics:
     color: 'orange'
 ---
 
-Spring Boot Config Server enables centralized configuration management for distributed applications, allowing dynamic configuration updates without requiring service restarts. This guide covers how to set up and use Spring Boot Config Server efficiently.
+Spring Boot Config Server enables centralized configuration management for distributed applications. This guide sets up a server and a client that reads configuration when it starts.
 
 ---
 
 ## 🌟 Why Use Config Server?
 
-In this section, we clarify Why Use Config Server? and summarize the key points you will apply in implementation.
-
 - Centralized Configuration: Manage application settings in a single place.
-- Dynamic Updates: Update configurations without restarting services.
+- Configuration Refresh: With additional client configuration and a refresh trigger, eligible beans can pick up changes without restarting the service.
 - Environment Profiles: Support different configurations for dev, test, and production environments.
 - Security & Access Control: Store sensitive configurations securely.
 - Integration with Git: Keep configuration versions managed and trackable.
@@ -54,6 +52,7 @@ Ensure you have the following:
 - ☕ Java Development Kit (JDK) 17+
 - 📦 Maven or Gradle installed
 - 📁 Git Repository (for storing configurations)
+- Two separate Spring Boot projects with a compatible Spring Cloud BOM imported in each. For example, Spring Boot 3.5.x uses Spring Cloud 2025.0.x; check the [compatibility table](https://spring.io/projects/spring-cloud/). Add Spring Web to both projects and the Kotlin Spring plugin when using Kotlin.
 
 ---
 
@@ -145,7 +144,7 @@ spring:
 
 In your Git repository (e.g., `config-repo`), create an `application.yml` file with the following content:
 
-```yaml filename="config.yml"
+```yaml filename="application.yml"
 config.key: 'Hello from Config Server!'
 ```
 
@@ -200,8 +199,6 @@ Expected Output:
 
 ## 🛠️ Step 5: Configure a Client Application
 
-In this section, we clarify Step 5: Configure a Client Application and summarize the key points you will apply in implementation.
-
 ### Add Dependencies
 
 First, include the Config Client starter so this service can pull centralized configuration during bootstrap.
@@ -223,20 +220,21 @@ implementation 'org.springframework.cloud:spring-cloud-starter-config'
 
 ### Client Application Configuration
 
-In the client's `bootstrap.yml`, add the following:
+In the client's `application.yml`, add the following. The client requires the server to be available at startup:
 
 ```yaml filename="application.yml"
 spring:
   application:
     name: config-client
-  cloud:
-    config:
-      uri: http://localhost:8888
+  config:
+    import: 'configserver:http://localhost:8888'
 ```
 
 ### Client Application Code
 
 The sample below provides a minimal client implementation so you can validate the server integration end to end.
+
+This client reads the value at startup and does not automatically poll for or apply later changes. To refresh eligible beans without restarting, configure refresh behavior such as `@RefreshScope` and a refresh trigger; if exposing an Actuator refresh endpoint, secure it. These steps are outside this example. See the [Spring Cloud refresh documentation](https://docs.spring.io/spring-cloud-commons/reference/4.3/spring-cloud-commons/application-context-services.html#refresh-scope) for details.
 
 :::tabs
 @tab Java [icon=java]
@@ -288,11 +286,11 @@ import org.springframework.beans.factory.annotation.Value
 class ConfigClientApplication {
 
     @Value("\${config.key:not found}")
-    lateinit var configValue: String
+    private lateinit var configValue: String
 
     @GetMapping
     fun getConfigValue(): String {
-        return "Config Value: \$configValue"
+        return "Config Value: $configValue"
     }
 }
 
@@ -335,4 +333,4 @@ Config Value: Hello from Config Server!
 
 ## 🏁 Conclusion
 
-You now have a practical Spring Boot Config Server implementation with a clear, production-friendly Spring Boot structure. As a next step, adapt configuration and tests to your own domain, then validate behavior under realistic traffic and failure scenarios.
+The Config Server reads settings from a configuration repository, and the client retrieves them through Spring Cloud Config. Start the server before the client when trying the example.

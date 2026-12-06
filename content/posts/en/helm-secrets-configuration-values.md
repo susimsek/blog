@@ -191,7 +191,7 @@ helm template storefront ./safe-config \
   -f ./values-production.yaml > rendered.yaml
 ```
 
-The result should contain only the intended ConfigMap and the three non-sensitive keys. This example uses `helm template`, so it creates no cluster resources and needs no cleanup. If you adapt it to install a release, inspect the rendered output first and remove the demo resources with `helm uninstall storefront --namespace storefront` when finished.
+The result should contain only the intended ConfigMap and the three non-sensitive keys. `helm template` creates no cluster resources, but it does write the local `rendered.yaml` file; remove that file when finished. If you adapt it to install a release, inspect the rendered output first and remove the demo resources with `helm uninstall storefront --namespace storefront` when finished.
 
 ## 🛠️ Further Reading
 

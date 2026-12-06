@@ -220,6 +220,8 @@ Beklenen sonuç, veritabanı assertion'ının geçmesi ve Kafka dinleyicisinin g
 
 Statik `@Container` alanları yalnızca bu test sınıfının yaşam döngüsüne bağlıdır. Birden çok test sınıfı aynı önbelleğe alınmış Spring bağlamını paylaşıyorsa, sınıf kapsamlı konteyner bağlam bağlantı bilgilerini kullanırken kapanabilir. Uçtan uca kontrolleri tek sınıfta tutun veya konteyner ömrünü önbelleğe alınmış bağlamla eşleştirmek için Spring tarafından yönetilen bean'ler ve servis bağlantıları kullanın. Spring Boot'un [`@ServiceConnection` kılavuzu](https://docs.spring.io/spring-boot/reference/testing/testcontainers.html#testing.testcontainers.service-connections), desteklenen konteyner türleri için yönetilen alternatifi açıklar. PostgreSQL konteynerine `@ServiceConnection` eklemek veritabanı bağlantı ayrıntılarını sağlar; Testcontainers modülünüzle daha iyi eşleşiyorsa Kafka'yı `@DynamicPropertySource` üzerinden bağlamaya devam edebilirsiniz.
 
+---
+
 ## 🏁 Sonuç
 
 Test artık mock'ların kanıtlayamadığı bağlantıları doğrular: Spring gerçek PostgreSQL'e bağlanır, veriyi saklar ve gerçek Kafka broker'ı üzerinden Spring dinleyicisine kayıt gönderir. Üretime hazırlık için sıradaki adım, örnek tablo ve mesajı gerçek repository migration'ı ve alan olayıyla değiştirmek; ardından testi sabitlenmiş konteyner imajları ve Docker hazır olma kontrolleriyle CI'da çalıştırmaktır.

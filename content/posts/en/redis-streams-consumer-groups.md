@@ -52,7 +52,7 @@ redis-cli XREADGROUP GROUP email-workers worker-1 \
   COUNT 2 BLOCK 5000 STREAMS email:jobs '>'
 ```
 
-The read should return up to two entries with their generated stream IDs and fields. A worker may acknowledge an entry only after the job's effect has completed. If it crashes after sending the email but before acknowledging, the entry can be delivered again, so the handler should deduplicate by a durable job ID.
+The read should return up to two entries with their generated stream IDs and fields. A worker may acknowledge an entry only after the job's effect has completed. If it crashes after sending the email but before acknowledging, the entry can be delivered again. Use the durable job ID as an idempotency key with an email provider that supports it. A local deduplication record alone cannot atomically cover an external email send: a crash between the send and recording its result can still cause a duplicate. If the provider cannot deduplicate, choose and document the tradeoff between possible duplicate emails and possible lost emails.
 
 ## 🛠️ Step 3: Acknowledge Work and Inspect the Pending List
 

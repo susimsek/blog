@@ -40,8 +40,6 @@ Spring Boot lets you combine LDAP authentication with JWE-encrypted JWTs to secu
 
 ## 🌟 Why Combine LDAP & JWE?
 
-In this section, we clarify Why Combine LDAP & JWE? and summarize the key points you will apply in implementation.
-
 - External Directory: Centralize user management with LDAP (e.g., corporate or embedded directory).
 - Integrity & Confidentiality: Sign tokens (JWS) and encrypt payloads (JWE) for secure claims transport.
 - Standards-based: Leverage JOSE (JWS & JWE) and Spring Security’s OAuth2 Resource Server.
@@ -51,10 +49,12 @@ In this section, we clarify Why Combine LDAP & JWE? and summarize the key points
 
 ## 📋 Prerequisites
 
-In this section, we clarify Prerequisites and summarize the key points you will apply in implementation.
+The client URL targets localhost, but it does not restrict where the embedded LDAP server listens. The embedded server uses plaintext LDAP and may be reachable on other interfaces: run this demo only on an isolated host or network, restrict port 8389 with a firewall, and verify its listening address before testing. External directory connections must use validated TLS (LDAPS or StartTLS), with appropriate directory access controls; password comparison may require permission to read the password attribute. See [Spring LDAP TLS configuration](https://docs.spring.io/spring-ldap/reference/configuration.html).
+
+This is a local demonstration, not a production configuration. The published private keys, passwords, and seed data are public: generate separate keys and credentials for each deployment, keep private keys in a secret manager, and use HTTPS. Cookies and Authorization bearer tokens are supported; CSRF protection is required for cookie-authenticated requests. The decoder checks the configured issuer, timestamps, expiration and subject; for tokens shared across APIs, issue and validate an audience as well. See [JWT best practices](https://www.rfc-editor.org/rfc/rfc8725.html) and [Spring Security CSRF guidance](https://docs.spring.io/spring-security/reference/servlet/exploits/csrf.html).
 
 - ☕ Java Development Kit (JDK) 17 or higher
-- 📦 Spring Boot 3.2+
+- 📦 Spring Boot 3.2.x
 - 🗄️ LDAP (Embedded via Spring Boot or external)
 - 🔤 IDE (IntelliJ IDEA, Eclipse)
 
@@ -72,8 +72,8 @@ Maven:
   <artifactId>spring-boot-starter-web</artifactId>
 </dependency>
 <dependency>
-  <groupId>org.springframework.security</groupId>
-  <artifactId>spring-security-oauth2-resource-server</artifactId>
+  <groupId>org.springframework.boot</groupId>
+  <artifactId>spring-boot-starter-oauth2-resource-server</artifactId>
 </dependency>
 <dependency>
   <groupId>org.springframework.security</groupId>
@@ -94,10 +94,11 @@ Gradle:
 
 ```groovy filename="build.gradle"
 implementation 'org.springframework.boot:spring-boot-starter-web'
-implementation 'org.springframework.security:spring-security-oauth2-resource-server'
+implementation 'org.springframework.boot:spring-boot-starter-oauth2-resource-server'
 implementation 'org.springframework.security:spring-security-ldap'
 implementation 'com.unboundid:unboundid-ldapsdk'
 compileOnly 'org.projectlombok:lombok'
+annotationProcessor 'org.projectlombok:lombok'
 ```
 
 ---
@@ -209,58 +210,58 @@ LDAP Schema (schema.ldif)
 
 ```ldif filename="schema.ldif"
 # 1) Root DN
- dn: dc=suaybsimsek,dc=com
- objectClass: top
- objectClass: domain
- objectClass: extensibleObject
- dc: suaybsimsek
+dn: dc=suaybsimsek,dc=com
+objectClass: top
+objectClass: domain
+objectClass: extensibleObject
+dc: suaybsimsek
 
 # 2) People OU
- dn: ou=people,dc=suaybsimsek,dc=com
- objectClass: top
- objectClass: organizationalUnit
- ou: people
+dn: ou=people,dc=suaybsimsek,dc=com
+objectClass: top
+objectClass: organizationalUnit
+ou: people
 
 # 3) Admin user
- dn: uid=admin,ou=people,dc=suaybsimsek,dc=com
- objectClass: top
- objectClass: person
- objectClass: inetOrgPerson
- cn: Admin User
- sn: User
- uid: admin
- userPassword: $2a$10$sva6wl8pmGKJE6NIWrxwcuJK1Jaa2I/LOI43iHVpbR4YB8KjGViiK
+dn: uid=admin,ou=people,dc=suaybsimsek,dc=com
+objectClass: top
+objectClass: person
+objectClass: inetOrgPerson
+cn: Admin User
+sn: User
+uid: admin
+userPassword: $2a$10$sva6wl8pmGKJE6NIWrxwcuJK1Jaa2I/LOI43iHVpbR4YB8KjGViiK
 
 # 4) Normal user
- dn: uid=user,ou=people,dc=suaybsimsek,dc=com
- objectClass: top
- objectClass: person
- objectClass: inetOrgPerson
- cn: Normal User
- sn: User
- uid: user
- userPassword: $2a$10$5Py4PyteLuXEqnGpSigzfu0V55C7Hi7zX18lmh.J8Bpmft.h23voG
+dn: uid=user,ou=people,dc=suaybsimsek,dc=com
+objectClass: top
+objectClass: person
+objectClass: inetOrgPerson
+cn: Normal User
+sn: User
+uid: user
+userPassword: $2a$10$5Py4PyteLuXEqnGpSigzfu0V55C7Hi7zX18lmh.J8Bpmft.h23voG
 
 # 5) Groups OU
- dn: ou=groups,dc=suaybsimsek,dc=com
- objectClass: top
- objectClass: organizationalUnit
- ou: groups
+dn: ou=groups,dc=suaybsimsek,dc=com
+objectClass: top
+objectClass: organizationalUnit
+ou: groups
 
 # 6) USER group → maps to ROLE_USER
- dn: cn=USER,ou=groups,dc=suaybsimsek,dc=com
- objectClass: top
- objectClass: groupOfUniqueNames
- cn: USER
- uniqueMember: uid=user,ou=people,dc=suaybsimsek,dc=com
- uniqueMember: uid=admin,ou=people,dc=suaybsimsek,dc=com
+dn: cn=USER,ou=groups,dc=suaybsimsek,dc=com
+objectClass: top
+objectClass: groupOfUniqueNames
+cn: USER
+uniqueMember: uid=user,ou=people,dc=suaybsimsek,dc=com
+uniqueMember: uid=admin,ou=people,dc=suaybsimsek,dc=com
 
 # 7) ADMIN group → maps to ROLE_ADMIN
- dn: cn=ADMIN,ou=groups,dc=suaybsimsek,dc=com
- objectClass: top
- objectClass: groupOfUniqueNames
- cn: ADMIN
- uniqueMember: uid=admin,ou=people,dc=suaybsimsek,dc=com
+dn: cn=ADMIN,ou=groups,dc=suaybsimsek,dc=com
+objectClass: top
+objectClass: groupOfUniqueNames
+cn: ADMIN
+uniqueMember: uid=admin,ou=people,dc=suaybsimsek,dc=com
 ```
 
 This combined configuration ensures your application boots an embedded LDAP server with the defined schema, and loads RSA keys for JWE signing and encryption. You can now proceed to configure Spring Security to use LDAP for authentication and JWE for token issuance.
@@ -294,6 +295,8 @@ import com.nimbusds.jose.proc.JWSVerificationKeySelector;
 import com.nimbusds.jose.proc.SecurityContext;
 import com.nimbusds.jwt.proc.DefaultJWTProcessor;
 import io.github.susimsek.springbootldapjwedemo.security.CookieBearerTokenResolver;
+import com.nimbusds.jwt.EncryptedJWT;
+import java.text.ParseException;
 import io.github.susimsek.springbootldapjwedemo.security.KeyUtils;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -301,6 +304,9 @@ import org.springframework.security.oauth2.jwt.JwtDecoder;
 import org.springframework.security.oauth2.jwt.JwtEncoder;
 import org.springframework.security.oauth2.jwt.NimbusJwtDecoder;
 import org.springframework.security.oauth2.jwt.NimbusJwtEncoder;
+import org.springframework.security.oauth2.jwt.JwtValidators;
+import org.springframework.security.oauth2.jwt.BadJwtException;
+import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationConverter;
 import org.springframework.security.oauth2.server.resource.authentication.JwtGrantedAuthoritiesConverter;
 import org.springframework.security.oauth2.server.resource.web.BearerTokenResolver;
@@ -363,7 +369,22 @@ public class SecurityJwtConfig {
         jwtProcessor.setJWSKeySelector(jwsKeySelector);
         jwtProcessor.setJWTClaimsSetVerifier((claims, context) -> {});
 
-        return new NimbusJwtDecoder(jwtProcessor);
+        NimbusJwtDecoder decoder = new NimbusJwtDecoder(jwtProcessor);
+        decoder.setJwtValidator(JwtValidators.createDefaultWithIssuer(props.getIssuer()));
+        return token -> {
+            try {
+                if (!"JWT".equalsIgnoreCase(EncryptedJWT.parse(token).getHeader().getContentType())) {
+                    throw new BadJwtException("Expected a nested signed JWT");
+                }
+            } catch (ParseException ex) {
+                throw new BadJwtException("Expected an encrypted JWT", ex);
+            }
+            Jwt jwt = decoder.decode(token);
+            if (jwt.getExpiresAt() == null || jwt.getSubject() == null || jwt.getSubject().isBlank()) {
+                throw new BadJwtException("Missing expiration or subject");
+            }
+            return jwt;
+        };
     }
 
     @Bean
@@ -408,14 +429,20 @@ import com.nimbusds.jose.proc.JWEDecryptionKeySelector
 import com.nimbusds.jose.proc.JWSVerificationKeySelector
 import com.nimbusds.jose.proc.SecurityContext
 import com.nimbusds.jwt.proc.DefaultJWTProcessor
+import com.nimbusds.jwt.proc.JWTClaimsSetVerifier
 import io.github.susimsek.springbootldapjwedemo.security.CookieBearerTokenResolver
+import com.nimbusds.jwt.EncryptedJWT
+import java.text.ParseException
 import io.github.susimsek.springbootldapjwedemo.security.KeyUtils
+import io.github.susimsek.springbootldapjwedemo.security.SecurityUtils.AUTHORITIES_KEY
 import org.springframework.context.annotation.Bean
 import org.springframework.context.annotation.Configuration
 import org.springframework.security.oauth2.jwt.JwtDecoder
 import org.springframework.security.oauth2.jwt.JwtEncoder
 import org.springframework.security.oauth2.jwt.NimbusJwtDecoder
 import org.springframework.security.oauth2.jwt.NimbusJwtEncoder
+import org.springframework.security.oauth2.jwt.JwtValidators
+import org.springframework.security.oauth2.jwt.BadJwtException
 import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationConverter
 import org.springframework.security.oauth2.server.resource.authentication.JwtGrantedAuthoritiesConverter
 import org.springframework.security.oauth2.server.resource.web.BearerTokenResolver
@@ -463,8 +490,23 @@ class SecurityJwtConfig(private val props: JwtProperties) {
             jwkSource
         )
         jwtProcessor.jwsKeySelector = jwsKeySelector
-        jwtProcessor.jwtClaimsSetVerifier = { _, _ -> }
-        return NimbusJwtDecoder(jwtProcessor)
+        jwtProcessor.jwtClaimsSetVerifier = JWTClaimsSetVerifier { _, _ -> }
+        val decoder = NimbusJwtDecoder(jwtProcessor)
+        decoder.setJwtValidator(JwtValidators.createDefaultWithIssuer(props.issuer))
+        return JwtDecoder { token ->
+            try {
+                if (!"JWT".equals(EncryptedJWT.parse(token).header.contentType, ignoreCase = true)) {
+                    throw BadJwtException("Expected a nested signed JWT")
+                }
+            } catch (ex: ParseException) {
+                throw BadJwtException("Expected an encrypted JWT", ex)
+            }
+            val jwt = decoder.decode(token)
+            if (jwt.expiresAt == null || jwt.subject.isNullOrBlank()) {
+                throw BadJwtException("Missing expiration or subject")
+            }
+            jwt
+        }
     }
 
     @Bean
@@ -485,14 +527,18 @@ class SecurityJwtConfig(private val props: JwtProperties) {
     @Bean
     fun bearerTokenResolver(): BearerTokenResolver =
         CookieBearerTokenResolver().apply {
-            setAllowUriQueryParameter(false)
-            setAllowFormEncodedBodyParameter(false)
-            setAllowCookie(true)
+            allowUriQueryParameter = false
+            allowFormEncodedBodyParameter = false
+            allowCookie = true
         }
 }
 ```
 
 :::
+
+The resource server normally exempts requests containing bearer tokens from its CSRF filter, including tokens read from cookies. The explicit CSRF filter below also protects cookie requests. Fetch `/api/csrf` before each unsafe request, send its `token` value in the `X-XSRF-TOKEN` header, and retain the `XSRF-TOKEN` cookie. Use HTTPS and a trusted same-origin frontend; do not permit untrusted subdomains to set cookies. The access cookie is `Secure`, so browsers need HTTPS (localhost behavior varies). See [Spring Security CSRF](https://docs.spring.io/spring-security/reference/servlet/exploits/csrf.html).
+
+The resolver ignores bearer credentials on `GET /api/csrf` and `POST /api/auth/login`, allowing a client with an expired or invalid access cookie to sign in again. Other protected endpoints still validate the token. `POST /api/auth/logout` requires CSRF and clears the access cookie with the same path and security attributes; `GET /logout` is not a logout endpoint. Logout clears the browser cookie only: previously copied tokens remain valid until expiration, because this example has no server-side revocation.
 
 SecurityConfig
 
@@ -517,6 +563,14 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.ldap.userdetails.DefaultLdapAuthoritiesPopulator;
 import org.springframework.security.ldap.userdetails.LdapAuthoritiesPopulator;
 import org.springframework.security.web.SecurityFilterChain;
+import jakarta.servlet.DispatcherType;
+import org.springframework.security.web.csrf.CookieCsrfTokenRepository;
+import org.springframework.security.web.csrf.CsrfFilter;
+import org.springframework.security.web.authentication.logout.LogoutFilter;
+import org.springframework.security.web.util.matcher.AntPathRequestMatcher;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.ResponseCookie;
+import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationConverter;
 import org.springframework.security.web.servlet.util.matcher.MvcRequestMatcher;
 import org.springframework.web.servlet.handler.HandlerMappingIntrospector;
 
@@ -528,13 +582,21 @@ public class SecurityConfig {
 
   @Bean
   public SecurityFilterChain securityFilterChain(HttpSecurity http,
-                                                 MvcRequestMatcher.Builder mvc) throws Exception {
+                                                 MvcRequestMatcher.Builder mvc, JwtAuthenticationConverter jwtAuthenticationConverter) throws Exception {
     http
       .cors(withDefaults())
       .csrf(AbstractHttpConfigurer::disable)
+      .addFilterBefore(new CsrfFilter(CookieCsrfTokenRepository.withHttpOnlyFalse()), LogoutFilter.class)
+      .logout(logout -> logout
+        .logoutRequestMatcher(new AntPathRequestMatcher("/api/auth/logout", "POST"))
+        .addLogoutHandler((request, response, authentication) -> response.addHeader(
+          HttpHeaders.SET_COOKIE, ResponseCookie.from("accessToken", "")
+            .httpOnly(true).secure(true).path("/").sameSite("Strict").maxAge(0).build().toString()))
+        .logoutSuccessHandler((request, response, authentication) -> response.setStatus(204)))
       .authorizeHttpRequests(authz ->
         authz
-          .requestMatchers(
+          .dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
+                    .requestMatchers(
             mvc.pattern("/webjars/**"),
             mvc.pattern("/css/**"),
             mvc.pattern("/js/**")
@@ -551,7 +613,7 @@ public class SecurityConfig {
             "/swagger-ui.html",
             "/swagger-ui/**"
           ).permitAll()
-          .requestMatchers(mvc.pattern("/api/auth/login")).permitAll()
+          .requestMatchers(mvc.pattern("/api/auth/login"), mvc.pattern("/api/csrf")).permitAll()
           .requestMatchers(mvc.pattern("/api/hello/admin"))
           .hasAuthority(AuthoritiesConstants.ADMIN)
           .anyRequest().authenticated()
@@ -559,7 +621,7 @@ public class SecurityConfig {
       .sessionManagement(session ->
         session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
       .oauth2ResourceServer(oauth2 -> oauth2
-        .jwt(withDefaults())
+        .jwt(jwt -> jwt.jwtAuthenticationConverter(jwtAuthenticationConverter))
       );
     return http.build();
   }
@@ -620,6 +682,14 @@ import org.springframework.security.crypto.password.PasswordEncoder
 import org.springframework.security.ldap.userdetails.DefaultLdapAuthoritiesPopulator
 import org.springframework.security.ldap.userdetails.LdapAuthoritiesPopulator
 import org.springframework.security.web.SecurityFilterChain
+import jakarta.servlet.DispatcherType
+import org.springframework.security.web.csrf.CookieCsrfTokenRepository
+import org.springframework.security.web.csrf.CsrfFilter
+import org.springframework.security.web.authentication.logout.LogoutFilter
+import org.springframework.security.web.util.matcher.AntPathRequestMatcher
+import org.springframework.http.HttpHeaders
+import org.springframework.http.ResponseCookie
+import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationConverter
 import org.springframework.security.web.servlet.util.matcher.MvcRequestMatcher
 import org.springframework.web.servlet.handler.HandlerMappingIntrospector
 import org.springframework.security.config.Customizer.withDefaults
@@ -631,12 +701,23 @@ class SecurityConfig {
   @Bean
   fun securityFilterChain(
     http: HttpSecurity,
-    mvc: MvcRequestMatcher.Builder
+    mvc: MvcRequestMatcher.Builder,
+    jwtAuthenticationConverter: JwtAuthenticationConverter
   ): SecurityFilterChain = http
     .cors(withDefaults())
     .csrf { it.disable() }
+    .addFilterBefore(CsrfFilter(CookieCsrfTokenRepository.withHttpOnlyFalse()), LogoutFilter::class.java)
+    .logout { logout ->
+      logout.logoutRequestMatcher(AntPathRequestMatcher("/api/auth/logout", "POST"))
+        .addLogoutHandler { _, response, _ ->
+          response.addHeader(HttpHeaders.SET_COOKIE, ResponseCookie.from("accessToken", "")
+            .httpOnly(true).secure(true).path("/").sameSite("Strict").maxAge(0).build().toString())
+        }
+        .logoutSuccessHandler { _, response, _ -> response.status = 204 }
+    }
     .authorizeHttpRequests { authz ->
       authz
+        .dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
         .requestMatchers(
           mvc.pattern("/webjars/**"),
           mvc.pattern("/css/**"),
@@ -651,13 +732,13 @@ class SecurityConfig {
         .requestMatchers("/actuator/**").permitAll()
         .requestMatchers("/v3/api-docs/**", "/swagger-ui.html", "/swagger-ui/**")
         .permitAll()
-        .requestMatchers(mvc.pattern("/api/auth/login")).permitAll()
+        .requestMatchers(mvc.pattern("/api/auth/login"), mvc.pattern("/api/csrf")).permitAll()
         .requestMatchers(mvc.pattern("/api/hello/admin"))
         .hasAuthority(AuthoritiesConstants.ADMIN)
         .anyRequest().authenticated()
     }
     .sessionManagement { it.sessionCreationPolicy(SessionCreationPolicy.STATELESS) }
-    .oauth2ResourceServer { it.jwt(withDefaults()) }
+    .oauth2ResourceServer { it.jwt { jwt -> jwt.jwtAuthenticationConverter(jwtAuthenticationConverter) } }
     .build()
 
   @Bean
@@ -839,6 +920,10 @@ public class CookieBearerTokenResolver implements BearerTokenResolver {
 
     @Override
     public String resolve(HttpServletRequest request) {
+        if (("GET".equals(request.getMethod()) && "/api/csrf".equals(request.getServletPath()))
+            || ("POST".equals(request.getMethod()) && "/api/auth/login".equals(request.getServletPath()))) {
+            return null;
+        }
         String headerToken = resolveFromAuthorizationHeader(request);
         String queryToken  = resolveAccessTokenFromQueryString(request);
         String bodyToken   = resolveAccessTokenFromBody(request);
@@ -907,6 +992,7 @@ public class CookieBearerTokenResolver implements BearerTokenResolver {
         }
         return found;
     }
+}
 ```
 
 @tab Kotlin [icon=kotlin]
@@ -924,7 +1010,7 @@ import org.springframework.security.oauth2.server.resource.web.BearerTokenResolv
 import org.springframework.util.StringUtils
 import java.util.regex.Pattern
 
-class CookieBearerTokenResolver {
+class CookieBearerTokenResolver : BearerTokenResolver {
     var allowFormEncodedBodyParameter: Boolean = false
     var allowUriQueryParameter: Boolean = false
     var allowCookie: Boolean = true
@@ -937,7 +1023,11 @@ class CookieBearerTokenResolver {
             Pattern.compile("^Bearer (?<token>[A-Za-z0-9-._~+/]+=*)$", Pattern.CASE_INSENSITIVE)
     }
 
-    fun resolve(request: HttpServletRequest): String? {
+    override fun resolve(request: HttpServletRequest): String? {
+        if ((request.method == "GET" && request.servletPath == "/api/csrf") ||
+            (request.method == "POST" && request.servletPath == "/api/auth/login")) {
+            return null
+        }
         val header = resolveFromAuthorizationHeader(request)
         val query  = if (allowUriQueryParameter && HttpMethod.GET.matches(request.method))
             request.getParameterValues(ACCESS_TOKEN_PARAMETER_NAME)?.let(::resolveToken)
@@ -977,6 +1067,7 @@ class CookieBearerTokenResolver {
             }
         }
     }
+}
 ```
 
 :::
@@ -1023,11 +1114,11 @@ object CookieUtils {
   private const val COOKIE_NAME = "accessToken"
 
   fun createAccessTokenCookie(tokenDto: TokenDTO): ResponseCookie {
-    return ResponseCookie.from(COOKIE_NAME, tokenDto.accessToken())
+    return ResponseCookie.from(COOKIE_NAME, tokenDto.accessToken)
       .httpOnly(true)
       .secure(true)
       .path("/")
-      .maxAge(tokenDto.accessTokenExpiresIn())
+      .maxAge(tokenDto.accessTokenExpiresIn)
       .sameSite("Strict")
       .build()
   }
@@ -1130,6 +1221,7 @@ import com.nimbusds.jose.Payload
 import com.nimbusds.jose.crypto.RSAEncrypter
 import com.nimbusds.jose.jwk.RSAKey
 import io.github.susimsek.springbootldapjwedemo.config.JwtProperties
+import io.github.susimsek.springbootldapjwedemo.security.SecurityUtils.AUTHORITIES_KEY
 import io.github.susimsek.springbootldapjwedemo.dto.TokenDTO
 import lombok.RequiredArgsConstructor
 import org.springframework.security.core.Authentication
@@ -1403,9 +1495,46 @@ In this section, we define the REST controllers and DTOs necessary for:
 - LoginRequestDTO: Model the login request payload (username/password).
 - TokenDTO: Model the authentication response including token and expiration.
 
-These components complete the stateless authentication flow by handling login, token issuance, cookie management, and resource protection.
+These components handle login, token issuance, cookie management, and resource protection.
 
 In this section, we expose REST controllers and DTOs to handle user authentication, token issuance, and protected resource access.
+
+CsrfController
+
+:::tabs
+@tab Java [icon=java]
+
+```java filename="CsrfController.java"
+package io.github.susimsek.springbootldapjwedemo.controller;
+
+import org.springframework.security.web.csrf.CsrfToken;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.RestController;
+
+@RestController
+public class CsrfController {
+    @GetMapping("/api/csrf")
+    public CsrfToken csrf(CsrfToken token) { return token; }
+}
+```
+
+@tab Kotlin [icon=kotlin]
+
+```kotlin filename="CsrfController.kt"
+package io.github.susimsek.springbootldapjwedemo.controller
+
+import org.springframework.security.web.csrf.CsrfToken
+import org.springframework.web.bind.annotation.GetMapping
+import org.springframework.web.bind.annotation.RestController
+
+@RestController
+class CsrfController {
+    @GetMapping("/api/csrf")
+    fun csrf(token: CsrfToken): CsrfToken = token
+}
+```
+
+:::
 
 AuthController
 
@@ -1561,12 +1690,12 @@ class HelloController {
     fun helloAll(@AuthenticationPrincipal jwt: Jwt): String {
         val user = jwt.subject
         val roles = jwt.getClaimAsStringList(AUTHORITIES_KEY)
-        return "Hello, \$user! Your roles: \$roles"
+        return "Hello, $user! Your roles: $roles"
     }
 
     @GetMapping("/admin")
     fun helloAdmin(@AuthenticationPrincipal jwt: Jwt): String {
-        return "Hello Admin, \${jwt.subject}!"
+        return "Hello Admin, ${jwt.subject}!"
     }
 }
 ```
@@ -1645,14 +1774,22 @@ gradle bootRun
 
 ## 🧪 Test Endpoints
 
-In this section, we clarify Test Endpoints and summarize the key points you will apply in implementation.
+Create a temporary cookie jar (the login examples require `jq`). Remove it after testing; it contains credentials. Before each unsafe request, fetch a CSRF token and retain its cookie. Missing CSRF on login or a cookie-authenticated unsafe request returns 403; this example also checks unsafe bearer-header requests. The manual curl cookie examples below do not demonstrate a browser honoring the access cookie’s `Secure` attribute.
+
+```bash
+COOKIE_JAR=$(mktemp)
+chmod 600 "$COOKIE_JAR"
+```
 
 ### Admin Flow
 
 Login as admin and capture the JWE token from the `Set-Cookie` header:
 
 ```bash
+CSRF=$(curl -fsS -b "$COOKIE_JAR" -c "$COOKIE_JAR" http://localhost:8080/api/csrf | jq -er .token)
 curl -i -X POST http://localhost:8080/api/auth/login \
+  -b "$COOKIE_JAR" -c "$COOKIE_JAR" \
+  -H "X-XSRF-TOKEN: $CSRF" \
   -H "Content-Type: application/json" \
   -d '{"username":"admin","password":"adminpass"}'
 ```
@@ -1691,7 +1828,10 @@ curl -H "Authorization: Bearer <jwe-token>" http://localhost:8080/api/hello/admi
 Login as user and capture JWE token from cookie:
 
 ```bash
+CSRF=$(curl -fsS -b "$COOKIE_JAR" -c "$COOKIE_JAR" http://localhost:8080/api/csrf | jq -er .token)
 curl -i -X POST http://localhost:8080/api/auth/login \
+  -b "$COOKIE_JAR" -c "$COOKIE_JAR" \
+  -H "X-XSRF-TOKEN: $CSRF" \
   -H "Content-Type: application/json" \
   -d '{"username":"user","password":"userpass"}'
 ```
@@ -1719,6 +1859,40 @@ curl -H "Authorization: Bearer <jwe-token>" http://localhost:8080/api/hello/admi
 
 ---
 
+### Expired Cookie and Logout
+
+The following creates an invalid access cookie, fetches CSRF, and signs in again. Both requests should succeed; login returns 200 and replaces the invalid cookie.
+
+```bash
+RELOGIN_JAR=$(mktemp)
+chmod 600 "$RELOGIN_JAR"
+printf 'localhost\tFALSE\t/\tFALSE\t0\taccessToken\tinvalid\n' > "$RELOGIN_JAR"
+CSRF=$(curl -fsS -b "$RELOGIN_JAR" -c "$RELOGIN_JAR" http://localhost:8080/api/csrf | jq -er .token)
+curl -i -X POST http://localhost:8080/api/auth/login \
+  -b "$RELOGIN_JAR" -c "$RELOGIN_JAR" \
+  -H "X-XSRF-TOKEN: $CSRF" \
+  -H "Content-Type: application/json" \
+  -d '{"username":"user","password":"userpass"}'
+```
+
+A logout request without the CSRF header returns 403. With a fresh CSRF token, logout returns 204 and expires the access cookie.
+
+```bash
+curl -i -X POST -b "$RELOGIN_JAR" http://localhost:8080/api/auth/logout
+CSRF=$(curl -fsS -b "$RELOGIN_JAR" -c "$RELOGIN_JAR" http://localhost:8080/api/csrf | jq -er .token)
+curl -i -X POST -b "$RELOGIN_JAR" -c "$RELOGIN_JAR" \
+  -H "X-XSRF-TOKEN: $CSRF" http://localhost:8080/api/auth/logout
+rm -f "$RELOGIN_JAR"
+```
+
+Remove the cookie jar after testing:
+
+```bash
+rm -f "$COOKIE_JAR"
+```
+
+---
+
 ## 🏁 Conclusion
 
-You now have a practical Spring Boot LDAP and JWE Authentication implementation with a clear, production-friendly Spring Boot structure. As a next step, adapt configuration and tests to your own domain, then validate behavior under realistic traffic and failure scenarios.
+LDAP supplies the authentication backend, while signed and encrypted tokens are used for subsequent access to protected endpoints. Exercise both admin and user flows against the configured directory.

@@ -1,5 +1,5 @@
 ---
-title: 'Go ile Üretime Hazır gRPC Servisi: Protobuf, Deadline, Interceptor ve Health Check'
+title: 'Go ile gRPC Servisi: Deadline, Loglama ve Health Check'
 publishedDate: '2026-11-30'
 category:
   id: programming

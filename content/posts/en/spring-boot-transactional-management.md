@@ -1,5 +1,5 @@
 ---
-title: 'Spring Boot Transactions: When and How to Use @Transactional'
+title: 'Spring Boot Transactions: When to Use @Transactional'
 publishedDate: '2026-12-06'
 category:
   id: programming
@@ -143,7 +143,7 @@ public class TransferService {
 }
 ```
 
-If the destination lookup or a later database write fails, the transaction can roll back the source update. A successful call should decrease the source balance and increase the destination balance by the same amount.
+The destination lookup happens before either balance changes. A later unchecked failure or database write failure causes the transaction to roll back; a successful call decreases the source balance and increases the destination balance by the same amount.
 
 ## 🛠️ Step 3: Choose Rollback and Read Semantics Deliberately
 

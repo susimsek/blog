@@ -180,13 +180,20 @@ export async function POST(request: Request) {
 }
 ```
 
-Dosyayı `app/api/revalidate/posts/route.ts` konumuna yerleştirin. `revalidateTag` yalnızca sunucuda çalışır ve güncel API’de ikinci argümanı zorunludur; tek argümanlı kullanım kullanımdan kaldırılma sürecindedir. `'max'` profili etiketli veriyi eski olarak işaretler ve stale-while-revalidate uygular; yenilemeyi başlatan istek eski değeri alabilir. `revalidatePath` tek bir yolu hedefler. Route Handler içinde yolun sonraki ziyaretinde yeniden doğrulanmak üzere işaretlenir; sayfayı hemen render etmez. Birden çok sayfada paylaşılan veri için etiketi, belirli bir rota için yolu, her iki kapsam yenilenecekse ikisini de kullanın. Ayrıntılar: [`revalidateTag`](https://nextjs.org/docs/app/api-reference/functions/revalidateTag) ve [`revalidatePath`](https://nextjs.org/docs/app/api-reference/functions/revalidatePath).
+Dosyayı `app/api/revalidate/posts/route.ts` konumuna yerleştirin. `revalidateTag` yalnızca sunucuda çalışır ve güncel API’de ikinci argümanı zorunludur; tek argümanlı kullanım kullanımdan kaldırılma sürecindedir. `'max'` profili etiketli veriyi eski olarak işaretler ve stale-while-revalidate uygular. Webhook yalnızca kaydı işaretler; sonraki okuma, yeni değer üretilirken eski değeri alabilir. `revalidatePath` tek bir yolu hedefler. Route Handler içinde yolun sonraki ziyaretinde yeniden doğrulanmak üzere işaretlenir; sayfayı hemen render etmez. Birden çok sayfada paylaşılan veri için etiketi, belirli bir rota için yolu, her iki kapsam yenilenecekse ikisini de kullanın. Ayrıntılar: [`revalidateTag`](https://nextjs.org/docs/app/api-reference/functions/revalidateTag) ve [`revalidatePath`](https://nextjs.org/docs/app/api-reference/functions/revalidatePath).
 
 Paylaşılan sır uzun, rastgele, yalnızca sunucu ortamında saklanan bir değer olmalı ve açığa çıkarsa yenilenmelidir. CMS’i bu sırrı HTTPS üzerinden `Authorization` başlığında gönderecek şekilde yapılandırın. Sırrı URL’ye koymayın, loglamayın ve katı bir izin listesi olmadan çağıranın gönderdiği etiket veya yolu kabul etmeyin.
 
 ## 🧪 Adım 6: Güncelliği ve Invalidation’ı Doğrulayın
 
-Uygulamayı Node.js dağıtım ortamına uygun şekilde başlatıp sayfayı bir kez yükleyerek cache kaydını oluşturun. Ardından CMS’te bir yazıyı değiştirip webhook isteğini gönderin:
+Örnek CMS URL'si ve token yerine çalışan değerleri koyun; production sunucusunu bir terminalde başlatın:
+
+```bash
+pnpm build
+pnpm start
+```
+
+Cache kaydını oluşturmak için `/posts` adresini açın, CMS'te bir yazıyı değiştirin ve başka bir terminalden webhook isteğini gönderin. Yalnızca güvenilir bir `.env.local` dosyasını `source` ile yükleyin; shell dosyanın içeriğini çalıştırır.
 
 ```bash
 set -a

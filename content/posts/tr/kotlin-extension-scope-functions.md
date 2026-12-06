@@ -1,5 +1,5 @@
 ---
-title: 'Kotlin Extension ve Scope Function’ları: let, apply, also, run'
+title: 'Kotlin Extension ve Scope Function Kullanımı'
 publishedDate: '2026-12-06'
 category:
   id: programming

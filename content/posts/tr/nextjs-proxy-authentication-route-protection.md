@@ -54,7 +54,7 @@ Auth.js; kurulum komutunu, sağlayıcı değişkenlerini ve callback rotasını 
 
 ## 🛠️ Adım 2: Auth.js’i ve Oturum Kimliğini Yapılandırın
 
-`auth.ts` dosyasını proje köküne veya projede `src` dizini varsa `app` ile aynı düzeye yerleştirin. Bir adapter yapılandırılmadığında örnek, Auth.js’in şifrelenmiş JWT oturum stratejisini açıkça kullanır. Callback, sunucu kodunun kimlik anahtarı olarak kullanabilmesi için sağlayıcıdan gelen kalıcı hesap kimliğini oturuma kopyalar.
+`auth.ts` dosyasını proje köküne veya projede `src` dizini varsa `app` ile aynı düzeye yerleştirin. Bir adapter yapılandırılmadığında örnek, Auth.js’in şifrelenmiş JWT oturum stratejisini açıkça kullanır. Callback, GitHub ile girişte sağlayıcı hesap kimliğini token'a kopyalar; sonraki isteklerde doğrulanan bu değer sunucu tarafındaki kimlik kontrolleri için oturuma aktarılır.
 
 ```typescript filename="auth.ts"
 import NextAuth from 'next-auth';
@@ -65,12 +65,17 @@ export const { auth, handlers, signIn, signOut } = NextAuth({
   pages: { signIn: '/login' },
   session: { strategy: 'jwt' },
   callbacks: {
-    jwt({ token, user }) {
-      if (user?.id) token.id = user.id;
+    jwt({ token, account }) {
+      if (account) {
+        token.id =
+          account.provider === 'github' && /^\d+$/.test(account.providerAccountId)
+            ? account.providerAccountId
+            : undefined;
+      }
       return token;
     },
     session({ session, token }) {
-      if (session.user && typeof token.id === 'string') {
+      if (session.user && typeof token.id === 'string' && /^\d+$/.test(token.id)) {
         session.user.id = token.id;
       }
       return session;
@@ -86,7 +91,7 @@ import type { DefaultSession } from 'next-auth';
 
 declare module 'next-auth' {
   interface Session {
-    user: { id: string } & DefaultSession['user'];
+    user: { id?: string } & DefaultSession['user'];
   }
 }
 
@@ -107,7 +112,7 @@ export const { GET, POST } = handlers;
 
 Bu dosyayı `app/api/auth/[...nextauth]/route.ts` konumuna kaydedin.
 
-Auth.js’in [oturum stratejileri belgesi](https://authjs.dev/concepts/session-strategies), bu kurulumda kullanılan şifreli `HttpOnly` JWT çerezini açıklar. [Oturumu genişletme rehberinde](https://authjs.dev/guides/extending-the-session) kimlik callback örneği bulunur. Uygulama koduna açtığınız oturum alanlarına sağlayıcı erişim token’larını veya başka gizli bilgileri koymayın.
+Auth.js’in [oturum stratejileri belgesi](https://authjs.dev/concepts/session-strategies), bu kurulumda kullanılan şifreli `HttpOnly` JWT çerezini açıklar. [Oturumu genişletme rehberinde](https://authjs.dev/guides/extending-the-session) callback örneği bulunur. `account.providerAccountId` yerine `user.id` kullanmayın: adapter olmadığında Auth.js GitHub kimliği yerine kendi kullanıcı kimliğini üretebilir. Geçerli GitHub kimliği bulunmayabileceği için oturum türünde ID isteğe bağlıdır; aşağıdaki kontroller böyle oturumları reddeder. Eski kimlikle oluşturulan oturumlarda yeniden giriş gerekir. Başka bir sağlayıcı eklenirse tüm kimlikleri GitHub'a ait varsaymak yerine sağlayıcıyı da kimliğe dahil edin. Uygulama koduna açtığınız oturum alanlarına sağlayıcı erişim token’larını veya başka gizli bilgileri koymayın.
 
 ## 🛠️ Adım 3: GitHub ile Giriş Sayfası Ekleyin
 

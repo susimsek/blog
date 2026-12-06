@@ -45,10 +45,10 @@ You do not need a database or external API. A short delay in the example makes t
 
 ## 🛠️ Step 1: Create an App Router Project
 
-Create a project, select TypeScript and App Router if the CLI asks, then install the framework version used by this tutorial. The command may prompt for other starter options; their styling choices do not affect the route files.
+Create a project with TypeScript, the App Router, a `src/` directory, and the `@/*` import alias used below. The command may prompt for other starter options; their styling choices do not affect the route files. Then install the framework version used by this tutorial.
 
 ```bash
-pnpm create next-app nextjs-route-states
+pnpm create next-app@16.4.5 nextjs-route-states --ts --app --src-dir --import-alias '@/*'
 cd nextjs-route-states
 pnpm add next@16.4.5
 pnpm list next

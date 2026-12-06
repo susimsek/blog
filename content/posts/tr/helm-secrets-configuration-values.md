@@ -191,7 +191,7 @@ helm template storefront ./safe-config \
   -f ./values-production.yaml > rendered.yaml
 ```
 
-Sonuç yalnızca beklenen ConfigMap’i ve hassas olmayan üç anahtarı içermelidir. Bu örnek `helm template` kullandığından kümeye kaynak oluşturmaz ve temizlik gerektirmez. Örneği release kuracak şekilde değiştirirseniz önce render edilmiş çıktıyı inceleyin; işiniz bittiğinde demo kaynaklarını `helm uninstall storefront --namespace storefront` ile kaldırın.
+Sonuç yalnızca beklenen ConfigMap’i ve hassas olmayan üç anahtarı içermelidir. `helm template` kümede kaynak oluşturmaz, ancak yerel `rendered.yaml` dosyasını yazar; işiniz bittiğinde bu dosyayı kaldırın. Örneği release kuracak şekilde değiştirirseniz önce render edilmiş çıktıyı inceleyin; işiniz bittiğinde demo kaynaklarını `helm uninstall storefront --namespace storefront` ile kaldırın.
 
 ## 🛠️ İleri Okuma
 

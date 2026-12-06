@@ -25,31 +25,27 @@ topics:
     color: 'blue'
   - id: 'rest-client'
     name: 'Rest Client'
-    color: 'purple'
+    color: 'orange'
 ---
 
-Spring Boot 3.2+ ile Java veya Kotlin arayüzleri üzerinden deklaratif ve tip güvenli HTTP istemcileri tanımlayabilirsiniz. Bu makalede JSONPlaceholder API örneği ile baştan sona nasıl yapılandıracağınızı öğreneceksiniz.
+Spring Framework HTTP arayüzleri, Spring Boot uygulamasında Java veya Kotlin arayüzleriyle deklaratif HTTP istemcileri tanımlamanızı sağlar. Bu makalede JSONPlaceholder API üzerinden `RestClient` tabanlı bir istemci kuracağız.
 
 ---
 
 ## 🌟 Neden HTTP Arayüz İstemcisi?
 
-Bu bölümde Neden HTTP Arayüz İstemcisi? konusunu netleştirip uygulamada kullanacağınız temel noktaları özetliyoruz.
-
 - Deklaratif: Bir arayüz tanımlayıp HTTP çağrılarını yöntem anotasyonlarıyla eşleyin.
-- Tip güvenli: Yanlış imzalar veya hatalı yol konfigürasyonları derleme zamanında yakalanır.
-- Azaltılmış tekrar eden kod: Tek bir bean tanımı, manuel proxy veya template koduna gerek yok.
-- Spring Dostu: Spring Framework 6.2’nin `@HttpExchange`, `@GetExchange` ve `WebClientAdapter` bileşenlerini kullanır.
+- Tipli: Metot imzaları istek ve yanıt türlerini belirtir; yanlış URL ve uzak şema uyuşmazlıkları yine çalışma zamanı testleri gerektirir.
+- Daha az tekrar: Proxy factory, anotasyonlu arayüzü uygular.
+- Spring uyumlu: `@HttpExchange`, `@GetExchange` ve `RestClientAdapter` kullanır.
 
 ---
 
 ## 📋 Gereksinimler
 
-Bu bölümde Gereksinimler konusunu netleştirip uygulamada kullanacağınız temel noktaları özetliyoruz.
-
-- ☕ Java Development Kit (JDK) 21 veya üstü
-- 📦 Spring Boot 3.2+
-- 🔤 IDE (IntelliJ IDEA, Eclipse vb.)
+- Java 17 veya üzeri, Maven veya Gradle kullanan Spring Boot 3.2 ya da daha yeni bir 3.x projesi ve JSONPlaceholder’a internet erişimi.
+- Kotlin için Kotlin derleyicisi ve Spring eklentisi yapılandırılmış bir Spring Boot Kotlin projesi.
+- Aşağıdaki paketlerin taranması için `com.example` paketinde bir uygulama sınıfı. Tüm adımlarda Java veya Kotlin sekmelerinden birini seçin.
 
 ---
 
@@ -76,20 +72,22 @@ implementation 'org.springframework.boot:spring-boot-starter-web'
 
 ## 🛠️ Adım 2: Temel URL Ayarı
 
-`application.yml` veya `application.properties` dosyanıza ekleyin:
+Bu ayarlardan birini `src/main/resources/application.yml` veya `src/main/resources/application.properties` dosyasına ekleyin; istemci bean’i bu değeri temel URL olarak okur.
 
-```yaml filename="config.yml"
+```yaml filename="application.yml"
 jsonplaceholder:
   base-url: https://jsonplaceholder.typicode.com
 ```
 
-```properties filename="config.properties"
+```properties filename="application.properties"
 jsonplaceholder.base-url=https://jsonplaceholder.typicode.com
 ```
 
 ---
 
 ## 🛠️ Adım 3: DTO ve İstemci Arayüzü Tanımla
+
+Her bloğu ilk yorumunda gösterilen kaynak yoluna yerleştirin. Her blok ayrı bir dosyadır.
 
 :::tabs
 @tab Java [icon=java]
@@ -105,6 +103,9 @@ public record PostDTO(
     String body
 ) {}
 
+```
+
+```java filename="JsonPlaceholderClient.java"
 // src/main/java/com/example/client/JsonPlaceholderClient.java
 package com.example.client;
 
@@ -114,7 +115,7 @@ import org.springframework.web.service.annotation.HttpExchange;
 import org.springframework.web.bind.annotation.PathVariable;
 import java.util.List;
 
-@HttpExchange(url = "${jsonplaceholder.base-url}", accept = "application/json")
+@HttpExchange(accept = "application/json")
 public interface JsonPlaceholderClient {
 
     @GetExchange("/posts")
@@ -138,6 +139,9 @@ data class PostDTO(
     val body: String
 )
 
+```
+
+```kotlin filename="JsonPlaceholderClient.kt"
 // src/main/kotlin/com/example/client/JsonPlaceholderClient.kt
 package com.example.client
 
@@ -146,7 +150,7 @@ import org.springframework.web.service.annotation.GetExchange
 import org.springframework.web.service.annotation.HttpExchange
 import org.springframework.web.bind.annotation.PathVariable
 
-@HttpExchange(url = "${jsonplaceholder.base-url}", accept = "application/json")
+@HttpExchange(accept = "application/json")
 interface JsonPlaceholderClient {
 
     @GetExchange("/posts")
@@ -171,19 +175,22 @@ interface JsonPlaceholderClient {
 package com.example.config;
 
 import com.example.client.JsonPlaceholderClient;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.web.client.RestClient;
 import org.springframework.web.client.support.RestClientAdapter;
 import org.springframework.web.service.invoker.HttpServiceProxyFactory;
-import org.springframework.web.service.invoker.RestClient;
 
 @Configuration
 public class HttpClientConfig {
 
     @Bean
-    public JsonPlaceholderClient jsonPlaceholderClient(RestClient.Builder restClientBuilder) {
+    public JsonPlaceholderClient jsonPlaceholderClient(
+            RestClient.Builder restClientBuilder,
+            @Value("${jsonplaceholder.base-url}") String baseUrl) {
         RestClient restClient = restClientBuilder
-            .baseUrl("https://jsonplaceholder.typicode.com")
+            .baseUrl(baseUrl)
             .build();
 
         var factory = HttpServiceProxyFactory
@@ -202,19 +209,23 @@ public class HttpClientConfig {
 package com.example.config
 
 import com.example.client.JsonPlaceholderClient
+import org.springframework.beans.factory.annotation.Value
 import org.springframework.context.annotation.Bean
 import org.springframework.context.annotation.Configuration
+import org.springframework.web.client.RestClient
 import org.springframework.web.client.support.RestClientAdapter
 import org.springframework.web.service.invoker.HttpServiceProxyFactory
-import org.springframework.web.service.invoker.RestClient
 
 @Configuration
 class HttpClientConfig {
 
     @Bean
-    fun jsonPlaceholderClient(restClientBuilder: RestClient.Builder): JsonPlaceholderClient {
+    fun jsonPlaceholderClient(
+        restClientBuilder: RestClient.Builder,
+        @Value("\${jsonplaceholder.base-url}") baseUrl: String
+    ): JsonPlaceholderClient {
         val restClient = restClientBuilder
-            .baseUrl("https://jsonplaceholder.typicode.com")
+            .baseUrl(baseUrl)
             .build()
 
         val factory = HttpServiceProxyFactory
@@ -241,14 +252,16 @@ package com.example.service;
 
 import com.example.client.JsonPlaceholderClient;
 import com.example.client.dto.PostDTO;
-import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import java.util.List;
 
 @Service
-@RequiredArgsConstructor
 public class PostService {
     private final JsonPlaceholderClient client;
+
+    public PostService(JsonPlaceholderClient client) {
+        this.client = client;
+    }
 
     public List<PostDTO> getAllPosts() {
         return client.getPosts();
@@ -259,21 +272,27 @@ public class PostService {
     }
 }
 
+```
+
+```java filename="PostController.java"
 // src/main/java/com/example/controller/PostController.java
 package com.example.controller;
 
 import com.example.client.dto.PostDTO;
 import com.example.service.PostService;
-import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.client.HttpClientErrorException;
 import java.util.List;
 
 @RestController
 @RequestMapping("/posts")
-@RequiredArgsConstructor
 public class PostController {
     private final PostService postService;
+
+    public PostController(PostService postService) {
+        this.postService = postService;
+    }
 
     @GetMapping
     public List<PostDTO> getAllPosts() {
@@ -282,8 +301,11 @@ public class PostController {
 
     @GetMapping("/{id}")
     public ResponseEntity<PostDTO> getPostById(@PathVariable Integer id) {
-        PostDTO post = postService.getPostById(id);
-        return post != null ? ResponseEntity.ok(post) : ResponseEntity.notFound().build();
+        try {
+            return ResponseEntity.ok(postService.getPostById(id));
+        } catch (HttpClientErrorException.NotFound ex) {
+            return ResponseEntity.notFound().build();
+        }
     }
 }
 ```
@@ -304,6 +326,9 @@ class PostService(private val client: JsonPlaceholderClient) {
     fun getPostById(id: Int): PostDTO = client.getPost(id)
 }
 
+```
+
+```kotlin filename="PostController.kt"
 // src/main/kotlin/com/example/controller/PostController.kt
 package com.example.controller
 
@@ -311,6 +336,7 @@ import com.example.client.dto.PostDTO
 import com.example.service.PostService
 import org.springframework.http.ResponseEntity
 import org.springframework.web.bind.annotation.*
+import org.springframework.web.client.HttpClientErrorException
 
 @RestController
 @RequestMapping("/posts")
@@ -319,8 +345,11 @@ class PostController(private val postService: PostService) {
     fun getAllPosts(): List<PostDTO> = postService.getAllPosts()
 
     @GetMapping("/{id}")
-    fun getPostById(@PathVariable id: Int): ResponseEntity<PostDTO> =
+    fun getPostById(@PathVariable id: Int): ResponseEntity<PostDTO> = try {
         ResponseEntity.ok(postService.getPostById(id))
+    } catch (ex: HttpClientErrorException.NotFound) {
+        ResponseEntity.notFound().build()
+    }
 }
 ```
 
@@ -333,7 +362,7 @@ class PostController(private val postService: PostService) {
 ```bash
 ./mvnw spring-boot:run
 # veya
-gradle bootRun
+./gradlew bootRun
 ```
 
 ---
@@ -345,8 +374,10 @@ curl http://localhost:8080/posts
 curl http://localhost:8080/posts/1
 ```
 
+İlk istek bir JSON dizisi, ikinci istek ID’si `1` olan gönderiyi döndürür. Uzak serviste bulunmayan bir gönderi için `/posts/{id}` HTTP `404` döndürür. Diğer uzak servis ve bağlantı hataları bu örnekte eşlenmez; üretime geçmeden önce zaman aşımlarını ve açık bir hata sözleşmesini belirleyin. Komutlar için uzak API’ye ağ erişimi gerekir.
+
 ---
 
 ## 🏁 Sonuç
 
-Artık Spring Boot HTTP Interface Client için üretim odaklı bir Spring Boot temeliniz var. Sonraki adımda ayarları kendi domainine uyarlayıp test ve gözlemlenebilirlik katmanını ekleyerek gerçek trafik altında doğrulayın.
+HTTP interface, JSONPlaceholder çağrılarını tanımlıyor; servis de bunları uygulamanın controller'ı üzerinden sunuyor. Endpoint'leri harici API erişilebilirken test edin.

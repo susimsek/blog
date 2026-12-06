@@ -1,5 +1,5 @@
 ---
-title: 'OAuth 2.0/OIDC and JWT Validation in Go APIs: JWKS, Issuers, and Scopes'
+title: 'OIDC and JWT Validation in Go APIs'
 publishedDate: '2026-11-30'
 category:
   id: programming
@@ -401,7 +401,7 @@ The key set refreshes every 15 minutes and also attempts a refresh when a token 
 
 Discovery is a trust bootstrap, not a way to choose an issuer per request. Keep the issuer and audience in deployment configuration, require TLS, and do not follow a `jku` URL or a URL embedded in an unverified token. Pin allowed signing algorithms in code or trusted configuration; never select one from the token's `alg` header. These checks align with the access-token validation guidance in [RFC 9068](https://www.rfc-editor.org/rfc/rfc9068.html) and the JWT best-current-practice guidance in [RFC 8725](https://www.rfc-editor.org/rfc/rfc8725.html).
 
-JWT verification is local, so a token that has not expired can remain usable until its `exp` even after revocation at the issuer. Use short access-token lifetimes, and use introspection or another online policy check for operations that need immediate revocation. If you serve multiple issuers, select from a strict issuer allowlist and bind each issuer to its own audience and key set; never trust an issuer merely because its discovery endpoint responds.
+JWT verification is local, so a token can remain usable after revocation at the issuer. This example's 30-second clock-skew allowance permits acceptance until `exp` plus 30 seconds and similarly allows `iat` and `nbf` up to 30 seconds ahead. Retain an old signing key through the same allowance after its last token expires. Use short access-token lifetimes, and use introspection or another online policy check for operations that need immediate revocation. If you serve multiple issuers, select from a strict issuer allowlist and bind each issuer to its own audience and key set; never trust an issuer merely because its discovery endpoint responds.
 
 ---
 

@@ -7,7 +7,7 @@ category:
   color: blue
   icon: code
 updatedDate: '2024-12-17'
-summary: 'Learn how to set up an ORM-based application with Spring Boot using Java, Kotlin, and Go (Gin). Includes PostgreSQL integration and basic CRUD operations.'
+summary: 'Build ORM-backed CRUD APIs with PostgreSQL using Spring Boot in Java and Kotlin or Gin in Go.'
 thumbnail: '/images/orm-thumbnail.webp'
 readingTime: '3 min read'
 topics:
@@ -100,8 +100,10 @@ spring.jpa.hibernate.ddl-auto=update
 
 If you haven't already, create your Spring Boot project using [Spring Initializr](https://start.spring.io/):
 
-1. Choose Spring Web, Spring Data JPA, and PostgreSQL Driver as dependencies.
+1. Choose Spring Web, Spring Data JPA, PostgreSQL Driver, and Lombok (for Java) as dependencies.
 2. Download the project and import it into your preferred IDE.
+
+Create the `demo` database first and replace the example credentials in the configuration or DSN. Use these settings only for local development; `ddl-auto=update` and disabled TLS are not production migration or security policies. The Kotlin project also needs the Kotlin Spring plugin and Jackson Kotlin module.
 
 For Go projects:
 
@@ -137,6 +139,7 @@ import lombok.Data;
 
 @Data
 @Entity
+@Table(name = "users")
 public class User {
 
     @Id
@@ -168,14 +171,13 @@ package com.example.demo.controller;
 
 import com.example.demo.entity.User;
 import com.example.demo.repository.UserRepository;
+import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
 
 @RestController
 @RequestMapping("/api/users")
-import lombok.RequiredArgsConstructor;
-
 @RequiredArgsConstructor
 public class UserController {
 
@@ -203,14 +205,15 @@ package com.example.demo.entity
 import jakarta.persistence.*
 
 @Entity
-class User(
+@Table(name = "users")
+open class User(
   @Id
   @GeneratedValue(strategy = GenerationType.IDENTITY)
-  val id: Long = 0,
+  open var id: Long? = null,
 
-  var name: String,
+  open var name: String = "",
 
-  var email: String
+  open var email: String = ""
 )
 ```
 
@@ -270,7 +273,9 @@ func connectDatabase() {
 	}
 
 	DB = db
-	DB.AutoMigrate(&User{})
+	if err := DB.AutoMigrate(&User{}); err != nil {
+		panic(err)
+	}
 }
 
 type User struct {
@@ -291,7 +296,10 @@ import (
 
 func getUsers(c *gin.Context) {
 	var users []User
-	DB.Find(&users)
+	if err := DB.Find(&users).Error; err != nil {
+		c.JSON(500, gin.H{"error": "database query failed"})
+		return
+	}
 	c.JSON(200, users)
 }
 
@@ -301,7 +309,10 @@ func createUser(c *gin.Context) {
 		c.JSON(400, gin.H{"error": err.Error()})
 		return
 	}
-	DB.Create(&user)
+	if err := DB.Create(&user).Error; err != nil {
+		c.JSON(500, gin.H{"error": "database insert failed"})
+		return
+	}
 	c.JSON(201, user)
 }
 
@@ -322,8 +333,6 @@ func main() {
 
 ## ▶️ Running the Applications
 
-In this section, we clarify Running the Applications and summarize the key points you will apply in implementation.
-
 - Spring Boot:
 
   ```bash
@@ -333,7 +342,7 @@ In this section, we clarify Running the Applications and summarize the key point
 - Gin:
 
   ```bash
-  go run main.go
+  go run .
   ```
 
 ---
@@ -360,4 +369,4 @@ curl -X POST http://localhost:8080/api/users \
 
 ## 🏁 Conclusion
 
-You now have a practical Object-Relational Mapping implementation with a clear, production-friendly Spring Boot structure. As a next step, adapt configuration and tests to your own domain, then validate behavior under realistic traffic and failure scenarios.
+The Spring Data JPA and Gin/GORM examples map user records to PostgreSQL and expose them through HTTP. Try creating and listing users with the curl requests above.

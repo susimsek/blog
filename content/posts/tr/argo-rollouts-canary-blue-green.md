@@ -30,6 +30,8 @@ Canary örneği yeni ReplicaSet’i aşamalar halinde büyütür ve manuel bir a
 
 Canary ve blue-green alternatif stratejilerdir. Argo Rollouts, Argo CD’den ayrı bir controller ve custom resource’tur; ancak GitOps iş akışında Argo CD tarafından yönetilebilir.
 
+Buradaki `--watch` komutları durumu izlemeye devam eder. Beklenen sağlıklı veya duraklatılmış durum göründüğünde devam etmeden önce `Ctrl+C` ile izlemeyi durdurun; bu işlem Rollout'u durdurmaz.
+
 ## 📋 Gereksinimler
 
 - `kubectl` yapılandırılmış ve Rollout, Deployment, Service oluşturma izni olan test Kubernetes kümesi.
@@ -191,7 +193,14 @@ spec:
       autoPromotionEnabled: false
 ```
 
-Kaynakları uygulayın, ardından image etiketini `blue` yerine `green` yapıp dosyayı yeniden uygulayın:
+Önce blue sürümünü uygulayın ve Rollout sağlıklı duruma gelip active Service bu sürüme yönelene kadar bekleyin:
+
+```bash
+kubectl apply -f rollout-blue-green.yaml
+kubectl argo rollouts get rollout rollout-bluegreen --watch
+```
+
+Ardından `rollout-blue-green.yaml` dosyasında image etiketini `blue` yerine `green` yapıp dosyayı yeniden uygulayın:
 
 ```bash
 kubectl apply -f rollout-blue-green.yaml

@@ -27,6 +27,7 @@ Okuyucu, dağıtım sırasında feed proxy adresini ve izin verilen maksimum ya�
 ## 📋 Gereksinimler
 
 - `forge` ve `cast` dahil Foundry kurulumu.
+- Chainlink bağımlılığı için Node.js ve npm.
 - Solidity ve EVM hakkında temel bilgi.
 - Yalnızca herkese açık test ağına dağıtım yapacaksanız RPC endpoint'i ve fonlanmış test hesabı.
 
@@ -56,7 +57,7 @@ Arayüz import'u paketin güncel ortak yolunu kullanır. İlgisiz bir derleyici 
 
 ## 🛠️ Adım 2: Güncellik Kontrolü Yapan Okuyucuyu Yazın
 
-Yapılandırmayı bir kez doğrulayan, ardından her okumada geçersiz ya da eski değerleri reddeden bir contract oluşturun. `latestRoundData()` bir `int256` yanıt ve `updatedAt` zaman damgası döndürür; `decimals()` yanıtın ölçeğini açıklar.
+`src/EthUsdReader.sol` dosyasını oluşturun. Okuyucu yapılandırmayı bir kez doğrular, ardından her okumada geçersiz ya da eski değerleri reddeder. `latestRoundData()` bir `int256` yanıt ve `updatedAt` zaman damgası döndürür; `decimals()` yanıtın ölçeğini açıklar.
 
 ```solidity filename="EthUsdReader.sol"
 // SPDX-License-Identifier: MIT
@@ -147,7 +148,7 @@ contract MockFeed {
 }
 ```
 
-İlk test yanıt ile ölçeği doğrular. İkinci test, mock zamanını okuyucunun bir saatlik politikasını aşacak kadar geçmişe alır.
+Mock sözleşmesini `test/MockFeed.sol`, aşağıdaki testi ise `test/EthUsdReader.t.sol` konumuna yerleştirin. İlk test yanıt ile ölçeği doğrular. İkinci test, mock zamanını okuyucunun bir saatlik politikasını aşacak kadar geçmişe alır.
 
 ```solidity filename="EthUsdReader.t.sol"
 // SPDX-License-Identifier: MIT
@@ -178,6 +179,33 @@ contract EthUsdReaderTest is Test {
         vm.expectRevert(EthUsdReader.StalePrice.selector);
         reader.readPrice();
     }
+
+    function testAcceptsAnswerAtMaxAge() public {
+        vm.warp(10_000);
+        MockFeed mock = new MockFeed(1, 6_400);
+        EthUsdReader reader = new EthUsdReader(address(mock), 3_600);
+        reader.readPrice();
+    }
+
+    function testRejectsNonPositiveAnswer() public {
+        vm.warp(10_000);
+        MockFeed mock = new MockFeed(0, block.timestamp);
+        EthUsdReader reader = new EthUsdReader(address(mock), 3_600);
+        vm.expectRevert(EthUsdReader.InvalidPrice.selector);
+        reader.readPrice();
+    }
+
+    function testRejectsInvalidTimestamps() public {
+        vm.warp(10_000);
+        MockFeed missing = new MockFeed(1, 0);
+        MockFeed future = new MockFeed(1, 10_001);
+        EthUsdReader missingReader = new EthUsdReader(address(missing), 3_600);
+        EthUsdReader futureReader = new EthUsdReader(address(future), 3_600);
+        vm.expectRevert(EthUsdReader.InvalidTimestamp.selector);
+        missingReader.readPrice();
+        vm.expectRevert(EthUsdReader.InvalidTimestamp.selector);
+        futureReader.readPrice();
+    }
 }
 ```
 
@@ -188,7 +216,7 @@ forge build
 forge test
 ```
 
-Derleme Chainlink arayüz import'unu çözmeli ve iki test de geçmelidir. Eski yanıt testi beklenmedik biçimde başarılı olursa mock zaman damgası ile `maxAgeSeconds` arasındaki farkın sınırı aştığını doğrulayın.
+Derleme Chainlink arayüz import'unu çözmeli ve okuyucuya ait beş test de geçmelidir. Tam maksimum yaştaki yanıt kabul edilir; daha eski yanıt reddedilir. Eski yanıt testi beklenmedik biçimde başarılı olursa mock zaman damgası ile `maxAgeSeconds` arasındaki farkın sınırı aştığını doğrulayın. Bu mock'lar canlı feed'i, piyasa verisini veya ağ erişilebilirliğini doğrulamaz.
 
 ## ▶️ Adım 4: Doğru Ağ Feed'ini Seçip Okuyun
 
@@ -200,10 +228,11 @@ Dağıtımdan önce Chainlink'in [Price Feed Addresses](https://docs.chain.link/
 forge create src/EthUsdReader.sol:EthUsdReader \
   --rpc-url "$SEPOLIA_RPC_URL" \
   --account deployer \
+  --broadcast \
   --constructor-args "$ETH_USD_FEED_PROXY" 3600
 ```
 
-Dağıtılan contract adresini kaydedip salt okunur çağrı yapın:
+`--broadcast` olmadan `forge create` yalnızca deneme çalıştırması yapar ve sözleşmeyi dağıtmaz. İşlem onaylandıktan sonra `READER_ADDRESS` değişkenine dağıtılan adresi yazın ve salt okunur çağrı yapın:
 
 ```bash
 cast call "$READER_ADDRESS" \

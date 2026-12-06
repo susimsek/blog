@@ -72,7 +72,8 @@ INSERT INTO api_idempotency (
     principal_id, operation, idempotency_key, request_hash, expires_at
 )
 VALUES ($1, 'create-payment', $2, $3, $4)
-ON CONFLICT DO NOTHING;
+ON CONFLICT DO NOTHING
+RETURNING idempotency_key;
 
 SELECT request_hash, response_status, response_body
 FROM api_idempotency
@@ -85,6 +86,8 @@ FOR UPDATE;
 -- COMMIT öncesinde yanıtı da aynı satıra yazın.
 COMMIT;
 ```
+
+Uygulama `INSERT ... RETURNING` sonucunda satır dönüp dönmediğini kaydetmelidir: bir satır bu transaction'ın key'i aldığını, satır dönmemesi ise çakışma olduğunu gösterir. Sonraki `SELECT` ayrı bir sorgudur; böylece read committed altında diğer transaction'ın yeni commit edilmiş satırını görebilir. Temizlik işlemi SELECT kilidi almadan satırı silerse eksik satırı tamamlanmış sonuç saymayın; transaction'ı geri alıp yeniden deneyin.
 
 Bu transaction satırı eklediyse payment’ı oluşturun ve commit etmeden önce response_status ile response_body alanlarını güncelleyin. Satır zaten varsa istek hash’ini karşılaştırın: eşleşirse saklanan yanıtı döndürün, aynı key farklı payload ile kullanılmışsa 422 Unprocessable Content yanıtı verin. Commit öncesindeki herhangi bir hata key kaydını ve iş yazımını birlikte geri almalıdır. [IETF Idempotency-Key Internet-Draft](https://datatracker.ietf.org/doc/html/draft-ietf-httpapi-idempotency-key-header), key benzersizliği, süre sonu ve hata senaryolarını açıklar; bu belge yayımlanmış bir RFC değil, Internet-Draft’tır.
 

@@ -1,5 +1,5 @@
 ---
-title: 'Deploying a Next.js Static Export: Dynamic Routes, basePath, and Assets'
+title: 'Deploying a Next.js Static Export'
 publishedDate: '2026-12-03'
 category:
   id: programming
@@ -45,7 +45,7 @@ If a page needs user-specific data, render a public shell and fetch that data fr
 
 ## 🛠️ Step 2: Generate every dynamic route at build time
 
-For a route at `src/app/posts/[slug]/page.tsx`, return one object for every slug that should exist in the export. Here is a minimal local data source; a production project can replace it with validated content loaded during the build.
+For a route at `src/app/posts/[slug]/page.tsx`, return one object for every slug that should exist in the export. Save this minimal local data source as `src/lib/posts.ts`; a production project can replace it with validated content loaded during the build.
 
 ```typescript filename="posts.ts"
 export const posts = [
@@ -144,9 +144,9 @@ This repository conditionally registers `/graphql` and `/api/*` rewrites for dev
 The following commands use this repository's configured `build/` directory and a POSIX shell. They verify both the root document and the generated dynamic route rather than relying only on the development server.
 
 ```bash
-pnpm build
-test -f build/index.html
-test -f build/posts/dynamic-routes/index.html
+pnpm build &&
+test -f build/index.html &&
+test -f build/posts/dynamic-routes/index.html &&
 printf 'Static route files exist\n'
 ```
 
@@ -164,9 +164,10 @@ The route file should still exist under `build/posts/`; the matching browser URL
 
 ## ▶️ Step 6: Preview and verify the deployment
 
-For a root deployment, serve the export directory with a static server. The development server is not a substitute for this check because it can resolve routes and proxy requests that the uploaded files cannot.
+The previous step built for `/docs`. Before previewing a root deployment, rebuild with an empty base path and then serve the export directory. The development server is not a substitute for this check because it can resolve routes and proxy requests that the uploaded files cannot.
 
 ```bash
+NEXT_PUBLIC_BASE_PATH= pnpm build
 pnpm dlx serve build
 ```
 

@@ -1,5 +1,5 @@
 ---
-title: 'Helm Chart Yapısı: Şablonlar, Değerler ve Şema Doğrulama'
+title: 'Helm Chart Oluşturma ve Doğrulama'
 publishedDate: '2026-11-23'
 category:
   id: programming
@@ -45,7 +45,7 @@ Chart dizinini ve şablon klasörünü oluşturun. Güncel chart biçimi `apiVer
 mkdir -p tiny-web/templates
 ```
 
-Paket metadata’sını ekleyin:
+Bu rehberdeki komutlar için üst dizinde kalın. Paket metadata’sını `tiny-web/Chart.yaml` olarak oluşturun:
 
 ```yaml filename="Chart.yaml"
 apiVersion: v2
@@ -58,7 +58,7 @@ appVersion: '1.0.0'
 
 `version`, chart paketindeki değişiklikleri takip eder. `appVersion` uygulama sürümü hakkında bilgi verir; container image’ını kendiliğinden seçmez. Image’ı aşağıdaki values yapılandırır.
 
-Chart’ın varsayılan değerlerini oluşturun:
+Chart’ın varsayılan değerlerini `tiny-web/values.yaml` olarak oluşturun:
 
 ```yaml filename="values.yaml"
 replicaCount: 2
@@ -84,11 +84,11 @@ resources:
     memory: 128Mi
 ```
 
-Bu varsayılanlar chart’ı dahili bir Service arkasında iki replica oluşturacak şekilde render eder. `stable-alpine` yerel bir alıştırma için pratiktir; üretimde etiket değişikliklerinin çalışan image’ı sessizce değiştirmemesi için ekipçe incelenmiş bir image digest’i kullanın.
+Bu varsayılanlar chart’ı dahili bir Service arkasında iki replica oluşturacak şekilde render eder. `stable-alpine` yerel bir alıştırma için pratiktir; üretimde etiket değişikliklerinin çalışan image’ı sessizce değiştirmemesi için ekipçe incelenmiş bir image digest’i kullanın. Aşağıdaki şablon `repository:tag` biçiminde bir başvuru üretir; `repository@sha256:...` desteği için digest’i `image.tag` içine yazmak yerine şablonu ve şemayı değiştirmek gerekir.
 
 ## 🛠️ Adım 2: Tekrar Kullanılabilir Yardımcılar ve Kaynak Şablonları Ekleyin
 
-Named template’ler, yinelenen label’ların ve kaynak adlarının tutarlı kalmasını sağlar. Yardımcı tanımlarını `_helpers.tpl` içine koyun; Helm bu dosyayı okur ancak dosya tek başına Kubernetes kaynağı olarak render edilmez.
+Named template’ler, yinelenen label’ların ve kaynak adlarının tutarlı kalmasını sağlar. Yardımcı tanımlarını `tiny-web/templates/_helpers.tpl` içine koyun; Helm bu dosyayı okur ancak dosya tek başına Kubernetes kaynağı olarak render edilmez.
 
 ```gotemplate filename="_helpers.tpl"
 {{- define "tiny-web.name" -}}
@@ -119,7 +119,7 @@ app.kubernetes.io/instance: {{ .Release.Name }}
 
 Selector yardımcısı, release boyunca sabit kalan label’ları bilerek içerir. Kubernetes, Deployment selector’ının Pod şablonu label’larıyla eşleşmesini zorunlu kılar; chart sürümü gibi değişebilen bir değeri selector’a koymak sonraki bir güncellemeyi geçersiz kılabilir.
 
-Values ve yardımcıları kullanan Deployment şablonunu ekleyin:
+Values ve yardımcıları kullanan `tiny-web/templates/deployment.yaml` şablonunu ekleyin:
 
 ```yaml filename="deployment.yaml"
 apiVersion: apps/v1
@@ -150,7 +150,7 @@ spec:
             {{- toYaml .Values.resources | nindent 12 }}
 ```
 
-Aynı selector label’larını kullanan bir Service ekleyin. `port` istemcilerin bağlandığı porttur; `targetPort: http` ise yukarıdaki container portunun adına karşılık gelir.
+Aynı selector label’larını kullanan `tiny-web/templates/service.yaml` dosyasını ekleyin. `port` istemcilerin bağlandığı porttur; `targetPort: http` ise yukarıdaki container portunun adına karşılık gelir.
 
 ```yaml filename="service.yaml"
 apiVersion: v1
@@ -176,7 +176,7 @@ spec:
 
 Chart, kullanıcı yapılandırmasını `values.schema.json` ile doğrulayabilir. Helm bu JSON Schema’yı `helm lint`, `helm template`, `helm install` ve `helm upgrade` sırasında birleştirilmiş son values üzerinde uygular. Böylece hatalı bir override kümeye kaynak gönderilmeden yakalanır.
 
-Bu chart’ın kullandığı values için bir şema oluşturun:
+Bu chart’ın kullandığı values için `tiny-web/values.schema.json` şemasını oluşturun:
 
 ```json filename="values.schema.json"
 {
@@ -250,7 +250,7 @@ Bu chart’ın kullandığı values için bir şema oluşturun:
 
 Şema türleri ve izin verilen değerleri denetler; Kubernetes kümesinin istenen kaynakları zamanlayabileceğini veya image’ı indirebileceğini kanıtlamaz. Burada bilinmeyen anahtarları da reddediyoruz; böylece `replica_count` gibi yazım hataları kullanılmadan kabul edilmez.
 
-Geçerli ve bilerek hatalı iki override dosyası oluşturun:
+Geçerli ve bilerek hatalı iki override dosyasını `tiny-web/` dizininin yanında, üst dizinde oluşturun:
 
 ```yaml filename="values-demo.yaml"
 replicaCount: 3

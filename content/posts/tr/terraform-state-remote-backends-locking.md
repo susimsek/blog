@@ -46,19 +46,21 @@ terraform workspace show
 terraform state list
 ```
 
-Çıktıyı taşımak istediğiniz ortamla karşılaştırın. Ardından korumalı bir yedeği repo dışına yazın. State gizli bilgi içerebileceğinden dosyayı bir kayda yazdırmayın veya commit etmeyin.
+Çıktıyı taşımak istediğiniz ortamla karşılaştırın. Yedek almadan önce taşınacak her workspace için diğer tüm yazma işlemlerini durdurun; taşıma ve doğrulama tamamlanana kadar durdurulmuş tutun. Ardından korumalı bir yedeği repo dışına yazın. State gizli bilgi içerebileceğinden dosyayı bir kayda yazdırmayın veya commit etmeyin.
 
 `terraform state pull` yalnızca o anda seçili workspace’in yedeğini alır. Yapılandırmada birden fazla workspace varsa her birini ayrıca yedekleyin ve workspace adını kaydedin; `terraform init -migrate-state` birden fazla workspace state’ini taşımak için onay isteyebilir.
 
 ```sh
 umask 077
 backup="$HOME/terraform-state-backup-$(date +%Y%m%d%H%M%S).json"
-terraform state pull > "$backup"
-test -s "$backup"
-printf 'State yedeği kaydedildi: %s\n' "$backup"
+if terraform state pull > "$backup" && jq -e '(.version | type == "number") and (.lineage | type == "string")' "$backup" > /dev/null; then
+  printf 'State yedeği kaydedildi: %s\n' "$backup"
+else
+  printf 'State yedeği alınamadı; taşımayı durdurun.\n' >&2
+fi
 ```
 
-Son komut yalnızca dosyanın yolunu gösterir, state içeriğini açığa çıkarmaz. Bu dosyayı taşıma süresince erişimi denetlenen bir yerde saklayın; uzak kopyayı ve kurtarma sürecini doğruladıktan sonra kurumunuzun saklama politikasına göre kaldırın. State komutlarının ayrıntıları için [Terraform CLI başvurusuna](https://developer.hashicorp.com/terraform/cli/commands/state) bakın.
+Başarı mesajı yalnızca dosyanın yolunu gösterir, state içeriğini açığa çıkarmaz. Çekme veya JSON kontrolü başarısızsa durun; devam etmeden yedeği ve kurtarma prosedürünü doğrulayın. Bu kontrol yalnızca JSON içindeki beklenen metadata alanlarını doğrular, kurtarmanın başarılı olacağını kanıtlamaz. Bu dosyayı taşıma süresince erişimi denetlenen bir yerde saklayın; uzak kopyayı ve kurtarma sürecini doğruladıktan sonra kurumunuzun saklama politikasına göre kaldırın. State komutlarının ayrıntıları için [Terraform CLI başvurusuna](https://developer.hashicorp.com/terraform/cli/commands/state) bakın.
 
 ## 🛠️ Adım 2: S3 Backend’i Hazırlayın
 
@@ -79,9 +81,9 @@ aws s3api put-public-access-block \
 aws sts get-caller-identity
 ```
 
-Kimlik komutu state’e erişecek AWS hesabını ve principal’ı döndürmelidir. Bucket şifreleme, yaşam döngüsü ve denetim ayarlarını ayrıca doğrulayın; kesin politika hesabınızın kontrollerine bağlıdır. Yalnızca gerekli state nesnesi ve kilit nesnesi işlemlerine izin verin. Günlük Terraform kullanıcılarına geniş bucket yönetim yetkileri vermeyin.
+Kimlik komutu state’e erişecek AWS hesabını ve principal’ı döndürmelidir. Bucket şifreleme, yaşam döngüsü ve denetim ayarlarını ayrıca doğrulayın; kesin politika hesabınızın kontrollerine bağlıdır. S3 backend belgesinde açıklandığı gibi gerekli bucket listeleme, state nesnesi ve kilit nesnesi izinlerini, gerektiğinde workspace yollarını da kapsayacak şekilde verin. Günlük Terraform kullanıcılarına geniş bucket yönetim yetkileri vermeyin.
 
-Root module’e backend tanımını ekleyin. Bu örnek, Terraform 1.10 ve sonrasında kullanılabilen yerel S3 kilit dosyalarını etkinleştirir. Bucket ve key birer tanımlayıcıdır, kimlik bilgisi değildir.
+Root module’e backend tanımını ekleyin; mevcut backend bloğu varsa değiştirin ve sürüm kısıtını mevcut `required_version` ile uyumlu hâle getirin. Bu örnek, Terraform 1.10 ve sonrasında kullanılabilen yerel S3 kilit dosyalarını etkinleştirir. Örnek bucket, key ve region değerlerini hedefinize göre değiştirin; bunlar kimlik bilgisi değil, tanımlayıcıdır.
 
 ```hcl
 terraform {
@@ -97,7 +99,7 @@ terraform {
 }
 ```
 
-Backend blokları normal Terraform input değişkenlerini desteklemez. Ortama bağlı değerleri incelenmiş backend yapılandırmasında veya ayrı root module’lerde tutun; kimlik bilgilerini AWS zinciriyle sağlayın. S3 backend’inde `use_lockfile` isteğe bağlıdır. Güncel belgelerde DynamoDB tabanlı S3 kilitlemesi kullanımdan kaldırılmış olarak belirtiliyor; yeni kurulumlarda varsayılan çözüm olarak eklemeyin.
+Backend blokları normal Terraform input değişkenlerini desteklemez. Ortama bağlı değerleri incelenmiş backend yapılandırmasında veya ayrı root module’lerde tutun; kimlik bilgilerini AWS zinciriyle sağlayın. Varsayılan workspace yapılandırılan `key` yolunu, diğer workspace’ler ise varsayılan olarak `env:/<workspace>/<key>` yolunu kullanır; izinlerde ve taşıma kontrollerinde bu yolları hesaba katın. S3 backend’inde `use_lockfile` isteğe bağlıdır. Güncel belgelerde DynamoDB tabanlı S3 kilitlemesi kullanımdan kaldırılmış olarak belirtiliyor; yeni kurulumlarda varsayılan çözüm olarak eklemeyin.
 
 ## 🛠️ Adım 3: State’i Remote Backend’e Taşıyın
 

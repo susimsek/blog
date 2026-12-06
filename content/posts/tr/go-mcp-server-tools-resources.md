@@ -1,5 +1,5 @@
 ---
-title: 'Go ile MCP Server Geliştirme: Tool, Resource ve Streamable HTTP'
+title: 'Go ile MCP Sunucusu Geliştirme'
 publishedDate: '2026-12-05'
 category:
   id: programming

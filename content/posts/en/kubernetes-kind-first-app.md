@@ -53,7 +53,13 @@ kubectl cluster-info --context kind-first-app
 kubectl get nodes --context kind-first-app
 ```
 
-The cluster-info command should return control-plane details, and the node should eventually show `Ready`. If the node is still starting, give it a little longer and run `kubectl get nodes` again.
+The cluster-info command should return control-plane details, and the node should eventually show `Ready`. If the node is still starting, give it a little longer and run `kubectl get nodes --context kind-first-app` again. The remaining commands use the current context, so explicitly select the new cluster before applying resources:
+
+```bash
+kubectl config use-context kind-first-app
+```
+
+This changes the current context for subsequent `kubectl` commands. Switch back to your previous context after the lab if needed.
 
 ## 🛠️ Step 2: Define a Deployment and Service
 

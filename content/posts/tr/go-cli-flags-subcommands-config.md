@@ -17,7 +17,7 @@ Her seçeneğin global olduğu ve yapılandırma kaynaklarının sessizce birbir
 
 ## 🌟 Yapılandırma Önceliğini Açıkça Belirleyin
 
-Örnek şu sırayı kullanır: yerleşik varsayılanlar, JSON dosyası, ortam değişkenleri ve son olarak açıkça verilen flag’ler. Sunucu başlamadan önce son değer doğrulanır. Bu politikayı tek bir fonksiyonda tutmak, yerel çalıştırmalarla dağıtımların tutarlı davranmasını sağlar.
+Örnek şu sırayı kullanır: yerleşik varsayılanlar, JSON dosyası, ortam değişkenleri ve son olarak boş olmayan flag’ler. Sunucu başlamadan önce son değer doğrulanır. Bu politikayı tek bir fonksiyonda tutmak, yerel çalıştırmalarla dağıtımların tutarlı davranmasını sağlar.
 
 Standart `flag` paketi kendiliğinden alt komut oluşturmaz. Program ilk argümandan komutu seçer ve kalan argümanları o komutun `flag.FlagSet` nesnesiyle ayrıştırır.
 
@@ -69,9 +69,12 @@ func loadConfig(path, addressFlag, timeoutFlag string) (serverConfig, error) {
 
 		decoder := json.NewDecoder(file)
 		decoder.DisallowUnknownFields()
-		var values fileConfig
+		var values *fileConfig
 		if err := decoder.Decode(&values); err != nil {
 			return serverConfig{}, fmt.Errorf("yapılandırma çözümlenemedi: %w", err)
+		}
+		if values == nil {
+			return serverConfig{}, errors.New("config must be a JSON object")
 		}
 		var extra any
 		if err := decoder.Decode(&extra); err != io.EOF {
@@ -123,7 +126,7 @@ func loadConfig(path, addressFlag, timeoutFlag string) (serverConfig, error) {
 }
 ```
 
-`main.go` dosyasının ilk bölümü yapılandırma yükleyicisini tanımlar. Bir ayar yoksa veya boşsa önceki katmanın değeri korunur; geçersiz süre ya da bilinmeyen JSON alanı başlangıcı hata ile durdurur.
+`main.go` dosyasının ilk bölümü yapılandırma yükleyicisini tanımlar. Boş JSON ve flag değerleri önceki katmanı korur. Tanımlı bir ortam değişkeni boş olsa bile önceki değerin üzerine yazar: boş adres ancak boş olmayan bir flag ile değiştirilirse son doğrulamayı geçer; boş veya geçersiz süre ise ayrıştırma sırasında hemen hata verir. Bilinmeyen JSON alanı ve `null` belge de başlangıcı durdurur.
 
 ## 🛠️ Adım 2: Birbirinden Bağımsız Alt Komutlar Ekleyin
 
@@ -206,7 +209,15 @@ Küçük bir JSON dosyası oluşturun. Komut satırı ayarları dosya ve ortam d
 
 Sunucuyu `go run . serve -config server.json -addr :9090` ile başlatın. Başlangıç logu `address=:9090 read_header_timeout=3s` göstermeli; `curl -i http://localhost:9090/healthz` isteği `200` ve `ok` döndürmelidir. `BLOG_ADDRESS=:7070` gibi ortam değişkeni JSON dosyasından önceliklidir, ancak `-addr` tarafından geçersiz kılınır.
 
-`go run . version` komutu `blogctl dev` yazdırır. `go run . serve -read-header-timeout invalid` ile programın süre çözümleme hatası verip durum kodu `2` ile çıktığını, güvensiz bir varsayılanla başlamadığını doğrulayın.
+`go run . version` komutu `blogctl dev` yazdırır. Programın kendi çıkış kodunu doğrulamak için binary'yi oluşturup çalıştırın:
+
+```bash
+go build -o blogctl .
+./blogctl serve -read-header-timeout invalid
+echo $?
+```
+
+Program süre çözümleme hatası verir ve `2` koduyla çıkar. `go run` kullanıldığında ise Go komutu programın başarısızlığını bildirir ve kendisi `1` koduyla çıkar.
 
 ## 🛠️ Adım 4: Komutu Test Edilebilir Tutun
 
@@ -221,6 +232,7 @@ func TestLoadConfigPrecedence(t *testing.T) {
 	}
 
 	t.Setenv("BLOG_ADDRESS", ":7070")
+	t.Setenv("BLOG_READ_HEADER_TIMEOUT", "7s")
 	cfg, err := loadConfig(path, ":9090", "2s")
 	if err != nil {
 		t.Fatal(err)
@@ -231,7 +243,21 @@ func TestLoadConfigPrecedence(t *testing.T) {
 }
 ```
 
-Test import’larına `os`, `path/filepath`, `testing` ve `time` ekleyin. `go test ./...` komutu geçmeli ve açık flag’lerin hem ortam değişkeni hem dosyaya üstün geldiğini göstermelidir.
+Test import’larına `os`, `path/filepath`, `testing` ve `time` ekleyin. JSON kökünü kontrol etmek için aynı dosyaya şu testi ekleyin:
+
+```go filename="main_test.go"
+func TestLoadConfigRejectsNull(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "server.json")
+	if err := os.WriteFile(path, []byte("null"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := loadConfig(path, "", ""); err == nil {
+		t.Fatal("expected null configuration to be rejected")
+	}
+}
+```
+
+`go test ./...` çalıştırın; iki test de geçmelidir.
 
 ---
 

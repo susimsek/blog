@@ -1,5 +1,5 @@
 ---
-title: 'Spring Data JPA Relationships: OneToMany, ManyToOne, and Cascade Choices'
+title: 'Mapping Relationships with Spring Data JPA'
 publishedDate: '2026-12-06'
 category:
   id: programming
@@ -65,8 +65,8 @@ public class PurchaseOrder {
 
     public void addLine(OrderLine line) {
         Objects.requireNonNull(line, "line");
-        lines.add(line);
         line.attachTo(this);
+        lines.add(line);
     }
 
     public void removeLine(OrderLine line) {
@@ -85,7 +85,7 @@ public class PurchaseOrder {
 }
 ```
 
-Returning an unmodifiable view prevents callers from changing the collection without using the synchronization methods. Avoid generated `toString`, `equals`, or `hashCode` methods that walk both sides of a bidirectional relationship; they can recurse or trigger lazy database access.
+Returning an unmodifiable view prevents callers from changing the collection without using the synchronization methods. `attachTo` rejects an already attached line before the collection changes, preventing duplicate entries and conflicting owners. With `orphanRemoval`, treat a removed persisted line as deleted rather than reassigning it to another order. Avoid generated `toString`, `equals`, or `hashCode` methods that walk both sides of a bidirectional relationship; they can recurse or trigger lazy database access.
 
 ## 🛠️ Step 2: Put the Foreign Key on the Many Side
 
@@ -133,6 +133,9 @@ public class OrderLine {
     }
 
     void attachTo(PurchaseOrder order) {
+        if (this.order != null) {
+            throw new IllegalStateException("line already belongs to an order");
+        }
         this.order = order;
     }
 
@@ -243,7 +246,7 @@ With one product and quantity `2`, saving the order should create one `purchase_
 
 Use a repository integration test to persist an order, clear the persistence context, and load it with `findDetailedById`. Verify that the order has its expected lines and that each line references the original product. Then remove one line, flush, and verify only the `order_lines` row was removed.
 
-Also test invalid quantities and missing product IDs at the service boundary. These checks catch cases that a successful in-memory object graph alone cannot reveal, such as an unset owning side or an unintended cascade.
+Also test invalid quantities and missing product IDs at the service boundary. Attempt to add the same line twice and to a second order; both attempts should fail without changing either collection. These checks catch cases that a successful in-memory object graph alone cannot reveal, such as an unset owning side or an unintended cascade.
 
 ---
 

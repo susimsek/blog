@@ -1,5 +1,5 @@
 ---
-title: 'Debugging Kubernetes Pods with Events, Logs, and Ephemeral Containers'
+title: 'Debugging Kubernetes Pods'
 publishedDate: '2026-11-24'
 updatedDate: '2026-11-24'
 category:
@@ -32,6 +32,7 @@ Kubernetes reports symptoms at different layers: Pod conditions describe schedul
 
 - A test Kubernetes cluster and a `kubectl` context that points to it.
 - Permission to create a namespace and Pod, and to read Pods, logs, and Events in that namespace.
+- An unused `pod-debug-demo` namespace; the cleanup deletes the entire namespace.
 - An approved registry path for the example BusyBox image. Replace the sample image with one allowed by your environment if necessary.
 - For the ephemeral-container section, permission to update the `pods/ephemeralcontainers` subresource and an approved debugging image.
 
@@ -42,7 +43,7 @@ This Pod writes two lines and exits with code `1`. With the default restart poli
 Create an isolated namespace:
 
 ```sh
-kubectl create namespace pod-debug-demo --dry-run=client -o yaml | kubectl apply -f -
+kubectl create namespace pod-debug-demo
 ```
 
 Save the following as `crash-demo.yaml` and apply it:

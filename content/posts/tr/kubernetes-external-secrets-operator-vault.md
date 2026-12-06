@@ -31,9 +31,11 @@ Tasarım, [ESO Vault sağlayıcısı](https://external-secrets.io/latest/provide
 
 - Bir Kubernetes kümesi, `kubectl` ve ad alanı ile ad alanı kapsamındaki kaynakları oluşturma izni.
 - CRD’leriyle birlikte kurulmuş External Secrets Operator; kurulum için [resmî kılavuzu](https://external-secrets.io/latest/introduction/getting-started/) izleyin.
+- ESO controller'ın `payments/eso-vault-reader` için `serviceaccounts/token` oluşturma yetkisi olmalı. Geniş kapsamlı token oluşturma izni kapalıysa [ESO güvenlik rehberindeki](https://external-secrets.io/latest/guides/security-best-practices/) gibi controller'a yalnızca bu ServiceAccount için yetki verin.
 - `secret/` bağlama noktasında KV v2 motoru etkin ve erişilebilir bir Vault adresi.
 - Bu küme için etkinleştirilmiş ve yapılandırılmış Vault Kubernetes auth yöntemi. Vault’un Kubernetes API’ye erişmesi, CA sertifikasına güvenmesi ve ServiceAccount token’larını inceleme yetkisi olan bir TokenReview kimliği bulunması gerekir. İnceleme kimlik bilgisini bu depoya değil, Vault dağıtım yapılandırmasına koyun.
 - Dar kapsamlı bir politika ve auth rolü oluşturma yetkisi olan bir Vault CLI oturumu. Bu öğreticide üretim dışı deneme değerleri kullanın.
+- Kullanılmayan bir `payments` ad alanı ve kullanılmayan Vault politikası `payments-read`, auth rolü `payments-reader` ve KV yolu `secret/payments/api`. Komutlar bu Vault adlarına yazar ve mevcut veri veya yapılandırmanın üzerine yazabilir.
 
 ## 🛠️ Adım 1: İş Yükü Kimliğini Oluşturun
 
@@ -163,7 +165,7 @@ kubectl describe secret api-credentials -n payments
 
 `ExternalSecret` hazır duruma geçmeli; hedef Secret’ın veri anahtarlarında `username` ve `password` görünmelidir. `describe secret` anahtar adlarını ve boyutları gösterir, değerleri göstermez. Test sırasında kimlik bilgilerini yazdırmaktan veya günlüklere düşürmekten kaçının.
 
-## 🔄 Adım 5: Döndürmeyi ve Uygulamanın Yeniden Yüklemesini Doğrulayın
+## 🧪 Adım 5: Secret Döndürmeyi Doğrulayın
 
 Vault’taki deneme değerini değiştirin; ardından yapılandırılmış yenileme aralığının ve ESO eşitlemesinin tamamlanmasını bekleyin:
 
@@ -177,11 +179,25 @@ kubectl describe externalsecret payments-api -n payments
 
 Başarılı yenilemeden sonra ESO, Kubernetes Secret’ı günceller. Bu, sürecin yeni değeri kullandığını garanti etmez. Secret’ı ortam değişkeni olarak okuyan konteynerin yeniden başlatılması gerekir; Secret volume’u zaman içinde güncellenir ancak uygulama dosyayı yeniden okumalıdır. `subPath` bağlaması Secret volume güncellemelerini almaz. Denetimli bir rollout veya yerleşik bir yeniden yükleme mekanizması kullanın ve aralığı kimlik bilgisi döndürme süreciyle uyumlu seçin.
 
-## 🧭 Adım 6: Eşitleme Hatalarını Tanılayın
+Bu sahte değeri yazdırmadan doğrulamak için eşitlemeden sonra Secret alanının kodlanmış hâlini beklenen test değeriyle karşılaştırın:
+
+```sh
+ENCODED_PASSWORD=$(kubectl get secret api-credentials -n payments -o jsonpath='{.data.password}')
+test "$ENCODED_PASSWORD" = "$(printf %s 'rotated-test-value' | base64 | tr -d '\n')" && echo 'Rotation verified'
+unset ENCODED_PASSWORD
+```
+
+Bu kontrolü gerçek kimlik bilgileriyle değil, yalnızca örnek değerle çalıştırın. `Rotation verified` yazmazsa eşitlemeyi bekleyin ve `ExternalSecret` koşulunu ve yenileme zamanını kontrol edin. Bu kontrol Kubernetes Secret'ını doğrular, uygulamanın yeniden yüklemesini doğrulamaz; laboratuvarda uygulama dağıtılmamıştır.
+
+## 🧪 Adım 6: Eşitleme Hatalarını Tanılayın
 
 İzinleri değiştirmeden önce `kubectl describe secretstore` ve `kubectl describe externalsecret` çıktılarındaki koşul mesajlarını ve ad alanı olaylarını inceleyin. Vault bağlantı hatası genellikle DNS, ağ politikası, uç nokta adresi veya TLS CA güveniyle ilgilidir. Kimlik doğrulama hatasında auth bağlama yolu, rol adı, bağlı ServiceAccount ve ad alanı, token audience ve Vault’un TokenReview yapılandırmasını kontrol edin.
 
-Kimlik doğrulama başarılı ancak okuma reddediliyorsa Vault politika yolunu KV motoruyla karşılaştırın; KV v2 için politikada `secret/data/payments/api` kullanıldığını doğrulayın. ESO eksik bir özellik bildiriyorsa `remoteRef.property` yazımını ve kaynak kaydın alan adlarını kontrol edin. Hedef eski görünüyorsa `refreshInterval` süresi henüz dolmamış olabilir; Secret’ın değişmez (`immutable`) olmadığını da doğrulayın. Bu sorunları çözmek için gerçekten gerekmiyorsa `list` veya joker erişim vermeyin.
+Token oluşturma reddediliyorsa ESO controller'ın kapsamı daraltılmış `serviceaccounts/token` iznini kontrol edin. Kimlik doğrulama başarılı ancak okuma reddediliyorsa Vault politika yolunu KV motoruyla karşılaştırın; KV v2 için politikada `secret/data/payments/api` kullanıldığını doğrulayın. ESO eksik bir özellik bildiriyorsa `remoteRef.property` yazımını ve kaynak kaydın alan adlarını kontrol edin. Hedef eski görünüyorsa `refreshInterval` süresi henüz dolmamış olabilir; Secret’ın değişmez (`immutable`) olmadığını da doğrulayın. Bu sorunları çözmek için gerçekten gerekmiyorsa `list` veya joker erişim vermeyin.
+
+İşiniz bittiğinde ayrılmış `payments` ad alanını yalnızca başka kaynak içermediğinden emin olarak silin. Bu işlem `ExternalSecret` ve sahip olduğu Secret'ı kaldırır, ancak Vault deneme kaydını, rolünü veya politikasını kaldırmaz. Bunların paylaşılmadığını doğruladıktan sonra Vault temizlik prosedürünüzle ayrı olarak kaldırın.
+
+---
 
 ## 🏁 Sonuç
 

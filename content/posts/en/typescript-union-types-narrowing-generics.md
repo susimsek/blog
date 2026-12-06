@@ -1,5 +1,5 @@
 ---
-title: 'TypeScript Fundamentals: Union Types, Narrowing, and Generics'
+title: 'Type-Safe TypeScript Fundamentals'
 publishedDate: '2026-12-05'
 category:
   id: programming

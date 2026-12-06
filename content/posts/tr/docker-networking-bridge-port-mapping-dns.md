@@ -1,5 +1,5 @@
 ---
-title: 'Docker Ağ İletişimi: Bridge, Port Eşleme ve Container DNS'
+title: 'Docker ile Container Ağ İletişimi'
 publishedDate: '2026-12-06'
 category:
   id: programming
@@ -46,12 +46,12 @@ Container başlatılmadan önce inspect çıktısında bridge sürücüsü ve bo
 Veritabanını bridge ağına ekleyin. Aşağıdaki isteğe bağlı ana makine eşlemesi, PostgreSQL’i yerel bir veritabanı istemcisine loopback üzerinden açar; `app-net` içindeki container’lar yine iç port `5432` üzerinden bağlanır.
 
 ```bash
-docker run --detach \\
-  --name app-db \\
-  --network app-net \\
-  --env POSTGRES_DB=app \\
-  --env POSTGRES_PASSWORD=dev-only-change-me \\
-  --publish 127.0.0.1:5433:5432 \\
+docker run --detach \
+  --name app-db \
+  --network app-net \
+  --env POSTGRES_DB=app \
+  --env POSTGRES_PASSWORD=dev-only-change-me \
+  --publish 127.0.0.1:5433:5432 \
   postgres:19-alpine
 ```
 
@@ -64,7 +64,7 @@ Aynı ağda geçici bir PostgreSQL istemcisi çalıştırın. İstemci `app-db` 
 Resmi imaj başlangıçta veritabanını hazırlarken birkaç saniye harcayabilir. İlk kontrol henüz yanıt olmadığını bildirirse birkaç saniye bekleyip yeniden çalıştırın.
 
 ```bash
-docker run --rm --network app-net postgres:19-alpine \\
+docker run --rm --network app-net postgres:19-alpine \
   pg_isready -h app-db -p 5432 -U postgres
 ```
 
@@ -75,10 +75,10 @@ Beklenen çıktının sonunda `accepting connections` yazmalıdır. Ana makinede
 Küçük bir web container’ı başlatıp HTTP portunu loopback adresine bağlayın. Bu eşleme web servisini tüm ağ arayüzlerine açmadan ana makineden erişilebilir kılar.
 
 ```bash
-docker run --detach \\
-  --name app-web \\
-  --network app-net \\
-  --publish 127.0.0.1:8080:80 \\
+docker run --detach \
+  --name app-web \
+  --network app-net \
+  --publish 127.0.0.1:8080:80 \
   nginx:alpine
 curl -I http://127.0.0.1:8080
 ```

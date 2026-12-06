@@ -1,5 +1,5 @@
 ---
-title: 'Kafka Consumer Groups and Offsets: How Message Delivery Works'
+title: 'Kafka Consumer Groups and Offsets'
 publishedDate: '2026-12-06'
 category:
   id: programming
@@ -73,7 +73,7 @@ kafka-consumer-groups.sh \
   --group billing-v1
 ```
 
-For each partition, the output includes a committed current offset and the log-end offset. Their difference is lag: how many records remain between the group's committed position and the end of that partition. Offsets identify positions, not business record IDs; a committed offset generally points to the next record the group will read. If the group is empty or no offset has been committed yet, inspect its state before drawing conclusions from a missing row.
+For each partition, the output includes a committed current offset and the log-end offset. Their difference is offset lag, not necessarily the number of records left to process: compaction and transactional records can leave gaps in the offsets visible to a consumer. Offsets identify positions, not business record IDs; a committed offset generally points to the next position the group will read. If the group is empty or no offset has been committed yet, inspect its state before drawing conclusions from a missing row.
 
 ## 🛠️ Step 4: Preview an Offset Reset
 

@@ -1,5 +1,5 @@
 ---
-title: 'Contract State, Mappings, and Events: Build an On-Chain Voting App'
+title: 'Build a Solidity Voting Contract'
 publishedDate: '2026-11-30'
 updatedDate: '2026-11-30'
 category:

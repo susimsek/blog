@@ -37,8 +37,6 @@ Spring Boot, Docker, Buildpacks ve Jib kullanarak uygulamaları verimli bir şek
 
 ## 🌟 Neden Spring Boot İçin Docker Kullanmalıyız?
 
-Bu bölümde Neden Spring Boot İçin Docker Kullanmalıyız? konusunu netleştirip uygulamada kullanacağınız temel noktaları özetliyoruz.
-
 - Taşınabilir Dağıtım: Uygulamaları farklı ortamlar arasında tutarlı bir şekilde çalıştırın.
 - Ölçeklenebilirlik: Konteynerleştirilmiş uygulamaları kolayca ölçeklendirin ve yönetin.
 - Hafif ve Verimli: Kaynak kullanımını optimize ederek gereksiz yükü azaltın.
@@ -89,7 +87,9 @@ Gradle:
 
 ```groovy filename="build.gradle"
 plugins {
+    id 'java'
     id 'org.springframework.boot' version '3.2.0'
+    id 'io.spring.dependency-management' version '1.1.4'
     id 'com.google.cloud.tools.jib' version '3.3.2'
 }
 
@@ -159,18 +159,16 @@ fun main(args: Array<String>) {
 
 ## ▶️ Adım 3: Docker İmajı Oluşturma ve Çalıştırma
 
-Bu bölümde Adım 3: Docker İmajı Oluşturma ve Çalıştırma konusunu netleştirip uygulamada kullanacağınız temel noktaları özetliyoruz.
-
 ### Seçenek 1: Buildpacks Kullanarak
 
 Spring Boot, Buildpacks ile `Dockerfile` kullanmadan Docker imajları oluşturmayı destekler.
 
 ```bash
-mvn spring-boot:build-image
+mvn spring-boot:build-image -Dspring-boot.build-image.imageName=myproject:0.0.1-SNAPSHOT
 ```
 
 ```bash
-gradle bootBuildImage
+gradle bootBuildImage --imageName=myproject:0.0.1-SNAPSHOT
 ```
 
 Konteyneri çalıştırın:
@@ -186,11 +184,11 @@ docker run --rm -p 8080:8080 myproject:0.0.1-SNAPSHOT
 Jib, Docker daemon olmadan optimize edilmiş konteyner imajları oluşturmayı sağlar.
 
 ```bash
-mvn jib:dockerBuild
+mvn jib:dockerBuild -Djib.to.image=myproject:0.0.1-SNAPSHOT
 ```
 
 ```bash
-gradle jibDockerBuild
+gradle jibDockerBuild -Djib.to.image=myproject:0.0.1-SNAPSHOT
 ```
 
 Jib ile oluşturulan konteyneri çalıştırın:
@@ -219,4 +217,4 @@ Docker üzerinde çalışan Spring Boot uygulamasından merhaba!
 
 ## 🏁 Sonuç
 
-Artık Spring Boot Docker Entegrasyonu için üretim odaklı bir Spring Boot temeliniz var. Sonraki adımda ayarları kendi domainine uyarlayıp test ve gözlemlenebilirlik katmanını ekleyerek gerçek trafik altında doğrulayın.
+Yazıda küçük bir Spring Boot uygulaması için Docker, Buildpacks veya Jib ile container imajı oluşturuluyor. Oluşan imajı çalıştırıp uygulama endpoint'ini kontrol edin.

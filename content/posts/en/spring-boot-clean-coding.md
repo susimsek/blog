@@ -49,6 +49,8 @@ Adopting clean coding principles helps to:
 - 🔤 A Java IDE (e.g., IntelliJ IDEA, Eclipse)
 - 🛠️ Familiarity with Spring Boot basics
 
+Start with an existing Spring Boot 3.x project in `com.example.cleanproject` with Spring Web, Spring Data JPA, and H2 Database dependencies. Use either the Java or Kotlin examples throughout, not both in the same project. The main application class must be in `com.example.cleanproject` so its subpackages are scanned. For Kotlin, include Kotlin reflection, Jackson's Kotlin module, and the `kotlin-spring` compiler plugin. The snippets below are components to add to that project, not a complete build file.
+
 ---
 
 ## 🛠️ Step 1: Structure Your Project
@@ -92,29 +94,54 @@ Start by adding Lombok to your build so annotations are resolved correctly befor
 </dependency>
 ```
 
+With the Spring Boot parent managing `lombok.version`, configure the Maven compiler plugin explicitly so annotation processing also works on JDK 23 and later:
+
+```xml filename="pom.xml"
+<build>
+  <plugins>
+    <plugin>
+      <groupId>org.apache.maven.plugins</groupId>
+      <artifactId>maven-compiler-plugin</artifactId>
+      <configuration>
+        <annotationProcessorPaths>
+          <path>
+            <groupId>org.projectlombok</groupId>
+            <artifactId>lombok</artifactId>
+            <version>${lombok.version}</version>
+          </path>
+        </annotationProcessorPaths>
+      </configuration>
+    </plugin>
+  </plugins>
+</build>
+```
+
+Merge this into the existing `build` section if the project already has one. For a build without the Spring Boot parent, manage the Lombok version explicitly.
+
 - Gradle:
 
 ```groovy filename="build.gradle"
-provided 'org.projectlombok:lombok'
+compileOnly 'org.projectlombok:lombok'
 annotationProcessor 'org.projectlombok:lombok'
 ```
 
 ### Example: Entity with Lombok
 
-The following example gives practical context for Example: Entity with Lombok and can be applied directly.
+Use explicit accessors rather than generating equality and string methods from mutable entity fields. The table name avoids H2's reserved `USER` keyword.
 
 ```java filename="User.java"
 package com.example.cleanproject.entity;
 
 import jakarta.persistence.*;
-import lombok.Data;
+import lombok.Getter;
+import lombok.Setter;
 import lombok.NoArgsConstructor;
-import lombok.AllArgsConstructor;
 
-@Data
+@Getter
+@Setter
 @NoArgsConstructor
-@AllArgsConstructor
 @Entity
+@Table(name = "app_users")
 public class User {
 
     @Id
@@ -129,8 +156,8 @@ public class User {
 
 Benefits:
 
-- `@Data` generates getters, setters, equals, hashCode, and toString methods.
-- `@NoArgsConstructor` and `@AllArgsConstructor` create constructors.
+- `@Getter` and `@Setter` generate accessors without defining entity equality.
+- `@NoArgsConstructor` supplies the no-argument constructor required by JPA.
 
 ---
 
@@ -140,7 +167,7 @@ Kotlin offers modern features that naturally lead to cleaner code:
 
 ### Example: Entity in Kotlin
 
-The following example gives practical context for Example: Entity in Kotlin and can be applied directly.
+JPA entities need a no-argument constructor, and Hibernate can proxy non-final entities and properties. This example declares them explicitly instead of using a `data class` for mutable entity state.
 
 ```kotlin filename="User.kt"
 package com.example.cleanproject.entity
@@ -148,19 +175,17 @@ package com.example.cleanproject.entity
 import jakarta.persistence.*
 
 @Entity
-data class User(
-    @Id
+@Table(name = "app_users")
+open class User {
+    @field:Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
-    val id: Long = 0,
-    var name: String,
-    var email: String
-)
+    open var id: Long? = null
+    open var name: String = ""
+    open var email: String = ""
+}
 ```
 
-Advantages of Kotlin:
-
-- `data class` automatically generates `toString`, `equals`, and `hashCode` methods.
-- Immutable properties (`val`) ensure better stability.
+The generated identifier starts as `null` and is assigned when the entity is persisted. The DTO below uses a `data class`, where value-based equality is appropriate.
 
 ---
 
@@ -170,7 +195,34 @@ Use dependency injection to decouple components and improve testability.
 
 ### Example: Service Layer with DI
 
-The following example gives practical context for Example: Service Layer with DI and can be applied directly.
+First add the repository interface. Spring Data creates its implementation when the application starts.
+
+:::tabs
+@tab Java [icon=java]
+
+```java filename="UserRepository.java"
+package com.example.cleanproject.repository;
+
+import com.example.cleanproject.entity.User;
+import org.springframework.data.jpa.repository.JpaRepository;
+
+public interface UserRepository extends JpaRepository<User, Long> {}
+```
+
+@tab Kotlin [icon=kotlin]
+
+```kotlin filename="UserRepository.kt"
+package com.example.cleanproject.repository
+
+import com.example.cleanproject.entity.User
+import org.springframework.data.jpa.repository.JpaRepository
+
+interface UserRepository : JpaRepository<User, Long>
+```
+
+:::
+
+Inject it through the service constructor:
 
 :::tabs
 @tab Java [icon=java]
@@ -224,7 +276,7 @@ Data Transfer Objects (DTOs) separate your domain and API layers, promoting bett
 
 ### Example: DTO for User
 
-The following example gives practical context for Example: DTO for User and can be applied directly.
+The controller maps each entity to this response DTO, keeping persistence objects out of the API response.
 
 :::tabs
 @tab Java [icon=java]
@@ -233,8 +285,10 @@ The following example gives practical context for Example: DTO for User and can 
 package com.example.cleanproject.dto;
 
 import lombok.Data;
+import lombok.AllArgsConstructor;
 
 @Data
+@AllArgsConstructor
 public class UserDTO {
     private String name;
     private String email;
@@ -282,7 +336,9 @@ public class UserController {
 
     @GetMapping
     public List<UserDTO> getAllUsers() {
-        return userService.getAllUsers();
+        return userService.getAllUsers().stream()
+            .map(user -> new UserDTO(user.getName(), user.getEmail()))
+            .toList();
     }
 }
 ```
@@ -304,6 +360,7 @@ class UserController(
 
     @GetMapping
     fun getAllUsers(): List<UserDTO> = userService.getAllUsers()
+        .map { user -> UserDTO(user.name, user.email) }
 }
 ```
 
@@ -313,13 +370,13 @@ class UserController(
 
 ## ▶️ Running the Application
 
-Run the application using the following command:
+From the Maven project root, if the Maven wrapper is present, run:
 
 ```bash
 ./mvnw spring-boot:run
 ```
 
-Test endpoints using a tool like Postman or cURL.
+For a Gradle project, use `./gradlew bootRun` instead. With the default embedded H2 database and no seed data, the response below is an empty array; H2's in-memory data is lost when the application stops.
 
 ---
 
@@ -333,8 +390,10 @@ You can test the API using the following cURL command:
 curl -X GET http://localhost:8080/api/users
 ```
 
+Expected response: `[]` (HTTP 200) for a fresh database.
+
 ---
 
 ## 🏁 Conclusion
 
-You now have a practical Clean Coding Practices in Spring Boot implementation with a clear, production-friendly Spring Boot structure. As a next step, adapt configuration and tests to your own domain, then validate behavior under realistic traffic and failure scenarios.
+The example separates persistence, service, and API response types. Add application tests and a persistent database configuration before adapting it to a real deployment.

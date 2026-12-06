@@ -52,7 +52,7 @@ redis-cli XREADGROUP GROUP email-workers worker-1 \
   COUNT 2 BLOCK 5000 STREAMS email:jobs '>'
 ```
 
-Okuma, üretilen stream ID’leri ve alanlarıyla en fazla iki kayıt döndürmelidir. Worker bir kaydı ancak iş etkisi tamamlandıktan sonra onaylamalıdır. E-postayı gönderdikten sonra ama onay vermeden çökerse kayıt yeniden teslim edilebilir; bu nedenle handler kalıcı bir job ID ile yinelenen işi engellemelidir.
+Okuma, üretilen stream ID’leri ve alanlarıyla en fazla iki kayıt döndürmelidir. Worker bir kaydı ancak iş etkisi tamamlandıktan sonra onaylamalıdır. E-postayı gönderdikten sonra ama onay vermeden çökerse kayıt yeniden teslim edilebilir. Kalıcı job ID’sini, bunu destekleyen bir e-posta sağlayıcısında idempotency anahtarı olarak kullanın. Yerel bir deduplication kaydı tek başına harici e-posta gönderimini atomik olarak kapsayamaz: gönderim ile sonucun kaydedilmesi arasında çökme olursa e-posta yine yinelenebilir. Sağlayıcı yinelenen gönderimleri engelleyemiyorsa olası yinelenen ve kaybolan e-postalar arasındaki tercihi belirleyip belgeleyin.
 
 ## 🛠️ Adım 3: İşi Onaylayıp Pending Listesini İnceleyin
 

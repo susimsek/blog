@@ -30,6 +30,7 @@ VPA, Deployment'ı düzenleyen tek bir denetleyiciden değil, birlikte çalışa
 ## 📋 Gereksinimler
 
 - Namespace, Deployment, pod, PodDisruptionBudget ve VPA nesneleri oluşturma yetkisi bulunan, `kubectl` bağlamı ayarlanmış geçici bir Kubernetes kümesi.
+- Kullanılmayan bir `vpa-lab` namespace'i; temizlik namespace'in tamamını siler.
 - Recommender, updater ve admission controller bileşenleriyle birlikte kurulu VPA ve `verticalpodautoscalers.autoscaling.k8s.io` CRD'si. Kurulum küme sağlayıcısına göre değişir; [upstream kurulum kılavuzunu](https://github.com/kubernetes/autoscaler/blob/master/vertical-pod-autoscaler/docs/installation.md) izleyin.
 - Genellikle Metrics Server'ın sağladığı çalışan bir Kaynak Metrikleri API'si. Örnekte Kubernetes imaj kayıtçısından `ubuntu-slim` imajı ve bu imajda bulunan bir kabuk komutu kullanılır.
 - İki örnek pod için yeterli boş CPU ve bellek. Devam etmeden hedef bağlamı kontrol edin:
@@ -47,7 +48,7 @@ kubectl get crd verticalpodautoscalers.autoscaling.k8s.io
 Başlangıç istekleri bilerek düşük tutulmuş iki replikalı bir Deployment ve CPU iş yükü oluşturun. Örnekte ağ servisi açılmaz; döngü, recommender'ın gözlem toplamasına yetecek etkinlik üretir. PodDisruptionBudget gönüllü bir tahliye sırasında bir replikayı kullanılabilir bırakır; ancak tek başına uygulamayı yüksek erişilebilir yapmaz.
 
 ```bash
-kubectl create namespace vpa-lab --dry-run=client -o yaml | kubectl apply -f -
+kubectl create namespace vpa-lab
 
 kubectl apply -n vpa-lab -f - <<'EOF'
 apiVersion: apps/v1
@@ -113,7 +114,7 @@ spec:
     kind: Deployment
     name: vpa-demo
   updatePolicy:
-    updateMode: Off
+    updateMode: "Off"
   resourcePolicy:
     containerPolicies:
       - containerName: "*"
@@ -134,7 +135,7 @@ Recommender'ın kullanım toplaması için zaman tanıyın; upstream örneğinde
 
 ## ▶️ Adım 3: Önerileri Yalnızca Yeni Pod'lara Uygulayın
 
-Politikayı `Initial` olarak değiştirin. Admission controller yeni pod kabul edilirken önerilen istekleri ayarlayabilir; ancak bu modda updater mevcut pod'ları yeniden yazmaz. Deployment'ın pod'ları admission sürecinden yeniden oluşturması için örnek pod'ları silin:
+Politikayı `Initial` olarak değiştirin. Admission controller yeni pod kabul edilirken önerilen istekleri ayarlayabilir; ancak bu modda updater mevcut pod'ları yeniden yazmaz. Bu geçici laboratuvarda Deployment'ın pod'ları admission sürecinden yeniden oluşturması için iki örnek pod'u silin. Doğrudan silme PDB'yi atlar ve geçici kesintiye yol açar; bu işlemi kullanılabilirliği önemli bir iş yükünde uygulamayın.
 
 ```bash
 kubectl patch vpa vpa-demo -n vpa-lab --type=merge \
@@ -160,6 +161,8 @@ kubectl get pods -n vpa-lab -l app=vpa-demo --watch
 Tahliye hemen gerçekleşmeyebilir: öneri yeterince farklı olmalı ve updater'ın güvenlik kontrolleri değişikliğe izin vermelidir. İzlemeyi Ctrl-C ile durdurun. `Auto` kullanmayın; güncel upstream VPA belgelerinde kullanımdan kaldırılmıştır ve `Recreate` ile eşdeğer tanımlanır. Kesinti davranışını yapılandırmada açıkça göstermek için doğrudan bir mod seçin.
 
 Güncel VPA sürümleri ayrıca önce yerinde yeniden boyutlandırmayı deneyip gerekirse yeniden oluşturmaya dönen `InPlaceOrRecreate` ve yerinde boyutlandırma mümkün olmadığında tahliye yapmayan `InPlace` modlarını belgeliyor. Kullanılabilirlikleri VPA sürümüne, feature gate'lere ve Kubernetes desteğine bağlıdır; birini seçmeden önce upstream [yerinde güncelleme notlarını](https://github.com/kubernetes/autoscaler/blob/master/vertical-pod-autoscaler/docs/features.md#in-place-updates-inplaceorrecreate) inceleyin. HPA CPU kullanım oranına göre ölçekleniyorsa, bu oranı belirleyen CPU isteklerini VPA'nın aynı anda değiştirmesinden kaçının; bu durum için [VPA SSS'sinde](https://github.com/kubernetes/autoscaler/blob/master/vertical-pod-autoscaler/docs/faq.md#how-can-i-configure-vpa-to-manage-only-specific-resources) kaynağa özel politikalar anlatılır.
+
+---
 
 ## 🏁 Sonuç
 

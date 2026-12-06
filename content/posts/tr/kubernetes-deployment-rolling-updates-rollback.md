@@ -1,5 +1,5 @@
 ---
-title: 'Kubernetes Deployment Güncellemeleri: Rolling Update, maxSurge ve Rollback'
+title: 'Kubernetes Deployment Güncellemelerini Yönetme'
 publishedDate: '2026-11-23'
 category:
   id: programming
@@ -22,7 +22,7 @@ Bir Deployment güncellemesi çalışan Pod'ları yerinde değiştirmez; Pod şa
 
 ## 🌟 Neler Öğreneceksiniz
 
-`maxSurge` ve `maxUnavailable` değerlerini açıkça ayarlayacak, rollout'un tamamlanmasını izleyecek, sürüm geçmişini inceleyecek ve güncellemeyi duraklatıp sürdüreceksiniz. Örnek, güncelleme sırasında üç eski Pod'u kullanılabilir tutarken en fazla bir ek Pod oluşturur. Bu, rollout denetleyicisinin politikasıdır; node arızalarına veya uygulama hatalarına karşı kullanılabilirlik garantisi değildir.
+`maxSurge` ve `maxUnavailable` değerlerini açıkça ayarlayacak, rollout'un tamamlanmasını izleyecek, sürüm geçmişini inceleyecek ve güncellemeyi duraklatıp sürdüreceksiniz. Sağlıklı bir rollout sırasında denetleyici eski Pod'ları değiştirirken üç Pod'u kullanılabilir tutar ve sonlandırılmayan en fazla bir ek Pod oluşturur. Bu politika, node arızalarına veya uygulama hatalarına karşı kullanılabilirlik garantisi değildir.
 
 ## 📋 Gereksinimler
 
@@ -142,6 +142,8 @@ kubectl get deployment rollout-demo -o jsonpath='{.spec.template.spec.containers
 Beklenen sonuç: geri alma tamamlanır, Deployment `3/3` durumuna döner ve imaj `nginx:1.26.0` olur; hatalı güncellemeden önce etkin olan şablon budur. Geçmişte tutulan belirli bir revizyona dönmek için `kubectl rollout undo deployment/rollout-demo --to-revision=N` komutundaki `N` değerini geçmiş çıktısından alın. Bu seçenek resmi [`kubectl rollout undo` başvuru belgesinde](https://kubernetes.io/docs/reference/kubectl/generated/kubectl_rollout/kubectl_rollout_undo/) açıklanır.
 
 Duraklatılmış bir Deployment geri alınmadan önce sürdürülmelidir. Deployment rollback'i önceki Pod şablonunu geri yükler; veritabanı geçişlerini, harici yan etkileri veya yeni uygulamanın yazdığı verileri geri çevirmez. Bu değişiklikler için geriye uyumluluk ya da ayrı bir kurtarma planı gerekir. Ayrıca `revisionHistoryLimit` eski ReplicaSet'lerin kaç tanesinin tutulacağını belirler; bu nedenle daha eski bir sürüm artık geri alınabilir olmayabilir.
+
+İşiniz bittiğinde örnek Deployment'ı test namespace'inden `kubectl delete -f deployment.yaml` ile silin.
 
 ---
 

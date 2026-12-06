@@ -226,7 +226,7 @@ Test sözleşmesi, `setUp` içinde koleksiyonu dağıttığı için sahibi olur.
 
 ```bash
 forge build
-forge test -vv
+forge test --match-contract IremCollectionTest -vv
 ```
 
 Derleme `Compiler run successful!` mesajını vermeli; test çıktısında altı başarılı test fonksiyonu ve sıfır hata görünmelidir. Kurucu testi hem boş URI’yi hem de sonu `/` ile bitmeyen URI’yi denetler. Başka bir test de sınırı doğrulamak için 100 token kimliğinin tamamını mint eder. Testler Foundry’nin yerel EVM’sinde çalışır; metadata yayınlamaz, cüzdana bağlanmaz ve koleksiyonu test ağına dağıtmaz.

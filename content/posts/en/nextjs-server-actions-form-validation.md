@@ -1,5 +1,5 @@
 ---
-title: 'Next.js Server Actions for Forms: Validation, Pending UI, and Safe Mutations'
+title: 'Next.js Server Actions: Forms and Validation'
 publishedDate: '2026-12-02'
 category:
   id: programming
@@ -40,6 +40,8 @@ pnpm add zod
 ```
 
 The database and authentication providers are application-specific, so the example keeps their existing setup behind `auth()` and `db`. Adapt those two imports to the provider already used by your app. Server Actions need a running Next.js server; they cannot execute from a static export configured with `output: 'export'`. See the [static export limitations](https://nextjs.org/docs/app/guides/static-exports).
+
+The paths below assume `@/` points to the project root: put the schema, state, and session adapter in `lib/`, the action in `app/actions.ts`, the form in `app/ui/support-request-form.tsx`, and the page in `app/support-requests/new/page.tsx`. Supply the provider-specific `auth.ts`, `lib/db.ts`, sign-in route, and support-request list route yourself; they are not implemented here. Adjust the paths if `@/` points to `src/` instead.
 
 ## 🛠️ Step 1: Define a schema and serializable form state
 
@@ -210,6 +212,7 @@ export function SupportRequestForm() {
         <input
           id="subject"
           name="subject"
+          disabled={pending}
           required
           minLength={5}
           maxLength={120}
@@ -225,6 +228,7 @@ export function SupportRequestForm() {
         <textarea
           id="message"
           name="message"
+          disabled={pending}
           required
           minLength={20}
           maxLength={4000}
@@ -247,6 +251,8 @@ export function SupportRequestForm() {
 ```
 
 The third value from `useActionState` is the pending flag. The permalink matches the route that renders this same component and action, which lets React carry the action result through a pre-hydration navigation. If a separate submit-button component needs the state, React's [`useFormStatus`](https://react.dev/reference/react-dom/hooks/useFormStatus) is another option, but it must be called inside a child of the form.
+
+React resets uncontrolled fields after an action returns, including a returned validation error. On invalid submissions, the returned values become the new defaults and are preserved by that reset; on success, the empty defaults clear the fields. The fields are disabled while pending so that a reset cannot overwrite edits made after submission.
 
 ## ▶️ Step 4: Render the form and verify the flow
 
@@ -278,13 +284,14 @@ pnpm dev
 
 The route should render with an HTTP 200 response. Check these cases in the browser and database:
 
-| Test                                                            | Expected result                                                                                                  |
-| --------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
-| Submit an empty subject or a message shorter than 20 characters | The action returns field errors; no row is inserted.                                                             |
-| Submit valid values while signed in                             | One row is inserted with the current session's ID as `ownerId`; the list route is revalidated.                   |
-| Submit a forged `ownerId` field or duplicate `subject` fields   | Those values are ignored; the owner still comes from the session, and duplicate expected fields fail validation. |
-| Submit without an authenticated session directly to the action  | The action returns the unauthorized state and performs no write.                                                 |
-| Disable JavaScript and submit                                   | The browser performs a server round trip; the same route renders the returned state.                             |
+| Test                                                            | Expected result                                                                                   |
+| --------------------------------------------------------------- | ------------------------------------------------------------------------------------------------- |
+| Submit an empty subject or a message shorter than 20 characters | Native browser validation blocks submission; no action runs and no row is inserted.               |
+| Submit a subject of five spaces with an otherwise valid message | The browser permits it; the server trims it and returns a subject error without inserting a row.  |
+| Submit valid values while signed in                             | One row is inserted with the current session's ID as `ownerId`; the list route is revalidated.    |
+| Submit a forged `ownerId` field or duplicate `subject` fields   | A forged owner is ignored; duplicate expected fields fail validation. No forged owner is written. |
+| Submit without an authenticated session directly to the action  | The action returns the unauthorized state and performs no write.                                  |
+| Disable JavaScript and submit                                   | The browser performs a server round trip; the same route renders the returned state.              |
 
 Run the app's standard checks after wiring its auth and database adapters:
 

@@ -1,5 +1,5 @@
 ---
-title: 'Fixing GraphQL N+1 Queries with Spring for GraphQL: BatchLoaderRegistry and DataLoader'
+title: 'Spring GraphQL: Solving N+1 Queries with DataLoader'
 publishedDate: '2026-12-01'
 category:
   id: programming

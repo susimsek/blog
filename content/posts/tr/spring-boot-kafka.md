@@ -34,8 +34,6 @@ Apache Kafka, gerçek zamanlı veri işleme olanağı sağlayan dağıtık bir o
 
 ## 🌟 Neden Kafka Kullanılmalı?
 
-Bu bölümde Neden Kafka Kullanılmalı? konusunu netleştirip uygulamada kullanacağınız temel noktaları özetliyoruz.
-
 - Ölçeklenebilir Mesajlaşma: Büyük veri hacimlerini sorunsuz bir şekilde işleyin.
 - Hata Toleransı: Veri dayanıklılığı ve yüksek erişilebilirlik sağlar.
 - Gerçek Zamanlı Veri İşleme: Verileri anında işleyin ve analiz edin.
@@ -51,6 +49,10 @@ Bu bölümde Neden Kafka Kullanılmalı? konusunu netleştirip uygulamada kullan
 - 📦 Maven veya Gradle yüklenmiş
 - 🔠 Bir Java IDE (IntelliJ IDEA, Eclipse gibi)
 - 🔠 Apache Kafka, yüklenmiş ve çalışır durumda
+- `localhost:9092` adresindeki broker üzerinde `my-topic` adlı bir topic; önceden oluşturun veya bu ada sahip mevcut bir topic kullanın.
+- Spring Web ve Java örneği için annotation processing etkinleştirilmiş Lombok içeren bir Spring Boot 3.4.x projesi. Bunları Spring Initializr'da seçebilir, oluşturulan Maven veya Gradle projesini ve wrapper'ını kullanabilirsiniz.
+
+Projeyi oluştururken Java veya Kotlin seçin ve yazı boyunca yalnızca o dile ait sekmeleri kullanın. Bileşen taramasının örnekleri bulması için oluşturulan ana uygulama sınıfı `com.example.kafka` veya üst paketinde olmalıdır.
 
 ---
 
@@ -93,8 +95,6 @@ spring.kafka.consumer.properties.spring.json.trusted.packages=*
 
 ## 🛠️ Adım 3: JSON Mesajlar için Bir Model Oluşturun
 
-Bu bölümde Adım 3: JSON Mesajlar için Bir Model Oluşturun konusunu netleştirip uygulamada kullanacağınız temel noktaları özetliyoruz.
-
 ### Model Sınıfı
 
 Bu model, producer, consumer ve controller katmanları arasında taşınan mesaj sözleşmesini tanımlar.
@@ -134,8 +134,6 @@ data class Message(
 ---
 
 ## 🛠️ Adım 4: Kafka Producer ve Consumer Uygulamaları
-
-Bu bölümde Adım 4: Kafka Producer ve Consumer Uygulamaları konusunu netleştirip uygulamada kullanacağınız temel noktaları özetliyoruz.
 
 ### Producer Örneği
 
@@ -254,7 +252,7 @@ public class KafkaController {
     private final KafkaProducer kafkaProducer;
 
     @PostMapping("/publish")
-    public String publishMessage(@RequestParam String topic, @RequestBody Message message) {
+    public String publishMessage(@RequestParam("topic") String topic, @RequestBody Message message) {
         kafkaProducer.sendMessage(topic, message);
         return "Message sent to topic: " + topic;
     }
@@ -275,7 +273,7 @@ import org.springframework.web.bind.annotation.*
 class KafkaController(private val kafkaProducer: KafkaProducer) {
 
     @PostMapping("/publish")
-    fun publishMessage(@RequestParam topic: String, @RequestBody message: Message): String {
+    fun publishMessage(@RequestParam("topic") topic: String, @RequestBody message: Message): String {
         kafkaProducer.sendMessage(topic, message)
         return "Message sent to topic: $topic"
     }
@@ -294,6 +292,8 @@ Uygulamayı aşağıdaki komutla çalıştırın:
 ./mvnw spring-boot:run
 ```
 
+Gradle projesinde bunun yerine `./gradlew bootRun` kullanın.
+
 ---
 
 ## 🧪 API'yi Test Etme
@@ -301,13 +301,15 @@ Uygulamayı aşağıdaki komutla çalıştırın:
 Kafka Producer apisini cURL veya Postman kullanarak test edebilirsiniz:
 
 ```bash
-curl -X POST "http://localhost:8080/kafka/publish" \
+curl -X POST "http://localhost:8080/kafka/publish?topic=my-topic" \
 -H "Content-Type: application/json" \
 -d '{"id": "123", "content": "Hello Kafka!"}'
 ```
+
+Endpoint `Message sent to topic: my-topic` yanıtını vermeli, consumer ise mesajı loglamalıdır. Producer asenkron gönderim yaptığı için HTTP yanıtı tek başına Kafka'nın mesajı kaydettiğini doğrulamaz; consumer çıktısını ve broker bağlantısını kontrol edin.
 
 ---
 
 ## 🏁 Sonuç
 
-Artık Kafka Entegrasyonu için üretim odaklı bir Spring Boot temeliniz var. Sonraki adımda ayarları kendi domainine uyarlayıp test ve gözlemlenebilirlik katmanını ekleyerek gerçek trafik altında doğrulayın.
+Producer, JSON mesajlarını Kafka'ya gönderiyor; consumer ise yapılandırılan topic'ten okuyor. Controller'a istek gönderip consumer çıktısını inceleyin.

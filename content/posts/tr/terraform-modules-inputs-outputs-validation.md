@@ -1,5 +1,5 @@
 ---
-title: 'Terraform Modülleri: Girdiler, Çıktılar ve Doğrulama'
+title: 'Terraform Modülü Oluşturma ve Doğrulama'
 publishedDate: '2026-11-23'
 category:
   id: programming

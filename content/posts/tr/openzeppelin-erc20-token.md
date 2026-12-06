@@ -71,7 +71,7 @@ Oluşturulan yapılandırmada başka ayarlar varsa, ilgisiz ayarları değiştir
 
 ## 🛠️ Adım 2: Sabit arzlı token’ı uygulayın
 
-`src/Counter.sol` dosyasını `src/WorkshopToken.sol` olarak değiştirip şu sözleşmeyi ekleyin:
+`src/WorkshopToken.sol` dosyasını oluşturup şu sözleşmeyi ekleyin. Şablondaki betik hâlâ `src/Counter.sol` dosyasını import ediyorsa o dosyayı yerinde bırakın:
 
 ```solidity filename="WorkshopToken.sol"
 // SPDX-License-Identifier: MIT
@@ -92,7 +92,7 @@ Dağıtımdan sonra çağrılabilir bir mint fonksiyonu olmadığı için bu tas
 
 ## 🧪 Adım 3: Transfer ve allowance davranışlarını test edin
 
-`test/Counter.t.sol` dosyasını `test/WorkshopToken.t.sol` olarak değiştirin. Aşağıdaki testler her senaryoda yeni bir token dağıtır; iki test hesabına transfer yapıp tamsayı bakiyelerini doğrular:
+`test/WorkshopToken.t.sol` dosyasını oluşturun. Aşağıdaki testler her senaryoda yeni bir token dağıtır; iki test hesabına transfer yapıp tamsayı bakiyelerini doğrular:
 
 ```solidity filename="WorkshopToken.t.sol"
 // SPDX-License-Identifier: MIT
@@ -163,14 +163,14 @@ contract WorkshopTokenTest is Test {
 
 `vm.prank(alice)`, sıradaki çağrının Alice adresinden yapılmış gibi çalışmasını sağlar; böylece test, token sahibinin onay vermesini sınar. Ardından test sözleşmesi spender rolünü üstlenir. OpenZeppelin Contracts 5.x başarısız transfer veya yetersiz allowance durumunda `false` döndürmek yerine revert eder; genel `vm.expectRevert()` her geçersiz işlemin başarısız olduğunu doğrular. Daha ayrıntılı kontroller için testte standart custom error ve argümanları da eşleştirilebilir. Foundry bu araçları [test rehberinde](https://getfoundry.sh/forge/tests) açıklar.
 
-Allowance oluşturmak token’ları transfer etmez. Spender’a, onaylanan miktara kadar `transferFrom` çağrısı yapma izni verir; her başarılı çağrı kalan allowance değerini harcanan miktar kadar azaltır. Mevcut izni kaldırmak için allowance sıfıra ayarlanabilir. Bu nedenle test hem hesap bakiyelerini hem de harcama sonrasında kalan allowance miktarını doğrular.
+Allowance oluşturmak token’ları transfer etmez. Spender’a, onaylanan miktara kadar `transferFrom` çağrısı yapma izni verir; OpenZeppelin'de başarılı çağrı sonlu allowance değerini harcanan miktar kadar azaltır. En büyük `uint256` allowance sınırsız kabul edilir ve azaltılmaz. Allowance sıfıra ayarlandığında izin işlem geçerli olduktan sonra kaldırılır; daha önce gerçekleşmiş harcama geri alınmaz. Bu nedenle test hem hesap bakiyelerini hem de harcama sonrasında kalan sonlu allowance miktarını doğrular.
 
 ## 🧪 Adım 4: Test paketini çalıştırın
 
 Proje kök dizininde şu komutu çalıştırın:
 
 ```bash
-forge test -vv
+forge test --match-contract WorkshopTokenTest -vv
 ```
 
 Beklenen sonuç beş başarılı test ve sıfır hatadır. Derleme başarısız olursa kaynak ve test dosyası adlarının import’larla eşleştiğini, OpenZeppelin remapping’inin `lib/openzeppelin-contracts/contracts/` yolunu gösterdiğini ve Solidity 0.8.24 seçildiğini kontrol edin. Bu testleri çalıştırmak için ağa dağıtım gerekmez.

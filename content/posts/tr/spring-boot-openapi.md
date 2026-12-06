@@ -34,8 +34,6 @@ OpenAPI, API dokümantasyonu ve test işlemlerini kolaylaştıran etkileşimli b
 
 ## 🌟 Neden OpenAPI Kullanmalıyız?
 
-Bu bölümde Neden OpenAPI Kullanmalıyız? konusunu netleştirip uygulamada kullanacağınız temel noktaları özetliyoruz.
-
 - Etkileşimli Dokümantasyon: API'leri keşfetmek için kullanıcı dostu bir arayüz sağlar.
 - Standartlaştırılmış Format: Makine tarafından okunabilir API tanımları oluşturur.
 - Kolay Test: Endpoint'leri test etmek için yerleşik araçlar sunar.
@@ -225,4 +223,4 @@ Swagger UI arayüzüne erişerek oluşturulan API dokümantasyonunu test edebili
 
 ## 🏁 Sonuç
 
-Artık OpenAPI için üretim odaklı bir Spring Boot temeliniz var. Sonraki adımda ayarları kendi domainine uyarlayıp test ve gözlemlenebilirlik katmanını ekleyerek gerçek trafik altında doğrulayın.
+SpringDoc, anotasyonlarla belgelenen controller için OpenAPI tanımı üretiyor ve Swagger UI üzerinden sunuyor. Belgelenen endpoint'leri incelemek ve denemek için arayüzü açın.

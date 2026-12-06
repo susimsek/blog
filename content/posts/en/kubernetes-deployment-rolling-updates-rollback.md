@@ -1,5 +1,5 @@
 ---
-title: 'Kubernetes Deployment Updates: RollingUpdate, maxSurge, and Rollback'
+title: 'Managing Kubernetes Deployment Rollouts'
 publishedDate: '2026-11-23'
 category:
   id: programming
@@ -22,7 +22,7 @@ A Deployment update changes the pod template, not the running Pods in place. Kub
 
 ## 🌟 What You Will Learn
 
-You will set explicit `maxSurge` and `maxUnavailable` values, watch a rollout complete, inspect its revision history, and use pause, resume, and undo safely. The example keeps three old Pods available while at most one replacement Pod is added; that is a rollout policy, not a guarantee against node failures or application errors.
+You will set explicit `maxSurge` and `maxUnavailable` values, watch a rollout complete, inspect its revision history, and use pause, resume, and undo safely. During a healthy rollout the controller keeps three Pods available while replacing the old Pods, with at most one extra non-terminating Pod; that policy is not a guarantee against node failures or application errors.
 
 ## 📋 Prerequisites
 
@@ -142,6 +142,8 @@ kubectl get deployment rollout-demo -o jsonpath='{.spec.template.spec.containers
 Expected result: the rollback completes, the Deployment returns to `3/3`, and the image is `nginx:1.26.0`, the template that was active before the invalid update. To select a particular retained revision instead, use `kubectl rollout undo deployment/rollout-demo --to-revision=N` with the number shown by history. The official [`kubectl rollout undo` reference](https://kubernetes.io/docs/reference/kubectl/generated/kubectl_rollout/kubectl_rollout_undo/) documents that option.
 
 A paused Deployment must be resumed before it can be rolled back. A Deployment rollback restores a previous Pod template; it does not reverse database migrations, external side effects, or data written by the newer application. Keep those changes backward-compatible or plan their recovery separately. Also, `revisionHistoryLimit` controls how many old ReplicaSets are retained, so an older revision may no longer be available to undo.
+
+When finished, delete the example Deployment from the test namespace with `kubectl delete -f deployment.yaml`.
 
 ---
 

@@ -7,7 +7,7 @@ category:
   color: red
   icon: gamepad
 updatedDate: '2026-02-27'
-summary: 'Before World Fighters arrives, Rise of New Champions remains the clearest snapshot of Captain Tsubasa’s modern console identity: fast, theatrical, and built around pure anime football spectacle.'
+summary: 'Explore the gameplay, editions, DLC, and community resources for Captain Tsubasa: Rise of New Champions.'
 thumbnail: '/images/captain-tsubasa-rise-of-new-champions-thumbnail.webp'
 readingTime: '5 min read'
 topics:

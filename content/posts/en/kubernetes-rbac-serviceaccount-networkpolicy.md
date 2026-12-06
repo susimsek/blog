@@ -1,5 +1,5 @@
 ---
-title: 'Kubernetes Security: RBAC, ServiceAccount, and NetworkPolicy'
+title: 'Kubernetes Workload Access and Network Security'
 publishedDate: '2026-11-25'
 category:
   id: programming
@@ -38,11 +38,11 @@ The disposable workload images make the traffic checks self-contained. Replace t
 
 ## 🛠️ Step 1: Create a Namespace and Scoped Identity
 
-Start with an isolated namespace, a ConfigMap, and a dedicated identity for a component that genuinely needs to read that ConfigMap. The Role grants only `get` on that one named object; it does not grant list access, Secret access, or cluster-wide permissions. No wildcard permissions or `cluster-admin` access are used, and the RoleBinding connects only this namespace's Role and ServiceAccount.
+Start with a new, isolated namespace, a ConfigMap, and a dedicated identity for a component that genuinely needs to read that ConfigMap. If the namespace already exists, stop and choose a different name throughout the lab; cleanup deletes the entire namespace. The Role grants only `get` on that one named object; it does not grant list access, Secret access, or cluster-wide permissions. No wildcard permissions or `cluster-admin` access are used, and the RoleBinding connects only this namespace's Role and ServiceAccount.
 
 ```sh
-kubectl create namespace rbac-netpol-demo --dry-run=client -o yaml | kubectl apply -f -
-kubectl label namespace rbac-netpol-demo purpose=security-tutorial --overwrite
+kubectl create namespace rbac-netpol-demo
+kubectl label namespace rbac-netpol-demo purpose=security-tutorial
 ```
 
 Create the namespaced objects:

@@ -1,5 +1,5 @@
 ---
-title: 'Kafka Consumer Group ve Offset’leri: Mesajların Nasıl Paylaşıldığını Anlamak'
+title: 'Kafka Consumer Group ve Offset’leri'
 publishedDate: '2026-12-06'
 category:
   id: programming
@@ -73,7 +73,7 @@ kafka-consumer-groups.sh \
   --group billing-v1
 ```
 
-Çıktıda her partition için commit edilmiş mevcut offset ile log’un son offset’i bulunur. Aralarındaki fark lag’dir: group’un commit edilmiş konumuyla partition sonu arasında kalan kayıt sayısı. Offset’ler iş kaydı kimliğini değil, log içindeki konumu belirtir; commit edilmiş bir offset genellikle group’un sonraki okuyacağı kaydı gösterir. Group boşsa veya henüz offset commit edilmemişse eksik satırdan sonuç çıkarmadan önce group durumunu inceleyin.
+Çıktıda her partition için commit edilmiş mevcut offset ile log’un son offset’i bulunur. Aralarındaki fark offset lag’dir; mutlaka işlenecek kayıt sayısına eşit değildir. Compaction ve transaction kayıtları, consumer’ın gördüğü offset’lerde boşluklar oluşturabilir. Offset’ler iş kaydı kimliğini değil, log içindeki konumu belirtir; commit edilmiş bir offset genellikle group’un sonraki okuyacağı konumu gösterir. Group boşsa veya henüz offset commit edilmemişse eksik satırdan sonuç çıkarmadan önce group durumunu inceleyin.
 
 ## 🛠️ Adım 4: Offset Reset İşlemini Önizleyin
 

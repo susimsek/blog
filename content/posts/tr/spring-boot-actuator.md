@@ -63,27 +63,37 @@ Actuator'ı etkinleştirmek için, projenize aşağıdaki bağımlılıkları ek
   <groupId>org.springframework.boot</groupId>
   <artifactId>spring-boot-starter-actuator</artifactId>
 </dependency>
+<dependency>
+  <groupId>org.springframework.boot</groupId>
+  <artifactId>spring-boot-starter-web</artifactId>
+</dependency>
+<dependency>
+  <groupId>org.springframework.boot</groupId>
+  <artifactId>spring-boot-starter-security</artifactId>
+</dependency>
 ```
 
 - Gradle:
 
 ```groovy filename="build.gradle"
 implementation 'org.springframework.boot:spring-boot-starter-actuator'
+implementation 'org.springframework.boot:spring-boot-starter-web'
+implementation 'org.springframework.boot:spring-boot-starter-security'
 ```
 
 ---
 
 ## 🛠️ Adım 2: Actuator Endpointlerini Etkinleştirin
 
-Varsayılan olarak, Actuator uygulama bilgilerinin sağlanması için çeşitli endpointler yayınlar. Bu endpointleri `application.properties` veya `application.yml` dosyasında etkinleştirebilirsiniz.
+Seçilen endpoint'leri `application.properties` içinde HTTP üzerinden erişime açın. Erişime açmak tek başına güvenlik sağlamaz; aşağıdaki yapılandırma yönetici yetkisi gerektirir.
 
 ### Örnek Konfigürasyon:
 
 Bu yapılandırmayı başlangıç noktası olarak alın, sonra ortamınıza göre değerleri uyarlayın.
 
-```properties filename="config.properties"
+```properties filename="application.properties"
 management.endpoints.web.exposure.include=health,info,metrics
-management.endpoint.health.show-details=always
+management.endpoint.health.show-details=when-authorized
 ```
 
 ---
@@ -96,12 +106,12 @@ management.endpoint.health.show-details=always
 - `/actuator/info`: Uygulama metadatasını gösterir.
 - `/actuator/metrics`: Uygulama performans metriklerini sunar.
 
-Bu endpointlere bir tarayıcı veya cURL gibi API araçları kullanarak erişebilirsiniz.
+Bu endpoint'leri çağırmadan önce 5. adımda açıklanan yönetici hesabını yapılandırın.
 
 Örnek:
 
 ```bash
-curl -X GET http://localhost:8080/actuator/health
+curl -u "$SPRING_SECURITY_USER_NAME:$SPRING_SECURITY_USER_PASSWORD" http://localhost:8080/actuator/health
 ```
 
 ---
@@ -110,7 +120,8 @@ curl -X GET http://localhost:8080/actuator/health
 
 Actuator endpointlerini ihtiyaçlarınıza göre özelleştirin. Örneğin, `/actuator/info` endpointi için ek metadata tanımlayabilirsiniz:
 
-```properties filename="config.properties"
+```properties filename="application.properties"
+management.info.env.enabled=true
 info.app.name=Benim Uygulamam
 info.app.version=1.0.0
 info.app.description=Spring Boot Actuator Örneği
@@ -120,7 +131,9 @@ info.app.description=Spring Boot Actuator Örneği
 
 ## 🛠️ Adım 5: Actuator Endpointlerini Güvenli Hale Getirin
 
-Prodüksiyon ortamlarında, Actuator endpointlerinin güvenli hale getirilmesi önemlidir. Spring Security kullanarak erişimi sınırlayabilirsiniz.
+Bu yerel örnekte uygulamayı başlatmadan önce ortamda `SPRING_SECURITY_USER_NAME`, `SPRING_SECURITY_USER_PASSWORD` ve `SPRING_SECURITY_USER_ROLES=ADMIN` değerlerini ayarlayın. Güçlü bir parola seçin ve parolayı repoya eklemeyin. Aşağıdaki filtre zinciri Actuator için `ADMIN` rolü, diğer istekler için kimlik doğrulama gerektirir. Üretimde uygun kimlik yönetimi ve HTTPS yapılandırın.
+
+Kotlin için yapılandırma sınıfının proxy ile kullanılabilmesi amacıyla `kotlin-spring` derleyici eklentisini içeren bir Spring Initializr projesi kullanın.
 
 :::tabs
 @tab Java [icon=java]
@@ -129,19 +142,20 @@ Prodüksiyon ortamlarında, Actuator endpointlerinin güvenli hale getirilmesi �
 package com.example.demo.config;
 
 import org.springframework.context.annotation.Configuration;
+import org.springframework.context.annotation.Bean;
+import org.springframework.security.config.Customizer;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.web.SecurityFilterChain;
 
 @Configuration
 public class SecurityConfig {
 
+    @Bean
     public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
-        http
-            .authorizeHttpRequests()
+        http.authorizeHttpRequests(requests -> requests
                 .requestMatchers("/actuator/**").hasRole("ADMIN")
-                .anyRequest().authenticated()
-            .and()
-            .httpBasic();
+                .anyRequest().authenticated())
+            .httpBasic(Customizer.withDefaults());
         return http.build();
     }
 }
@@ -154,6 +168,7 @@ package com.example.demo.config
 
 import org.springframework.context.annotation.Bean
 import org.springframework.context.annotation.Configuration
+import org.springframework.security.config.Customizer
 import org.springframework.security.config.annotation.web.builders.HttpSecurity
 import org.springframework.security.web.SecurityFilterChain
 
@@ -162,12 +177,10 @@ class SecurityConfig {
 
     @Bean
     fun securityFilterChain(http: HttpSecurity): SecurityFilterChain {
-        http
-            .authorizeHttpRequests()
-                .requestMatchers("/actuator/**").hasRole("ADMIN")
+        http.authorizeHttpRequests { requests ->
+            requests.requestMatchers("/actuator/**").hasRole("ADMIN")
                 .anyRequest().authenticated()
-            .and()
-            .httpBasic()
+        }.httpBasic(Customizer.withDefaults())
         return http.build()
     }
 }
@@ -200,17 +213,17 @@ Actuator endpointlerini cURL veya tarayıcı kullanarak test edebilirsiniz:
 - Health Endpoint:
 
 ```bash
-curl -X GET http://localhost:8080/actuator/health
+curl -u "$SPRING_SECURITY_USER_NAME:$SPRING_SECURITY_USER_PASSWORD" http://localhost:8080/actuator/health
 ```
 
 - Info Endpoint:
 
 ```bash
-curl -X GET http://localhost:8080/actuator/info
+curl -u "$SPRING_SECURITY_USER_NAME:$SPRING_SECURITY_USER_PASSWORD" http://localhost:8080/actuator/info
 ```
 
 ---
 
 ## 🏁 Sonuç
 
-Artık Spring Boot Actuator için üretim odaklı bir Spring Boot temeliniz var. Sonraki adımda ayarları kendi domainine uyarlayıp test ve gözlemlenebilirlik katmanını ekleyerek gerçek trafik altında doğrulayın.
+Actuator sağlık, bilgi ve metrik endpoint'leri sunuyor; yapılandırma erişimi sınırlamayı da gösteriyor. Endpoint'leri açmadan önce hangilerinin gerekli olduğunu değerlendirin.

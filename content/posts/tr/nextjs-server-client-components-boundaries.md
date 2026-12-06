@@ -31,11 +31,17 @@ Sayfa Server Component olarak kalırken küçük bir düğme tıklama durumunu y
 - React component'leri ve TypeScript hakkında temel bilgi.
 - `/products` endpoint'i bulunan bir katalog API'si. API adresi ve token sunucu ortam değişkenlerinden sağlanır.
 
-Örnek, her ürünün `id`, `name` ve `price` alanlarına sahip olduğunu varsayar. Üretimde uzak API verisine güvenmeden önce yanıtı çalışma zamanında doğrulayın.
+Endpoint, her öğesinde metin türünde `id`, `name`, `supplier` ve sayısal `price` alanları bulunan bir dizi döndürmelidir. Örneğin:
+
+```json
+[{ "id": "p-1", "name": "Backpack", "price": 49.5, "supplier": "Example Co" }]
+```
+
+Tarayıcıya gönderileceğinden gizli olmayan tedarikçi verisi kullanın. Üretimde uzak API verisine güvenmeden önce yanıtı çalışma zamanında doğrulayın.
 
 ## 🛠️ Adım 1: Katalog Verisini Sunucuda Alın
 
-`use client` yönergesi eklemeden ürün sayfasını oluşturun. Token yalnızca bu sunucu modülünde okunur ve görüntülenmeden önce API yanıtı kontrol edilir.
+`use client` yönergesi eklemeden `app/products/page.tsx` dosyasını oluşturun; sonraki adımlardaki iki bileşen dosyasını da aynı dizine koyun. `.env.local` içinde `CATALOG_API_URL` değerini API origin'i, `CATALOG_API_TOKEN` değerini ise yalnızca sunucuda kullanılan token olarak ayarlayın; `NEXT_PUBLIC_` öneki kullanmayın. Sayfa HTTP durumunu kontrol eder, ancak JSON biçimini doğrulamaz.
 
 ```tsx filename="page.tsx"
 import { AddToCartButton } from './add-to-cart-button';
@@ -114,7 +120,7 @@ export function AddToCartButton({ productId }: { productId: string }) {
 }
 ```
 
-Yönerge bu modül ve import'ları için sınırı belirler. Bu dosyaların kendisi tarayıcı davranışına ihtiyaç duymuyorsa yönergeyi ortak layout'lara ve veri erişim modüllerine eklemeyin; geniş bir client sınırı tarayıcı paketine gereksiz kod taşıyabilir.
+Yönerge bu modül ve import'ları için sınırı belirler. Bu düğme yalnızca yerel görünüm durumunu değiştirir; gerçek bir sepeti kaydetmez veya güncellemez. Bu dosyaların kendisi tarayıcı davranışına ihtiyaç duymuyorsa yönergeyi ortak layout'lara ve veri erişim modüllerine eklemeyin; geniş bir client sınırı tarayıcı paketine gereksiz kod taşıyabilir.
 
 ## 🛠️ Adım 3: Sunucuda Üretilen Arayüzü Children Olarak Geçirin
 
@@ -139,7 +145,7 @@ export function ExpandablePanel({ children }: { children: ReactNode }) {
 }
 ```
 
-Server Component, yalnızca sunucuda çalışması gereken bir modülü `ExpandablePanel` içinden import etmek yerine JSX çıktısını geçirir; tedarikçi içeriği yine sunucuda üretilebilir. Server Component'ten Client Component'e geçen diğer prop'lar serileştirilebilir olmalıdır.
+Server Component, yalnızca sunucuda çalışması gereken bir modülü `ExpandablePanel` içinden import etmek yerine JSX çıktısını geçirir; tedarikçi içeriği yine sunucuda üretilebilir. Ancak panel kapalıyken bile bu içerik React Server Component verisinin parçası olarak tarayıcıya gönderilir. Bu children içine gizli veya yetkisiz veri koymayın. Server Component'ten Client Component'e geçen diğer prop'lar serileştirilebilir olmalıdır.
 
 ## 🧪 Adım 4: Component Sınırını Doğrulayın
 
@@ -150,7 +156,7 @@ Sunucu ortamında `CATALOG_API_URL` ve `CATALOG_API_TOKEN` değerlerini ayarlay�
 - `Show supplier` seçilince sunucudan gelen tedarikçi metni açılmalıdır.
 - API token'ı tarayıcıya indirilen JavaScript'te veya ağ yanıtlarında bulunmamalıdır.
 
-API geçersiz JSON döndürür veya istek başarısız olursa sayfa bozuk ürün verisi göstermek yerine route hata sınırına düşmelidir.
+İstek başarısız olur veya JSON ayrıştırılamazsa hata en yakın hata sınırına ulaşır. Biçimi yanlış ama geçerli JSON bu örnekte güvenilir biçimde reddedilmez; buna güvenmeden önce çalışma zamanı doğrulaması ve route seviyesinde bir hata sınırı ekleyin.
 
 ---
 

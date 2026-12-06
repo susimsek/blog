@@ -7,7 +7,7 @@ category:
   color: blue
   icon: code
 updatedDate: '2024-12-11'
-summary: 'Spring Boot ile ilk uygulamanızı sıfırdan oluşturmak için başlangıç seviyesinde bir rehber. Temel bilgileri öğrenin ve Spring Boot ile yolculuğunuza başlayın.'
+summary: 'Bir Spring Boot projesi oluşturun, ilk endpoint’i geliştirin ve uygulamayı yerel ortamda çalıştırın.'
 thumbnail: '/images/spring-boot-first-app-thumbnail.webp'
 readingTime: '2 dk okuma'
 topics:
@@ -59,7 +59,8 @@ Bu bölümde Bu yazıda ne öğreneceksin? konusunu netleştirip uygulamada kull
 - Aşağıdaki gibi yapılandırın:
   - 📂 Proje: `Maven`
   - 👨‍💻 Dil: `Java` veya `Kotlin`
-  - 🔄 Spring Boot Sürümü: `3.0.0` (veya en güncel sürüm).
+  - 🔄 Spring Boot Sürümü: JDK sürümünüzle uyumlu, sunulan bir sürüm seçin.
+  - 📦 Group ve artifact: aşağıdaki paketle eşleşen `com.example` ve `demo` değerlerini kullanın.
   - 📜 Bağımlılıklar: `Spring Web`
 - Generate düğmesine tıklayarak proje dosyalarını indirin.
 
@@ -112,16 +113,17 @@ import org.springframework.web.bind.annotation.RestController
 
 @SpringBootApplication
 @RestController
-class DemoApplication
+class DemoApplication {
+    @GetMapping("/hello")
+    fun sayHello(): String {
+        return "Merhaba, Spring Boot!"
+    }
+}
 
 fun main(args: Array<String>) {
     runApplication<DemoApplication>(*args)
 }
 
-@GetMapping("/hello")
-fun sayHello(): String {
-    return "Merhaba, Spring Boot!"
-}
 ```
 
 :::

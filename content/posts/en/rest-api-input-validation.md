@@ -47,8 +47,10 @@ Before implementing validation, make sure you have:
 
 - Java 17+ for Spring Boot examples
 - Go 1.21+ for Gin examples
-- A running Spring Boot or Gin starter project
+- A Spring Boot starter project for the Java or Kotlin example
 - Basic familiarity with DTOs, JSON payloads, and HTTP status codes
+
+For the Spring examples, use a project with Spring Web; the Java variant also requires Lombok with annotation processing enabled. Select both in Spring Initializr or add them to your existing project.
 
 ---
 
@@ -71,14 +73,14 @@ For Spring Boot projects, include the following dependencies:
 implementation 'org.springframework.boot:spring-boot-starter-validation'
 ```
 
-For Go projects with Gin, use the following:
+For the Gin example, create a module and the directories used by the examples below. The module path is an example; if you change it, update the imports as well. These dependency versions support Go 1.21.
 
 ```bash
-# Install the Gin framework
-go get -u github.com/gin-gonic/gin
-
-# Install the validator package
-go get -u github.com/go-playground/validator/v10
+mkdir todo-validation
+cd todo-validation
+go mod init example.com/todo-validation
+mkdir controller dto
+go get github.com/gin-gonic/gin@v1.10.0 github.com/go-playground/validator/v10@v10.22.1
 ```
 
 ---
@@ -127,7 +129,9 @@ data class TodoRequest(
 
 @tab Go [icon=go]
 
-```go filename="app.go"
+Save this block as `dto/todo.go` inside the Go module:
+
+```go filename="dto/todo.go"
 package dto
 
 import (
@@ -135,8 +139,8 @@ import (
 )
 
 type TodoRequest struct {
-    Title     string `validate:"required,min=3,max=50"`
-    Completed bool   `validate:""`
+    Title     string `json:"title" validate:"required,min=3,max=50"`
+    Completed bool   `json:"completed"`
 }
 
 var validate = validator.New()
@@ -197,13 +201,16 @@ class TodoController {
 
 @tab Go [icon=go]
 
-```go filename="app.go"
+Save this block as `controller/todo.go`:
+
+```go filename="controller/todo.go"
 package controller
 
 import (
-    "dto"
-    "github.com/gin-gonic/gin"
     "net/http"
+
+    "example.com/todo-validation/dto"
+    "github.com/gin-gonic/gin"
 )
 
 func CreateTodoHandler(c *gin.Context) {
@@ -239,6 +246,7 @@ package com.example.demo.exception;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.ExceptionHandler;
+import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 
@@ -249,6 +257,7 @@ import java.util.Map;
 public class GlobalExceptionHandler {
 
     @ExceptionHandler(MethodArgumentNotValidException.class)
+    @ResponseStatus(HttpStatus.BAD_REQUEST)
     public Map<String, String> handleValidationExceptions(MethodArgumentNotValidException ex) {
         Map<String, String> errors = new HashMap<>();
         ex.getBindingResult().getFieldErrors().forEach(error -> errors.put(error.getField(), error.getDefaultMessage()));
@@ -264,6 +273,7 @@ package com.example.demo.exception
 
 import org.springframework.http.HttpStatus
 import org.springframework.web.bind.annotation.ExceptionHandler
+import org.springframework.web.bind.annotation.ResponseStatus
 import org.springframework.web.bind.annotation.RestControllerAdvice
 import org.springframework.web.bind.MethodArgumentNotValidException
 
@@ -271,6 +281,7 @@ import org.springframework.web.bind.MethodArgumentNotValidException
 class GlobalExceptionHandler {
 
     @ExceptionHandler(MethodArgumentNotValidException::class)
+    @ResponseStatus(HttpStatus.BAD_REQUEST)
     fun handleValidationExceptions(ex: MethodArgumentNotValidException): Map<String, String> {
         return ex.bindingResult.fieldErrors.associate { it.field to it.defaultMessage.orEmpty() }
     }
@@ -279,24 +290,7 @@ class GlobalExceptionHandler {
 
 @tab Go [icon=go]
 
-```go filename="app.go"
-package middleware
-
-import (
-    "github.com/gin-gonic/gin"
-    "net/http"
-)
-
-func ErrorHandler() gin.HandlerFunc {
-    return func(c *gin.Context) {
-        c.Next()
-
-        if len(c.Errors) > 0 {
-            c.JSON(http.StatusBadRequest, gin.H{"errors": c.Errors.JSON()})
-        }
-    }
-}
-```
+The Gin handler above returns HTTP 400 directly for malformed JSON or validation failures; it does not require a separate error-handling middleware.
 
 :::
 
@@ -304,13 +298,13 @@ func ErrorHandler() gin.HandlerFunc {
 
 main.go Example
 
-Here is an example of the `main.go` file for setting up a Gin application:
+Save this as `main.go` in the Go module root:
 
 ```go filename="main.go"
 package main
 
 import (
-	"controller"
+	"example.com/todo-validation/controller"
 	"github.com/gin-gonic/gin"
 )
 
@@ -329,12 +323,16 @@ func main() {
 
 To run the application:
 
-Spring Boot (Java/Kotlin):
-Run the Spring Boot application from your IDE or terminal:
+Spring Boot (Java/Kotlin): Run the application from your IDE, or use the wrapper for your build tool. For Maven:
 
 ```bash
-./mvnw spring-boot:run # For Maven projects
-./gradlew bootRun       # For Gradle projects
+./mvnw spring-boot:run
+```
+
+For Gradle:
+
+```bash
+./gradlew bootRun
 ```
 
 Access the API at `http://localhost:8080/api/todos`.
@@ -356,15 +354,9 @@ Here are some example cURL commands to test the API:
 - POST a new Todo:
 
 ```bash
-curl -X POST http://localhost:8080/api/todos \
+curl -i -X POST http://localhost:8080/api/todos \
 -H "Content-Type: application/json" \
 -d '{"title": "New Task", "completed": false}'
-```
-
-- GET all Todos:
-
-```bash
-curl -X GET http://localhost:8080/api/todos
 ```
 
 - Handle Validation Errors:
@@ -372,13 +364,15 @@ curl -X GET http://localhost:8080/api/todos
 Send an invalid request:
 
 ```bash
-curl -X POST http://localhost:8080/api/todos \
+curl -i -X POST http://localhost:8080/api/todos \
 -H "Content-Type: application/json" \
 -d '{"title": ""}'
 ```
+
+The valid request returns HTTP 200 and the invalid request returns HTTP 400. These examples only implement POST and do not store or list todos.
 
 ---
 
 ## 🏁 Conclusion
 
-You now have a practical Input Validation in REST APIs implementation with a clear, production-friendly Spring Boot structure. As a next step, adapt configuration and tests to your own domain, then validate behavior under realistic traffic and failure scenarios.
+The examples validate incoming Todo data and return errors for invalid requests. Try the curl requests with valid and invalid values to compare the responses.

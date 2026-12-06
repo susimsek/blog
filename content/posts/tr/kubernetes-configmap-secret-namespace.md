@@ -1,5 +1,5 @@
 ---
-title: 'ConfigMap, Secret ve Namespace ile Yapılandırma Yönetimi'
+title: 'Kubernetes İş Yüklerini Yapılandırma'
 publishedDate: '2026-11-25'
 category:
   id: programming
@@ -31,6 +31,7 @@ Bir `demo` Namespace oluşturacak, sıradan ayarları ConfigMap'te saklayacak ve
 - Kurulu ve kümeye erişecek şekilde yapılandırılmış `kubectl`.
 - `mktemp`, `chmod` ve `read` komutlarını destekleyen bir terminal.
 - Secret alıştırması için üretim dışı bir token; gerçek bir kimlik bilgisini paylaşılan veya deneme kümesinde kullanmayın.
+- Kullanılmayan bir `demo` namespace'i. Zaten varsa başkasına ait kaynakları değiştirmek veya silmek yerine örneğin tamamında başka bir ad seçin.
 
 ## 🛠️ Adım 1: Namespace Oluşturun
 
@@ -199,6 +200,12 @@ Bu Kubernetes kaynakları nesne kapsamını, veri aktarımını ve Secret güven
 - [Secret için güvenlik uygulamaları](https://kubernetes.io/docs/concepts/security/secrets-good-practices/)
 - [Secret verisini bekleme sırasında şifreleme](https://kubernetes.io/docs/tasks/administer-cluster/encrypt-data/)
 - [RBAC yetkilendirmesi](https://kubernetes.io/docs/reference/access-authn-authz/rbac/)
+
+İşiniz bitince yalnızca bu örnek için oluşturduğunuz namespace'i silin. Örnek Deployment, ConfigMap ve Secret da kaldırılır:
+
+```bash
+kubectl delete namespace demo
+```
 
 ---
 

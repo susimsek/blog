@@ -31,16 +31,14 @@ topics:
     color: 'orange'
 ---
 
-Spring Boot Config Server, dağıtılmış uygulamalar için merkezi yapılandırma yönetimi sağlar ve hizmetlerin yeniden başlatılmasına gerek kalmadan dinamik yapılandırma güncellemelerine olanak tanır. Bu kılavuz, Spring Boot Config Server'ı nasıl kuracağınızı ve etkin bir şekilde kullanacağınızı açıklar.
+Spring Boot Config Server, dağıtılmış uygulamalar için merkezi yapılandırma yönetimi sağlar. Bu kılavuzda bir sunucu ve yapılandırmayı başlangıçta okuyan bir istemci kurulur.
 
 ---
 
 ## 🌟 Neden Config Server Kullanmalıyız?
 
-Bu bölümde Neden Config Server Kullanmalıyız? konusunu netleştirip uygulamada kullanacağınız temel noktaları özetliyoruz.
-
 - Merkezi Yapılandırma: Uygulama ayarlarını tek bir yerde yönetin.
-- Dinamik Güncellemeler: Yapılandırmaları hizmetleri yeniden başlatmadan güncelleyin.
+- Yapılandırma Yenileme: Ek istemci yapılandırması ve bir yenileme tetikleyicisiyle uygun bean'ler hizmet yeniden başlatılmadan değişiklikleri alabilir.
 - Environment Profilleri: Geliştirme, test ve üretim ortamları için farklı yapılandırmaları destekler.
 - Güvenlik ve Erişim Kontrolü: Hassas yapılandırmaları güvenli bir şekilde saklayın.
 - Git Entegrasyonu: Yapılandırma sürümlerini yönetmek ve izlemek için Git kullanın.
@@ -54,6 +52,7 @@ Aşağıdaki bileşenlerin sisteminizde yüklü olduğundan emin olun:
 - ☕ Java Development Kit (JDK) 17+
 - 📦 Maven veya Gradle yüklü
 - 📁 Git Deposu (Yapılandırmaları saklamak için)
+- Her birinde uyumlu Spring Cloud BOM tanımlanmış iki ayrı Spring Boot projesi. Örneğin Spring Boot 3.5.x, Spring Cloud 2025.0.x kullanır; [uyumluluk tablosunu](https://spring.io/projects/spring-cloud/) kontrol edin. Her iki projeye Spring Web ekleyin; Kotlin kullanırken Kotlin Spring eklentisini de ekleyin.
 
 ---
 
@@ -145,7 +144,7 @@ spring:
 
 Git deposunda (`config-repo`) bir `application.yml` dosyası oluşturun:
 
-```yaml filename="config.yml"
+```yaml filename="application.yml"
 config.key: 'Merhaba, Config Server!'
 ```
 
@@ -200,8 +199,6 @@ Beklenen Çıktı:
 
 ## 🛠️ Adım 5: İstemci Uygulamayı Yapılandırma
 
-Bu bölümde Adım 5: İstemci Uygulamayı Yapılandırma konusunu netleştirip uygulamada kullanacağınız temel noktaları özetliyoruz.
-
 ### Bağımlılıkları Ekleme
 
 Bu adımda istemcinin Config Server üzerinden merkezi ayarları çekebilmesi için gerekli starter bağımlılığını ekliyoruz.
@@ -223,20 +220,21 @@ implementation 'org.springframework.cloud:spring-cloud-starter-config'
 
 ### İstemci Uygulama Yapılandırması
 
-İstemci uygulamanın `bootstrap.yml` dosyasına aşağıdaki ayarları ekleyin:
+İstemcinin `application.yml` dosyasına aşağıdakileri ekleyin. İstemci başlatılırken sunucunun erişilebilir olması gerekir:
 
 ```yaml filename="application.yml"
 spring:
   application:
     name: config-client
-  cloud:
-    config:
-      uri: http://localhost:8888
+  config:
+    import: 'configserver:http://localhost:8888'
 ```
 
 ### İstemci Uygulama Kodu
 
-Aşağıdaki örnek, İstemci Uygulama Kodu için pratik bir bağlam sunar ve doğrudan uygulanabilir.
+İstemci kodu, Config Server'dan aldığı ayarı kullanır.
+
+Bu istemci değeri başlangıçta okur; sonraki değişiklikleri otomatik olarak izlemez veya uygulamaz. Uygun bean'leri yeniden başlatmadan yenilemek için `@RefreshScope` gibi yenileme davranışı ve bir yenileme tetikleyicisi yapılandırın; Actuator refresh endpoint'i erişime açılırsa güvenliğini sağlayın. Bu adımlar örneğin kapsamı dışındadır. Ayrıntılar için [Spring Cloud yenileme belgelerine](https://docs.spring.io/spring-cloud-commons/reference/4.3/spring-cloud-commons/application-context-services.html#refresh-scope) bakın.
 
 :::tabs
 @tab Java [icon=java]
@@ -335,4 +333,4 @@ Konfigürasyon Değeri: Merhaba, Config Server!
 
 ## 🏁 Sonuç
 
-Artık Spring Boot Config Server için üretim odaklı bir Spring Boot temeliniz var. Sonraki adımda ayarları kendi domainine uyarlayıp test ve gözlemlenebilirlik katmanını ekleyerek gerçek trafik altında doğrulayın.
+Config Server ayarları yapılandırma deposundan okuyor; istemci ise bunları Spring Cloud Config üzerinden alıyor. Örneği denerken sunucuyu istemciden önce başlatın.

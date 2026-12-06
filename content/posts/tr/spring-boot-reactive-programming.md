@@ -34,8 +34,6 @@ Spring Boot ile Reaktif Programlama, geliştiricilere bloklamayan, olay güdüml
 
 ## 🌟 Neden Reaktif Programlama Kullanmalıyız?
 
-Bu bölümde Neden Reaktif Programlama Kullanmalıyız? konusunu netleştirip uygulamada kullanacağınız temel noktaları özetliyoruz.
-
 - Eşzamansız & Bloklamayan İşleme: Birden fazla isteği iş parçacıklarını bloklamadan verimli bir şekilde yönetin.
 - Daha İyi Ölçeklenebilirlik: Daha az kaynak kullanarak daha fazla eşzamanlı kullanıcıyı destekleyin.
 - Olay Güdümlü Model: Mikro hizmetler, gerçek zamanlı uygulamalar ve veri akışı işleme için idealdir.
@@ -56,6 +54,8 @@ Bu bölümde Neden Reaktif Programlama Kullanmalıyız? konusunu netleştirip uy
 ## 🛠️ Adım 1: Bağımlılıkları Ekleyin
 
 Spring WebFlux bağımlılığını `pom.xml` veya `build.gradle` dosyanıza ekleyin.
+
+Spring Initializr ile oluşturulmuş bir Spring Boot uygulamasıyla başlayın. Controller'ın bulunması için uygulama sınıfını `com.example.reactive` paketinde tutun; Kotlin projelerinde Kotlin Spring eklentisi de gereklidir.
 
 Maven:
 
@@ -81,9 +81,10 @@ Mono ve Flux kullanarak bloklamayan bir REST endpoint'i tanımlayın.
 :::tabs
 @tab Java [icon=java]
 
-```java filename="ReaktifController.java"
-package com.example.reaktif;
+```java filename="ReactiveController.java"
+package com.example.reactive;
 
+import org.springframework.http.MediaType;
 import org.springframework.web.bind.annotation.*;
 import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
@@ -92,17 +93,17 @@ import java.time.Duration;
 import java.util.List;
 
 @RestController
-@RequestMapping("/reaktif")
-public class ReaktifController {
+@RequestMapping("/reactive")
+public class ReactiveController {
 
     @GetMapping("/mono")
     public Mono<String> getMono() {
         return Mono.just("Reaktif Mono'dan Merhaba!");
     }
 
-    @GetMapping("/flux")
+    @GetMapping(value = "/flux", produces = MediaType.TEXT_EVENT_STREAM_VALUE)
     public Flux<String> getFlux() {
-        return Flux.fromIterable(List.of("Merhaba", "Reaktif", "Dünya"))
+        return Flux.fromIterable(List.of("Merhaba", "Reaktif", "Flux", "Dünyası"))
                    .delayElements(Duration.ofSeconds(1));
     }
 }
@@ -110,26 +111,27 @@ public class ReaktifController {
 
 @tab Kotlin [icon=kotlin]
 
-```kotlin filename="ReaktifController.kt"
-package com.example.reaktif
+```kotlin filename="ReactiveController.kt"
+package com.example.reactive
 
+import org.springframework.http.MediaType
 import org.springframework.web.bind.annotation.*
 import reactor.core.publisher.Flux
 import reactor.core.publisher.Mono
 import java.time.Duration
 
 @RestController
-@RequestMapping("/reaktif")
-class ReaktifController {
+@RequestMapping("/reactive")
+class ReactiveController {
 
     @GetMapping("/mono")
     fun getMono(): Mono<String> {
         return Mono.just("Reaktif Mono'dan Merhaba!")
     }
 
-    @GetMapping("/flux")
+    @GetMapping(value = ["/flux"], produces = [MediaType.TEXT_EVENT_STREAM_VALUE])
     fun getFlux(): Flux<String> {
-        return Flux.just("Merhaba", "Reaktif", "Dünya")
+        return Flux.just("Merhaba", "Reaktif", "Flux", "Dünyası")
             .delayElements(Duration.ofSeconds(1))
     }
 }
@@ -157,14 +159,12 @@ gradle bootRun
 
 ## 🧪 API'yi Test Etme
 
-Bu bölümde API'yi Test Etme konusunu netleştirip uygulamada kullanacağınız temel noktaları özetliyoruz.
-
 ### Mono Endpoint Testi:
 
 Bu kontrol adımı, endpoint davranışının beklenen çıktı ile uyumunu doğrulamak için kullanılır.
 
 ```bash
-curl -X GET http://localhost:8080/reaktif/mono
+curl -X GET http://localhost:8080/reactive/mono
 ```
 
 Beklenen çıktı:
@@ -178,19 +178,23 @@ Reaktif Mono'dan Merhaba!
 Bu kontrol adımı, endpoint davranışının beklenen çıktı ile uyumunu doğrulamak için kullanılır.
 
 ```bash
-curl -X GET http://localhost:8080/reaktif/flux
+curl -N http://localhost:8080/reactive/flux
 ```
 
 Beklenen çıktı (her kelime için 1 saniyelik gecikme ile):
 
 ```plaintext filename="snippet.txt"
-Merhaba
-Reaktif
-Dünya
+data:Merhaba
+
+data:Reaktif
+
+data:Flux
+
+data:Dünyası
 ```
 
 ---
 
 ## 🏁 Sonuç
 
-Artık Spring Boot Reaktif Programlama için üretim odaklı bir Spring Boot temeliniz var. Sonraki adımda ayarları kendi domainine uyarlayıp test ve gözlemlenebilirlik katmanını ekleyerek gerçek trafik altında doğrulayın.
+WebFlux controller, tek değer içeren bir `Mono` ve birden fazla gecikmeli değer içeren bir `Flux` döndürüyor. Yanıtları karşılaştırmak için iki endpoint'i de çağırın.

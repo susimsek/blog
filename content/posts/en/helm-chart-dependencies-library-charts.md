@@ -1,5 +1,5 @@
 ---
-title: 'Helm Chart Dependencies: Subcharts, Conditions, and Lock Files'
+title: 'Managing Helm Chart Dependencies'
 publishedDate: '2026-11-26'
 category:
   id: programming
@@ -113,6 +113,62 @@ grep -n '^  replicas:' /tmp/checkout-enabled.yaml
 
 The Deployment counts should be `1` and `2`. The last command should show replica values `2` for the child and `1` for the parent. `helm template` renders manifests on the local machine and does not contact a Kubernetes cluster. Review the rendered names, image references, resource requests, and Secrets before using a dependency in a real release. Do not put credentials in committed values files.
 
+### Share Helpers with a Library Chart
+
+An application subchart renders its own resources; a library chart supplies named templates that an application chart can include. Create a library beside `checkout`:
+
+```bash
+mkdir -p common-labels/templates
+```
+
+Save these two files in `common-labels/` and `common-labels/templates/` respectively:
+
+```yaml filename="Chart.yaml"
+apiVersion: v2
+name: common-labels
+version: 0.1.0
+type: library
+```
+
+```gotemplate filename="_labels.tpl"
+{{- define "common-labels.labels" -}}
+app.kubernetes.io/instance: {{ .Release.Name | quote }}
+app.kubernetes.io/managed-by: {{ .Release.Service | quote }}
+{{- end -}}
+```
+
+Add this entry to the existing `dependencies` list in `checkout/Chart.yaml`, keeping the `hello-world` entry already there:
+
+```yaml
+- name: common-labels
+  version: '0.1.0'
+  repository: 'file://../common-labels'
+```
+
+Create `checkout/templates/library-demo.yaml` to use the helper in a parent-owned resource:
+
+```gotemplate filename="library-demo.yaml"
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ .Release.Name }}-library-demo
+  labels:
+    {{- include "common-labels.labels" . | nindent 4 }}
+data:
+  enabled: 'true'
+```
+
+Update the lock and render again:
+
+```bash
+helm dependency update ./checkout
+helm lint --strict ./checkout
+helm template checkout ./checkout > /tmp/checkout-library.yaml
+grep -A 5 '^  name: checkout-library-demo$' /tmp/checkout-library.yaml
+```
+
+The ConfigMap should include `app.kubernetes.io/instance: "checkout"` and `app.kubernetes.io/managed-by: "Helm"`. The library itself creates no resource; the parent template creates the ConfigMap. Commit the library source and updated `Chart.lock` together, and use `helm dependency build` in CI with the same relative directory layout. See Helm's [library chart guide](https://helm.sh/docs/topics/library_charts/).
+
 ## 🛠️ Step 5: Choose the Right Release Boundary
 
 An umbrella chart is appropriate when the parent application and its dependency are normally deployed, upgraded, and rolled back together. The parent release then provides one values interface and a single operation for the grouped resources. That convenience also creates a shared lifecycle: changing a subchart can affect the whole release, and a rollback returns the release's chart configuration rather than undoing arbitrary external side effects.
@@ -123,7 +179,7 @@ The walkthrough rendered locally, so it created no cluster resources. If the cha
 
 ```bash
 helm repo remove helm-examples # only if you added it for this tutorial
-rm -rf ./checkout /tmp/checkout-disabled.yaml /tmp/checkout-enabled.yaml
+rm -rf ./checkout ./common-labels /tmp/checkout-disabled.yaml /tmp/checkout-enabled.yaml /tmp/checkout-library.yaml
 ```
 
 ---

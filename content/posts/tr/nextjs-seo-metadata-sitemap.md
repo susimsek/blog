@@ -1,5 +1,5 @@
 ---
-title: 'Next.js ile SEO: Metadata, Open Graph, Sitemap ve Robots.txt'
+title: 'Statik Next.js Sitelerinde SEO'
 publishedDate: '2026-12-05'
 category:
   id: programming
@@ -33,6 +33,7 @@ Next.js, tür güvenli bir Metadata API ve App Router dosya kuralları sunar. Sa
 - Next.js 16.4.5 veya uyumlu bir Next.js 16 App Router projesi, TypeScript ve Node.js 26.13 ya da üzeri.
 - `output: 'export'` ile yapılandırılmış statik export ve `https://www.example.com` gibi kök alan adı production URL’si.
 - `src/app` dizini ve build-time verisini `src/lib` altına ekleme izni.
+- Sitemap `/` adresini içerdiğinden `src/app/page.tsx` konumunda herkese açık bir ana sayfa.
 - `public/images/site-share.png` yolunda public 1200 × 630 paylaşım görseli ve aşağıda başvurulan route görselleri.
 
 Aşağıdaki dosya adları taban adlarıdır. Sırasıyla `src/app/layout.tsx`, `src/lib/seo-pages.ts`, `src/app/guides/[slug]/page.tsx`, `src/app/sitemap.ts` ve `src/app/robots.ts` yollarına yerleştirin. Örneklerde bu repodaki gibi export dizininin `build` olduğu varsayılıyor; standart bir Next.js projesinde varsayılan dizin genellikle `out` olur.
@@ -41,8 +42,9 @@ Aşağıdaki dosya adları taban adlarıdır. Sırasıyla `src/app/layout.tsx`, 
 
 Bir Server Component layout veya page dosyasından `Metadata` nesnesi dışa aktarın. Başlık şablonunu, anlaşılır bir varsayılan açıklamayı ve production canonical origin’ini `metadataBase` alanında belirleyin. Next.js, göreli metadata URL’lerini bu temel adresle tamamlar. Root layout içinde canonical URL’yi `/` olarak ayarlamayın; alt sayfalar ana sayfanın canonical değerini devralabilir. Bir sonraki adımda her route için kendi canonical URL’sini tanımlayacağız. Bu dışa aktarımlar Server Component API’leridir; layout dosyasına `'use client'` eklemeyin. Ayrıntılar için [Metadata API başvurusuna](https://nextjs.org/docs/app/api-reference/functions/generate-metadata) bakın.
 
-```typescript filename="layout.tsx"
+```tsx filename="layout.tsx"
 import type { Metadata } from 'next';
+import type { ReactNode } from 'react';
 
 export const metadata: Metadata = {
   metadataBase: new URL('https://www.example.com'),
@@ -66,6 +68,14 @@ export const metadata: Metadata = {
     images: ['/images/site-share.png'],
   },
 };
+
+export default function RootLayout({ children }: { children: ReactNode }) {
+  return (
+    <html lang="en">
+      <body>{children}</body>
+    </html>
+  );
+}
 ```
 
 Örnek alan adını ve açıklamaları kendi sitenize göre değiştirin. `metadataBase`, dağıtım zamanında tahmin edilecek bir değer değildir: build, kullanıcıların ve crawler’ların erişeceği origin ile alınmalıdır. Önizleme ve production farklı alan adları kullanıyorsa değeri doğrulanmış bir build ortam değişkeninden alın. Her açıklamayı ilgili sayfaya özgü tutun; site genelindeki varsayılan değer bir yedektir, route metadata’sının yerine geçmez.

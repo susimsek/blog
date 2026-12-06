@@ -58,14 +58,14 @@ Maven:
 ```xml filename="pom.xml"
 <dependency>
   <groupId>org.springframework.boot</groupId>
-  <artifactId>spring-boot-starter</artifactId>
+  <artifactId>spring-boot-starter-web</artifactId>
 </dependency>
 ```
 
 Gradle:
 
 ```groovy filename="build.gradle"
-implementation 'org.springframework.boot:spring-boot-starter'
+implementation 'org.springframework.boot:spring-boot-starter-web'
 ```
 
 ---
@@ -136,7 +136,6 @@ Controller
 package com.example.demo.controller;
 
 import com.example.demo.service.UserService;
-import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -144,13 +143,16 @@ import org.springframework.web.bind.annotation.RestController;
 
 @RestController
 @RequestMapping("/api/users")
-@RequiredArgsConstructor
 public class UserController {
 
     private final UserService userService;
 
+    public UserController(UserService userService) {
+        this.userService = userService;
+    }
+
     @GetMapping("/{id}")
-    public String getUserById(@PathVariable String id) {
+    public String getUserById(@PathVariable("id") String id) {
         return userService.getUserById(id);
     }
 
@@ -181,7 +183,7 @@ class UserController(
 ) {
 
     @GetMapping("/{id}")
-    fun getUserById(@PathVariable id: String): String = userService.getUserById(id)
+    fun getUserById(@PathVariable("id") id: String): String = userService.getUserById(id)
 
     @GetMapping
     fun getAllUsers(): String = userService.getAllUsers()
@@ -231,4 +233,4 @@ curl -X GET http://localhost:8080/api/users/1
 
 ## 🏁 Sonuç
 
-Artık Dependency Injection için üretim odaklı bir Spring Boot temeliniz var. Sonraki adımda ayarları kendi domainine uyarlayıp test ve gözlemlenebilirlik katmanını ekleyerek gerçek trafik altında doğrulayın.
+Controller servisini dependency injection ile alıyor; böylece nesne oluşturma işi istek işleyicisinden ayrılıyor. Enjekte edilen servisi görmek için endpoint'i çağırın.

@@ -35,18 +35,19 @@ Use this rule set to keep every article at a modern, professional developer-blog
 
 ### A) Structural contract (all posts)
 
-1. `title` is specific and searchable; `summary` clearly states outcome and stays concise.
-2. After frontmatter, include a short opening paragraph (2-4 sentences) that frames problem + value.
-3. First main section is always `## 🌟 ...` and explains either:
+1. `title` names the technology and the actual reader outcome; keep it concise and comparable with existing titles. Prefer roughly 45-65 characters when natural, not a hard truncation; omit lists of implementation details that belong in the summary or headings. Avoid clickbait and unsupported claims such as "production-ready".
+2. `summary` states the concrete task and scope in natural language, without repeating the title verbatim or promising guarantees the article does not demonstrate. Keep EN/TR meaning aligned and update both Markdown and indexes.
+3. After frontmatter, include a short opening paragraph (2-4 sentences) that frames problem + value.
+4. First main section is always `## 🌟 ...` and explains either:
    - what the reader will learn, or
    - why this approach matters.
-4. `## 📋 Prerequisites` / `## 📋 Gereksinimler` must exist and be explicit.
-5. Tutorial / implementation posts use sequential step headings (`## 🛠️/🧪/▶️ Step N` or `Adım N`).
-6. `gaming` category posts do not use `Step N` / `Adım N` in headings. Use short editorial section titles instead (for example `## 🛠️ Official Facts`, `## 🛠️ Gameplay Pitch`, `## 🎬 Media`).
-7. Each `##` section must contain real content (no empty headings).
-8. End with a single `## 🏁 Conclusion` / `## 🏁 Sonuç`:
+5. `## 📋 Prerequisites` / `## 📋 Gereksinimler` must exist and be explicit.
+6. Tutorial / implementation posts use sequential step headings (`## 🛠️/🧪/▶️ Step N` or `Adım N`).
+7. `gaming` category posts do not use `Step N` / `Adım N` in headings. Use short editorial section titles instead (for example `## 🛠️ Official Facts`, `## 🛠️ Gameplay Pitch`, `## 🎬 Media`).
+8. Each `##` section must contain real content (no empty headings).
+9. End with a single `## 🏁 Conclusion` / `## 🏁 Sonuç`:
    - one concise synthesis paragraph,
-   - one practical next step for production hardening.
+   - a concrete limitation or next step when useful.
 
 ### B) Readability & prose quality
 
@@ -57,9 +58,10 @@ Use this rule set to keep every article at a modern, professional developer-blog
 5. Avoid duplicate/redundant wording (e.g., repeated “Spring Boot” phrases in conclusions).
 6. For new articles and substantial prose edits, do a humanizer pass in both locales. Use the [Humanizer skill](https://github.com/blader/humanizer) and its source, [Wikipedia's Signs of AI writing](https://en.wikipedia.org/wiki/Wikipedia:Signs_of_AI_writing), as editorial references, not as an AI detector or a rigid checklist:
    - Look for staged openers, empty emphasis or conclusions, repeated claims, forced three-part lists, generic transitions, inflated importance, and excessive dash or bold-label use.
-   - Rewrite or remove a pattern only when it adds no useful meaning. Keep real contrasts, meaningful lists, emphasis, and the author's natural voice.
+   - Rewrite or remove a pattern only when it adds no useful meaning. Keep real contrasts, meaningful lists, emphasis, the author's natural voice, and the repo's required heading conventions; Humanizer is not an AI detector.
    - Preserve factual claims, technical meaning, citations, names, versions, and EN/TR parity. Do not invent anecdotes or details to make prose sound more human.
    - Leave code blocks, inline code, commands, filenames, links, and frontmatter values unchanged. The goal is clear, reader-focused writing, not evading AI detectors.
+7. Prefer the author's established direct developer voice over promotional language, formulaic section introductions, repeated conclusions, or invented personal experience. Do not pad a short article simply to increase its length.
 
 ### C) Professional editing checks
 
@@ -67,6 +69,23 @@ Use this rule set to keep every article at a modern, professional developer-blog
 2. Keep terminology consistent across the post (same concept, same naming).
 3. Validation/testing instructions should include expected behavior (not just commands).
 4. Conclusion should not be generic filler; it must summarize the delivered architecture/pattern.
+5. Follow every runnable example from a clean starting point: specify prerequisites and compatible versions, dependencies, filenames and necessary imports or definitions. Clearly label partial snippets and connect them to complete examples; do not use an ellipsis to stand in for omitted executable code. Include representative commands, expected output or observable behavior, and cleanup where relevant.
+6. Exercise examples with the relevant compiler, test suite, linter, or local environment where feasible. If a dependency or external service prevents execution, disclose the unverified scope rather than implying the code was tested. Check security and version-sensitive claims against current official documentation.
+7. Review translations as equivalent technical instructions, including defaults, commands, filenames and safety caveats; preserve identifiers, URLs and publication dates when editing. Sync metadata and RSS/backend only when required by the changed content and verify the target environment before writing.
+
+### Editorial references and review workflow
+
+- Use [Google's sample code guidance](https://developers.google.com/tech-writing/two/sample-code), [Microsoft's code example guidance](https://learn.microsoft.com/en-us/style-guide/developer-content/code-examples), [Microsoft's voice guidance](https://learn.microsoft.com/en-us/contribute/content/style-quick-start), and [Better Programming's tutorial writing advice](https://medium.com/better-programming/write-better-programming-tutorials-5619b9cf5ca2) as references, not generic templates to reproduce.
+- Identify the intended reader, problem, result, and scope before editing. Compare with earlier author-written articles, preserve the author's voice and technical distinctions, and remove unsupported claims instead of inventing anecdotes or padding.
+- State expected background when it matters. For performance comparisons, document measured results, baseline and conditions; qualify or remove claims that have not been measured.
+- Trace each tutorial from prerequisites through setup, source files, execution, verification and cleanup. Test the complete example, not only isolated snippets. For partial examples, identify what is omitted and where the missing pieces come from.
+- Make the demonstrated flow self-contained: when a test or client calls an API, include or link to the matching endpoint and its required service, data model, dependencies and configuration. Verify that paths, request and response shapes, imports, filenames and test assertions agree across steps and locales. Add missing material when needed rather than merely describing a broken or incomplete example.
+- In longer tutorials, add observable checkpoints after important setup, connectivity or deployment steps so readers can find failures early. An independent reader review can help identify missing context, but does not replace running the example.
+- Explain why important choices were made, the behavior readers should observe, and meaningful limitations or failure modes. Prefer concrete instructions over generic assurances; distinguish a local demonstration from a production deployment.
+- Make commands copyable: omit shell prompt markers, separate output from commands, and explain placeholders and the environment in which each command runs. Put any necessary warning for insecure demo-only settings next to the example and explain the safer alternative.
+- Where a substantial example benefits from maintenance or version coverage, keep a complete testable source or fixture and verify that the article's excerpts match it. This is not necessary for every short snippet.
+- Review title, summary, section headings, code and translations together. Record versions, environment, commands, results and reasons for skipped checks; report metadata checks separately from code execution and external-service tests. Re-run the content and derived-artifact checks after editing.
+- See the [Kubernetes documentation style guide](https://github.com/kubernetes/website/blob/1ca71da6203269e1e553a1c80e9e879a4bc31d29/content/en/docs/contribute/style/style-guide.md) and [MDN code style guidance](https://github.com/mdn/content/blob/1529219f77173c07df568b8aa55caab4ae1f3cce/files/en-us/mdn/writing_guidelines/code_style_guide/index.md) for command presentation and secure examples.
 
 ### Batch standardization flow
 
@@ -75,8 +94,7 @@ Use this rule set to keep every article at a modern, professional developer-blog
 node .agents/skills/blog-content-authoring/scripts/standardize-posts.mjs --dry-run
 node .agents/skills/blog-content-authoring/scripts/standardize-posts.mjs
 
-# 2) Professional, non-generic conclusions (rewrite mode)
-node .agents/skills/blog-content-authoring/scripts/standardize-conclusions.mjs --rewrite
+# Review proposed changes before applying; rewrite conclusions individually.
 ```
 
 ## Image Standards
@@ -306,6 +324,9 @@ Keep headings consistent across posts:
 - **Prerequisites**
   - EN: `## 📋 Prerequisites`
   - TR: `## 📋 Gereksinimler`
+- **Media / video**
+  - EN: `## 🎬 Media`
+  - TR: `## 🎬 Medya`
 - **Steps**
   - Build/implementation step:
     - EN: `## 🛠️ Step N: ...`
@@ -326,7 +347,7 @@ Apply these rules for all EN/TR post markdown files:
 
 - TOC is main-section oriented: keep **main sections as `##` only**.
 - Use `###` for sub-sections (examples, controller snippets, notes).
-- Every `###` heading must be followed by a short editorial lead-in (1-2 sentences) that explains intent/value before code/list blocks.
+- Add a short lead-in before a code or list block when it gives necessary context; do not repeat the heading or add filler solely to satisfy a fixed structure.
 - Do not use `####` and deeper levels; collapse them to `###`.
 - If a section title is plain (non-step/non-standard emoji), prefer making it a sub-section (`###`) rather than a new `##`.
 - Keep body/list text plain; avoid bold emphasis markers (`**text**`, `__text__`) in prose.
@@ -350,19 +371,7 @@ All posts should end with a short, consistent conclusion section:
 - EN: `## 🏁 Conclusion`
 - TR: `## 🏁 Sonuç`
 
-Template (EN):
-
-- “This setup delivers a robust, production-ready … by combining …”
-
-Template (TR):
-
-- “Bu kurulum, … için sağlam ve üretim‑hazır bir yaklaşım sunar; …”
-
-You can batch-apply this standard to all posts with:
-
-```bash
-node .agents/skills/blog-content-authoring/scripts/standardize-conclusions.mjs
-```
+Write a specific conclusion in the author's voice. Recap what the reader actually built and, when useful, mention a concrete limitation or next step. Do not apply a generic conclusion template across articles or claim production readiness without evidence.
 
 ## Add a New Post (Step-by-Step)
 

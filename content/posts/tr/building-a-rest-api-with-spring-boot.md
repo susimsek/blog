@@ -22,7 +22,7 @@ topics:
     color: 'green'
   - id: 'rest-api'
     name: 'REST API'
-    color: 'orange'
+    color: 'blue'
 ---
 
 Spring Boot, RESTful web servislerini hızlı ve kolay bir şekilde geliştirmek için mükemmel bir araçtır. Bu yazıda, Spring Boot kullanarak bir REST API'nin nasıl oluşturulacağını adım adım göreceğiz.
@@ -35,7 +35,7 @@ REST (Representational State Transfer), web servisleri tasarlamak için kullanı
 
 ### HTTP Yöntemleri
 
-Bu alt bölümde HTTP Yöntemleri için, sonraki örneği doğru okumayı kolaylaştıran kısa bir bağlam veriyoruz.
+Todo API, kaynakları okumak ve değiştirmek için bu HTTP yöntemlerini kullanır.
 
 | Yöntem | Açıklama                          | Örnek Endpoint |
 | ------ | --------------------------------- | -------------- |
@@ -68,6 +68,8 @@ Spring Boot projesini [Spring Initializr](https://start.spring.io/) kullanarak o
 
 Projeyi indirin, IDE'nizde açın ve çalıştırmaya hazırlanın.
 
+Kotlin için oluşturulan Kotlin Spring eklentisini ve Jackson Kotlin modülünü koruyun. Bellekteki liste uygulama her yeniden başladığında sıfırlanır.
+
 ---
 
 ## 🛠️ Adım 2: Model Sınıfı Oluşturma
@@ -96,7 +98,7 @@ public class Todo {
 package com.example.demo.model
 
 data class Todo(
-    var id: Long,
+    var id: Long = 0,
     var title: String,
     var completed: Boolean
 )
@@ -121,27 +123,29 @@ import org.springframework.web.bind.annotation.*;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.atomic.AtomicLong;
 
 @RestController
 @RequestMapping("/api/todos")
 public class TodoController {
 
-    private List<Todo> todos = new ArrayList<>();
+    private final List<Todo> todos = new ArrayList<>();
+    private final AtomicLong nextId = new AtomicLong(1);
 
     @GetMapping
-    public List<Todo> getAllTodos() {
-        return todos;
+    public synchronized List<Todo> getAllTodos() {
+        return new ArrayList<>(todos);
     }
 
     @PostMapping
-    public Todo createTodo(@RequestBody Todo todo) {
-        todo.setId((long) (todos.size() + 1));
+    public synchronized Todo createTodo(@RequestBody Todo todo) {
+        todo.setId(nextId.getAndIncrement());
         todos.add(todo);
         return todo;
     }
 
     @PutMapping("/{id}")
-    public Todo updateTodo(@PathVariable Long id, @RequestBody Todo updatedTodo) {
+    public synchronized Todo updateTodo(@PathVariable Long id, @RequestBody Todo updatedTodo) {
         Todo todo = todos.stream().filter(t -> t.getId().equals(id)).findFirst().orElse(null);
         if (todo != null) {
             todo.setTitle(updatedTodo.getTitle());
@@ -151,7 +155,7 @@ public class TodoController {
     }
 
     @DeleteMapping("/{id}")
-    public void deleteTodo(@PathVariable Long id) {
+    public synchronized void deleteTodo(@PathVariable Long id) {
         todos.removeIf(todo -> todo.getId().equals(id));
     }
 }
@@ -164,24 +168,29 @@ package com.example.demo.controller
 
 import com.example.demo.model.Todo
 import org.springframework.web.bind.annotation.*
+import java.util.concurrent.atomic.AtomicLong
 
 @RestController
 @RequestMapping("/api/todos")
 class TodoController {
 
     private val todos = mutableListOf<Todo>()
+    private val nextId = AtomicLong(1)
 
     @GetMapping
-    fun getAllTodos(): List<Todo> = todos
+    @Synchronized
+    fun getAllTodos(): List<Todo> = todos.toList()
 
     @PostMapping
+    @Synchronized
     fun createTodo(@RequestBody todo: Todo): Todo {
-        todo.id = (todos.size + 1).toLong()
+        todo.id = nextId.getAndIncrement()
         todos.add(todo)
         return todo
     }
 
     @PutMapping("/{id}")
+    @Synchronized
     fun updateTodo(@PathVariable id: Long, @RequestBody updatedTodo: Todo): Todo? {
         val todo = todos.find { it.id == id }
         todo?.apply {
@@ -192,6 +201,7 @@ class TodoController {
     }
 
     @DeleteMapping("/{id}")
+    @Synchronized
     fun deleteTodo(@PathVariable id: Long) {
         todos.removeIf { it.id == id }
     }
@@ -234,4 +244,4 @@ curl -X DELETE http://localhost:8080/api/todos/1
 
 ## 🏁 Sonuç
 
-Artık REST API Geliştirme için üretim odaklı bir Spring Boot temeliniz var. Sonraki adımda ayarları kendi domainine uyarlayıp test ve gözlemlenebilirlik katmanını ekleyerek gerçek trafik altında doğrulayın.
+Todo controller, CRUD işlemlerini HTTP üzerinden sunuyor. Modeli genişletmeden veya kalıcılık eklemeden önce her işlemi curl örnekleriyle kontrol edin.

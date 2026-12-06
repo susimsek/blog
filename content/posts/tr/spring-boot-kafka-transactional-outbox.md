@@ -81,11 +81,12 @@ CREATE TABLE outbox_event (
   attempts INTEGER NOT NULL DEFAULT 0,
   next_attempt_at TIMESTAMPTZ NOT NULL DEFAULT now(),
   locked_until TIMESTAMPTZ,
+  lease_id UUID,
   UNIQUE (aggregate_id, aggregate_sequence)
 );
 ```
 
-Serviste `eventId`, `aggregateId`, `sequence`, `type` ve `data` alanlarını içeren olayı serileştirin; ardından `JdbcTemplate` ile iki kaydı da ekleyin:
+Serviste `eventId`, `aggregateId`, `sequence`, `type` ve `data` alanlarını içeren olayı serileştirin; ardından `JdbcTemplate` ile iki kaydı da ekleyin. Bu bir kod parçasıdır: `EventEnvelope`, `toJson` ve enjekte edilen `jdbc` alanını uygulamanız için tanımlayın.
 
 ```java
 @Transactional
@@ -110,7 +111,7 @@ Sonraki olaylarda `1` değerini sabitlemek yerine domain modelinizde saklanan s�
 
 ## 🛠️ Adım 3: Olayları Lease ve Yeniden Denemelerle Röle Edin
 
-Zamanlanmış bir worker ile kayıtları tarayın. Kısa bir veritabanı transaction’ında uygun bir satırı alın, `locked_until` değerini ayarlayın ve Kafka’ya bağlanmadan önce claim transaction’ını commit edin. Aşağıdaki PostgreSQL sorgusu, aynı aggregate’in sonraki yayımlanmamış olaylarının öne geçmesini engellerken uygun ilk satırı atomik olarak claim eder:
+Zamanlanmış bir worker ile kayıtları tarayın. Her claim için yeni bir UUID üretin. Kısa bir veritabanı transaction’ında uygun bir satırı alın, lease süresini ve token’ı ayarlayın ve Kafka’ya bağlanmadan önce transaction’ı commit edin. UUID’yi sorgu parametresine bağlayın. Aşağıdaki PostgreSQL sorgusu, aynı aggregate’in sonraki yayımlanmamış olaylarının öne geçmesini engellerken uygun ilk satırı atomik olarak claim eder:
 
 ```sql
 WITH candidate AS (
@@ -130,23 +131,34 @@ WITH candidate AS (
   FOR UPDATE SKIP LOCKED
 )
 UPDATE outbox_event o
-SET locked_until = now() + interval '30 seconds'
+SET locked_until = now() + interval '30 seconds', lease_id = ?
 FROM candidate c
 WHERE o.event_id = c.event_id
 RETURNING o.*;
 ```
 
-Bu sorguyu kısa bir transaction içinde çalıştırın ve Kafka’ya bağlanmadan önce lease’i commit edin. Lease, sınırlandırılmış gönderim zaman aşımından uzun olmalı; uzun işlerde yenilenmelidir. PostgreSQL’in [`SELECT` belgeleri](https://www.postgresql.org/docs/current/sql-select.html) satır kilitleme seçeneklerini açıklar.
+Bu sorguyu kısa bir transaction içinde çalıştırın ve Kafka’ya bağlanmadan önce lease’i commit edin. Lease, sınırlandırılmış gönderim zaman aşımından uzun olmalı; uzun işlerde güncel token koşuluyla yenilenmelidir. PostgreSQL’in [`SELECT` belgeleri](https://www.postgresql.org/docs/current/sql-select.html) satır kilitleme seçeneklerini açıklar.
 
 Alınan payload’ı aggregate kimliğini key yaparak gönderin, ardından yeni bir veritabanı transaction’ında satırı yayımlandı olarak işaretleyin:
 
 ```java
 kafkaTemplate.send("orders.events", event.aggregateId().toString(), event.payload())
         .get(10, TimeUnit.SECONDS);
-outboxRepository.markPublished(event.eventId());
+int updated = outboxRepository.markPublished(event.eventId(), event.leaseId());
+if (updated == 0) {
+    throw new IllegalStateException("outbox lease lost after send");
+}
 ```
 
-Zaman aşımında veya gönderim hatasında satırı yayımlanmadı durumda bırakın; `attempts` değerini artırın, lease’i temizleyin veya süresinin dolmasını bekleyin ve üst sınırı olan üstel geri çekilmeyle `next_attempt_at` değerini ayarlayın. Başarısız gönderimi yayımlanmış olarak işaretlemeyin. Kafka kaydı kabul ettiği hâlde röle veritabanı güncellemesinden önce çökerse aynı olayı yeniden gönderir; bu beklenen bir tekrardır. İşlenemeyen bir olay kendi aggregate’inin sonraki olaylarını bloke eder. Sessizce atlamak yerine alarm verin, olayı düzeltin veya açıkça yeniden oynatın. Spring Kafka’nın [hata işleme belgelerinde](https://docs.spring.io/spring-kafka/reference/kafka/annotation-error-handling.html) listener hata işleyicileri ve geri çekilme seçenekleri açıklanır.
+`markPublished` metodunu koşullu güncellemeyle uygulayın ve etkilenen satır sayısını kontrol edin. Sırasıyla olay kimliğini ve claim UUID’sini bağlayın:
+
+```sql
+UPDATE outbox_event
+SET published_at = now(), locked_until = NULL, lease_id = NULL
+WHERE event_id = ? AND lease_id = ? AND published_at IS NULL;
+```
+
+Zaman aşımında veya gönderim hatasında satırı yayımlanmadı durumda bırakın; `attempts`, `next_attempt_at` ve lease alanlarını aynı olay kimliği ve lease token koşuluyla güncelleyin ve üst sınırı olan üstel geri çekilme kullanın. Sıfır satır, claim’in başka bir worker’a geçtiğini veya tamamlandığını gösterir; eski worker yeni durumu değiştirmemelidir. Başarısız gönderimi yayımlanmış olarak işaretlemeyin. Kafka kaydı kabul ettiği hâlde röle veritabanı güncellemesinden önce çökerse aynı olayı yeniden gönderir; bu beklenen bir tekrardır. İşlenemeyen bir olay kendi aggregate’inin sonraki olaylarını bloke eder. Sessizce atlamak yerine alarm verin, olayı düzeltin veya açıkça yeniden oynatın. Spring Kafka’nın [hata işleme belgelerinde](https://docs.spring.io/spring-kafka/reference/kafka/annotation-error-handling.html) listener hata işleyicileri ve geri çekilme seçenekleri açıklanır.
 
 ## 🧪 Adım 4: Tüketiciyi İdempotent Yapın ve Sırayı Koruyun
 
@@ -177,9 +189,11 @@ Inbox eklemesi ve iş etkisi aynı veritabanı transaction’ında olmalıdır. 
 
 ## 🧪 Adım 5: Hata Durumlarını Doğrulayın ve Outbox’ı İşletin
 
-Uygulamayı `./mvnw spring-boot:run` (veya `./gradlew bootRun`), testleri `./mvnw test` (veya `./gradlew test`) ile çalıştırın. Beklenen kontroller: başarısız sipariş transaction’ı iki kaydı da bırakmaz; Kafka kapalıyken commit edilmiş siparişler yayımlanmamış outbox satırları olarak kalır; Kafka açılınca röle bunları yayımlar; broker onayından sonra rölenin kapatılması tekrar oluşturabilir, ancak inbox iş etkisini bir kez uygular. Her sonucu doğrulamak için test çıktısını ve veritabanı kayıtlarını inceleyin.
+Bu parçalar tam bir uygulama değildir: önce envelope, repository, zamanlanmış röle, yeniden deneme güncellemeleri ve tüketicinin iş etkisini kendi projenizde uygulayın. Ardından o uygulamanın testlerini `./mvnw test` (veya `./gradlew test`) ile çalıştırın. Başarısız sipariş transaction’ının iki kaydı da bırakmadığını; Kafka kapalıyken commit edilmiş siparişlerin yayımlanmamış outbox satırları olarak kaldığını; Kafka açılınca rölenin bunları yayımladığını ve broker onayından sonra rölenin kapatılması tekrar oluştursa da inbox’ın iş etkisini bir kez uyguladığını kontrol edin. Ayrıca bir lease’in süresini doldurup satırı yeni token ile alın; eski token’ın güncellemesinin sıfır satır etkilediğini, yeni sahibin ise kaydı yayımlandı olarak işaretleyebildiğini doğrulayın. Her sonuç için test çıktısını ve veritabanı kayıtlarını inceleyin.
 
 En eski yayımlanmamış satırın yaşını, yeniden deneme sayılarını, lease süre aşımlarını ve consumer lag değerini izleyin. Yayımlanmış satırları yalnızca replay ve denetim saklama süreniz sona erdikten sonra silin; uzun kilitlerden kaçınmak için küçük gruplar kullanın. Örneğin saklama sınırından eski en fazla 1.000 satırı CTE ile seçip bu kimlikleri silin ve hiç satır kalmayana kadar tekrarlayın. Olay payload’larını sürümleyin ve şema değişikliklerinin çalışan tüketiciler tarafından okunabildiğinden emin olun.
+
+---
 
 ## 🏁 Sonuç
 

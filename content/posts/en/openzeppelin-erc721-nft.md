@@ -226,7 +226,7 @@ Run both commands from the project root:
 
 ```bash
 forge build
-forge test -vv
+forge test --match-contract IremCollectionTest -vv
 ```
 
 The build should report `Compiler run successful!`; the test output should show six passing test functions and no failures. The constructor test checks both an empty URI and one without a trailing slash. Another test fills all 100 token IDs to verify the cap. The suite runs on Foundry's local EVM: it does not publish metadata, connect a wallet, or deploy the collection to a testnet.

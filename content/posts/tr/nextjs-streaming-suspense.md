@@ -28,13 +28,15 @@ Streaming, sunucunun yanıtın hazır olan bölümlerini daha yavaş bölümler 
 
 - Sunucu çalışma ortamında çalışan Next.js 16 App Router projesi ve Node.js.
 - TypeScript, async function ve React component'leri hakkında temel bilgi.
-- `REVIEWS_API_URL` olarak tanımlanmış bir yorum API endpoint'i.
+- `REVIEWS_API_URL` olarak tanımlanmış, `id`, `author` ve `body` alanları string olan nesnelerden oluşan JSON dizisi döndüren bir yorum API endpoint'i.
 
 Örnek, her sunucu render'ında güncel yorumları ister. Gerçek API kimlik doğrulaması gerektiriyorsa doğrulama ve yanıt şeması kontrollerini ekleyin.
 
 ## 🛠️ Adım 1: Yavaş İsteği Kendi Component'ine Taşıyın
 
 Yorumlar için async Server Component oluşturun. İsteği bu component yönettiği için sayfa, gecikmesi muhtemel bölümü tam olarak çevreleyen bir sınır ekleyebilir.
+
+Örneğin `reviews.tsx`, `page.tsx` ve `loading.tsx` dosyalarını birlikte `app/product/` altına koyun; route `/product` olur.
 
 ```tsx filename="reviews.tsx"
 type Review = {
@@ -60,7 +62,7 @@ export async function Reviews() {
     <ul>
       {reviews.map(review => (
         <li key={review.id}>
-          <h2>{review.author}</h2>
+          <h3>{review.author}</h3>
           <p>{review.body}</p>
         </li>
       ))}
@@ -117,14 +119,14 @@ export default function Loading() {
 
 ## 🧪 Adım 4: İki Render Durumunu Gözlemleyin
 
-Sunucuda `REVIEWS_API_URL` değerini ayarlayıp uygulamayı `next dev` ile çalıştırın. Kısa süre geciken bir test endpoint'i kullanıp route'u açın.
+Sunucuda `REVIEWS_API_URL` değerini ayarlayıp uygulamayı `pnpm dev` ile çalıştırın. Kısa süre geciken bir test endpoint'i kullanıp `/product` route'unu açın.
 
 - Ürün başlığı ve özeti, yorum yanıtı tamamlanmadan görünmelidir.
 - İstek beklerken yorum bölümünde `Loading reviews...` görünmelidir.
 - Fallback, API'den gelen yazar adları ve yorum metniyle değiştirilmelidir.
 - İstek hata verirse en yakın route hata sınırı hatayı yönetmelidir; Suspense bekleyen işleri gösterir, hata yönetimi yapmaz.
 
-Hedef dağıtım ayarıyla `next build` komutunu da çalıştırın. Statik dışa aktarım, istek anında sunucu verisini akıtamaz; bu örnek için desteklenen bir sunucu dağıtımı kullanın.
+Hedef dağıtım ayarıyla `pnpm build` komutunu da çalıştırın. Statik dışa aktarım, istek anında sunucu verisini akıtamaz; bu örnek için desteklenen bir sunucu dağıtımı kullanın. Dağıtılan ortamı da sınayın: reverse proxy, barındırma ortamı veya tarayıcı yanıtı tamponlayabilir; yerelde görülen fallback üretimde parçalı aktarımı kanıtlamaz.
 
 ---
 

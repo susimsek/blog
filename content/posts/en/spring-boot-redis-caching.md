@@ -34,8 +34,6 @@ Redis is a powerful in-memory data store often used for caching, messaging, and 
 
 ## 🌟 Why Use Redis?
 
-In this section, we clarify Why Use Redis? and summarize the key points you will apply in implementation.
-
 - High Performance: Redis provides extremely low latency for read and write operations.
 - Versatile Data Structures: Supports strings, hashes, lists, sets, and more.
 - Scalability: Ideal for distributed caching and real-time analytics.
@@ -51,16 +49,25 @@ In this section, we clarify Why Use Redis? and summarize the key points you will
 - 📦 Maven or Gradle installed
 - 🔤 A Java IDE (e.g., IntelliJ IDEA, Eclipse)
 - 💠 Redis Server installed and running locally or accessible via a network
+- A Spring Boot 3.x project with dependency management; for Kotlin, use a project configured with the Kotlin Spring plugin.
 
 ---
 
 ## 🛠️ Step 1: Add Dependencies
 
-To integrate Redis into your Spring Boot project, add the following dependencies:
+Add these dependencies to your Spring Boot 3.x project. The web starter provides the controller and embedded server, while the cache and Redis starters provide caching and the Redis connection. The Java example uses an explicit constructor, so Lombok is not required.
 
 - Maven:
 
 ```xml filename="pom.xml"
+<dependency>
+  <groupId>org.springframework.boot</groupId>
+  <artifactId>spring-boot-starter-web</artifactId>
+</dependency>
+<dependency>
+  <groupId>org.springframework.boot</groupId>
+  <artifactId>spring-boot-starter-cache</artifactId>
+</dependency>
 <dependency>
   <groupId>org.springframework.boot</groupId>
   <artifactId>spring-boot-starter-data-redis</artifactId>
@@ -70,6 +77,8 @@ To integrate Redis into your Spring Boot project, add the following dependencies
 - Gradle:
 
 ```groovy filename="build.gradle"
+implementation 'org.springframework.boot:spring-boot-starter-web'
+implementation 'org.springframework.boot:spring-boot-starter-cache'
 implementation 'org.springframework.boot:spring-boot-starter-data-redis'
 ```
 
@@ -84,16 +93,18 @@ Set up the Redis connection in your `application.properties` or `application.yml
 Use this configuration as a baseline and adjust values for your local or production environment.
 
 ```properties filename="application.properties"
-spring.redis.host=localhost
-spring.redis.port=6379
+spring.data.redis.host=localhost
+spring.data.redis.port=6379
 ```
 
-For advanced setups, such as password authentication or SSL, add these properties:
+For a Redis server configured for password authentication and TLS, add these properties instead of hard-coding a password:
 
 ```properties filename="application.properties"
-spring.redis.password=yourpassword
-spring.redis.ssl=true
+spring.data.redis.password=${REDIS_PASSWORD}
+spring.data.redis.ssl.enabled=true
 ```
+
+Set `REDIS_PASSWORD` in the application's environment and configure the JVM to trust the server certificate. A plain local Redis server without TLS or authentication should use only the host and port settings above.
 
 ---
 
@@ -222,15 +233,17 @@ Create a REST controller to expose the caching functionality.
 package com.example.redis.controller;
 
 import com.example.redis.service.UserService;
-import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
 @RequestMapping("/users")
-@RequiredArgsConstructor
 public class UserController {
 
   private final UserService userService;
+
+  public UserController(UserService userService) {
+    this.userService = userService;
+  }
 
   @GetMapping("/{id}")
   public String getUser(@PathVariable String id) {
@@ -281,8 +294,10 @@ You can test the API using cURL or Postman:
 curl -X GET http://localhost:8080/users/1
 ```
 
+The response is `User with ID: 1`. The first call should take about three seconds; an immediate repeat should be faster because it uses the cached value. With a local Redis server, `redis-cli TTL 'users::1'` should return a positive number near 600 seconds after the first call. These timings are a local demonstration, not a performance guarantee.
+
 ---
 
 ## 🏁 Conclusion
 
-You now have a practical Spring Boot Redis Caching implementation with a clear, production-friendly Spring Boot structure. As a next step, adapt configuration and tests to your own domain, then validate behavior under realistic traffic and failure scenarios.
+The service uses Spring's cache abstraction with Redis and configures a TTL for cached data. Call the endpoint repeatedly and observe the cache behavior.

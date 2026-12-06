@@ -26,13 +26,13 @@ Order matters: the request ID must be available to both recovery and logging, an
 
 ## 📋 Prerequisites
 
-- Go installed and familiarity with `net/http` handlers.
+- Go 1.21 or later for `log/slog`, and familiarity with `net/http` handlers.
 - A Go module, created with `go mod init example.com/http-middleware`.
 - Basic understanding of structured logs and HTTP status codes.
 
 ## 🛠️ Step 1: Create and Validate a Request ID
 
-Accept only a short, restricted ASCII value from the `X-Request-ID` header. If it is missing or malformed, create a random identifier. Validation prevents control characters and very long values from entering logs; it does not make the header an authentication credential.
+Place this file at `middleware/middleware.go` under the module root. Accept only a short, restricted ASCII value from the `X-Request-ID` header. If it is missing or malformed, create a random identifier. Validation prevents control characters and very long values from entering logs; it does not make the header an authentication credential.
 
 ```go filename="middleware.go"
 package middleware
@@ -96,7 +96,7 @@ Add the `context` import to this file; the complete import list is `context`, `c
 
 ## 🛠️ Step 2: Record Status and Request Duration
 
-Wrap `ResponseWriter` to capture the first status code. `Unwrap` lets `http.ResponseController` reach the original writer for operations such as flushing. If your handlers depend on direct `http.Flusher` or `http.Hijacker` type assertions, use a wrapper that explicitly preserves those interfaces or a maintained response-writer adapter.
+Wrap `ResponseWriter` to capture the final status code, forwarding informational responses without treating them as final. Record a final status only after the underlying `WriteHeader` returns: an invalid status can panic before committing a response, leaving recovery free to send a 500. `FlushError` records an implicit `200` before `http.ResponseController` flushes the underlying writer. This example does not preserve direct `http.Flusher` or `http.Hijacker` type assertions; use a maintained adapter when handlers need those interfaces.
 
 ```go filename="middleware.go"
 type statusWriter struct {
@@ -108,8 +108,12 @@ func (w *statusWriter) WriteHeader(status int) {
 	if w.status != 0 {
 		return
 	}
-	w.status = status
+	if status >= 100 && status <= 199 && status != http.StatusSwitchingProtocols {
+		w.ResponseWriter.WriteHeader(status)
+		return
+	}
 	w.ResponseWriter.WriteHeader(status)
+	w.status = status
 }
 
 func (w *statusWriter) Write(body []byte) (int, error) {
@@ -121,6 +125,13 @@ func (w *statusWriter) Write(body []byte) (int, error) {
 
 func (w *statusWriter) Unwrap() http.ResponseWriter {
 	return w.ResponseWriter
+}
+
+func (w *statusWriter) FlushError() error {
+	if w.status == 0 {
+		w.WriteHeader(http.StatusOK)
+	}
+	return http.NewResponseController(w.ResponseWriter).Flush()
 }
 
 func AccessLog(next http.Handler) http.Handler {
@@ -148,7 +159,7 @@ This snippet continues `middleware.go`; add `log/slog`, `time`, and `net/http` t
 
 ## 🛠️ Step 3: Recover Panics Before the Response Is Committed
 
-Do not send panic values or stack traces to clients. Log a request ID and the panic value's type for correlation, then return a generic response only if the handler has not already written a response. Once headers or body bytes are sent, middleware cannot replace them with a clean 500 response.
+Do not send panic values or stack traces to clients. Log a request ID and the panic value's type for correlation, then return a generic response only if the handler has not already written a final response. Once committed, abort with `http.ErrAbortHandler` so the server interrupts the response rather than presenting a truncated body as complete. Preserve an existing `http.ErrAbortHandler` panic as well; the access logger below does not emit a completed-request record for aborted responses.
 
 ```go filename="middleware.go"
 func Recover(next http.Handler) http.Handler {
@@ -161,13 +172,18 @@ func Recover(next http.Handler) http.Handler {
 
 		defer func() {
 			if recovered := recover(); recovered != nil {
+				if recovered == http.ErrAbortHandler {
+					panic(recovered)
+				}
 				slog.Error("http handler panicked",
 					"request_id", RequestIDFromContext(r.Context()),
 					"panic_type", fmt.Sprintf("%T", recovered),
 				)
 				if recorder.status == 0 {
 					http.Error(w, "internal server error", http.StatusInternalServerError)
+					return
 				}
+				panic(http.ErrAbortHandler)
 			}
 		}()
 
@@ -183,6 +199,18 @@ The full import list across the snippets is `context`, `crypto/rand`, `encoding/
 Place request-ID middleware outermost so its context reaches every inner wrapper. The logger surrounds recovery, which allows it to record the 500 written after a panic.
 
 ```go filename="main.go"
+package main
+
+import (
+	"io"
+	"log"
+	"net/http"
+	"time"
+
+	"example.com/http-middleware/middleware"
+)
+
+func main() {
 mux := http.NewServeMux()
 mux.HandleFunc("/healthz", func(w http.ResponseWriter, _ *http.Request) {
 	w.WriteHeader(http.StatusOK)
@@ -204,9 +232,10 @@ server := &http.Server{
 	ReadHeaderTimeout: 5 * time.Second,
 }
 log.Fatal(server.ListenAndServe())
+}
 ```
 
-This is the server setup portion of `main.go`; import `io`, `log`, `net/http`, `time`, and the local middleware package. Run it with `go run .`, then request `curl -i http://localhost:8080/panic`. The response should have status `500`, a generic body, and an `X-Request-ID` header. The server log should include the same ID and status. A `/healthz` request should return `200` and `ok`.
+Place `main.go` at the module root, alongside `go.mod`, and run `go run .` there. Then request `curl -i http://localhost:8080/panic`. The response should have status `500`, a generic body, and an `X-Request-ID` header. The server log should include the same ID and status. A `/healthz` request should return `200` and `ok`.
 
 ## 🧪 Step 5: Test the Panic Response
 
@@ -237,10 +266,62 @@ func TestRecoverReturnsGenericError(t *testing.T) {
 }
 ```
 
-Add `net/http/httptest`, `strings`, and `testing` to the test imports. Run `go test ./...`; it should pass while the panic detail remains absent from the client response.
+Place the test in `middleware/middleware_test.go`, declare `package middleware`, and import `net/http`, `net/http/httptest`, `strings`, and `testing`. Run `go test ./...` from the module root; it should pass while the panic detail remains absent from the client response.
+
+Add these tests to the same file to cover an informational response, a flush, an invalid status, and a panic after the response is committed:
+
+```go filename="middleware_test.go"
+func TestInformationalResponseDoesNotCommitFinalStatus(t *testing.T) {
+	recorder := &statusWriter{ResponseWriter: httptest.NewRecorder()}
+	recorder.WriteHeader(http.StatusEarlyHints)
+	if recorder.status != 0 {
+		t.Fatalf("informational status committed response: %d", recorder.status)
+	}
+	recorder.WriteHeader(http.StatusNoContent)
+	if recorder.status != http.StatusNoContent {
+		t.Fatalf("final status = %d, want 204", recorder.status)
+	}
+}
+
+func TestFlushCommitsResponse(t *testing.T) {
+	recorder := &statusWriter{ResponseWriter: httptest.NewRecorder()}
+	if err := http.NewResponseController(recorder).Flush(); err != nil {
+		t.Fatal(err)
+	}
+	if recorder.status != http.StatusOK {
+		t.Fatalf("status = %d, want 200", recorder.status)
+	}
+}
+
+func TestRecoverInvalidStatusReturns500(t *testing.T) {
+	handler := Recover(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		w.WriteHeader(99)
+	}))
+	response := httptest.NewRecorder()
+	handler.ServeHTTP(response, httptest.NewRequest(http.MethodGet, "/", nil))
+	if response.Code != http.StatusInternalServerError {
+		t.Fatalf("status = %d, want 500", response.Code)
+	}
+}
+
+func TestRecoverAbortsCommittedResponse(t *testing.T) {
+	handler := Recover(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		_, _ = w.Write([]byte("partial"))
+		panic("failure")
+	}))
+	defer func() {
+		if got := recover(); got != http.ErrAbortHandler {
+			t.Fatalf("panic = %v, want http.ErrAbortHandler", got)
+		}
+	}()
+	handler.ServeHTTP(httptest.NewRecorder(), httptest.NewRequest(http.MethodGet, "/", nil))
+}
+```
+
+Run the tests again; all should pass. `httptest.ResponseRecorder` does not emulate a network interruption, so exercise an aborted response against a real HTTP server in integration tests too.
 
 ---
 
 ## 🏁 Conclusion
 
-The chain now gives each request a validated correlation ID, records its result, and turns handler panics into a controlled response when possible. Before production, add tests for already-committed responses and streaming handlers, preserve optional writer interfaces your routes require, and define which trusted proxy is allowed to supply request IDs.
+The chain gives each request a validated correlation ID, records completed responses, and handles panics according to whether the response has been committed. Before production, test interrupted responses over a real connection, preserve the writer interfaces your routes require, and define which trusted proxy is allowed to supply request IDs.

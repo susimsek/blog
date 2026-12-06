@@ -1,5 +1,5 @@
 ---
-title: "Kubernetes'te Kalıcı Veri: StatefulSet, PVC ve StorageClass"
+title: 'Kubernetes StatefulSet ile Kalıcı Depolama'
 publishedDate: '2026-11-27'
 category:
   id: programming
@@ -112,12 +112,16 @@ Birimde oluşturulan dosyayı okuyun, yalnızca Pod'u silin ve yerine yenisinin 
 ```bash
 kubectl exec ledger-0 -- cat /data/marker.txt
 kubectl delete pod ledger-0
+for i in $(seq 1 120); do
+  kubectl get pod ledger-0 >/dev/null 2>&1 && break
+  sleep 1
+done
 kubectl wait --for=condition=Ready pod/ledger-0 --timeout=120s
 kubectl exec ledger-0 -- cat /data/marker.txt
 kubectl get pvc data-ledger-0
 ```
 
-StatefulSet denetleyicisi `ledger-0` Pod'unu yeniden oluşturur ve aynı `data-ledger-0` talebi tekrar bağlanır. Silme öncesi ve sonrası yazdırılan zaman damgası aynı, PVC durumu da `Bound` olmalıdır. Bu test yalnızca Pod yenilenirken verinin kaldığını gösterir; düğüm arızasını, depolama arızasını veya yedekten geri yüklemeyi sınamaz.
+Sınırlı döngü, hazır olma durumunu beklemeden önce denetleyiciye `ledger-0` Pod'unu yeniden oluşturması için zaman tanır; Pod hiç oluşmazsa StatefulSet'i ve event kayıtlarını inceleyin. Aynı `data-ledger-0` talebi tekrar bağlanır. Silme öncesi ve sonrası yazdırılan zaman damgası aynı, PVC durumu da `Bound` olmalıdır. Bu test yalnızca Pod yenilenirken verinin kaldığını gösterir; düğüm arızasını, depolama arızasını veya yedekten geri yüklemeyi sınamaz.
 
 ## 🛠️ Adım 4: Sağlanan ve Sağlanmayan Güvenceleri Ayırın
 
@@ -135,6 +139,13 @@ Aşağıdaki Kubernetes kaynakları örnekte kullanılan iş yükü, depolama ta
 - [PersistentVolume ve PersistentVolumeClaim](https://kubernetes.io/docs/concepts/storage/persistent-volumes/)
 - [StorageClass](https://kubernetes.io/docs/concepts/storage/storage-classes/)
 - [Headless Service](https://kubernetes.io/docs/concepts/services-networking/service/#headless-services)
+
+İşiniz bitince örnek StatefulSet ve Service'i kaldırın. Talep varsayılan olarak korunur; ayrıca silmeye karar vermeden önce içeriğini ve birimin reclaim policy'sini inceleyin.
+
+```bash
+kubectl delete -f ledger.yaml
+kubectl get pvc data-ledger-0
+```
 
 ---
 

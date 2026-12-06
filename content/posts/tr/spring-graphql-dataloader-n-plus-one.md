@@ -1,5 +1,5 @@
 ---
-title: 'Spring for GraphQL’de N+1 Sorununu Çözme: BatchLoaderRegistry ve DataLoader'
+title: 'Spring GraphQL: DataLoader ile N+1 Sorununu Çözme'
 publishedDate: '2026-12-01'
 category:
   id: programming

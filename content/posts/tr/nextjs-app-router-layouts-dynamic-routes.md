@@ -1,5 +1,5 @@
 ---
-title: 'Next.js App Router Temelleri: Layout, İç İçe Route ve Dynamic Segment’ler'
+title: 'Next.js App Router ile Blog Oluşturma'
 publishedDate: '2026-12-02'
 category:
   id: programming
@@ -47,15 +47,15 @@ Temel kural basit: klasörler URL segmentlerini, `page.tsx` ve `layout.tsx` gibi
 
 ## 🛠️ Adım 1: Projeyi Oluşturun ve Route Ağacını Planlayın
 
-Resmi App Router başlangıç aracını kullanın, ardından örneklerde kullanılan Next.js sürümüne sabitleyin. Sorulduğunda TypeScript, ESLint, App Router ve `src/` klasörünü seçin; stil tercihleri route ağacını değiştirmez.
+Resmi App Router başlangıç aracını kullanın, ardından örneklerde kullanılan Next.js sürümüne sabitleyin. Seçenekler TypeScript, App Router, `src/` dizini ve `@/*` alias'ını belirler. Bu örnek route-segment yapılandırması kullandığından Cache Components kapatılır; stil tercihleri route ağacını değiştirmez.
 
 ```bash
-pnpm create next-app app-router-guide
+pnpm create next-app@16.4.5 app-router-guide --ts --app --src-dir --import-alias '@/*' --no-cache-components
 cd app-router-guide
 pnpm add next@16.4.5
 ```
 
-Aşağıdaki dosyaları oluşturun veya bu düzene getirin. Route group adı bilerek parantez içindedir; dynamic klasör adı ise köşeli parantez kullanır.
+Aşağıdaki dosyaları oluşturun veya bu düzene getirin. `src/app/(site)/page.tsx` dosyasını eklerken şablondaki `src/app/page.tsx` dosyasını taşıyın veya kaldırın: ikisi de `/` adresine karşılık geldiği için birlikte bırakılmaları route çakışmasına yol açar. Route group adı bilerek parantez içindedir; dynamic klasör adı ise köşeli parantez kullanır.
 
 ```text
 src/

@@ -27,6 +27,7 @@ EIP-712, yapılandırılmış veriyi uygulama, sürüm, ağ ve doğrulayan contr
 ## 📋 Gereksinimler
 
 - <code>forge</code> ile birlikte Foundry kurulumu.
+- OpenZeppelin bağımlılığı için Node.js ve npm.
 - Solidity türleri, mapping ve transaction'lar hakkında temel bilgi.
 - Geliştirme cüzdanı veya yerel test hesabı. Bu eğitimde gerçek üretim anahtarı kullanmayın.
 
@@ -39,7 +40,7 @@ Foundry projesi oluşturup OpenZeppelin Contracts kurun. Foundry'nin paketi <cod
 ```bash
 forge init typed-message --no-git
 cd typed-message
-npm install @openzeppelin/contracts
+npm install @openzeppelin/contracts@5
 ```
 
 <code>foundry.toml</code> dosyasındaki mevcut <code>[profile.default]</code> tablosuna bu değerleri ekleyin:
@@ -56,7 +57,7 @@ EIP-712 yardımcı contract'ı ile ECDSA kütüphanesi OpenZeppelin Contracts 5.
 
 ## 🛠️ Adım 2: Domain, Mesaj ve Tekrar Korumasını Tanımlayın
 
-İmzalanan Message; imzalayanı, içeriği, nonce'u ve son kullanma zamanını içerir. EIP-712 kodlamasının gereği olarak dinamik metin, struct hash'ine eklenmeden önce hash edilir.
+<code>src/TypedMessageVerifier.sol</code> dosyasını oluşturun. İmzalanan Message; imzalayanı, içeriği, nonce'u ve son kullanma zamanını içerir. EIP-712 kodlamasının gereği olarak dinamik metin, struct hash'ine eklenmeden önce hash edilir.
 
 ```solidity filename="TypedMessageVerifier.sol"
 // SPDX-License-Identifier: MIT
@@ -106,7 +107,7 @@ contract TypedMessageVerifier is EIP712 {
 }
 ```
 
-İşlev bilerek bir relayer tarafından çağrılabilir: <code>msg.sender</code> imzalayan kişi olarak kabul edilmez. İmzalayan, typed-data imzasından bulunur ve başarılı doğrulama o kişinin güncel nonce'unu tüketir. İmza geçersiz, süresi geçmiş veya daha önce kullanılmışsa çağrı revert olur ve nonce ilerlemez.
+İşlev bilerek bir relayer tarafından çağrılabilir: <code>msg.sender</code> imzalayan kişi olarak kabul edilmez. İmzalayan typed-data imzasından bulunur ve başarılı transaction o kişinin güncel nonce'unu tüketir. <code>eth_call</code> gibi simüle edilmiş bir okuma nonce değişikliğini kalıcı hale getirmez. İmza geçersiz, süresi geçmiş veya daha önce kullanılmışsa çağrı revert olur ve nonce ilerlemez. Bu ECDSA örneği ERC-1271 contract cüzdan imzalarını doğrulamaz; bu cüzdanlar desteklenecekse uygun bir contract-imza doğrulayıcısı kullanıp test edin.
 
 ## 🛠️ Adım 3: Eşleşen Typed Data'yı Hazırlayın
 
@@ -148,7 +149,7 @@ Contract ve imzalayan yer tutucularını checksum'lı adreslerle değiştirin. <
 
 ## 🧪 Adım 4: Yerelde İmzalayıp Doğrulayın
 
-Foundry testi gerçek bir anahtar açığa çıkarmadan aynı digest'i imzalayabilir. Test, contract için domain separator'ı hesaplar, yalnızca test amaçlı özel anahtarla imza üretir ve nonce değiştikten sonra aynı imzanın tekrarının başarısız olduğunu doğrular.
+Foundry testi gerçek bir anahtar açığa çıkarmadan aynı digest'i imzalayabilir. Aşağıdaki kodu <code>test/TypedMessageVerifier.t.sol</code> konumuna kaydedin. Test, contract için domain separator'ı hesaplar, yalnızca test amaçlı özel anahtarla imza üretir ve nonce değiştikten sonra aynı imzanın tekrarının başarısız olduğunu doğrular.
 
 ```solidity filename="TypedMessageVerifier.t.sol"
 // SPDX-License-Identifier: MIT
@@ -228,7 +229,7 @@ forge test
 
 ## 🛠️ Adım 5: İmzayı Gerçek Eyleme Bağlayın
 
-Örnek imza sahibini doğrular ve nonce tüketir; bir faturayı onaylamaz. Bu deseni gerçek bir eylemde kullanmadan önce varlık, tutar, alıcı ve gerekiyorsa relayer kısıtı gibi yetkiyi etkileyen tüm alanları typed struct'a ekleyin. İmza doğrulaması ile yetkili durum değişikliğini aynı transaction içinde atomik olarak gerçekleştirin.
+Örnek imza sahibini doğrular ve nonce tüketir; bir faturayı onaylamaz. Geçerli imzayı ele geçiren herhangi biri herkese açık doğrulayıcıyı önce çağırıp nonce'u tüketebilir; böylece aynı imzaya dayanan ayrı bir sonraki eylem engellenebilir. Bu deseni gerçek bir eylemde kullanmadan önce varlık, tutar, alıcı ve gerekiyorsa relayer kısıtı gibi yetkiyi etkileyen tüm alanları typed struct'a ekleyin. Doğrulamayı ve nonce tüketimini yetkili eylemin iç parçası yapın ve durum değişikliğini aynı transaction içinde atomik olarak gerçekleştirin.
 
 İmza baytlarını benzersiz istek kimliği olarak kullanmayın. Tekrarı nonce önler, son kullanma zamanı yetkinin ne kadar geçerli olacağını sınırlar, EIP-712 domain'i ise contract ve ağı ayırır. Yanlış imzalayan, değiştirilmiş alan, süresi dolmuş imza, nonce tekrarı ve gerçek eylem için test ekleyin.
 

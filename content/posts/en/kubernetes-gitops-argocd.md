@@ -1,5 +1,5 @@
 ---
-title: 'GitOps on Kubernetes: Declarative Deployments, Sync, and Drift Management with Argo CD'
+title: 'Kubernetes GitOps with Argo CD'
 publishedDate: '2026-12-01'
 category:
   id: programming
@@ -26,14 +26,14 @@ Kubernetes manifests describe the desired state, but a reliable delivery workflo
 
 ## 🌟 What You Will Build
 
-The repository will contain a Deployment and Service under one application directory, plus an Argo CD `Application` that points to that directory. You will first sync manually, then enable automated sync with pruning and self-healing. The examples use a public NGINX image and contain no credentials.
+The repository will contain a Deployment and Service under one application directory, plus an Argo CD `Application` that points to that directory. You will start with automated sync, switch to manual sync for a change, then re-enable automation with pruning and self-healing. The examples use a public NGINX image and contain no credentials.
 
 The key distinction is between two statuses: `Synced` means the live resources match the rendered Git state, while `Healthy` describes the health Argo CD derives from those resources. A workload can be synced but unhealthy, or healthy while still out of sync. Neither status alone proves that every user request or business transaction succeeds. See the official [Argo CD health model](https://argo-cd.readthedocs.io/en/stable/operator-manual/health/).
 
 ## 📋 Prerequisites
 
 - A reachable Kubernetes cluster and `kubectl` configured for the intended context.
-- Argo CD already installed in the cluster, with access to its API and CLI (`argocd`). See the official [installation guide](https://argo-cd.readthedocs.io/en/stable/getting_started/).
+- Argo CD already installed in the cluster, with API access and an authenticated CLI session (`argocd login`). See the official [installation guide](https://argo-cd.readthedocs.io/en/stable/getting_started/).
 - A Git repository that Argo CD can read. The example uses a public HTTPS repository; private repository credentials must be configured in Argo CD, not committed with the application.
 - Permission to create a namespace, Deployment, and Service in the target cluster.
 - Git and network access from the cluster nodes to pull the NGINX image.
@@ -216,14 +216,27 @@ git add argocd/applications/gitops-demo-application.yaml
 git commit -m "chore: switch GitOps demo to manual sync"
 git push origin main
 kubectl apply -f argocd/applications/gitops-demo-application.yaml
-argocd app diff gitops-demo
+```
+
+Now change `replicas` from `2` to `3` in `apps/gitops-demo/deployment.yaml`, commit and push the change, then inspect the difference before applying it:
+
+```bash
+git add apps/gitops-demo/deployment.yaml
+git commit -m "feat: scale GitOps demo to three replicas"
+git push origin main
+argocd app diff gitops-demo --hard-refresh
+```
+
+The diff should show the replica change and exits with status `1` when differences are found. After reviewing it, run:
+
+```bash
 argocd app sync gitops-demo
 argocd app wait gitops-demo --sync --health --timeout 180
 ```
 
 Expected result: the diff shows the pending Git changes, `app sync` applies them, and the wait completes with the Application synced and healthy. Manual sync is appropriate when an operator must approve a release; it does not remove the need to review what the diff will change.
 
-To try automated sync again, restore the `automated` settings in the tracked manifest, commit and push it, then apply the manifest so the live `Application` enables automation. Update the `replicas` value from `2` to `3` in `deployment.yaml`, commit, and push. After Argo CD refreshes the source, the live Deployment should converge to three replicas without running `argocd app sync`:
+To try automated sync again, restore the `automated` settings in the tracked manifest, commit and push it, then apply the manifest so the live `Application` enables automation. Update the `replicas` value from `3` to `4` in `deployment.yaml`, commit, and push. After Argo CD refreshes the source, the live Deployment should converge to four replicas without running `argocd app sync`:
 
 ```bash
 git add argocd/applications/gitops-demo-application.yaml
@@ -231,13 +244,14 @@ git commit -m "chore: enable automated sync for GitOps demo"
 git push origin main
 kubectl apply -f argocd/applications/gitops-demo-application.yaml
 git add apps/gitops-demo/deployment.yaml
-git commit -m "feat: scale GitOps demo to three replicas"
+git commit -m "feat: scale GitOps demo to four replicas"
 git push origin main
+argocd app get gitops-demo --hard-refresh
 argocd app wait gitops-demo --sync --health --timeout 180
 kubectl get deployment gitops-demo -n gitops-demo
 ```
 
-The `READY` column should become `3/3`. Repository refresh and reconciliation are periodic, so do not treat a short delay after `git push` as a failed deployment; inspect the Application conditions and configured refresh behavior.
+The `READY` column should become `4/4`. Repository refresh and reconciliation are periodic, so do not treat a short delay after `git push` as a failed deployment; inspect the Application conditions and configured refresh behavior.
 
 ## 🧪 Step 6: Verify Pruning, Self-Healing, and Health
 
@@ -251,7 +265,7 @@ kubectl get deployment gitops-demo -n gitops-demo
 argocd app get gitops-demo
 ```
 
-The Deployment may briefly show one replica, then Argo CD should restore the Git-declared count of three. `Synced` describes comparison with Git, while `Healthy` is a health assessment; an application can be `Synced` while its Pods are not ready. For a pruning exercise, remove `service.yaml` from the tracked application directory in a disposable branch, push it, and confirm the Service is pruned. Restore the file immediately afterward. Never run this destructive check against shared or production resources.
+The Deployment may briefly show one replica, then Argo CD should restore the Git-declared count of four. `Synced` describes comparison with Git, while `Healthy` is a health assessment; an application can be `Synced` while its Pods are not ready. For a pruning exercise, use a separate disposable Application that tracks a disposable branch, remove `service.yaml` from that branch, push it, and confirm the Service is pruned. The example above tracks `main`, so a change only on another branch has no effect on it. Restore the file immediately afterward. Never run this destructive check against shared or production resources.
 
 `allowEmpty: false` is a guard against automated pruning when the rendered application unexpectedly contains no resources. It does not protect an individual resource intentionally removed from a non-empty application. For stateful resources, assess deletion behavior and backups separately before enabling prune.
 
@@ -260,21 +274,23 @@ The Deployment may briefly show one replica, then Argo CD should restore the Git
 With automated sync enabled, Argo CD does not allow its application rollback action. The GitOps recovery path is to revert the bad commit, push the revert, and let Argo CD reconcile that reviewed state:
 
 ```bash
-git revert <bad-commit-sha>
+BAD_COMMIT_SHA=REPLACE_WITH_BAD_COMMIT_SHA
+git revert "$BAD_COMMIT_SHA"
 git push origin main
 argocd app wait gitops-demo --sync --health --timeout 180
 ```
 
-Replace the placeholder with the commit that introduced the bad desired state. Expected result: Git contains a new revert commit, Argo CD syncs that revision, and the Application returns to the previous declared configuration. This keeps Git and the cluster aligned and leaves an auditable recovery record.
+Set `BAD_COMMIT_SHA` to the commit that introduced the bad desired state. Expected result: Git contains a new revert commit, Argo CD syncs that revision, and the Application returns to the previous declared configuration. This keeps Git and the cluster aligned and leaves an auditable recovery record.
 
 For a manually synced Application with automated sync disabled, Argo CD can roll back to a retained history entry:
 
 ```bash
 argocd app history gitops-demo
-argocd app rollback gitops-demo <HISTORY_ID>
+HISTORY_ID=REPLACE_WITH_HISTORY_ID
+argocd app rollback gitops-demo "$HISTORY_ID"
 ```
 
-This changes the deployed revision, not the Git branch. If the branch still declares the newer version, a later sync can apply it again. Follow an emergency rollback by reverting or correcting Git so the declared state matches the intended recovery. Argo CD documents the restrictions in its [rollback command reference](https://argo-cd.readthedocs.io/en/stable/user-guide/commands/argocd_app_rollback/).
+Set `HISTORY_ID` to the desired ID from the history output. This changes the deployed revision, not the Git branch. If the branch still declares the newer version, a later sync can apply it again. Follow an emergency rollback by reverting or correcting Git so the declared state matches the intended recovery. Argo CD documents the restrictions in its [rollback command reference](https://argo-cd.readthedocs.io/en/stable/user-guide/commands/argocd_app_rollback/).
 
 ## 🛠️ Step 8: Keep Secret Values Out of Git
 

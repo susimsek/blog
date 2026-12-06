@@ -1,5 +1,5 @@
 ---
-title: 'Spring Boot’ta Transaction Yönetimi: @Transactional Ne Zaman ve Nasıl Kullanılır?'
+title: 'Spring Boot Transaction Yönetimi: @Transactional Kullanımı'
 publishedDate: '2026-12-06'
 category:
   id: programming
@@ -143,7 +143,7 @@ public class TransferService {
 }
 ```
 
-Hedef hesabın bulunamaması veya sonraki bir veritabanı yazımının başarısız olması durumunda transaction kaynak hesaptaki değişikliği geri alabilir. Başarılı çağrı, kaynak bakiyeyi azaltmalı ve hedef bakiyeyi aynı tutarda artırmalıdır.
+Hedef hesap, bakiyeler değiştirilmeden önce aranır. Daha sonraki bir unchecked hata veya veritabanı yazma hatası transaction'ı geri alır; başarılı çağrı kaynak bakiyeyi azaltır ve hedef bakiyeyi aynı tutarda artırır.
 
 ## 🛠️ Adım 3: Rollback ve Okuma Davranışını Bilinçli Seçin
 

@@ -220,6 +220,8 @@ The expected result is a passing database assertion and a Kafka listener receivi
 
 Static `@Container` fields are scoped to this test class. If several test classes share one cached Spring context, a class-scoped container can stop while the context still holds its connection details. Keep the end-to-end checks together, or use Spring-managed container beans and service connections so container lifetime follows the cached context. Spring Boot's [`@ServiceConnection` reference](https://docs.spring.io/spring-boot/reference/testing/testcontainers.html#testing.testcontainers.service-connections) describes the managed alternative for supported container types. For PostgreSQL, annotating its container with `@ServiceConnection` supplies database connection details; Kafka can remain on `@DynamicPropertySource` when that better matches the Testcontainers module in your dependency set.
 
+---
+
 ## 🏁 Conclusion
 
 The test now validates the wiring that mocks cannot: Spring connects to a real PostgreSQL instance, persists data, and sends a record through a real Kafka broker to a Spring listener. The next production-hardening step is to replace the probe table and message with a real repository migration and domain event, then run the test in CI with pinned container images and Docker readiness checks.

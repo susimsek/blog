@@ -23,13 +23,14 @@ CPU-based autoscaling and disruption protection solve different problems. This t
 
 ## 🌟 What You Will Build
 
-The Deployment starts with two pods and declares CPU requests, which give the HorizontalPodAutoscaler (HPA) a baseline for its utilization target. An `autoscaling/v2` HPA can scale that Deployment from two to eight replicas; a `policy/v1` PodDisruptionBudget (PDB) then allows at most one selected pod to be unavailable during a voluntary eviction. These settings complement one another, but neither reserves capacity nor makes the application immune to outages.
+The Deployment starts with two pods and declares CPU requests, which give the HorizontalPodAutoscaler (HPA) a baseline for its utilization target. An `autoscaling/v2` HPA can scale that Deployment from two to eight replicas; a `policy/v1` PodDisruptionBudget (PDB) limits voluntary evictions based on the number already unavailable. These settings complement one another, but neither reserves capacity nor makes the application immune to outages.
 
 ## 📋 Prerequisites
 
 - A Kubernetes cluster and a `kubectl` context with permission to create Deployments, Services, HPAs, PDBs, and pods in the current namespace.
 - Enough schedulable CPU and memory for the workload to scale, plus room for one surge pod during a rolling update.
 - A disposable multi-node cluster and a node you can safely drain if you want to exercise a real eviction; the dry-run check below does not require draining a node.
+- Permission to inspect nodes and their pods and to cordon and drain a node for the optional drain checks.
 - A working Resource Metrics API at `metrics.k8s.io`, commonly provided by Metrics Server. HPA cannot calculate CPU utilization without metrics; the [resource metrics pipeline documentation](https://kubernetes.io/docs/tasks/debug/debug-cluster/resource-metrics-pipeline/) explains the API and its role. Installation and configuration depend on the cluster provider.
 - A terminal able to run `kubectl` commands. Check the context before applying manifests:
 
@@ -169,7 +170,7 @@ Expected result: sustained CPU above the target causes the desired and current r
 
 ## 🛠️ Step 5: Add a PodDisruptionBudget
 
-This PDB selects exactly the pods managed by the example Deployment. `maxUnavailable: 1` allows at most one selected pod to be unavailable due to a voluntary eviction at a time. At the two-replica floor, that means one healthy pod may remain during an accepted eviction; it is not a promise that requests will always succeed.
+This PDB selects exactly the pods managed by the example Deployment. `maxUnavailable: 1` permits a voluntary eviction when doing so stays within the budget; pods already unavailable for any reason reduce the allowance. At the two-replica floor, that means one healthy pod may remain during an accepted eviction; it is not a promise that requests will always succeed.
 
 ```bash
 kubectl apply -f - <<'EOF'
@@ -203,9 +204,10 @@ kubectl describe pdb hpa-demo-pdb
 
 Expected result: the rollout completes with the desired replicas available, provided the cluster has capacity for the surge pod and replacement pods pass readiness. The PDB's allowed-disruption count may briefly fall during the update. HPA scaling, PDB policy, readiness, and Deployment rollout settings are separate controls; configure all of them for the application's availability needs.
 
-To inspect the eviction path without changing a node or deleting pods, you can run a server-side dry-run drain in a test cluster:
+Stop the unmanaged load-generator Pod before the drain check; otherwise drain can refuse to proceed if it runs on the selected node. To inspect the eviction path without changing a node or deleting workload pods, you can run a server-side dry-run drain in a test cluster:
 
 ```bash
+kubectl delete pod load-generator --ignore-not-found
 NODE=$(kubectl get pod -l app=hpa-demo -o jsonpath='{.items[0].spec.nodeName}')
 kubectl drain "$NODE" --ignore-daemonsets --dry-run=server
 ```

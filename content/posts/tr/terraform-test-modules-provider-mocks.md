@@ -129,11 +129,11 @@ terraform test
 
 Dosyalar biçimlendirme gerektiriyorsa `terraform fmt -check` sıfırdan farklı çıkar; dosyaları kendisi değiştirmez. `terraform validate` sözdizimini, referansları ve türleri denetler; ancak uzak servislere bağlanmaz ve dağıtımın başarılı olacağını doğrulamaz. `terraform test`, yukarıdaki sahte plan dahil test doğrulamalarını çalıştırır.
 
-Planı provider kimlik bilgisi gerektiren veya uzaktaki verileri okuyan bir modüle ayrı bir iş olarak ekleyin. Kısa ömürlü kimlik bilgileri ve gözden geçirilmiş değişkenlerle çalıştırın:
+Planı provider kimlik bilgisi gerektiren veya uzaktaki verileri okuyan bir modüle ayrı bir iş olarak ekleyin. Kısa ömürlü kimlik bilgileri ve gözden geçirilmiş değişkenlerle çalıştırın. Örnek adı geçerli ve küresel olarak benzersiz bir bucket adıyla değiştirin; yukarıdaki test değişkeni bu ayrı plana değer sağlamaz:
 
 ```sh
 terraform init -input=false
-terraform plan -input=false -out=tfplan
+terraform plan -input=false -var='bucket_name=replace-with-a-unique-bucket-name' -out=tfplan
 ```
 
 Bu aşamayı birim testi değil, kimlik bilgisi kullanan ortam kontrolü olarak değerlendirin. Plan provider’dan veri okuyabilir; hassas değerler loglara veya saklanan plan dosyalarına girebilir. Erişimi ve saklama süresini kısıtlayın; güvenilmeyen pull request kodlarına dağıtım kimlik bilgilerini vermeyin.

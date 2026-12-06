@@ -116,7 +116,7 @@ fun parseProfiles(responses: List<ApiUserResponse>): Map<Long, UserProfile> =
         .associateBy { it.id }
 ```
 
-`mapNotNull`, yalnızca profile dönüştürülebilen yanıtları tutar. `associateBy` bunları doğrulanmış ID’lerine göre aramaya uygun bir haritaya çevirir; dolayısıyla `profiles[42L]` aramasının sonucu da nullable’dır, çünkü istenen ID bulunmayabilir. Kotlin’in [koleksiyon işlemleri](https://kotlinlang.org/docs/collection-operations.html), kaynak listeyi değiştirmeden bu dönüşümleri açık biçimde kurar.
+`mapNotNull`, yalnızca profile dönüştürülebilen yanıtları tutar. `associateBy` bunları doğrulanmış ID’lerine göre aramaya uygun bir haritaya çevirir; dolayısıyla `profiles[42L]` aramasının sonucu da nullable’dır, çünkü istenen ID bulunmayabilir. ID tekrarlandığında `associateBy` sessizce son profili tutar; önceki yanıtın değiştirilmesi kabul edilemezse tekrarları açıkça reddedin. Kotlin’in [koleksiyon işlemleri](https://kotlinlang.org/docs/collection-operations.html), kaynak listeyi değiştirmeden bu dönüşümleri açık biçimde kurar.
 
 Her iki model de `data class`. Kotlin, birincil kurucu özelliklerinden değer bazlı `equals`, `hashCode`, `toString`, bileşen fonksiyonları ve `copy` üretir; ayrıntılar [data class dokümanında](https://kotlinlang.org/docs/data-classes.html) anlatılır. Örneğin `profile.copy(displayName = "Mina S.")`, asıl profile dokunmadan değiştirilmiş bir profil oluşturur. Bu sığ bir kopyadır; özelliklerden biri değiştirilebilir nesne tutuyorsa kopya ile asıl nesne onu paylaşmaya devam eder. Örneğimiz salt okunur `List` değerleri kullanıyor ve listeyi değiştirmiyor.
 

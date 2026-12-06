@@ -1,5 +1,5 @@
 ---
-title: 'Go’da Hata Yönetimi: Sarma, Sentinel Hatalar ve errors.Is/As'
+title: 'Go’da Hata Yönetimi ve Hata Sarma'
 publishedDate: '2026-11-24'
 category:
   id: programming

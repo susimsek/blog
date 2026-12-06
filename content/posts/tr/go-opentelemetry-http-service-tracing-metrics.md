@@ -301,6 +301,8 @@ Bir metrik aktarımı göründükten sonra Go sürecini Ctrl+C ile durdurun. Sin
 
 Metrik nitelikleri zaman serisi boyutlarını belirler. Örnekte sınırlı sayıda değer alabilen route, method ve durum kodu kullanılır. Ham URL yolunu; kimlik, kullanıcı veya oturum bilgisi, sorgu parametresi ya da serbest biçimli hata metni içeren metrik etiketine dönüştürmeyin: her farklı değer yeni bir seri oluşturabilir. İsteğe özgü ayrıntıları trace'lerde tutun, hassas değerleri ayıklayın ve SDK'nın kardinalite sınırı davranışıyla arka ucunuzun seri bütçesini inceleyin. OpenTelemetry [trace örneklemesini](https://opentelemetry.io/docs/specs/otel/trace/sdk/#sampling) ve [metrik kardinalite sınırlarını](https://opentelemetry.io/docs/specs/otel/metrics/sdk/#cardinality-limits) farklı maliyetleri yönettikleri için ayrı ayrı belgeler.
 
+---
+
 ## 🏁 Sonuç
 
 Bu servis; gelen context'i, sunucu ve uygulama span'lerini, sınırlı istek metriklerini, OTLP aktarımını ve zaman sınırı olan kapanışı küçük bir Go sürecinde bir araya getiriyor. Üretime geçmeden önce Collector bağlantısını güvenli hale getirin, seçtiğiniz trace ve metrik arka uçlarına aktarımı yapılandırın, ardından kuyruk kapasitesini, örneklemeyi ve kapanış davranışını gerçekçi yük altında test edin.

@@ -34,8 +34,6 @@ Spring Boot ile GraalVM Native, geliştiricilere daha hızlı başlatma süreler
 
 ## 🌟 Neden GraalVM ile Native Uygulama Oluşturalım?
 
-Bu bölümde Neden GraalVM ile Native Uygulama Oluşturalım? konusunu netleştirip uygulamada kullanacağınız temel noktaları özetliyoruz.
-
 - Daha Hızlı Başlatma Süreleri: Native imajlar, JVM tabanlı uygulamalara kıyasla çok daha hızlı başlatılır.
 - Azaltılmış Kaynak Kullanımı: Native imajlar daha az bellek kullanır, bu da bulut ve konteynerize ortamlar için idealdir.
 - Artırılmış Güvenlik: Daha küçük bir runtime ve sınırlı bir yüzey alanı sunar.
@@ -57,13 +55,14 @@ Aşağıdakilere sahip olduğunuzdan emin olun:
 
 `pom.xml` veya `build.gradle` dosyanıza GraalVM Native Build Tools eklentisini ekleyin.
 
+Spring Initializr ile Spring Web ve GraalVM Native Support içeren bir Spring Boot 3.5 projesi oluşturun. Maven için `spring-boot-starter-parent` kullanın ve build bölümüne hem `spring-boot-maven-plugin` hem native eklentisini ekleyin; parent, `native` profilini ve eklenti sürümünü sağlar. Gradle için üretilen Spring Boot ve dil eklentilerini koruyun. Aşağıdaki çalıştırılabilir dosya için artifact/proje adını `myproject` olarak seçin.
+
 Maven:
 
 ```xml filename="pom.xml"
 <plugin>
     <groupId>org.graalvm.buildtools</groupId>
     <artifactId>native-maven-plugin</artifactId>
-    <version>0.9.20</version>
 </plugin>
 ```
 
@@ -71,7 +70,7 @@ Gradle:
 
 ```groovy filename="build.gradle"
 plugins {
-    id 'org.graalvm.buildtools.native' version '0.9.20'
+    id 'org.graalvm.buildtools.native' version '0.10.6'
 }
 ```
 
@@ -136,13 +135,11 @@ fun main(args: Array<String>) {
 
 ## 🛠️ Adım 3: Native İmaj Oluşturun
 
-Bu bölümde Adım 3: Native İmaj Oluşturun konusunu netleştirip uygulamada kullanacağınız temel noktaları özetliyoruz.
-
 Maven:
 Native imaj oluşturmak için aşağıdaki komutu çalıştırın:
 
 ```bash
-mvn -Pnative package
+mvn -Pnative native:compile
 ```
 
 Gradle:
@@ -161,13 +158,13 @@ Spring Boot, native yürütülebilir dosyalarla Docker imajları oluşturmayı d
 Maven:
 
 ```bash
-mvn -Pnative spring-boot:build-image
+mvn -Pnative spring-boot:build-image -Dspring-boot.build-image.imageName=myproject:0.0.1-SNAPSHOT
 ```
 
 Gradle:
 
 ```bash
-gradle bootBuildImage
+gradle bootBuildImage --imageName=myproject:0.0.1-SNAPSHOT
 ```
 
 Docker imajı local olarak hazır olacak ve aşağıdaki komutla çalıştırılabilir:
@@ -180,8 +177,6 @@ docker run --rm -p 8080:8080 myproject:0.0.1-SNAPSHOT
 
 ## ▶️ Uygulamayı Çalıştırma
 
-Bu bölümde Uygulamayı Çalıştırma konusunu netleştirip uygulamada kullanacağınız temel noktaları özetliyoruz.
-
 ### Yerel Olarak Çalıştırma
 
 Native imajı doğrudan çalıştırabilirsiniz:
@@ -189,6 +184,8 @@ Native imajı doğrudan çalıştırabilirsiniz:
 ```bash
 ./target/myproject
 ```
+
+Gradle için çalıştırılabilir dosya `./build/native/nativeCompile/myproject` konumundadır. 8080 portunda yerel dosyayı veya konteyneri çalıştırın; ikisini aynı anda çalıştırmayın.
 
 ### Docker'da Çalıştırma
 
@@ -218,4 +215,4 @@ Hello from GraalVM Native!
 
 ## 🏁 Sonuç
 
-Artık GraalVM Native Uygulama için üretim odaklı bir Spring Boot temeliniz var. Sonraki adımda ayarları kendi domainine uyarlayıp test ve gözlemlenebilirlik katmanını ekleyerek gerçek trafik altında doğrulayın.
+Örnekte Spring Boot uygulaması native olarak derlenip container imajına alınıyor. Oluşan uygulamayı çalıştırıp REST endpoint'ini çağırarak kontrol edin.

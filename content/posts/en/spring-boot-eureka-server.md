@@ -37,10 +37,8 @@ Spring Boot Eureka Server is a service registry that enables service discovery i
 
 ## 🌟 Why Use Eureka Server?
 
-In this section, we clarify Why Use Eureka Server? and summarize the key points you will apply in implementation.
-
 - Service Discovery: Automatically register and discover microservices.
-- Load Balancing: Enables client-side load balancing with Ribbon.
+- Load Balancing: Eureka's registry can be used with Spring Cloud LoadBalancer to select service instances on the client side.
 - Failover Support: Services can find alternative instances if one fails.
 - Scalability: Easily scale microservices without manual configuration.
 - Spring Cloud Integration: Works seamlessly with Spring Boot applications.
@@ -53,12 +51,11 @@ Ensure you have the following:
 
 - ☕ Java Development Kit (JDK) 17+
 - 📦 Maven or Gradle installed
+- Two separate Spring Boot projects with a compatible Spring Cloud BOM. For example, Spring Boot 3.5.x uses the 2025.0.x release train; check the [compatibility table](https://spring.io/projects/spring-cloud/) and import the BOM in both projects. Kotlin projects need the Kotlin Spring plugin.
 
 ---
 
 ## 🛠️ Step 1: Add Dependencies
-
-In this section, we clarify Step 1: Add Dependencies and summarize the key points you will apply in implementation.
 
 Maven:
 
@@ -158,19 +155,15 @@ gradle bootRun
 
 Access the Eureka Server dashboard:
 
-```bash
-http://localhost:8761/
-```
+[Open the Eureka dashboard](http://localhost:8761/).
 
 ---
 
 ## 🛠️ Step 4: Register a Client Application
 
-In this section, we clarify Step 4: Register a Client Application and summarize the key points you will apply in implementation.
-
 ### Add Dependencies
 
-Add the Eureka Client starter first so this application can register with the server and participate in service discovery.
+Add the Eureka Client starter to the separate client project, together with `spring-boot-starter-web` for the sample REST controller. The snippets assume the compatible Spring Cloud BOM is already imported.
 
 Maven:
 
@@ -203,7 +196,7 @@ eureka:
 
 ### Client Application Code
 
-The sample below provides a minimal client implementation so you can validate the server integration end to end.
+The sample below provides a minimal client implementation so you can validate registration with the server. It does not demonstrate service-to-service calls or load balancing; those require a separately configured load-balanced client. See the [Spring Cloud Netflix documentation](https://docs.spring.io/spring-cloud-netflix/reference/4.3/spring-cloud-netflix.html) for Eureka integration.
 
 :::tabs
 @tab Java [icon=java]
@@ -280,12 +273,10 @@ gradle bootRun
 
 Check if the client has registered with Eureka Server by visiting:
 
-```bash
-http://localhost:8761/
-```
+[Open the Eureka dashboard](http://localhost:8761/).
 
 ---
 
 ## 🏁 Conclusion
 
-You now have a practical Spring Boot Eureka Server implementation with a clear, production-friendly Spring Boot structure. As a next step, adapt configuration and tests to your own domain, then validate behavior under realistic traffic and failure scenarios.
+The example starts a Eureka registry and registers a client with it. Check the registry after starting both applications to see the registered service.

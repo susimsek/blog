@@ -37,10 +37,8 @@ Spring Boot Eureka Server, mikroservis mimarisinde servis kaydı ve keşfi sağl
 
 ## 🌟 Neden Eureka Server Kullanmalıyız?
 
-Bu bölümde Neden Eureka Server Kullanmalıyız? konusunu netleştirip uygulamada kullanacağınız temel noktaları özetliyoruz.
-
 - Servis Keşfi: Mikro servislerin otomatik olarak kaydolmasını ve keşfedilmesini sağlar.
-- Yük Dengeleme: Ribbon ile istemci taraflı yük dengeleme sağlar.
+- Yük Dengeleme: Eureka kayıtları, istemci tarafında servis örneği seçmek için Spring Cloud LoadBalancer ile kullanılabilir.
 - Hata Toleransı: Bir servis başarısız olursa alternatif örnekleri bulmaya yardımcı olur.
 - Ölçeklenebilirlik: Mikroserivslerin kolayca ölçeklenmesini sağlar.
 - Spring Cloud Entegrasyonu: Spring Boot uygulamalarıyla sorunsuz çalışır.
@@ -53,12 +51,11 @@ Aşağıdakilerin kurulu olduğundan emin olun:
 
 - ☕ Java Development Kit (JDK) 17+
 - 📦 Maven veya Gradle yüklü
+- Uyumlu Spring Cloud BOM'u kullanan iki ayrı Spring Boot projesi. Örneğin Spring Boot 3.5.x, 2025.0.x sürüm trenini kullanır; [uyumluluk tablosunu](https://spring.io/projects/spring-cloud/) kontrol edip BOM'u her iki projeye ekleyin. Kotlin projeleri Kotlin Spring eklentisini gerektirir.
 
 ---
 
 ## 🛠️ Adım 1: Bağımlılıkları Ekleyin
-
-Bu bölümde Adım 1: Bağımlılıkları Ekleyin konusunu netleştirip uygulamada kullanacağınız temel noktaları özetliyoruz.
 
 Maven:
 
@@ -158,19 +155,15 @@ gradle bootRun
 
 Eureka Server kontrol paneline erişmek için:
 
-```bash
-http://localhost:8761/
-```
+[Eureka kontrol panelini açın](http://localhost:8761/).
 
 ---
 
 ## 🛠️ Adım 4: Bir İstemci Uygulamasını Kaydetme
 
-Bu bölümde Adım 4: Bir İstemci Uygulamasını Kaydetme konusunu netleştirip uygulamada kullanacağınız temel noktaları özetliyoruz.
-
 ### Bağımlılıkları Ekleyin
 
-Bu bağımlılık, uygulamanın Eureka sunucusuna kayıt olması ve servis keşfi sürecine katılması için gereklidir.
+Bu bağımlılığı ayrı istemci projesine, örnekteki REST controller için `spring-boot-starter-web` ile birlikte ekleyin. Parçalar uyumlu Spring Cloud BOM'unun zaten içe aktarıldığını varsayar.
 
 Maven:
 
@@ -203,7 +196,7 @@ eureka:
 
 ### İstemci Uygulama Kodu
 
-Aşağıdaki örnek, İstemci Uygulama Kodu için pratik bir bağlam sunar ve doğrudan uygulanabilir.
+Bu istemci örneği sunucuya kaydolmayı gösterir. Servisler arası çağrı veya yük dengeleme göstermez; bunlar ayrıca yapılandırılmış bir load-balanced istemci gerektirir. Eureka entegrasyonu için [Spring Cloud Netflix belgelerine](https://docs.spring.io/spring-cloud-netflix/reference/4.3/spring-cloud-netflix.html) bakın.
 
 :::tabs
 @tab Java [icon=java]
@@ -280,12 +273,10 @@ gradle bootRun
 
 Eureka Server'a kayıtlı olup olmadığını kontrol etmek için şu adresi ziyaret edin:
 
-```bash
-http://localhost:8761/
-```
+[Eureka kontrol panelini açın](http://localhost:8761/).
 
 ---
 
 ## 🏁 Sonuç
 
-Artık Spring Boot Eureka Server için üretim odaklı bir Spring Boot temeliniz var. Sonraki adımda ayarları kendi domainine uyarlayıp test ve gözlemlenebilirlik katmanını ekleyerek gerçek trafik altında doğrulayın.
+Örnekte bir Eureka registry başlatılıyor ve istemci bu registry'ye kaydoluyor. Her iki uygulamayı başlattıktan sonra kayıtlı servisi registry üzerinden kontrol edin.

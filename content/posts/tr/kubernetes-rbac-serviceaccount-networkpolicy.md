@@ -1,5 +1,5 @@
 ---
-title: 'Kubernetes Güvenliği: RBAC, ServiceAccount ve NetworkPolicy'
+title: 'Kubernetes İş Yüklerinde Erişim ve Ağ Güvenliği'
 publishedDate: '2026-11-25'
 category:
   id: programming
@@ -38,11 +38,11 @@ Geçici iş yükü imajları trafik testlerini bağımsız kılar. Gerçek bir d
 
 ## 🛠️ Adım 1: Ad Alanı ve Sınırlı Bir Kimlik Oluşturun
 
-Yalıtılmış bir ad alanı, ConfigMap ve bu ConfigMap’i gerçekten okuması gereken bir bileşen için özel bir kimlikle başlayın. Role yalnızca adı belirtilen nesne üzerinde `get` izni verir; listeleme, Secret okuma veya küme genelinde yetki vermez. Örnekte joker (`*`) izinleri ya da `cluster-admin` yetkisi kullanılmaz; RoleBinding yalnızca bu ad alanındaki Role’ü yine aynı ad alanındaki ServiceAccount’a bağlar.
+Yeni ve yalıtılmış bir ad alanı, ConfigMap ve bu ConfigMap’i gerçekten okuması gereken bir bileşen için özel bir kimlikle başlayın. Ad alanı zaten varsa durun ve örneğin tamamında farklı bir ad kullanın; temizlik adımı ad alanının tümünü siler. Role yalnızca adı belirtilen nesne üzerinde `get` izni verir; listeleme, Secret okuma veya küme genelinde yetki vermez. Örnekte joker (`*`) izinleri ya da `cluster-admin` yetkisi kullanılmaz; RoleBinding yalnızca bu ad alanındaki Role’ü yine aynı ad alanındaki ServiceAccount’a bağlar.
 
 ```sh
-kubectl create namespace rbac-netpol-demo --dry-run=client -o yaml | kubectl apply -f -
-kubectl label namespace rbac-netpol-demo purpose=security-tutorial --overwrite
+kubectl create namespace rbac-netpol-demo
+kubectl label namespace rbac-netpol-demo purpose=security-tutorial
 ```
 
 Ad alanı kapsamındaki nesneleri oluşturun:

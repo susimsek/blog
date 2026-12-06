@@ -1,5 +1,5 @@
 ---
-title: 'Spring Data JPA İlişkileri: OneToMany, ManyToOne ve Cascade Seçimi'
+title: 'Spring Data JPA ile İlişki Eşleme'
 publishedDate: '2026-12-06'
 category:
   id: programming
@@ -65,8 +65,8 @@ public class PurchaseOrder {
 
     public void addLine(OrderLine line) {
         Objects.requireNonNull(line, "line");
-        lines.add(line);
         line.attachTo(this);
+        lines.add(line);
     }
 
     public void removeLine(OrderLine line) {
@@ -85,7 +85,7 @@ public class PurchaseOrder {
 }
 ```
 
-Değiştirilemeyen bir görünüm döndürmek, çağıranların senkronizasyon metotlarını kullanmadan collection’ı değiştirmesini önler. Çift yönlü ilişkiyi dolaşan otomatik `toString`, `equals` veya `hashCode` metotlarından kaçının; bunlar özyinelemeye ya da lazy veritabanı erişimine neden olabilir.
+Değiştirilemeyen bir görünüm döndürmek, çağıranların senkronizasyon metotlarını kullanmadan collection’ı değiştirmesini önler. `attachTo`, collection değişmeden önce zaten bağlı olan kalemi reddederek yinelenen girişleri ve çelişen sahipliği önler. `orphanRemoval` kullanırken çıkarılan kayıtlı kalemi başka bir siparişe atamak yerine silinmiş kabul edin. Çift yönlü ilişkiyi dolaşan otomatik `toString`, `equals` veya `hashCode` metotlarından kaçının; bunlar özyinelemeye ya da lazy veritabanı erişimine neden olabilir.
 
 ## 🛠️ Adım 2: Foreign Key’i Many Tarafına Koyun
 
@@ -133,6 +133,9 @@ public class OrderLine {
     }
 
     void attachTo(PurchaseOrder order) {
+        if (this.order != null) {
+            throw new IllegalStateException("line already belongs to an order");
+        }
         this.order = order;
     }
 
@@ -243,7 +246,7 @@ Bir ürün ve `2` miktarıyla sipariş kaydetmek, bir `purchase_orders` satırı
 
 Repository entegrasyon testinde siparişi kaydedin, persistence context’i temizleyin ve `findDetailedById` ile tekrar yükleyin. Siparişin beklenen kalemlere sahip olduğunu ve her kalemin ilk ürüne referans verdiğini doğrulayın. Sonra bir kalemi çıkarıp flush edin ve yalnızca `order_lines` satırının silindiğini kontrol edin.
 
-Servis sınırında geçersiz miktar ve bulunamayan ürün ID’si durumlarını da test edin. Bu kontroller, yalnızca bellekteki nesne grafiğinde görünmeyen; sahip tarafın ayarlanmaması veya istenmeyen cascade gibi hataları yakalar.
+Servis sınırında geçersiz miktar ve bulunamayan ürün ID’si durumlarını da test edin. Aynı kalemi iki kez ve ikinci bir siparişe eklemeyi deneyin; her iki deneme de collection’ları değiştirmeden başarısız olmalıdır. Bu kontroller, yalnızca bellekteki nesne grafiğinde görünmeyen; sahip tarafın ayarlanmaması veya istenmeyen cascade gibi hataları yakalar.
 
 ---
 

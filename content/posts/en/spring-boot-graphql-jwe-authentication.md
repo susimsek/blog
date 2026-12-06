@@ -28,12 +28,13 @@ topics:
     color: 'pink'
   - id: 'jwe'
     name: 'JWE'
+    color: 'orange'
   - id: 'graphql'
     name: 'GraphQL'
     color: 'pink'
 ---
 
-Spring Boot GraphQL JWE Authentication combines the flexibility of GraphQL with stateless encrypted JWTs (JWE) and a JPA-backed user store to deliver a secure, scalable API.
+This example combines GraphQL, encrypted JWTs (JWE), and a JPA-backed user store. Its cookie authentication configuration needs additional CSRF and WebSocket origin protections before deployment.
 
 ---
 
@@ -79,8 +80,8 @@ Maven:
     <artifactId>spring-boot-starter-websocket</artifactId>
   </dependency>
   <dependency>
-    <groupId>org.springframework.security</groupId>
-    <artifactId>spring-security-oauth2-resource-server</artifactId>
+    <groupId>org.springframework.boot</groupId>
+    <artifactId>spring-boot-starter-oauth2-resource-server</artifactId>
   </dependency>
   <dependency>
     <groupId>org.springframework.boot</groupId>
@@ -114,6 +115,19 @@ Maven:
 <build>
 <plugins>
   <plugin>
+    <groupId>org.apache.maven.plugins</groupId>
+    <artifactId>maven-compiler-plugin</artifactId>
+    <configuration>
+      <annotationProcessorPaths>
+        <path>
+          <groupId>org.projectlombok</groupId>
+          <artifactId>lombok</artifactId>
+          <version>${lombok.version}</version>
+        </path>
+      </annotationProcessorPaths>
+    </configuration>
+  </plugin>
+  <plugin>
     <groupId>org.hibernate.orm.tooling</groupId>
     <artifactId>hibernate-enhance-maven-plugin</artifactId>
     <version>${hibernate.version}</version>
@@ -141,22 +155,25 @@ Maven:
 
 Gradle:
 
+This is a fragment for an existing Spring Boot Java project with repositories and dependency management already configured. Merge the two plugin declarations into the existing top-level `plugins` block, before `dependencies`; merge the dependency entries into the existing `dependencies` block rather than adding a second plugins block. Keep the project's Spring Boot and Java plugins and their compatible versions.
+
 ```groovy filename="build.gradle"
+plugins {
+  id 'org.hibernate.orm' version '6.6.13.Final'
+  id 'org.graalvm.buildtools.native' version '0.10.6'
+}
+
 dependencies {
   implementation 'org.springframework.boot:spring-boot-starter-web'
   implementation 'org.springframework.boot:spring-boot-starter-websocket'
-  implementation 'org.springframework.security:spring-security-oauth2-resource-server'
+  implementation 'org.springframework.boot:spring-boot-starter-oauth2-resource-server'
   implementation 'org.springframework.boot:spring-boot-starter-data-jpa'
   implementation 'org.springframework.boot:spring-boot-starter-graphql'
   implementation 'com.graphql-java:graphql-java-extended-scalars:22.0'
   implementation 'org.liquibase:liquibase-core'
   compileOnly 'org.projectlombok:lombok'
+  annotationProcessor 'org.projectlombok:lombok'
   runtimeOnly 'com.h2database:h2'
-}
-
-plugins {
-  id 'org.hibernate.orm' version '6.6.13.Final'
-  id 'org.graalvm.buildtools.native' version '0.10.6'
 }
 
 hibernate {
@@ -867,10 +884,13 @@ public class SecurityJwtConfig {
   }
 
   @Bean
-  public WebSocketGraphQlInterceptor authenticationInterceptor(JwtDecoder jwtDecoder) {
+  public WebSocketGraphQlInterceptor authenticationInterceptor(
+      JwtDecoder jwtDecoder, JwtAuthenticationConverter converter) {
+    JwtAuthenticationProvider provider = new JwtAuthenticationProvider(jwtDecoder);
+    provider.setJwtAuthenticationConverter(converter);
     return new CookieAuthenticationWebSocketInterceptor(
       new BearerTokenAuthenticationExtractor(),
-      new ProviderManager(new JwtAuthenticationProvider(jwtDecoder))
+      new ProviderManager(provider)
     );
   }
 }
@@ -894,6 +914,7 @@ import com.nimbusds.jwt.proc.DefaultJWTProcessor
 import io.github.susimsek.springbootgraphqljwedemo.security.CookieAuthenticationWebSocketInterceptor
 import io.github.susimsek.springbootgraphqljwedemo.security.CookieBearerTokenResolver
 import io.github.susimsek.springbootgraphqljwedemo.security.KeyUtils
+import io.github.susimsek.springbootgraphqljwedemo.security.SecurityUtils
 import org.springframework.context.annotation.Bean
 import org.springframework.context.annotation.Configuration
 import org.springframework.graphql.server.WebSocketGraphQlInterceptor
@@ -964,8 +985,8 @@ class SecurityJwtConfig(
   @Bean
   fun jwtAuthenticationConverter(): JwtAuthenticationConverter {
     val granted = JwtGrantedAuthoritiesConverter().apply {
-      authorityPrefix = ""
-      authoritiesClaimName = SecurityUtils.AUTHORITIES_KEY
+      setAuthorityPrefix("")
+      setAuthoritiesClaimName(SecurityUtils.AUTHORITIES_KEY)
     }
     return JwtAuthenticationConverter().apply {
       setJwtGrantedAuthoritiesConverter(granted)
@@ -975,23 +996,32 @@ class SecurityJwtConfig(
   @Bean
   fun bearerTokenResolver(): BearerTokenResolver =
     CookieBearerTokenResolver().apply {
-      setAllowUriQueryParameter(false)
-      setAllowFormEncodedBodyParameter(false)
-      setAllowCookie(true)
+      allowUriQueryParameter = false
+      allowFormEncodedBodyParameter = false
+      allowCookie = true
     }
 
   @Bean
-  fun authenticationInterceptor(jwtDecoder: JwtDecoder): WebSocketGraphQlInterceptor =
-    CookieAuthenticationWebSocketInterceptor(
+  fun authenticationInterceptor(
+    jwtDecoder: JwtDecoder,
+    converter: JwtAuthenticationConverter
+  ): WebSocketGraphQlInterceptor {
+    val provider = JwtAuthenticationProvider(jwtDecoder).apply {
+      setJwtAuthenticationConverter(converter)
+    }
+    return CookieAuthenticationWebSocketInterceptor(
       BearerTokenAuthenticationExtractor(),
-      ProviderManager(JwtAuthenticationProvider(jwtDecoder))
+      ProviderManager(provider)
     )
+  }
 }
 ```
 
 :::
 
 SecurityConfig
+
+This sample disables CSRF protection while accepting a browser cookie, so it is not safe to deploy as-is. `SameSite=Strict` is only defense in depth. Before enabling cookie authentication, require and validate a CSRF token for GraphQL mutations, including login and logout, and validate WebSocket origins against an explicit allowlist. Test cross-site and same-site, cross-origin requests.
 
 :::tabs
 @tab Java [icon=java]
@@ -1603,36 +1633,36 @@ class NativeConfig {
     override fun registerHints(hints: RuntimeHints, classLoader: ClassLoader) {
       hints.reflection().registerType(
         sun.misc.Unsafe::class.java,
-        hint = hint@{ it.withMembers(MemberCategory.INVOKE_PUBLIC_METHODS) }
+        MemberCategory.INVOKE_PUBLIC_METHODS
       )
       hints.reflection().registerType(
         java.util.Locale::class.java,
-        hint = hint@{ it.withMembers(MemberCategory.INVOKE_PUBLIC_METHODS) }
+        MemberCategory.INVOKE_PUBLIC_METHODS
       )
       hints.reflection().registerType(
         org.hibernate.binder.internal.BatchSizeBinder::class.java,
-        hint = hint@{ it.withMembers(MemberCategory.INVOKE_PUBLIC_CONSTRUCTORS) }
+        MemberCategory.INVOKE_PUBLIC_CONSTRUCTORS
       )
       hints.resources().registerPattern("liquibase/*")
       hints.reflection().registerType(
         liquibase.ui.LoggerUIService::class.java,
-        hint = hint@{ it.withMembers(MemberCategory.INVOKE_PUBLIC_CONSTRUCTORS) }
+        MemberCategory.INVOKE_PUBLIC_CONSTRUCTORS
       )
       hints.reflection().registerType(
         liquibase.database.LiquibaseTableNamesFactory::class.java,
-        hint = hint@{ it.withMembers(MemberCategory.INVOKE_DECLARED_CONSTRUCTORS) }
+        MemberCategory.INVOKE_DECLARED_CONSTRUCTORS
       )
       hints.reflection().registerType(
         liquibase.report.ShowSummaryGeneratorFactory::class.java,
-        hint = hint@{ it.withMembers(MemberCategory.INVOKE_DECLARED_CONSTRUCTORS) }
+        MemberCategory.INVOKE_DECLARED_CONSTRUCTORS
       )
       hints.reflection().registerType(
         liquibase.changelog.FastCheckService::class.java,
-        hint = hint@{ it.withMembers(MemberCategory.INVOKE_DECLARED_CONSTRUCTORS) }
+        MemberCategory.INVOKE_DECLARED_CONSTRUCTORS
       )
       hints.reflection().registerType(
         liquibase.changelog.visitor.ValidatingVisitorGeneratorFactory::class.java,
-        hint = hint@{ it.withMembers(MemberCategory.INVOKE_DECLARED_CONSTRUCTORS) }
+        MemberCategory.INVOKE_DECLARED_CONSTRUCTORS
       )
     }
   }
@@ -2365,6 +2395,8 @@ object AuthoritiesConstants {
 
 CookieBearerTokenResolver
 
+Both implementations reject a malformed Bearer header, including a bare `Bearer`, before considering cookies. When query or form token parameters are enabled, an empty or whitespace-only value and multiple values are rejected as invalid requests; an absent parameter remains absent. A valid header or parameter takes precedence over the cookie.
+
 :::tabs
 @tab Java [icon=java]
 
@@ -2410,7 +2442,7 @@ public class CookieBearerTokenResolver implements BearerTokenResolver {
 
     private String resolveFromAuthorizationHeader(HttpServletRequest request) {
         String authorization = request.getHeader(this.bearerTokenHeaderName);
-        if (!StringUtils.hasText(authorization) || !authorization.toLowerCase().startsWith("bearer")) {
+        if (!StringUtils.hasText(authorization) || !StringUtils.startsWithIgnoreCase(authorization, "bearer")) {
             return null;
         }
         Matcher matcher = AUTHORIZATION_PATTERN.matcher(authorization.trim());
@@ -2451,6 +2483,7 @@ public class CookieBearerTokenResolver implements BearerTokenResolver {
     }
 
     private String resolveToken(String... tokens) {
+        if (tokens == null) return null;
         String found = null;
         for (String token : tokens) {
             if (token == null) continue;
@@ -2460,12 +2493,13 @@ public class CookieBearerTokenResolver implements BearerTokenResolver {
             }
             found = token;
         }
-        if (found != null && found.isBlank()) {
+        if (found != null && !StringUtils.hasText(found)) {
             BearerTokenError error = BearerTokenErrors.invalidRequest("The requested token parameter is an empty string");
             throw new OAuth2AuthenticationException(error);
         }
         return found;
     }
+}
 ```
 
 @tab Kotlin [icon=kotlin]
@@ -2483,7 +2517,7 @@ import org.springframework.security.oauth2.server.resource.web.BearerTokenResolv
 import org.springframework.util.StringUtils
 import java.util.regex.Pattern
 
-class CookieBearerTokenResolver {
+class CookieBearerTokenResolver : BearerTokenResolver {
     var allowFormEncodedBodyParameter: Boolean = false
     var allowUriQueryParameter: Boolean = false
     var allowCookie: Boolean = true
@@ -2496,7 +2530,7 @@ class CookieBearerTokenResolver {
             Pattern.compile("^Bearer (?<token>[A-Za-z0-9-._~+/]+=*)$", Pattern.CASE_INSENSITIVE)
     }
 
-    fun resolve(request: HttpServletRequest): String? {
+    override fun resolve(request: HttpServletRequest): String? {
         val header = resolveFromAuthorizationHeader(request)
         val query  = if (allowUriQueryParameter && HttpMethod.GET.matches(request.method))
             request.getParameterValues(ACCESS_TOKEN_PARAMETER_NAME)?.let(::resolveToken)
@@ -2516,7 +2550,7 @@ class CookieBearerTokenResolver {
 
     private fun resolveFromAuthorizationHeader(request: HttpServletRequest): String? {
         val auth = request.getHeader(bearerTokenHeaderName) ?: return null
-        if (!auth.startsWith("Bearer ", true)) return null
+        if (!StringUtils.hasText(auth) || !StringUtils.startsWithIgnoreCase(auth, "bearer")) return null
         val matcher = AUTHORIZATION_PATTERN.matcher(auth.trim())
         return if (matcher.matches()) matcher.group("token")
         else throw OAuth2AuthenticationException(BearerTokenErrors.invalidToken("Malformed token"))
@@ -2524,18 +2558,21 @@ class CookieBearerTokenResolver {
 
     private fun resolveFromCookie(request: HttpServletRequest): String? {
         if (!allowCookie) return null
-        return request.cookies?.firstOrNull { it.name == cookieName }?.value?.takeIf { it.isNotBlank() }
+        return request.cookies?.firstOrNull { it.name == cookieName }?.value?.takeIf { StringUtils.hasText(it) }
     }
 
-    private fun resolveToken(tokens: Array<String>): String? {
-        return tokens.filter { it.isNotBlank() }.let {
-            when {
-                it.isEmpty() -> null
-                it.size > 1   -> throw OAuth2AuthenticationException(BearerTokenErrors.invalidRequest("Multiple tokens"))
-                else          -> it[0]
-            }
+    private fun resolveToken(tokens: Array<out String?>): String? {
+        val present = tokens.filterNotNull()
+        if (present.size > 1) {
+            throw OAuth2AuthenticationException(BearerTokenErrors.invalidRequest("Found multiple bearer tokens in the request"))
         }
+        val token = present.firstOrNull() ?: return null
+        if (!StringUtils.hasText(token)) {
+            throw OAuth2AuthenticationException(BearerTokenErrors.invalidRequest("The requested token parameter is an empty string"))
+        }
+        return token
     }
+}
 ```
 
 :::
@@ -2546,9 +2583,9 @@ CookieUtils
 @tab Java [icon=java]
 
 ```java filename="CookieUtils.java"
-package io.github.susimsek.springbootjweauthjpademo.security;
+package io.github.susimsek.springbootgraphqljwedemo.security;
 
-import io.github.susimsek.springbootjweauthjpademo.dto.TokenDTO;
+import io.github.susimsek.springbootgraphqljwedemo.dto.TokenDTO;
 import lombok.experimental.UtilityClass;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.ResponseCookie;
@@ -2599,9 +2636,9 @@ public class CookieUtils {
 @tab Kotlin [icon=kotlin]
 
 ```kotlin filename="CookieUtils.kt"
-package io.github.susimsek.springbootjweauthjpademo.security
+package io.github.susimsek.springbootgraphqljwedemo.security
 
-import io.github.susimsek.springbootjweauthjpademo.dto.TokenDTO
+import io.github.susimsek.springbootgraphqljwedemo.dto.TokenDTO
 import org.springframework.http.HttpHeaders
 import org.springframework.http.ResponseCookie
 import java.net.HttpCookie
@@ -2611,11 +2648,11 @@ object CookieUtils {
   const val COOKIE_NAME = "accessToken"
 
   fun createAccessTokenCookie(tokenDto: TokenDTO): ResponseCookie =
-    ResponseCookie.from(COOKIE_NAME, tokenDto.accessToken())
+    ResponseCookie.from(COOKIE_NAME, tokenDto.accessToken)
       .httpOnly(true)
       .secure(true)
       .path("/")
-      .maxAge(tokenDto.accessTokenExpiresIn())
+      .maxAge(tokenDto.accessTokenExpiresIn)
       .sameSite("Strict")
       .build()
 
@@ -2736,6 +2773,7 @@ import com.nimbusds.jose.crypto.RSAEncrypter
 import com.nimbusds.jose.jwk.RSAKey
 import io.github.susimsek.springbootgraphqljwedemo.config.JwtProperties
 import io.github.susimsek.springbootgraphqljwedemo.dto.TokenDTO
+import io.github.susimsek.springbootgraphqljwedemo.security.SecurityUtils.AUTHORITIES_KEY
 import lombok.RequiredArgsConstructor
 import org.springframework.security.core.Authentication
 import org.springframework.security.oauth2.jose.jws.SignatureAlgorithm
@@ -3066,7 +3104,7 @@ class DomainUserDetailsService(
       .orElseThrow { UsernameNotFoundException("User not found with username: $username") }
 
     val authorities: List<GrantedAuthority> = user.authorities.stream()
-      .map { SimpleGrantedAuthority(it.authority.name) }
+      .map { SimpleGrantedAuthority(requireNotNull(it.authority) { "Authority mapping is missing" }.name) }
       .collect(Collectors.toList())
 
     return org.springframework.security.core.userdetails.User(
@@ -3117,6 +3155,7 @@ package io.github.susimsek.springbootgraphqljwedemo.security
 import org.springframework.data.domain.AuditorAware
 import org.springframework.lang.NonNull
 import org.springframework.stereotype.Component
+import java.util.Optional
 
 @Component
 class SpringSecurityAuditorAware : AuditorAware<String> {
@@ -3134,10 +3173,10 @@ GraphQlTokenCookieInterceptor
 @tab Java [icon=java]
 
 ```java filename="GraphQlTokenCookieInterceptor.java"
-package io.github.susimsek.springbootjweauthjpademo.security;
+package io.github.susimsek.springbootgraphqljwedemo.security;
 
 import graphql.GraphQLContext;
-import io.github.susimsek.springbootjweauthjpademo.dto.TokenDTO;
+import io.github.susimsek.springbootgraphqljwedemo.dto.TokenDTO;
 import org.springframework.graphql.server.WebGraphQlInterceptor;
 import org.springframework.graphql.server.WebGraphQlRequest;
 import org.springframework.graphql.server.WebGraphQlResponse;
@@ -3177,10 +3216,10 @@ public class GraphQlTokenCookieInterceptor implements WebGraphQlInterceptor {
 @tab Kotlin [icon=kotlin]
 
 ```kotlin filename="GraphQlTokenCookieInterceptor.kt"
-package io.github.susimsek.springbootjweauthjpademo.security
+package io.github.susimsek.springbootgraphqljwedemo.security
 
 import graphql.GraphQLContext
-import io.github.susimsek.springbootjweauthjpademo.dto.TokenDTO
+import io.github.susimsek.springbootgraphqljwedemo.dto.TokenDTO
 import org.springframework.graphql.server.WebGraphQlInterceptor
 import org.springframework.graphql.server.WebGraphQlRequest
 import org.springframework.graphql.server.WebGraphQlResponse
@@ -3402,12 +3441,13 @@ AuthController
 @tab Java [icon=java]
 
 ```java filename="AuthController.java"
-package io.github.susimsek.springbootjweauthjpademo.controller;
+package io.github.susimsek.springbootgraphqljwedemo.controller;
 
+import com.nimbusds.jose.JOSEException;
 import graphql.GraphQLContext;
-import io.github.susimsek.springbootjweauthjpademo.dto.LoginInput;
-import io.github.susimsek.springbootjweauthjpademo.dto.TokenDTO;
-import io.github.susimsek.springbootjweauthjpademo.security.JweUtil;
+import io.github.susimsek.springbootgraphqljwedemo.dto.LoginInput;
+import io.github.susimsek.springbootgraphqljwedemo.dto.TokenDTO;
+import io.github.susimsek.springbootgraphqljwedemo.security.JweUtil;
 import lombok.RequiredArgsConstructor;
 import org.springframework.graphql.data.method.annotation.Argument;
 import org.springframework.graphql.data.method.annotation.MutationMapping;
@@ -3427,7 +3467,7 @@ public class AuthController {
 
   @MutationMapping
   public TokenDTO login(@Argument LoginInput input,
-                        GraphQLContext context) {
+                        GraphQLContext context) throws JOSEException {
     // Authenticate user
     Authentication auth = authenticationManager.authenticate(
       new UsernamePasswordAuthenticationToken(input.username(), input.password())
@@ -3456,12 +3496,12 @@ public class AuthController {
 @tab Kotlin [icon=kotlin]
 
 ```kotlin filename="AuthController.kt"
-package io.github.susimsek.springbootjweauthjpademo.controller
+package io.github.susimsek.springbootgraphqljwedemo.controller
 
 import graphql.GraphQLContext
-import io.github.susimsek.springbootjweauthjpademo.dto.LoginInput
-import io.github.susimsek.springbootjweauthjpademo.dto.TokenDTO
-import io.github.susimsek.springbootjweauthjpademo.security.JweUtil
+import io.github.susimsek.springbootgraphqljwedemo.dto.LoginInput
+import io.github.susimsek.springbootgraphqljwedemo.dto.TokenDTO
+import io.github.susimsek.springbootgraphqljwedemo.security.JweUtil
 import org.springframework.graphql.data.method.annotation.Argument
 import org.springframework.graphql.data.method.annotation.MutationMapping
 import org.springframework.security.access.prepost.PreAuthorize
@@ -3556,7 +3596,7 @@ public class HelloController {
     @Argument GreetInput input,
     @AuthenticationPrincipal Jwt jwt
   ) {
-    String msg = "Hello " + jwt.getSubject() + ", you said: " + input.getMessage();
+    String msg = "Hello " + jwt.getSubject() + ", you said: " + input.message();
     return new GreetDTO(msg, Instant.now());
   }
 
@@ -3568,7 +3608,7 @@ public class HelloController {
     return Flux.interval(Duration.ofSeconds(1))
       .map(i -> {
         String msg = "Hello " + jwt.getSubject()
-          + ", you said: " + input.getMessage()
+          + ", you said: " + input.message()
           + " (event " + (i + 1) + ")";
         return new GreetDTO(msg, Instant.now());
       });
@@ -3583,7 +3623,7 @@ public class HelloController {
     return Flux.interval(Duration.ofSeconds(2))
       .map(i -> {
         String msg = "Hello Admin " + jwt.getSubject()
-          + ", you said: " + input.getMessage()
+          + ", you said: " + input.message()
           + " (admin event " + (i + 1) + ")";
         return new GreetDTO(msg, Instant.now());
       });
