@@ -70,6 +70,10 @@ jest.mock('@/components/admin/account/AdminAccountAccountSection', () => ({
   __esModule: true,
   default: () => 'account-section-placeholder',
 }));
+jest.mock('@/components/admin/account/AdminPersonalAccessTokens', () => ({
+  __esModule: true,
+  default: () => <span>personal-access-tokens-placeholder</span>,
+}));
 jest.mock('@/components/admin/account/AdminAccountEmailSection', () => ({
   __esModule: true,
   default: () => 'email-section-placeholder',

@@ -47,6 +47,7 @@ type AdminQuery {
   dashboard: AdminDashboard!
   comments(filter: AdminCommentFilterInput): AdminCommentListPayload!
   activeSessions: [AdminSession!]!
+  personalAccessTokens: [AdminPersonalAccessToken!]!
   newsletterSubscribers(filter: AdminNewsletterSubscriberFilterInput): AdminNewsletterSubscriberListPayload!
   newsletterCampaigns(filter: AdminNewsletterCampaignFilterInput): AdminNewsletterCampaignListPayload!
   newsletterCampaignFailures(
@@ -83,6 +84,8 @@ type AdminMutation {
   changePassword(input: AdminChangePasswordInput!): AdminPasswordChangePayload!
   revokeSession(sessionId: ID!): AdminSessionRevokePayload!
   revokeAllSessions: AdminSessionRevokePayload!
+  createPersonalAccessToken(input: AdminCreatePersonalAccessTokenInput!): AdminCreatePersonalAccessTokenPayload!
+  revokePersonalAccessToken(id: ID!): AdminSessionRevokePayload!
   updateCommentStatus(input: AdminUpdateCommentStatusInput!): AdminComment!
   deleteComment(input: AdminDeleteCommentInput!): AdminDeletePayload!
   bulkUpdateCommentStatus(input: AdminBulkUpdateCommentStatusInput!): AdminBulkCommentMutationPayload!
@@ -107,6 +110,27 @@ type AdminMutation {
   createContentCategory(input: AdminContentCategoryInput!): AdminContentCategory!
   updateContentCategory(input: AdminContentCategoryInput!): AdminContentCategory!
   deleteContentCategory(input: AdminContentEntityKeyInput!): AdminDeletePayload!
+}
+
+type AdminPersonalAccessToken {
+  id: ID!
+  name: String!
+  scopes: [String!]!
+  createdAt: String!
+  expiresAt: String!
+  lastUsedAt: String
+  revokedAt: String
+}
+
+input AdminCreatePersonalAccessTokenInput {
+  name: String!
+  write: Boolean! = false
+  expiresInDays: Int!
+}
+
+type AdminCreatePersonalAccessTokenPayload {
+  token: String!
+  metadata: AdminPersonalAccessToken!
 }
 
 enum AdminNewsletterSubscriberStatus {

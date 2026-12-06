@@ -758,6 +758,29 @@ export default interface Resources {
         },
         "title": "Newsletter management"
       },
+      "personalAccessTokens": {
+        "confirmRevoke": "Revoke this token? Clients using it will lose access immediately.",
+        "copied": "Copied",
+        "copy": "Copy token",
+        "copyError": "Could not copy the token. Select and copy it manually.",
+        "create": "Create token",
+        "description": "Create a token for the blog MCP server. Read access is included; writing requires explicit permission.",
+        "empty": "No tokens yet.",
+        "error": "Could not complete the token operation. Try again.",
+        "existing": "Tokens",
+        "expired": "Expired",
+        "expiresAt": "Expires",
+        "expiry": "Expires in days",
+        "name": "Token name",
+        "readOnly": "Read only",
+        "readWrite": "Read and write",
+        "revoke": "Revoke",
+        "revoked": "Revoked",
+        "secret": "Personal access token",
+        "showOnce": "Copy this token now. It will not be shown again.",
+        "title": "Personal access tokens",
+        "write": "Allow creating and editing articles"
+      },
       "profile": {
         "avatar": {
           "copy": "Upload a PNG, JPEG, or WebP image up to {{sizeMB}}MB.",

@@ -13,6 +13,7 @@ import (
 	githubcallbackapi "suaybsimsek.com/blog-api/api/github/callback"
 	googlecallbackapi "suaybsimsek.com/blog-api/api/google/callback"
 	graphqlapi "suaybsimsek.com/blog-api/api/graphql"
+	mcpapi "suaybsimsek.com/blog-api/api/mcp"
 	mediaapi "suaybsimsek.com/blog-api/api/media"
 	newsletterdispatch "suaybsimsek.com/blog-api/api/newsletter-dispatch"
 	oauthconnectapi "suaybsimsek.com/blog-api/api/oauth/connect"
@@ -61,6 +62,7 @@ func main() {
 	mux.HandleFunc("/graphql", graphqlapi.Handler)
 	mux.HandleFunc("/api/graphql", graphqlapi.Handler)
 	mux.HandleFunc("/api/admin/graphql", admingraphqlapi.Handler)
+	mux.HandleFunc("/api/mcp", mcpapi.Handler)
 	mux.HandleFunc("/api/admin-avatar", adminavatarapi.Handler)
 	mux.HandleFunc("/api/oauth/connect", oauthconnectapi.Handler)
 	mux.HandleFunc("/api/github/connect", oauthconnectapi.Handler)

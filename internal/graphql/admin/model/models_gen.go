@@ -251,6 +251,17 @@ type AdminCreateErrorMessageInput struct {
 	Message string                     `json:"message"`
 }
 
+type AdminCreatePersonalAccessTokenInput struct {
+	Name          string `json:"name"`
+	Write         bool   `json:"write"`
+	ExpiresInDays int    `json:"expiresInDays"`
+}
+
+type AdminCreatePersonalAccessTokenPayload struct {
+	Token    string                    `json:"token"`
+	Metadata *AdminPersonalAccessToken `json:"metadata"`
+}
+
 type AdminDashboard struct {
 	TotalPosts       int                          `json:"totalPosts"`
 	TotalSubscribers int                          `json:"totalSubscribers"`
@@ -568,6 +579,16 @@ type AdminPasswordResetRequestPayload struct {
 type AdminPasswordResetValidationPayload struct {
 	Status string         `json:"status"`
 	Locale scalars.Locale `json:"locale"`
+}
+
+type AdminPersonalAccessToken struct {
+	ID         string   `json:"id"`
+	Name       string   `json:"name"`
+	Scopes     []string `json:"scopes"`
+	CreatedAt  string   `json:"createdAt"`
+	ExpiresAt  string   `json:"expiresAt"`
+	LastUsedAt *string  `json:"lastUsedAt,omitempty"`
+	RevokedAt  *string  `json:"revokedAt,omitempty"`
 }
 
 type AdminQuery struct {

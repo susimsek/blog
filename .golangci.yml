@@ -18,6 +18,8 @@ formatters:
     - goimports
   exclusions:
     warn-unused: true
+    paths:
+      - node_modules/
   settings:
     gofumpt:
       extra:
@@ -50,6 +52,8 @@ linters:
   exclusions:
     generated: lax
     warn-unused: true
+    paths:
+      - node_modules/
     rules:
       - path: _test\.go
         linters:
