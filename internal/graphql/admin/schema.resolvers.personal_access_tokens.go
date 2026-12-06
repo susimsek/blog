@@ -11,8 +11,12 @@ import (
 
 func mapPersonalAccessToken(token domain.AdminPersonalAccessToken) *model.AdminPersonalAccessToken {
 	result := &model.AdminPersonalAccessToken{
-		ID: token.ID, Name: token.Name, Scopes: token.Scopes,
-		CreatedAt: token.CreatedAt.Format(time.RFC3339), ExpiresAt: token.ExpiresAt.Format(time.RFC3339),
+		ID: token.ID, Name: token.Name, Description: token.Description, Scopes: token.Scopes,
+		CreatedAt: token.CreatedAt.Format(time.RFC3339),
+	}
+	if token.ExpiresAt != nil {
+		value := token.ExpiresAt.UTC().Format(time.RFC3339Nano)
+		result.ExpiresAt = &value
 	}
 	if token.LastUsedAt != nil {
 		value := token.LastUsedAt.Format(time.RFC3339)
@@ -46,7 +50,43 @@ func (*adminMutationResolver) CreatePersonalAccessToken(ctx context.Context, inp
 	if err != nil {
 		return nil, err
 	}
-	token, secret, err := service.CreateAdminPersonalAccessToken(ctx, user, input.Name, input.Write, input.ExpiresInDays)
+	token, secret, err := service.CreateAdminPersonalAccessToken(ctx, user, input.Name, input.Description, input.Write, input.ExpiresInDays, input.ExpiresAt, input.NoExpiration)
+	if err != nil {
+		return nil, err
+	}
+	return &model.AdminCreatePersonalAccessTokenPayload{Token: secret, Metadata: mapPersonalAccessToken(*token)}, nil
+}
+
+func (*adminMutationResolver) DeletePersonalAccessToken(ctx context.Context, id string) (*model.AdminSessionRevokePayload, error) {
+	user, err := requireAdminUser(ctx)
+	if err != nil {
+		return nil, err
+	}
+	success, err := service.DeleteAdminPersonalAccessToken(ctx, user, id)
+	if err != nil {
+		return nil, err
+	}
+	return &model.AdminSessionRevokePayload{Success: success}, nil
+}
+
+func (*adminMutationResolver) UpdatePersonalAccessToken(ctx context.Context, id, name string, description *string, write bool) (*model.AdminPersonalAccessToken, error) {
+	user, err := requireAdminUser(ctx)
+	if err != nil {
+		return nil, err
+	}
+	token, err := service.UpdateAdminPersonalAccessToken(ctx, user, id, name, description, write)
+	if err != nil {
+		return nil, err
+	}
+	return mapPersonalAccessToken(*token), nil
+}
+
+func (*adminMutationResolver) RegeneratePersonalAccessToken(ctx context.Context, id string, expiresInDays *int, expiresAt *string, noExpiration bool) (*model.AdminCreatePersonalAccessTokenPayload, error) {
+	user, err := requireAdminUser(ctx)
+	if err != nil {
+		return nil, err
+	}
+	token, secret, err := service.RegenerateAdminPersonalAccessToken(ctx, user, id, expiresInDays, expiresAt, noExpiration)
 	if err != nil {
 		return nil, err
 	}

@@ -97,6 +97,13 @@ describe('AdminAccountSecuritySection', () => {
     const { rerender } = render(<AdminAccountSecuritySection {...props} />);
 
     expect(screen.getByText('admin@example.test')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'adminAccount.personalAccessTokens.title' })).toBeInTheDocument();
+    expect(screen.getByText('adminAccount.personalAccessTokens.summary')).toBeInTheDocument();
+    expect(screen.getByText('adminAccount.personalAccessTokens.description')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'adminAccount.connectedAccounts.actions.manage' })).toHaveAttribute(
+      'href',
+      '/admin/settings/tokens',
+    );
     fireEvent.click(screen.getByRole('button', { name: 'adminAccount.connectedAccounts.actions.manage' }));
     fireEvent.click(screen.getByRole('button', { name: 'adminAccount.connectedAccounts.password.action' }));
     expect(props.onManageEmail).toHaveBeenCalledTimes(1);

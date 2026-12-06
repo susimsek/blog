@@ -43,7 +43,10 @@ func (*adminAuditLogMongoRepository) Create(ctx context.Context, record domain.A
 	if err != nil {
 		return fmt.Errorf(adminAuditLogRepositoryErrorFormat, ErrAdminAuditLogRepositoryUnavailable, err)
 	}
+	return createAdminAuditLog(ctx, collection, record)
+}
 
+func createAdminAuditLog(ctx context.Context, collection *mongo.Collection, record domain.AdminAuditLogRecord) error {
 	createdAt := record.CreatedAt.UTC()
 	if createdAt.IsZero() {
 		createdAt = time.Now().UTC()

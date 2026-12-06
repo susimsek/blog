@@ -10,6 +10,8 @@ import ListGroup from 'react-bootstrap/ListGroup';
 import Modal from 'react-bootstrap/Modal';
 import Spinner from 'react-bootstrap/Spinner';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
+import { faKey } from '@fortawesome/free-solid-svg-icons';
+import Link from '@/components/common/Link';
 import type { IconProp } from '@fortawesome/fontawesome-svg-core';
 import { MIN_PASSWORD_LENGTH } from '@/lib/adminPassword';
 import type { AdminPasswordStrength } from '@/lib/adminPassword';
@@ -724,6 +726,40 @@ export default function AdminAccountSecuritySection({
           onOpenDisconnect={onOpenGithubDisconnectModal}
         />
       </ListGroup>
+
+      <section className="mt-4" aria-labelledby="personal-access-tokens-summary-title">
+        <h3 className="admin-dashboard-panel-title mb-3" id="personal-access-tokens-summary-title">
+          {t('adminAccount.personalAccessTokens.title', { ns: 'admin-account' })}
+        </h3>
+        <hr className="admin-section-divider mb-3" />
+        <p className="admin-dashboard-panel-copy">
+          {t('adminAccount.personalAccessTokens.summary', { ns: 'admin-account' })}
+        </p>
+        <ListGroup className="rounded-4 overflow-hidden border theme-shadow-sm">
+          <ListGroup.Item className="px-4 py-4">
+            <div className="d-flex flex-column flex-lg-row align-items-lg-center justify-content-between gap-3">
+              <div className="d-flex align-items-start gap-3">
+                <span className="fs-4 theme-text-body-secondary">
+                  <FontAwesomeIcon icon={faKey} />
+                </span>
+                <div>
+                  <div className="fw-semibold mb-1">
+                    {t('adminAccount.personalAccessTokens.title', { ns: 'admin-account' })}
+                  </div>
+                  <div className="theme-text-muted">
+                    {t('adminAccount.personalAccessTokens.description', { ns: 'admin-account' })}
+                  </div>
+                </div>
+              </div>
+              <div className="d-flex justify-content-lg-end flex-shrink-0">
+                <Link href="/admin/settings/tokens" className="btn btn-primary">
+                  {t('adminAccount.connectedAccounts.actions.manage', { ns: 'admin-account' })}
+                </Link>
+              </div>
+            </div>
+          </ListGroup.Item>
+        </ListGroup>
+      </section>
 
       <DisconnectAccountModal
         t={t}

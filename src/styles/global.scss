@@ -10990,12 +10990,12 @@ label {
   padding-bottom: clamp(0.85rem, 1.5vw, 1.2rem);
 }
 
-.admin-content-post-tab-pane .react-datepicker-wrapper,
-.admin-content-post-tab-pane .react-datepicker__input-container {
+.admin-personal-access-token-expiry .react-datepicker-wrapper,
+.admin-personal-access-token-expiry .react-datepicker__input-container {
   display: block;
 }
 
-.admin-content-post-tab-pane .react-datepicker {
+.admin-personal-access-token-expiry .react-datepicker {
   border: 1px solid color-mix(in srgb, var(--border-color) 84%, transparent);
   border-radius: 0.8rem;
   background: color-mix(in srgb, var(--main-bg) 90%, var(--dropdown-hover-bg) 10%);
@@ -11003,55 +11003,87 @@ label {
   box-shadow: var(--box-shadow-sm);
 }
 
-.admin-content-post-tab-pane .react-datepicker__header {
+.admin-personal-access-token-expiry .react-datepicker__header {
   border-bottom: 1px solid color-mix(in srgb, var(--border-color) 84%, transparent);
   background: color-mix(in srgb, var(--main-bg) 86%, var(--dropdown-hover-bg) 14%);
 }
 
-.admin-content-post-tab-pane .react-datepicker__current-month,
-.admin-content-post-tab-pane .react-datepicker__day-name,
-.admin-content-post-tab-pane .react-datepicker-time__header,
-.admin-content-post-tab-pane .react-datepicker-year-header {
+.admin-personal-access-token-expiry .react-datepicker__current-month,
+.admin-personal-access-token-expiry .react-datepicker__day-name,
+.admin-personal-access-token-expiry .react-datepicker-time__header,
+.admin-personal-access-token-expiry .react-datepicker-year-header {
   color: var(--text-color);
 }
 
-.admin-content-post-tab-pane .react-datepicker__day,
-.admin-content-post-tab-pane .react-datepicker__time-name {
+.admin-personal-access-token-expiry .react-datepicker__day,
+.admin-personal-access-token-expiry .react-datepicker__time-name {
   color: var(--text-color);
 }
 
-.admin-content-post-tab-pane .react-datepicker__day:hover,
-.admin-content-post-tab-pane .react-datepicker__month-text:hover,
-.admin-content-post-tab-pane .react-datepicker__quarter-text:hover,
-.admin-content-post-tab-pane .react-datepicker__year-text:hover {
+.admin-personal-access-token-expiry .react-datepicker__day:hover,
+.admin-personal-access-token-expiry .react-datepicker__month-text:hover,
+.admin-personal-access-token-expiry .react-datepicker__quarter-text:hover,
+.admin-personal-access-token-expiry .react-datepicker__year-text:hover {
   background: color-mix(in srgb, var(--dropdown-hover-bg) 70%, var(--main-bg) 30%);
 }
 
-.admin-content-post-tab-pane .react-datepicker__day--outside-month {
+.admin-personal-access-token-expiry .react-datepicker__day--outside-month {
   color: var(--muted-text-color);
 }
 
-.admin-content-post-tab-pane .react-datepicker__day--keyboard-selected {
+.admin-personal-access-token-expiry .react-datepicker__day--keyboard-selected {
   background: color-mix(in srgb, var(--active-color) 18%, var(--main-bg) 82%);
   color: var(--text-color);
 }
 
-.admin-content-post-tab-pane .react-datepicker__day--selected,
-.admin-content-post-tab-pane .react-datepicker__day--in-selecting-range,
-.admin-content-post-tab-pane .react-datepicker__day--in-range,
-.admin-content-post-tab-pane .react-datepicker__month-text--selected,
-.admin-content-post-tab-pane .react-datepicker__quarter-text--selected,
-.admin-content-post-tab-pane .react-datepicker__year-text--selected {
+.admin-personal-access-token-expiry .react-datepicker__day--selected,
+.admin-personal-access-token-expiry .react-datepicker__day--in-selecting-range,
+.admin-personal-access-token-expiry .react-datepicker__day--in-range,
+.admin-personal-access-token-expiry .react-datepicker__month-text--selected,
+.admin-personal-access-token-expiry .react-datepicker__quarter-text--selected,
+.admin-personal-access-token-expiry .react-datepicker__year-text--selected {
   background: var(--active-color);
   color: var(--active-text-color, #fff);
 }
 
-.admin-content-post-tab-pane .react-datepicker__navigation-icon::before {
+.admin-personal-access-token-expiry .react-datepicker__navigation-icon::before {
   border-color: var(--text-color);
 }
 
-.admin-content-post-tab-pane .react-datepicker-popper {
+.admin-personal-access-token-expiry .react-datepicker-popper {
   z-index: 12;
+}
+
+.admin-personal-access-token-expiry .react-datepicker__calendar-icon {
+  color: var(--text-color);
+  fill: currentColor;
+}
+
+.admin-personal-access-token-status-warning {
+  color: color-mix(in srgb, var(--text-color) 78%, var(--warning-bg) 22%);
+}
+
+.admin-personal-access-token-delete-modal {
+  --bs-modal-bg: color-mix(in srgb, var(--main-bg) 96%, var(--dropdown-hover-bg) 4%);
+  --bs-modal-color: var(--text-color);
+  --bs-modal-border-color: color-mix(in srgb, var(--border-color) 86%, transparent);
+  --bs-modal-header-border-color: color-mix(in srgb, var(--border-color) 76%, transparent);
+  --bs-modal-footer-border-color: color-mix(in srgb, var(--border-color) 76%, transparent);
+}
+
+.admin-personal-access-token-delete-modal .modal-content {
+  box-shadow: var(--box-shadow-lg);
+}
+
+.admin-personal-access-token-delete-modal .modal-header,
+.admin-personal-access-token-delete-modal .modal-footer {
+  background: color-mix(in srgb, var(--main-bg) 94%, var(--dropdown-hover-bg) 6%);
+}
+
+.dark-theme .admin-personal-access-token-delete-modal .btn-close,
+.oceanic-theme .admin-personal-access-token-delete-modal .btn-close,
+.forest-theme .admin-personal-access-token-delete-modal .btn-close {
+  filter: invert(1) grayscale(1) brightness(1.65);
 }
 
 .admin-content-post-actions {

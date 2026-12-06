@@ -34,6 +34,12 @@ Systematic code-quality review and refactor workflow for this Next.js + React + 
 5. Reuse existing hooks, helpers, and domain utilities before adding new abstractions.
 6. Run the minimum repo verification stack before handoff.
 
+For admin UI changes, compare equivalent existing screens and reuse their
+React-Bootstrap button variants, icons, spacing, and confirmation patterns.
+For example, use the existing solid `danger` treatment for delete actions;
+do not introduce a different visual convention for the same action without a
+specific reason.
+
 ## Severity Levels
 
 - Critical: crash risk, data corruption, security issue, broken auth/session flow, broken contract, or clear production correctness bug. Must fix before merge.
