@@ -1,5 +1,580 @@
 [
   {
+    "id": "docker-compose-healthchecks-dependencies",
+    "title": "Docker Compose ile Healthcheck ve Servis Bağımlılıkları",
+    "publishedDate": "2026-12-06",
+    "updatedDate": "2026-12-06",
+    "category": {
+      "id": "programming",
+      "name": "Programlama",
+      "color": "blue",
+      "icon": "code"
+    },
+    "summary": "PostgreSQL başlangıcını, şema adımını ve kesintilerden toparlanan bir worker servisini Compose sağlık kontrolleri ve bağımlılık koşullarıyla yönetin.",
+    "thumbnail": "/images/docker-compose-healthchecks-dependencies-thumbnail.webp",
+    "topics": [
+      {
+        "id": "docker",
+        "name": "Docker",
+        "color": "blue"
+      },
+      {
+        "id": "containerization",
+        "name": "Konteynerizasyon",
+        "color": "orange"
+      }
+    ],
+    "readingTimeMin": 3,
+    "source": "blog",
+    "searchText": "docker compose ile healthcheck ve servis bagimliliklari postgresql baslangicini sema adimini ve kesintilerden toparlanan bir worker servisini compose saglik kontrolleri ve bagimlilik kosullariyla yonetin docker konteynerizasyon"
+  },
+  {
+    "id": "go-dependency-injection-interface-testing",
+    "title": "Go’da Bağımlılık Enjeksiyonu ve Arayüzlerle Test",
+    "publishedDate": "2026-12-06",
+    "updatedDate": "2026-12-06",
+    "category": {
+      "id": "programming",
+      "name": "Programlama",
+      "color": "blue",
+      "icon": "code"
+    },
+    "summary": "Küçük bir arayüzle Go servisine bağımlılık enjekte edin; bellek içi adaptör ve sahte nesneyle doğrulama, hata ve iptali test edin.",
+    "thumbnail": "/images/go-dependency-injection-interface-testing-thumbnail.webp",
+    "topics": [
+      {
+        "id": "go",
+        "name": "Go",
+        "color": "brown"
+      },
+      {
+        "id": "testing",
+        "name": "Test",
+        "color": "orange"
+      }
+    ],
+    "readingTimeMin": 3,
+    "source": "blog",
+    "searchText": "go da bagimlilik enjeksiyonu ve arayuzlerle test kucuk bir arayuzle go servisine bagimlilik enjekte edin bellek ici adaptor ve sahte nesneyle dogrulama hata ve iptali test edin go test"
+  },
+  {
+    "id": "go-file-operations-json",
+    "title": "Go Dosya İşlemleri: Okuma, Yazma ve JSON",
+    "publishedDate": "2026-12-06",
+    "updatedDate": "2026-12-06",
+    "category": {
+      "id": "programming",
+      "name": "Programlama",
+      "color": "blue",
+      "icon": "code"
+    },
+    "summary": "Go standart kütüphanesiyle metin dosyalarını okuyup yazın, JSON kodlayıp doğrulayın; dosya hatalarını ve temizliği yönetin.",
+    "thumbnail": "/images/go-file-operations-json-thumbnail.webp",
+    "topics": [
+      {
+        "id": "go",
+        "name": "Go",
+        "color": "brown"
+      }
+    ],
+    "readingTimeMin": 3,
+    "source": "blog",
+    "searchText": "go dosya islemleri okuma yazma ve json go standart kutuphanesiyle metin dosyalarini okuyup yazin json kodlayip dogrulayin dosya hatalarini ve temizligi yonetin go"
+  },
+  {
+    "id": "go-websocket-chat",
+    "title": "Go ile WebSocket Tabanlı Sohbet Uygulaması Geliştirme",
+    "publishedDate": "2026-12-06",
+    "updatedDate": "2026-12-06",
+    "category": {
+      "id": "programming",
+      "name": "Programlama",
+      "color": "blue",
+      "icon": "code"
+    },
+    "summary": "Go ve WebSocket ile bağlantı temizliği, sınırlı kuyruklar ve mesaj doğrulaması içeren yerel bir tarayıcı sohbeti geliştirin.",
+    "thumbnail": "/images/go-websocket-chat-thumbnail.webp",
+    "topics": [
+      {
+        "id": "go",
+        "name": "Go",
+        "color": "brown"
+      }
+    ],
+    "readingTimeMin": 3,
+    "source": "blog",
+    "searchText": "go ile websocket tabanli sohbet uygulamasi gelistirme go ve websocket ile baglanti temizligi sinirli kuyruklar ve mesaj dogrulamasi iceren yerel bir tarayici sohbeti gelistirin go"
+  },
+  {
+    "id": "helm-environment-configuration-management",
+    "title": "Helm ile Ortama Göre Yapılandırma Yönetimi",
+    "publishedDate": "2026-12-06",
+    "updatedDate": "2026-12-06",
+    "category": {
+      "id": "programming",
+      "name": "Programlama",
+      "color": "blue",
+      "icon": "code"
+    },
+    "summary": "Helm değerlerini katmanlayıp doğrulayın, ortamları karşılaştırın ve beklenmeyen değerleri taşımadan yükseltme ve geri alma işlemlerini uygulayın.",
+    "thumbnail": "/images/helm-environment-configuration-management-thumbnail.webp",
+    "topics": [
+      {
+        "id": "kubernetes",
+        "name": "Kubernetes",
+        "color": "blue"
+      },
+      {
+        "id": "helm",
+        "name": "Helm",
+        "color": "purple"
+      }
+    ],
+    "readingTimeMin": 4,
+    "source": "blog",
+    "searchText": "helm ile ortama gore yapilandirma yonetimi helm degerlerini katmanlayip dogrulayin ortamlari karsilastirin ve beklenmeyen degerleri tasimadan yukseltme ve geri alma islemlerini uygulayin kubernetes helm"
+  },
+  {
+    "id": "java-completablefuture-parallel-operations",
+    "title": "Java CompletableFuture ile Paralel İşlemler",
+    "publishedDate": "2026-12-06",
+    "updatedDate": "2026-12-06",
+    "category": {
+      "id": "programming",
+      "name": "Programlama",
+      "color": "blue",
+      "icon": "code"
+    },
+    "summary": "Çalışan bir örnekle bağımsız Java görevlerini birleştirin, hata ve zaman aşımlarını yönetin ve executor kaynağını kapatın.",
+    "thumbnail": "/images/java-completablefuture-parallel-operations-thumbnail.webp",
+    "topics": [
+      {
+        "id": "java",
+        "name": "Java",
+        "color": "red"
+      },
+      {
+        "id": "beginner-guide",
+        "name": "Başlangıç Rehberi",
+        "color": "pink"
+      }
+    ],
+    "readingTimeMin": 3,
+    "source": "blog",
+    "searchText": "java completablefuture ile paralel islemler calisan bir ornekle bagimsiz java gorevlerini birlestirin hata ve zaman asimlarini yonetin ve executor kaynagini kapatin java baslangic rehberi"
+  },
+  {
+    "id": "java-pdf-report-generation",
+    "title": "Java ve PDFBox ile PDF Raporu Oluşturma",
+    "publishedDate": "2026-12-06",
+    "updatedDate": "2026-12-06",
+    "category": {
+      "id": "programming",
+      "name": "Programlama",
+      "color": "blue",
+      "icon": "code"
+    },
+    "summary": "Apache PDFBox ve gömülü bir Unicode yazı tipi kullanarak Java ile sayfalı bir PDF raporu oluşturun ve doğrulayın.",
+    "thumbnail": "/images/java-pdf-report-generation-thumbnail.webp",
+    "topics": [
+      {
+        "id": "java",
+        "name": "Java",
+        "color": "red"
+      },
+      {
+        "id": "beginner-guide",
+        "name": "Başlangıç Rehberi",
+        "color": "pink"
+      }
+    ],
+    "readingTimeMin": 3,
+    "source": "blog",
+    "searchText": "java ve pdfbox ile pdf raporu olusturma apache pdfbox ve gomulu bir unicode yazi tipi kullanarak java ile sayfali bir pdf raporu olusturun ve dogrulayin java baslangic rehberi"
+  },
+  {
+    "id": "kafka-partitions-message-ordering",
+    "title": "Kafka Partition ve Mesaj Sıralaması",
+    "publishedDate": "2026-12-06",
+    "updatedDate": "2026-12-06",
+    "category": {
+      "id": "programming",
+      "name": "Programlama",
+      "color": "blue",
+      "icon": "code"
+    },
+    "summary": "Anahtarlı olayları Kafka partitionlarına yönlendirin, offsetleri inceleyin ve sıralama garantisinin sınırlarını öğrenin.",
+    "thumbnail": "/images/kafka-partitions-message-ordering-thumbnail.webp",
+    "topics": [
+      {
+        "id": "kafka",
+        "name": "Kafka",
+        "color": "orange"
+      }
+    ],
+    "readingTimeMin": 4,
+    "source": "blog",
+    "searchText": "kafka partition ve mesaj siralamasi anahtarli olaylari kafka partitionlarina yonlendirin offsetleri inceleyin ve siralama garantisinin sinirlarini ogrenin kafka"
+  },
+  {
+    "id": "kotlin-exceptions-result",
+    "title": "Kotlin’de Exception Handling ve Result Kullanımı",
+    "publishedDate": "2026-12-06",
+    "updatedDate": "2026-12-06",
+    "category": {
+      "id": "programming",
+      "name": "Programlama",
+      "color": "blue",
+      "icon": "code"
+    },
+    "summary": "Kotlin’de dosya ve doğrulama hatalarını belirli exception türleri ve Result ile yönetin; başarı, hata aktarımı ve kaynak temizliğini doğrulayın.",
+    "thumbnail": "/images/kotlin-exceptions-result-thumbnail.webp",
+    "topics": [
+      {
+        "id": "kotlin",
+        "name": "Kotlin",
+        "color": "purple"
+      }
+    ],
+    "readingTimeMin": 3,
+    "source": "blog",
+    "searchText": "kotlin de exception handling ve result kullanimi kotlin de dosya ve dogrulama hatalarini belirli exception turleri ve result ile yonetin basari hata aktarimi ve kaynak temizligini dogrulayin kotlin"
+  },
+  {
+    "id": "kubernetes-cert-manager-tls",
+    "title": "cert-manager ile Kubernetes TLS Sertifika Yönetimi",
+    "publishedDate": "2026-12-06",
+    "updatedDate": "2026-12-06",
+    "category": {
+      "id": "programming",
+      "name": "Programlama",
+      "color": "blue",
+      "icon": "code"
+    },
+    "summary": "Yerel bir kendinden imzalı sertifika oluşturun, ardından cert-manager ve ACME HTTP-01 ile bir Ingress sertifikası alıp doğrulayın.",
+    "thumbnail": "/images/kubernetes-cert-manager-tls-thumbnail.webp",
+    "topics": [
+      {
+        "id": "kubernetes",
+        "name": "Kubernetes",
+        "color": "blue"
+      },
+      {
+        "id": "security",
+        "name": "Güvenlik",
+        "color": "yellow"
+      }
+    ],
+    "readingTimeMin": 4,
+    "source": "blog",
+    "searchText": "cert manager ile kubernetes tls sertifika yonetimi yerel bir kendinden imzali sertifika olusturun ardindan cert manager ve acme http 01 ile bir ingress sertifikasi alip dogrulayin kubernetes guvenlik"
+  },
+  {
+    "id": "kubernetes-daemonset-log-collection",
+    "title": "Kubernetes DaemonSet ile Her Node’da Log Toplama",
+    "publishedDate": "2026-12-06",
+    "updatedDate": "2026-12-06",
+    "category": {
+      "id": "programming",
+      "name": "Programlama",
+      "color": "blue",
+      "icon": "code"
+    },
+    "summary": "Fluent Bit’i DaemonSet olarak çalıştırın, örnek iş yükünün node üzerindeki konteyner loglarını toplayın ve sonucu uygun her node’da doğrulayın.",
+    "thumbnail": "/images/kubernetes-daemonset-log-collection-thumbnail.webp",
+    "topics": [
+      {
+        "id": "kubernetes",
+        "name": "Kubernetes",
+        "color": "blue"
+      },
+      {
+        "id": "monitoring",
+        "name": "İzleme",
+        "color": "cyan"
+      }
+    ],
+    "readingTimeMin": 4,
+    "source": "blog",
+    "searchText": "kubernetes daemonset ile her node da log toplama fluent bit i daemonset olarak calistirin ornek is yukunun node uzerindeki konteyner loglarini toplayin ve sonucu uygun her node da dogrulayin kubernetes izleme"
+  },
+  {
+    "id": "kubernetes-headless-service-pod-dns",
+    "title": "Kubernetes’te Headless Service ve Pod DNS",
+    "publishedDate": "2026-12-06",
+    "updatedDate": "2026-12-06",
+    "category": {
+      "id": "programming",
+      "name": "Programlama",
+      "color": "blue",
+      "icon": "code"
+    },
+    "summary": "Headless Service ve StatefulSet ile Pod’ları DNS üzerinden tek tek bulun; EndpointSlice, hazır olma durumu ve önbellek davranışını inceleyin.",
+    "thumbnail": "/images/kubernetes-headless-service-pod-dns-thumbnail.webp",
+    "topics": [
+      {
+        "id": "kubernetes",
+        "name": "Kubernetes",
+        "color": "blue"
+      },
+      {
+        "id": "kubernetes-networking",
+        "name": "Kubernetes Ağ İletişimi",
+        "color": "cyan"
+      }
+    ],
+    "readingTimeMin": 4,
+    "source": "blog",
+    "searchText": "kubernetes te headless service ve pod dns headless service ve statefulset ile pod lari dns uzerinden tek tek bulun endpointslice hazir olma durumu ve onbellek davranisini inceleyin kubernetes kubernetes ag iletisimi"
+  },
+  {
+    "id": "nextjs-route-handlers-bff",
+    "title": "Next.js Route Handler ile Backend for Frontend Geliştirin",
+    "publishedDate": "2026-12-06",
+    "updatedDate": "2026-12-06",
+    "category": {
+      "id": "programming",
+      "name": "Programlama",
+      "color": "blue",
+      "icon": "code"
+    },
+    "summary": "İstekleri doğrulayan, bir üst servis API’sini çağıran ve arayüze özel küçük bir yanıt döndüren Next.js Route Handler geliştirin.",
+    "thumbnail": "/images/nextjs-route-handlers-bff-thumbnail.webp",
+    "topics": [
+      {
+        "id": "nextjs",
+        "name": "Next.js",
+        "color": "red"
+      },
+      {
+        "id": "typescript",
+        "name": "TypeScript",
+        "color": "yellow"
+      }
+    ],
+    "readingTimeMin": 3,
+    "source": "blog",
+    "searchText": "next js route handler ile backend for frontend gelistirin istekleri dogrulayan bir ust servis api sini cagiran ve arayuze ozel kucuk bir yanit donduren next js route handler gelistirin next js typescript"
+  },
+  {
+    "id": "react-form-validation-typescript",
+    "title": "TypeScript ile React Form Doğrulama",
+    "publishedDate": "2026-12-06",
+    "updatedDate": "2026-12-06",
+    "category": {
+      "id": "programming",
+      "name": "Programlama",
+      "color": "blue",
+      "icon": "code"
+    },
+    "summary": "Tipli bir React formunda alan doğrulama, erişilebilir hata mesajları, yerel gönderim bildirimi ve sıfırlama akışı oluşturun.",
+    "thumbnail": "/images/react-form-validation-typescript-thumbnail.webp",
+    "topics": [
+      {
+        "id": "react",
+        "name": "React",
+        "color": "cyan"
+      },
+      {
+        "id": "typescript",
+        "name": "TypeScript",
+        "color": "yellow"
+      }
+    ],
+    "readingTimeMin": 3,
+    "source": "blog",
+    "searchText": "typescript ile react form dogrulama tipli bir react formunda alan dogrulama erisilebilir hata mesajlari yerel gonderim bildirimi ve sifirlama akisi olusturun react typescript"
+  },
+  {
+    "id": "redis-api-rate-limiting",
+    "title": "Redis ile Atomik Sayaç Kullanarak API Rate Limiting",
+    "publishedDate": "2026-12-06",
+    "updatedDate": "2026-12-06",
+    "category": {
+      "id": "programming",
+      "name": "Programlama",
+      "color": "blue",
+      "icon": "code"
+    },
+    "summary": "Redis ve Node.js ile istemci başına paylaşılan API rate limit oluşturun, Retry-After ile HTTP 429 döndürün ve hata ile güvenlik sınırlarını inceleyin.",
+    "thumbnail": "/images/redis-api-rate-limiting-thumbnail.webp",
+    "topics": [
+      {
+        "id": "redis",
+        "name": "Redis",
+        "color": "orange"
+      },
+      {
+        "id": "rest-api",
+        "name": "REST API",
+        "color": "blue"
+      }
+    ],
+    "readingTimeMin": 3,
+    "source": "blog",
+    "searchText": "redis ile atomik sayac kullanarak api rate limiting redis ve node js ile istemci basina paylasilan api rate limit olusturun retry after ile http 429 dondurun ve hata ile guvenlik sinirlarini inceleyin redis rest api"
+  },
+  {
+    "id": "spring-boot-email-sending",
+    "title": "Spring Boot ve SMTP ile E-posta Gönderimi",
+    "publishedDate": "2026-12-06",
+    "updatedDate": "2026-12-06",
+    "category": {
+      "id": "programming",
+      "name": "Programlama",
+      "color": "blue",
+      "icon": "code"
+    },
+    "summary": "Spring Boot ve SMTP ile düz metin e-posta gönderin, iletiyi Mailpit ile yerelde test edin ve güvenli bir SMTP sağlayıcısı yapılandırın.",
+    "thumbnail": "/images/spring-boot-email-sending-thumbnail.webp",
+    "topics": [
+      {
+        "id": "spring-boot",
+        "name": "Spring Boot",
+        "color": "green"
+      },
+      {
+        "id": "java",
+        "name": "Java",
+        "color": "red"
+      }
+    ],
+    "readingTimeMin": 3,
+    "source": "blog",
+    "searchText": "spring boot ve smtp ile e posta gonderimi spring boot ve smtp ile duz metin e posta gonderin iletiyi mailpit ile yerelde test edin ve guvenli bir smtp saglayicisi yapilandirin spring boot java"
+  },
+  {
+    "id": "spring-boot-file-upload-download",
+    "title": "Spring Boot ile Dosya Yükleme ve İndirme",
+    "publishedDate": "2026-12-06",
+    "updatedDate": "2026-12-06",
+    "category": {
+      "id": "programming",
+      "name": "Programlama",
+      "color": "blue",
+      "icon": "code"
+    },
+    "summary": "Multipart dosyaları yerel olarak saklayan ve sunucunun ürettiği kimliklerle indiren Spring Boot API uygulamasını geliştirin ve test edin.",
+    "thumbnail": "/images/spring-boot-file-upload-download-thumbnail.webp",
+    "topics": [
+      {
+        "id": "spring-boot",
+        "name": "Spring Boot",
+        "color": "green"
+      },
+      {
+        "id": "java",
+        "name": "Java",
+        "color": "red"
+      }
+    ],
+    "readingTimeMin": 3,
+    "source": "blog",
+    "searchText": "spring boot ile dosya yukleme ve indirme multipart dosyalari yerel olarak saklayan ve sunucunun urettigi kimliklerle indiren spring boot api uygulamasini gelistirin ve test edin spring boot java"
+  },
+  {
+    "id": "spring-data-jpa-dynamic-filtering",
+    "title": "Spring Data JPA ile Dinamik Filtreleme",
+    "publishedDate": "2026-12-06",
+    "updatedDate": "2026-12-06",
+    "category": {
+      "id": "programming",
+      "name": "Programlama",
+      "color": "blue",
+      "icon": "code"
+    },
+    "summary": "Spring Data JPA Specifications ile isteğe bağlı filtreler, girdi doğrulama ve düz metin eşleştirme içeren sayfalı ürün araması geliştirin ve test edin.",
+    "thumbnail": "/images/spring-data-jpa-dynamic-filtering-thumbnail.webp",
+    "topics": [
+      {
+        "id": "spring-boot",
+        "name": "Spring Boot",
+        "color": "green"
+      },
+      {
+        "id": "spring-data",
+        "name": "Spring Data",
+        "color": "yellow"
+      },
+      {
+        "id": "jpa",
+        "name": "JPA",
+        "color": "blue"
+      },
+      {
+        "id": "java",
+        "name": "Java",
+        "color": "red"
+      }
+    ],
+    "readingTimeMin": 3,
+    "source": "blog",
+    "searchText": "spring data jpa ile dinamik filtreleme spring data jpa specifications ile istege bagli filtreler girdi dogrulama ve duz metin eslestirme iceren sayfali urun aramasi gelistirin ve test edin spring boot spring data jpa java"
+  },
+  {
+    "id": "spring-security-refresh-token-management",
+    "title": "Spring Security ile Refresh Token Rotasyonu",
+    "publishedDate": "2026-12-06",
+    "updatedDate": "2026-12-06",
+    "category": {
+      "id": "programming",
+      "name": "Programlama",
+      "color": "blue",
+      "icon": "code"
+    },
+    "summary": "Refresh token rotasyonu, yeniden kullanım tespiti, token ailesinin iptali ve kısa ömürlü JWT doğrulamasını Spring Security ile uygulayın.",
+    "thumbnail": "/images/spring-security-refresh-token-management-thumbnail.webp",
+    "topics": [
+      {
+        "id": "spring-boot",
+        "name": "Spring Boot",
+        "color": "green"
+      },
+      {
+        "id": "security",
+        "name": "Güvenlik",
+        "color": "yellow"
+      },
+      {
+        "id": "java",
+        "name": "Java",
+        "color": "red"
+      }
+    ],
+    "readingTimeMin": 4,
+    "source": "blog",
+    "searchText": "spring security ile refresh token rotasyonu refresh token rotasyonu yeniden kullanim tespiti token ailesinin iptali ve kisa omurlu jwt dogrulamasini spring security ile uygulayin spring boot guvenlik java"
+  },
+  {
+    "id": "terraform-s3-static-site",
+    "title": "Terraform ile S3 Üzerinde Statik Site Yayınlama",
+    "publishedDate": "2026-12-06",
+    "updatedDate": "2026-12-06",
+    "category": {
+      "id": "programming",
+      "name": "Programlama",
+      "color": "blue",
+      "icon": "code"
+    },
+    "summary": "Terraform ile herkese açık S3 sitesi oluşturun, ana ve hata sayfalarını yükleyin, adresi doğrulayın ve deneme kaynaklarını silin.",
+    "thumbnail": "/images/terraform-s3-static-site-thumbnail.webp",
+    "topics": [
+      {
+        "id": "terraform",
+        "name": "Terraform",
+        "color": "green"
+      },
+      {
+        "id": "infrastructure-as-code",
+        "name": "Kod Olarak Altyapı",
+        "color": "brown"
+      }
+    ],
+    "readingTimeMin": 3,
+    "source": "blog",
+    "searchText": "terraform ile s3 uzerinde statik site yayinlama terraform ile herkese acik s3 sitesi olusturun ana ve hata sayfalarini yukleyin adresi dogrulayin ve deneme kaynaklarini silin terraform kod olarak altyapi"
+  },
+  {
     "id": "spring-boot-liquibase-database-migrations",
     "title": "Spring Boot ve Liquibase ile Veritabanı Migration Yönetimi",
     "publishedDate": "2026-12-06",
