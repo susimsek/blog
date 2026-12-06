@@ -1,5 +1,860 @@
 [
   {
+    "id": "java-collections-inventory-list-set-map",
+    "title": "Java Collections Guide: Build an Inventory with List, Set, and Map",
+    "summary": "Build a small Java inventory and learn when an ordered List, a unique-value Set, and a key-based Map each make the code simpler.",
+    "thumbnail": "/images/java-collections-inventory-list-set-map-thumbnail.webp",
+    "topics": [
+      {
+        "id": "java",
+        "name": "Java",
+        "color": "red"
+      },
+      {
+        "id": "beginner-guide",
+        "name": "Beginner Guide",
+        "color": "pink"
+      }
+    ],
+    "publishedDate": "2026-12-06",
+    "updatedDate": "2026-12-06",
+    "source": "blog",
+    "category": {
+      "id": "programming",
+      "name": "Programming",
+      "color": "blue",
+      "icon": "code"
+    },
+    "readingTimeMin": 3,
+    "searchText": "java collections guide build an inventory with list set and map build a small java inventory and learn when an ordered list a unique value set and a key based map each make the code simpler java beginner guide"
+  },
+  {
+    "id": "java-classes-records-composition",
+    "title": "Java Classes and Objects: Constructors, Records, and Composition",
+    "summary": "Model a small shopping cart with Java classes and records, then use constructors and composition to keep invalid data out of the domain.",
+    "thumbnail": "/images/java-classes-records-composition-thumbnail.webp",
+    "topics": [
+      {
+        "id": "java",
+        "name": "Java",
+        "color": "red"
+      }
+    ],
+    "publishedDate": "2026-12-06",
+    "updatedDate": "2026-12-06",
+    "source": "blog",
+    "category": {
+      "id": "programming",
+      "name": "Programming",
+      "color": "blue",
+      "icon": "code"
+    },
+    "readingTimeMin": 3,
+    "searchText": "java classes and objects constructors records and composition model a small shopping cart with java classes and records then use constructors and composition to keep invalid data out of the domain java"
+  },
+  {
+    "id": "java-exception-handling-resources",
+    "title": "Java Error Handling: Custom Exceptions and try-with-resources",
+    "summary": "Import inventory rows with a checked custom exception and try-with-resources, then distinguish malformed input from file access failures.",
+    "thumbnail": "/images/java-exception-handling-resources-thumbnail.webp",
+    "topics": [
+      {
+        "id": "java",
+        "name": "Java",
+        "color": "red"
+      }
+    ],
+    "publishedDate": "2026-12-06",
+    "updatedDate": "2026-12-06",
+    "source": "blog",
+    "category": {
+      "id": "programming",
+      "name": "Programming",
+      "color": "blue",
+      "icon": "code"
+    },
+    "readingTimeMin": 3,
+    "searchText": "java error handling custom exceptions and try with resources import inventory rows with a checked custom exception and try with resources then distinguish malformed input from file access failures java"
+  },
+  {
+    "id": "kotlin-sealed-class-state-management",
+    "title": "Kotlin Sealed Classes and when for Safe State Management",
+    "summary": "Represent loading, success, and failure as Kotlin sealed states, then use an exhaustive when expression to handle every case.",
+    "thumbnail": "/images/kotlin-sealed-class-state-management-thumbnail.webp",
+    "topics": [
+      {
+        "id": "kotlin",
+        "name": "Kotlin",
+        "color": "purple"
+      }
+    ],
+    "publishedDate": "2026-12-06",
+    "updatedDate": "2026-12-06",
+    "source": "blog",
+    "category": {
+      "id": "programming",
+      "name": "Programming",
+      "color": "blue",
+      "icon": "code"
+    },
+    "readingTimeMin": 3,
+    "searchText": "kotlin sealed classes and when for safe state management represent loading success and failure as kotlin sealed states then use an exhaustive when expression to handle every case kotlin"
+  },
+  {
+    "id": "kotlin-extension-scope-functions",
+    "title": "Kotlin Extension Functions and Scope Functions: let, apply, also, and run",
+    "summary": "Normalize nullable input with a Kotlin extension and use let, apply, also, and run according to their receiver and return-value behavior.",
+    "thumbnail": "/images/kotlin-extension-scope-functions-thumbnail.webp",
+    "topics": [
+      {
+        "id": "kotlin",
+        "name": "Kotlin",
+        "color": "purple"
+      }
+    ],
+    "publishedDate": "2026-12-06",
+    "updatedDate": "2026-12-06",
+    "source": "blog",
+    "category": {
+      "id": "programming",
+      "name": "Programming",
+      "color": "blue",
+      "icon": "code"
+    },
+    "readingTimeMin": 3,
+    "searchText": "kotlin extension functions and scope functions let apply also and run normalize nullable input with a kotlin extension and use let apply also and run according to their receiver and return value behavior kotlin"
+  },
+  {
+    "id": "go-context-timeouts-cancellation",
+    "title": "Go Context: Timeouts and Cancellation",
+    "summary": "Propagate request deadlines through Go services, cancel downstream HTTP calls, and test timeout behavior without leaking work.",
+    "thumbnail": "/images/go-context-timeouts-cancellation-thumbnail.webp",
+    "topics": [
+      {
+        "id": "go",
+        "name": "Go",
+        "color": "brown"
+      }
+    ],
+    "publishedDate": "2026-12-06",
+    "updatedDate": "2026-12-06",
+    "source": "blog",
+    "category": {
+      "id": "programming",
+      "name": "Programming",
+      "color": "blue",
+      "icon": "code"
+    },
+    "readingTimeMin": 3,
+    "searchText": "go context timeouts and cancellation propagate request deadlines through go services cancel downstream http calls and test timeout behavior without leaking work go"
+  },
+  {
+    "id": "go-http-middleware-request-id-logging",
+    "title": "Go HTTP Middleware: Request IDs, Logging, and Panic Recovery",
+    "summary": "Compose net/http middleware for validated request IDs, structured access logs, and safe panic recovery, then verify the resulting 500 response.",
+    "thumbnail": "/images/go-http-middleware-request-id-logging-thumbnail.webp",
+    "topics": [
+      {
+        "id": "go",
+        "name": "Go",
+        "color": "brown"
+      },
+      {
+        "id": "rest-api",
+        "name": "REST API",
+        "color": "blue"
+      }
+    ],
+    "publishedDate": "2026-12-06",
+    "updatedDate": "2026-12-06",
+    "source": "blog",
+    "category": {
+      "id": "programming",
+      "name": "Programming",
+      "color": "blue",
+      "icon": "code"
+    },
+    "readingTimeMin": 3,
+    "searchText": "go http middleware request ids logging and panic recovery compose net http middleware for validated request ids structured access logs and safe panic recovery then verify the resulting 500 response go rest api"
+  },
+  {
+    "id": "go-cli-flags-subcommands-config",
+    "title": "Build a Go CLI with Flags, Subcommands, and Configuration",
+    "summary": "Build a small Go server CLI with independent subcommand flags, validated JSON configuration, environment overrides, and predictable precedence.",
+    "thumbnail": "/images/go-cli-flags-subcommands-config-thumbnail.webp",
+    "topics": [
+      {
+        "id": "go",
+        "name": "Go",
+        "color": "brown"
+      }
+    ],
+    "publishedDate": "2026-12-06",
+    "updatedDate": "2026-12-06",
+    "source": "blog",
+    "category": {
+      "id": "programming",
+      "name": "Programming",
+      "color": "blue",
+      "icon": "code"
+    },
+    "readingTimeMin": 3,
+    "searchText": "build a go cli with flags subcommands and configuration build a small go server cli with independent subcommand flags validated json configuration environment overrides and predictable precedence go"
+  },
+  {
+    "id": "spring-boot-transactional-management",
+    "title": "Spring Boot Transactions: When and How to Use @Transactional",
+    "summary": "Place Spring transaction boundaries around business operations, understand rollback and read-only behavior, and test a transfer across two repositories.",
+    "thumbnail": "/images/spring-boot-transactional-management-thumbnail.webp",
+    "topics": [
+      {
+        "id": "spring-boot",
+        "name": "Spring Boot",
+        "color": "green"
+      },
+      {
+        "id": "database",
+        "name": "Database",
+        "color": "cyan"
+      }
+    ],
+    "publishedDate": "2026-12-06",
+    "updatedDate": "2026-12-06",
+    "source": "blog",
+    "category": {
+      "id": "programming",
+      "name": "Programming",
+      "color": "blue",
+      "icon": "code"
+    },
+    "readingTimeMin": 3,
+    "searchText": "spring boot transactions when and how to use transactional place spring transaction boundaries around business operations understand rollback and read only behavior and test a transfer across two repositories spring boot database"
+  },
+  {
+    "id": "spring-data-jpa-entity-relationships",
+    "title": "Spring Data JPA Relationships: OneToMany, ManyToOne, and Cascade Choices",
+    "summary": "Map an order and its line items with JPA, keep both sides of a bidirectional association in sync, and choose cascade and orphan removal safely.",
+    "thumbnail": "/images/spring-data-jpa-entity-relationships-thumbnail.webp",
+    "topics": [
+      {
+        "id": "spring-boot",
+        "name": "Spring Boot",
+        "color": "green"
+      },
+      {
+        "id": "jpa",
+        "name": "JPA",
+        "color": "blue"
+      }
+    ],
+    "publishedDate": "2026-12-06",
+    "updatedDate": "2026-12-06",
+    "source": "blog",
+    "category": {
+      "id": "programming",
+      "name": "Programming",
+      "color": "blue",
+      "icon": "code"
+    },
+    "readingTimeMin": 3,
+    "searchText": "spring data jpa relationships onetomany manytoone and cascade choices map an order and its line items with jpa keep both sides of a bidirectional association in sync and choose cascade and orphan removal safely spring boot jpa"
+  },
+  {
+    "id": "spring-boot-problem-details-error-handling",
+    "title": "Spring Boot Error Handling with Problem Details",
+    "summary": "Return consistent RFC 9457 Problem Details from a Spring Boot REST API, map domain failures to safe HTTP responses, and verify the contract with curl.",
+    "thumbnail": "/images/spring-boot-problem-details-error-handling-thumbnail.webp",
+    "topics": [
+      {
+        "id": "spring-boot",
+        "name": "Spring Boot",
+        "color": "green"
+      },
+      {
+        "id": "rest-api",
+        "name": "REST API",
+        "color": "blue"
+      }
+    ],
+    "publishedDate": "2026-12-06",
+    "updatedDate": "2026-12-06",
+    "source": "blog",
+    "category": {
+      "id": "programming",
+      "name": "Programming",
+      "color": "blue",
+      "icon": "code"
+    },
+    "readingTimeMin": 3,
+    "searchText": "spring boot error handling with problem details return consistent rfc 9457 problem details from a spring boot rest api map domain failures to safe http responses and verify the contract with curl spring boot rest api"
+  },
+  {
+    "id": "spring-security-method-authorization",
+    "title": "Method-Level Authorization with Spring Security",
+    "summary": "Protect Spring service operations with @PreAuthorize, understand role authorities and proxy behavior, and test both permitted and denied calls.",
+    "thumbnail": "/images/spring-security-method-authorization-thumbnail.webp",
+    "topics": [
+      {
+        "id": "spring-boot",
+        "name": "Spring Boot",
+        "color": "green"
+      },
+      {
+        "id": "security",
+        "name": "Security",
+        "color": "yellow"
+      }
+    ],
+    "publishedDate": "2026-12-06",
+    "updatedDate": "2026-12-06",
+    "source": "blog",
+    "category": {
+      "id": "programming",
+      "name": "Programming",
+      "color": "blue",
+      "icon": "code"
+    },
+    "readingTimeMin": 3,
+    "searchText": "method level authorization with spring security protect spring service operations with preauthorize understand role authorities and proxy behavior and test both permitted and denied calls spring boot security"
+  },
+  {
+    "id": "spring-boot-caffeine-local-cache",
+    "title": "Local Caching with Caffeine in Spring Boot",
+    "summary": "Add a bounded Caffeine cache to Spring Boot, set access-based expiration, cache service reads, and evict entries after updates.",
+    "thumbnail": "/images/spring-boot-caffeine-local-cache-thumbnail.webp",
+    "topics": [
+      {
+        "id": "spring-boot",
+        "name": "Spring Boot",
+        "color": "green"
+      },
+      {
+        "id": "caching",
+        "name": "Caching",
+        "color": "brown"
+      }
+    ],
+    "publishedDate": "2026-12-06",
+    "updatedDate": "2026-12-06",
+    "source": "blog",
+    "category": {
+      "id": "programming",
+      "name": "Programming",
+      "color": "blue",
+      "icon": "code"
+    },
+    "readingTimeMin": 3,
+    "searchText": "local caching with caffeine in spring boot add a bounded caffeine cache to spring boot set access based expiration cache service reads and evict entries after updates spring boot caching"
+  },
+  {
+    "id": "docker-networking-bridge-port-mapping-dns",
+    "title": "Docker Networking: Bridge, Port Mapping, and Container DNS",
+    "summary": "Connect containers on a user-defined bridge, resolve services by container name, and publish only the ports that need to reach the host.",
+    "thumbnail": "/images/docker-networking-bridge-port-mapping-dns-thumbnail.webp",
+    "topics": [
+      {
+        "id": "docker",
+        "name": "Docker",
+        "color": "blue"
+      },
+      {
+        "id": "containerization",
+        "name": "Containerization",
+        "color": "orange"
+      }
+    ],
+    "publishedDate": "2026-12-06",
+    "updatedDate": "2026-12-06",
+    "source": "blog",
+    "category": {
+      "id": "programming",
+      "name": "Programming",
+      "color": "blue",
+      "icon": "code"
+    },
+    "readingTimeMin": 3,
+    "searchText": "docker networking bridge port mapping and container dns connect containers on a user defined bridge resolve services by container name and publish only the ports that need to reach the host docker containerization"
+  },
+  {
+    "id": "docker-buildkit-multistage-images",
+    "title": "BuildKit Multi-Stage Dockerfiles for Small, Repeatable Images",
+    "summary": "Build a Go service with BuildKit cache mounts, copy only its binary into a non-root runtime image, and verify the build tools stay behind.",
+    "thumbnail": "/images/docker-buildkit-multistage-images-thumbnail.webp",
+    "topics": [
+      {
+        "id": "docker",
+        "name": "Docker",
+        "color": "blue"
+      },
+      {
+        "id": "containerization",
+        "name": "Containerization",
+        "color": "orange"
+      }
+    ],
+    "publishedDate": "2026-12-06",
+    "updatedDate": "2026-12-06",
+    "source": "blog",
+    "category": {
+      "id": "programming",
+      "name": "Programming",
+      "color": "blue",
+      "icon": "code"
+    },
+    "readingTimeMin": 3,
+    "searchText": "buildkit multi stage dockerfiles for small repeatable images build a go service with buildkit cache mounts copy only its binary into a non root runtime image and verify the build tools stay behind docker containerization"
+  },
+  {
+    "id": "kubernetes-resourcequota-limitrange",
+    "title": "Limit Namespace Resources with Kubernetes ResourceQuota and LimitRange",
+    "summary": "Set namespace-wide resource budgets and per-container defaults with ResourceQuota and LimitRange, then test accepted and rejected workloads safely.",
+    "thumbnail": "/images/kubernetes-resourcequota-limitrange-thumbnail.webp",
+    "topics": [
+      {
+        "id": "kubernetes",
+        "name": "Kubernetes",
+        "color": "blue"
+      },
+      {
+        "id": "containerization",
+        "name": "Containerization",
+        "color": "orange"
+      }
+    ],
+    "publishedDate": "2026-12-06",
+    "updatedDate": "2026-12-06",
+    "source": "blog",
+    "category": {
+      "id": "programming",
+      "name": "Programming",
+      "color": "blue",
+      "icon": "code"
+    },
+    "readingTimeMin": 3,
+    "searchText": "limit namespace resources with kubernetes resourcequota and limitrange set namespace wide resource budgets and per container defaults with resourcequota and limitrange then test accepted and rejected workloads safely kubernetes containerization"
+  },
+  {
+    "id": "kubernetes-init-containers-sidecars",
+    "title": "Kubernetes Init Containers and Sidecars: Control Pod Startup",
+    "summary": "See how regular init containers gate application startup and how restartable sidecars run beside the app while sharing Pod resources.",
+    "thumbnail": "/images/kubernetes-init-containers-sidecars-thumbnail.webp",
+    "topics": [
+      {
+        "id": "kubernetes",
+        "name": "Kubernetes",
+        "color": "blue"
+      },
+      {
+        "id": "containerization",
+        "name": "Containerization",
+        "color": "orange"
+      },
+      {
+        "id": "reliability",
+        "name": "Reliability",
+        "color": "green"
+      }
+    ],
+    "publishedDate": "2026-12-06",
+    "updatedDate": "2026-12-06",
+    "source": "blog",
+    "category": {
+      "id": "programming",
+      "name": "Programming",
+      "color": "blue",
+      "icon": "code"
+    },
+    "readingTimeMin": 3,
+    "searchText": "kubernetes init containers and sidecars control pod startup see how regular init containers gate application startup and how restartable sidecars run beside the app while sharing pod resources kubernetes containerization reliability"
+  },
+  {
+    "id": "argo-rollouts-canary-blue-green",
+    "title": "Progressive Kubernetes Releases with Argo Rollouts: Canary and Blue-Green",
+    "summary": "Install an Argo Rollouts canary and blue-green example, pause before promotion, inspect the preview, and understand when replica weights need traffic routing.",
+    "thumbnail": "/images/argo-rollouts-canary-blue-green-thumbnail.webp",
+    "topics": [
+      {
+        "id": "kubernetes",
+        "name": "Kubernetes",
+        "color": "blue"
+      },
+      {
+        "id": "argocd",
+        "name": "Argo CD",
+        "color": "orange"
+      },
+      {
+        "id": "gitops",
+        "name": "GitOps",
+        "color": "purple"
+      }
+    ],
+    "publishedDate": "2026-12-06",
+    "updatedDate": "2026-12-06",
+    "source": "blog",
+    "category": {
+      "id": "programming",
+      "name": "Programming",
+      "color": "blue",
+      "icon": "code"
+    },
+    "readingTimeMin": 3,
+    "searchText": "progressive kubernetes releases with argo rollouts canary and blue green install an argo rollouts canary and blue green example pause before promotion inspect the preview and understand when replica weights need traffic routing kubernetes argo cd gitops"
+  },
+  {
+    "id": "terraform-import-existing-resources",
+    "title": "Import Existing Infrastructure with Terraform Import Blocks",
+    "summary": "Declare an existing AWS S3 bucket in Terraform, import it into state with an import block, review the plan, and avoid accidental infrastructure changes.",
+    "thumbnail": "/images/terraform-import-existing-resources-thumbnail.webp",
+    "topics": [
+      {
+        "id": "terraform",
+        "name": "Terraform",
+        "color": "green"
+      },
+      {
+        "id": "infrastructure-as-code",
+        "name": "Infrastructure as Code",
+        "color": "brown"
+      },
+      {
+        "id": "testing",
+        "name": "Testing",
+        "color": "orange"
+      }
+    ],
+    "publishedDate": "2026-12-06",
+    "updatedDate": "2026-12-06",
+    "source": "blog",
+    "category": {
+      "id": "programming",
+      "name": "Programming",
+      "color": "blue",
+      "icon": "code"
+    },
+    "readingTimeMin": 3,
+    "searchText": "import existing infrastructure with terraform import blocks declare an existing aws s3 bucket in terraform import it into state with an import block review the plan and avoid accidental infrastructure changes terraform infrastructure as code testing"
+  },
+  {
+    "id": "terraform-provider-alias-multiple-accounts",
+    "title": "Use Terraform Provider Aliases Across AWS Accounts and Regions",
+    "summary": "Configure distinct AWS provider aliases for separate regions and accounts, assume a target role, and verify each identity with read-only Terraform data sources.",
+    "thumbnail": "/images/terraform-provider-alias-multiple-accounts-thumbnail.webp",
+    "topics": [
+      {
+        "id": "terraform",
+        "name": "Terraform",
+        "color": "green"
+      },
+      {
+        "id": "infrastructure-as-code",
+        "name": "Infrastructure as Code",
+        "color": "brown"
+      },
+      {
+        "id": "security",
+        "name": "Security",
+        "color": "yellow"
+      }
+    ],
+    "publishedDate": "2026-12-06",
+    "updatedDate": "2026-12-06",
+    "source": "blog",
+    "category": {
+      "id": "programming",
+      "name": "Programming",
+      "color": "blue",
+      "icon": "code"
+    },
+    "readingTimeMin": 3,
+    "searchText": "use terraform provider aliases across aws accounts and regions configure distinct aws provider aliases for separate regions and accounts assume a target role and verify each identity with read only terraform data sources terraform infrastructure as code security"
+  },
+  {
+    "id": "nextjs-server-client-components-boundaries",
+    "title": "Next.js Server and Client Components: Choose the Right Boundary",
+    "summary": "Build a server-rendered product list with a small interactive control, pass server-rendered content through a client component, and keep secrets out of browser bundles.",
+    "thumbnail": "/images/nextjs-server-client-components-boundaries-thumbnail.webp",
+    "topics": [
+      {
+        "id": "nextjs",
+        "name": "Next.js",
+        "color": "red"
+      },
+      {
+        "id": "react",
+        "name": "React",
+        "color": "cyan"
+      }
+    ],
+    "publishedDate": "2026-12-06",
+    "updatedDate": "2026-12-06",
+    "source": "blog",
+    "category": {
+      "id": "programming",
+      "name": "Programming",
+      "color": "blue",
+      "icon": "code"
+    },
+    "readingTimeMin": 3,
+    "searchText": "next js server and client components choose the right boundary build a server rendered product list with a small interactive control pass server rendered content through a client component and keep secrets out of browser bundles next js react"
+  },
+  {
+    "id": "nextjs-streaming-suspense",
+    "title": "Next.js Streaming with Suspense: Render the Page in Pieces",
+    "summary": "Keep a product page useful while reviews load by placing a Suspense boundary around slow server data, then verify the fallback and streamed result.",
+    "thumbnail": "/images/nextjs-streaming-suspense-thumbnail.webp",
+    "topics": [
+      {
+        "id": "nextjs",
+        "name": "Next.js",
+        "color": "red"
+      },
+      {
+        "id": "react",
+        "name": "React",
+        "color": "cyan"
+      }
+    ],
+    "publishedDate": "2026-12-06",
+    "updatedDate": "2026-12-06",
+    "source": "blog",
+    "category": {
+      "id": "programming",
+      "name": "Programming",
+      "color": "blue",
+      "icon": "code"
+    },
+    "readingTimeMin": 3,
+    "searchText": "next js streaming with suspense render the page in pieces keep a product page useful while reviews load by placing a suspense boundary around slow server data then verify the fallback and streamed result next js react"
+  },
+  {
+    "id": "nextjs-parallel-intercepting-routes-modal",
+    "title": "Next.js Parallel and Intercepting Routes for Shareable Modals",
+    "summary": "Build a photo detail route that opens as a modal during gallery navigation, works as a full page on direct visits, and closes cleanly with route state.",
+    "thumbnail": "/images/nextjs-parallel-intercepting-routes-modal-thumbnail.webp",
+    "topics": [
+      {
+        "id": "nextjs",
+        "name": "Next.js",
+        "color": "red"
+      }
+    ],
+    "publishedDate": "2026-12-06",
+    "updatedDate": "2026-12-06",
+    "source": "blog",
+    "category": {
+      "id": "programming",
+      "name": "Programming",
+      "color": "blue",
+      "icon": "code"
+    },
+    "readingTimeMin": 3,
+    "searchText": "next js parallel and intercepting routes for shareable modals build a photo detail route that opens as a modal during gallery navigation works as a full page on direct visits and closes cleanly with route state next js"
+  },
+  {
+    "id": "solidity-chainlink-data-feeds",
+    "title": "Read Chainlink Data Feeds Safely from a Solidity Contract",
+    "summary": "Build and test a Solidity price-feed reader that validates positive answers and freshness, reads feed decimals, and avoids hard-coded network assumptions.",
+    "thumbnail": "/images/solidity-chainlink-data-feeds-thumbnail.webp",
+    "topics": [
+      {
+        "id": "solidity",
+        "name": "Solidity",
+        "color": "purple"
+      },
+      {
+        "id": "ethereum",
+        "name": "Ethereum",
+        "color": "red"
+      }
+    ],
+    "publishedDate": "2026-12-06",
+    "updatedDate": "2026-12-06",
+    "source": "blog",
+    "category": {
+      "id": "programming",
+      "name": "Programming",
+      "color": "blue",
+      "icon": "code"
+    },
+    "readingTimeMin": 3,
+    "searchText": "read chainlink data feeds safely from a solidity contract build and test a solidity price feed reader that validates positive answers and freshness reads feed decimals and avoids hard coded network assumptions solidity ethereum"
+  },
+  {
+    "id": "solidity-eip712-typed-signatures",
+    "title": "Solidity EIP-712 Signatures: Typed Data and Verification",
+    "summary": "Verify typed messages in Solidity with an EIP-712 domain, OpenZeppelin ECDSA recovery, a deadline, and per-signer nonces that prevent replay.",
+    "thumbnail": "/images/solidity-eip712-typed-signatures-thumbnail.webp",
+    "topics": [
+      {
+        "id": "solidity",
+        "name": "Solidity",
+        "color": "purple"
+      },
+      {
+        "id": "ethereum",
+        "name": "Ethereum",
+        "color": "red"
+      }
+    ],
+    "publishedDate": "2026-12-06",
+    "updatedDate": "2026-12-06",
+    "source": "blog",
+    "category": {
+      "id": "programming",
+      "name": "Programming",
+      "color": "blue",
+      "icon": "code"
+    },
+    "readingTimeMin": 3,
+    "searchText": "solidity eip 712 signatures typed data and verification verify typed messages in solidity with an eip 712 domain openzeppelin ecdsa recovery a deadline and per signer nonces that prevent replay solidity ethereum"
+  },
+  {
+    "id": "foundry-solidity-fuzz-invariant-testing",
+    "title": "Write Solidity Fuzz and Invariant Tests with Foundry",
+    "summary": "Use Forge fuzz tests for input boundaries, then verify a vault’s accounting and solvency across generated deposit and withdrawal sequences.",
+    "thumbnail": "/images/foundry-solidity-fuzz-invariant-testing-thumbnail.webp",
+    "topics": [
+      {
+        "id": "solidity",
+        "name": "Solidity",
+        "color": "purple"
+      },
+      {
+        "id": "foundry",
+        "name": "Foundry",
+        "color": "cyan"
+      },
+      {
+        "id": "testing",
+        "name": "Testing",
+        "color": "orange"
+      }
+    ],
+    "publishedDate": "2026-12-06",
+    "updatedDate": "2026-12-06",
+    "source": "blog",
+    "category": {
+      "id": "programming",
+      "name": "Programming",
+      "color": "blue",
+      "icon": "code"
+    },
+    "readingTimeMin": 3,
+    "searchText": "write solidity fuzz and invariant tests with foundry use forge fuzz tests for input boundaries then verify a vault s accounting and solvency across generated deposit and withdrawal sequences solidity foundry testing"
+  },
+  {
+    "id": "graphql-cursor-pagination",
+    "title": "GraphQL Cursor Pagination for Large Lists",
+    "summary": "Design a GraphQL connection with stable cursors, keyset SQL, bounded page sizes, and a clear hasNextPage result.",
+    "thumbnail": "/images/graphql-cursor-pagination-thumbnail.webp",
+    "topics": [
+      {
+        "id": "graphql",
+        "name": "GraphQL",
+        "color": "pink"
+      }
+    ],
+    "publishedDate": "2026-12-06",
+    "updatedDate": "2026-12-06",
+    "source": "blog",
+    "category": {
+      "id": "programming",
+      "name": "Programming",
+      "color": "blue",
+      "icon": "code"
+    },
+    "readingTimeMin": 4,
+    "searchText": "graphql cursor pagination for large lists design a graphql connection with stable cursors keyset sql bounded page sizes and a clear hasnextpage result graphql"
+  },
+  {
+    "id": "kafka-consumer-groups-offsets",
+    "title": "Kafka Consumer Groups and Offsets: How Message Delivery Works",
+    "summary": "Create a local Kafka topic, consume records as a group, inspect committed offsets and lag, and preview a safe offset reset.",
+    "thumbnail": "/images/kafka-consumer-groups-offsets-thumbnail.webp",
+    "topics": [
+      {
+        "id": "kafka",
+        "name": "Kafka",
+        "color": "orange"
+      },
+      {
+        "id": "messaging",
+        "name": "Messaging",
+        "color": "brown"
+      }
+    ],
+    "publishedDate": "2026-12-06",
+    "updatedDate": "2026-12-06",
+    "source": "blog",
+    "category": {
+      "id": "programming",
+      "name": "Programming",
+      "color": "blue",
+      "icon": "code"
+    },
+    "readingTimeMin": 3,
+    "searchText": "kafka consumer groups and offsets how message delivery works create a local kafka topic consume records as a group inspect committed offsets and lag and preview a safe offset reset kafka messaging"
+  },
+  {
+    "id": "redis-streams-consumer-groups",
+    "title": "Build a Simple Work Queue with Redis Streams and Consumer Groups",
+    "summary": "Publish jobs to a Redis Stream, consume them with a group, acknowledge completed work, and reclaim entries left pending by a crashed worker.",
+    "thumbnail": "/images/redis-streams-consumer-groups-thumbnail.webp",
+    "topics": [
+      {
+        "id": "redis",
+        "name": "Redis",
+        "color": "orange"
+      },
+      {
+        "id": "messaging",
+        "name": "Messaging",
+        "color": "brown"
+      }
+    ],
+    "publishedDate": "2026-12-06",
+    "updatedDate": "2026-12-06",
+    "source": "blog",
+    "category": {
+      "id": "programming",
+      "name": "Programming",
+      "color": "blue",
+      "icon": "code"
+    },
+    "readingTimeMin": 3,
+    "searchText": "build a simple work queue with redis streams and consumer groups publish jobs to a redis stream consume them with a group acknowledge completed work and reclaim entries left pending by a crashed worker redis messaging"
+  },
+  {
+    "id": "rest-api-idempotency-key",
+    "title": "REST API Idempotency Keys: Safely Handle Retries",
+    "summary": "Make a payment-style POST safe to retry with a scoped key, request fingerprint, atomic database transaction, and replayable response.",
+    "thumbnail": "/images/rest-api-idempotency-key-thumbnail.webp",
+    "topics": [
+      {
+        "id": "rest-api",
+        "name": "REST API",
+        "color": "blue"
+      },
+      {
+        "id": "reliability",
+        "name": "Reliability",
+        "color": "green"
+      }
+    ],
+    "publishedDate": "2026-12-06",
+    "updatedDate": "2026-12-06",
+    "source": "blog",
+    "category": {
+      "id": "programming",
+      "name": "Programming",
+      "color": "blue",
+      "icon": "code"
+    },
+    "readingTimeMin": 4,
+    "searchText": "rest api idempotency keys safely handle retries make a payment style post safe to retry with a scoped key request fingerprint atomic database transaction and replayable response rest api reliability"
+  },
+  {
     "id": "go-slices-maps-structs",
     "title": "Go Slices, Maps, and Structs: Build a Small Contact Book",
     "summary": "Learn how Go arrays, slices, and maps differ, then build and test a small contact book with structs, safe map initialization, and predictable output.",
