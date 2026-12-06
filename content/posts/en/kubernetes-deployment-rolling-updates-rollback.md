@@ -1,6 +1,6 @@
 ---
 title: 'Managing Kubernetes Deployment Rollouts'
-publishedDate: '2026-11-23'
+publishedDate: '2026-06-25'
 category:
   id: programming
   name: Programming

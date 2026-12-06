@@ -1,6 +1,6 @@
 ---
 title: 'Prepare an App for Production: Health Probes and Resource Limits'
-publishedDate: '2026-11-24'
+publishedDate: '2026-07-10'
 updatedDate: '2026-11-29'
 category:
   id: programming

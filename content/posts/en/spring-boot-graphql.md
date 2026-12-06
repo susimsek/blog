@@ -1,12 +1,12 @@
 ---
 title: 'Building APIs with Spring for GraphQL'
-publishedDate: '2024-12-15'
+publishedDate: '2026-05-23'
 category:
   id: programming
   name: Programming
   color: blue
   icon: code
-updatedDate: '2024-12-16'
+updatedDate: '2026-05-23'
 summary: 'Learn how to build GraphQL APIs using Spring for GraphQL with Java and Kotlin. Includes schema creation, query handling, and integration.'
 thumbnail: '/images/spring-boot-graphql-thumbnail.webp'
 readingTime: '3 min read'

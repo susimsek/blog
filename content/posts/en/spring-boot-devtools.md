@@ -1,12 +1,12 @@
 ---
 title: 'Spring Boot DevTools'
-publishedDate: '2024-12-19'
+publishedDate: '2026-05-29'
 category:
   id: programming
   name: Programming
   color: blue
   icon: code
-updatedDate: '2024-12-20'
+updatedDate: '2026-05-29'
 summary: 'Configure Spring Boot DevTools for live reload, cache settings, restart exclusions, and debugging.'
 thumbnail: '/images/spring-boot-devtools-thumbnail.webp'
 readingTime: '2 min read'

@@ -1,6 +1,6 @@
 ---
 title: 'Go ile Sınırlı Worker Pool Oluşturma'
-publishedDate: '2026-12-06'
+publishedDate: '2026-10-27'
 category:
   id: programming
   name: Programlama

@@ -1,6 +1,6 @@
 ---
 title: 'Routing Traffic in Kubernetes'
-publishedDate: '2026-11-23'
+publishedDate: '2026-06-30'
 category:
   id: programming
   name: Programming

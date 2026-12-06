@@ -1,12 +1,12 @@
 ---
 title: 'Object-Relational Mapping'
-publishedDate: '2024-12-16'
+publishedDate: '2026-05-25'
 category:
   id: programming
   name: Programming
   color: blue
   icon: code
-updatedDate: '2024-12-17'
+updatedDate: '2026-05-25'
 summary: 'Build ORM-backed CRUD APIs with PostgreSQL using Spring Boot in Java and Kotlin or Gin in Go.'
 thumbnail: '/images/orm-thumbnail.webp'
 readingTime: '3 min read'

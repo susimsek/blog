@@ -1,12 +1,12 @@
 ---
 title: 'Spring Boot Eureka Server'
-publishedDate: '2025-02-23'
+publishedDate: '2026-06-10'
 category:
   id: programming
   name: Programlama
   color: blue
   icon: code
-updatedDate: '2025-02-24'
+updatedDate: '2026-06-10'
 summary: 'Mikro hizmet mimarisinde servis keşfi için Spring Boot Eureka serverın nasıl kurulacağını ve yapılandırılacağını öğrenin.'
 thumbnail: '/images/spring-boot-eureka-server-thumbnail.webp'
 readingTime: '3 dk okuma'

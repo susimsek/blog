@@ -1,6 +1,6 @@
 ---
 title: 'Terraform Workspaces vs Separate State for Environments'
-publishedDate: '2026-11-26'
+publishedDate: '2026-07-25'
 category:
   id: programming
   name: Programming

@@ -1,6 +1,6 @@
 ---
 title: 'Debugging Kubernetes Pods'
-publishedDate: '2026-11-24'
+publishedDate: '2026-07-04'
 updatedDate: '2026-11-24'
 category:
   id: programming

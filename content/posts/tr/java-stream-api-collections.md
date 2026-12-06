@@ -1,6 +1,6 @@
 ---
 title: 'Java Stream ile Collection Filtreleme ve Gruplama'
-publishedDate: '2026-12-06'
+publishedDate: '2026-10-31'
 category:
   id: programming
   name: Programlama

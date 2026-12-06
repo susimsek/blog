@@ -1,12 +1,12 @@
 ---
 title: 'Spring Boot JWE Kimlik Doğrulama'
-publishedDate: '2025-05-03'
+publishedDate: '2026-06-17'
 category:
   id: programming
   name: Programlama
   color: blue
   icon: code
-updatedDate: '2025-05-04'
+updatedDate: '2026-06-17'
 summary: 'JWT’lerinizi JWE ile şifreleyerek gizlilik ve bütünlüğü sağlamak için Spring Boot API’lerinizi nasıl güvence altına alacağınızı öğrenin.'
 thumbnail: '/images/spring-boot-jwe-auth-thumbnail.webp'
 readingTime: '5 dk okuma'

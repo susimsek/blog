@@ -1,6 +1,6 @@
 ---
 title: 'Local Caching with Caffeine in Spring Boot'
-publishedDate: '2026-12-06'
+publishedDate: '2026-10-03'
 category:
   id: programming
   name: Programming

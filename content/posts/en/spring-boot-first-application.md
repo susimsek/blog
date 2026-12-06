@@ -1,12 +1,12 @@
 ---
 title: 'Spring Boot - First Application'
-publishedDate: '2024-12-10'
+publishedDate: '2026-05-20'
 category:
   id: programming
   name: Programming
   color: blue
   icon: code
-updatedDate: '2024-12-11'
+updatedDate: '2026-05-20'
 summary: 'Create a Spring Boot project, implement a first endpoint, and run the application locally.'
 thumbnail: '/images/spring-boot-first-app-thumbnail.webp'
 readingTime: '2 min read'

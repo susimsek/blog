@@ -1,6 +1,6 @@
 ---
 title: 'Managing the Helm Release Lifecycle'
-publishedDate: '2026-11-25'
+publishedDate: '2026-07-17'
 category:
   id: programming
   name: Programming

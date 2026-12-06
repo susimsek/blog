@@ -1,6 +1,6 @@
 ---
 title: 'Kotlin Null Safety and Data Class Fundamentals'
-publishedDate: '2026-12-05'
+publishedDate: '2026-09-13'
 category:
   id: programming
   name: Programming

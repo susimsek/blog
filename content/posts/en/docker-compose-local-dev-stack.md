@@ -1,6 +1,6 @@
 ---
 title: 'A Local Development Stack with Docker Compose'
-publishedDate: '2026-12-05'
+publishedDate: '2026-09-06'
 category:
   id: programming
   name: Programming

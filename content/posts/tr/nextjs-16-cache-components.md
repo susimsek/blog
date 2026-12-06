@@ -1,6 +1,6 @@
 ---
 title: 'Next.js 16 Cache Components ile Önbellekleme'
-publishedDate: '2026-12-05'
+publishedDate: '2026-09-08'
 category:
   id: programming
   name: Programlama

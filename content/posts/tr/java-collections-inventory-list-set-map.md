@@ -1,6 +1,6 @@
 ---
 title: 'Java Collections ile Envanter Oluşturma'
-publishedDate: '2026-12-06'
+publishedDate: '2026-10-15'
 category:
   id: programming
   name: Programlama

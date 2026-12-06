@@ -1,6 +1,6 @@
 ---
 title: 'Java’da Hata Yönetimi: Özel Exception ve try-with-resources'
-publishedDate: '2026-12-06'
+publishedDate: '2026-10-13'
 category:
   id: programming
   name: Programlama

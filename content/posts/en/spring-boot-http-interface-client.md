@@ -1,12 +1,12 @@
 ---
 title: 'Spring Boot HTTP Interface Client'
-publishedDate: '2025-04-27'
+publishedDate: '2026-06-16'
 category:
   id: programming
   name: Programming
   color: blue
   icon: code
-updatedDate: '2025-04-28'
+updatedDate: '2026-06-16'
 summary: 'Learn how to use Spring Boot 3.2+ HTTP Interface Client for declarative, type-safe HTTP calls.'
 thumbnail: '/images/spring-boot-http-interface-thumbnail.webp'
 readingTime: '3 min read'

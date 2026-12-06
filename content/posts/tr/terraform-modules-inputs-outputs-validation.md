@@ -1,6 +1,6 @@
 ---
 title: 'Terraform Modülü Oluşturma ve Doğrulama'
-publishedDate: '2026-11-23'
+publishedDate: '2026-06-28'
 category:
   id: programming
   name: Programming

@@ -1,12 +1,12 @@
 ---
 title: 'Spring Boot Docker Integration'
-publishedDate: '2025-02-21'
+publishedDate: '2026-06-08'
 category:
   id: programming
   name: Programming
   color: blue
   icon: code
-updatedDate: '2025-02-22'
+updatedDate: '2026-06-08'
 summary: 'Learn how to build and deploy Spring Boot applications using Docker with Buildpacks and Jib for efficient containerization.'
 thumbnail: '/images/spring-boot-docker-thumbnail.webp'
 readingTime: '3 min read'

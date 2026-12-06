@@ -1,6 +1,6 @@
 ---
 title: 'Helm Hook ile Upgrade Öncesi Veritabanı Migration’ı'
-publishedDate: '2026-12-05'
+publishedDate: '2026-09-12'
 category:
   id: programming
   name: Programlama

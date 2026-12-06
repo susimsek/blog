@@ -1,6 +1,6 @@
 ---
 title: 'Spring Boot’ta Testcontainers ile PostgreSQL ve Kafka Entegrasyon Testleri'
-publishedDate: '2026-11-26'
+publishedDate: '2026-07-29'
 category:
   id: programming
   name: Programlama

@@ -1,12 +1,12 @@
 ---
 title: 'Aspect-Oriented Programming in Spring Boot'
-publishedDate: '2024-12-18'
+publishedDate: '2026-05-27'
 category:
   id: programming
   name: Programming
   color: blue
   icon: code
-updatedDate: '2024-12-19'
+updatedDate: '2026-05-27'
 summary: 'Learn how to implement Aspect-Oriented Programming (AOP) in Spring Boot using Java and Kotlin. Covers core concepts, use cases, and practical examples.'
 thumbnail: '/images/spring-boot-aop-thumbnail.webp'
 readingTime: '3 min read'

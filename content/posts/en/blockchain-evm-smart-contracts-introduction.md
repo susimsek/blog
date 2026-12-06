@@ -1,6 +1,6 @@
 ---
 title: 'Blockchain and the EVM: How Smart Contracts Work'
-publishedDate: '2026-11-30'
+publishedDate: '2026-08-16'
 updatedDate: '2026-11-30'
 category:
   id: programming

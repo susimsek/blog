@@ -1,6 +1,6 @@
 ---
 title: 'Kubernetes Jobs and CronJobs for One-Off and Scheduled Tasks'
-publishedDate: '2026-11-26'
+publishedDate: '2026-07-27'
 category:
   id: programming
   name: Programming

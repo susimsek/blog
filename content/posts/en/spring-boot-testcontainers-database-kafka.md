@@ -1,6 +1,6 @@
 ---
 title: 'Spring Boot Integration Tests with Testcontainers for PostgreSQL and Kafka'
-publishedDate: '2026-11-26'
+publishedDate: '2026-07-29'
 category:
   id: programming
   name: Programming

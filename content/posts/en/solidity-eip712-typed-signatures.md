@@ -1,6 +1,6 @@
 ---
 title: 'Solidity EIP-712 Signatures: Typed Data and Verification'
-publishedDate: '2026-12-06'
+publishedDate: '2026-09-21'
 updatedDate: '2026-12-06'
 category:
   id: programming

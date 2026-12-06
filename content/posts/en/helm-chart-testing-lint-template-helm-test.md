@@ -1,6 +1,6 @@
 ---
 title: 'Testing Helm Charts in CI'
-publishedDate: '2026-11-24'
+publishedDate: '2026-07-12'
 category:
   id: programming
   name: Programming

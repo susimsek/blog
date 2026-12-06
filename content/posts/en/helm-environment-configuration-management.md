@@ -1,6 +1,6 @@
 ---
 title: 'Managing Environment Configuration with Helm'
-publishedDate: '2026-12-06'
+publishedDate: '2026-11-20'
 category:
   id: programming
   name: Programming

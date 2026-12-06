@@ -1,6 +1,6 @@
 ---
 title: 'Pagination and Sorting in Spring Boot with Spring Data JPA'
-publishedDate: '2026-12-05'
+publishedDate: '2026-09-14'
 category:
   id: programming
   name: Programming

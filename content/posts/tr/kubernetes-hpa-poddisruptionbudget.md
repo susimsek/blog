@@ -1,6 +1,6 @@
 ---
 title: 'Kubernetes’te Ölçekleme ve Kesintisiz Yayın: HPA ve PodDisruptionBudget'
-publishedDate: '2026-11-24'
+publishedDate: '2026-07-09'
 category:
   id: programming
   name: Programlama

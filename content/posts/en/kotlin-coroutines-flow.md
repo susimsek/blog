@@ -1,6 +1,6 @@
 ---
 title: 'Kotlin Coroutines and Flow: Structured Concurrency from the Ground Up'
-publishedDate: '2026-12-05'
+publishedDate: '2026-08-28'
 category:
   id: programming
   name: Programming

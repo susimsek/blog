@@ -1,6 +1,6 @@
 ---
 title: 'Go ile gRPC Servisi: Deadline, Loglama ve Health Check'
-publishedDate: '2026-11-30'
+publishedDate: '2026-08-18'
 category:
   id: programming
   name: Programlama

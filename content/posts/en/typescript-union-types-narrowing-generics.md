@@ -1,6 +1,6 @@
 ---
 title: 'Type-Safe TypeScript Fundamentals'
-publishedDate: '2026-12-05'
+publishedDate: '2026-09-05'
 category:
   id: programming
   name: Programming

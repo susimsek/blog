@@ -1,12 +1,12 @@
 ---
 title: 'Spring Boot Kafka Integration'
-publishedDate: '2024-12-25'
+publishedDate: '2026-06-02'
 category:
   id: programming
   name: Programming
   color: blue
   icon: code
-updatedDate: '2024-12-26'
+updatedDate: '2026-06-02'
 summary: 'Learn how to integrate Apache Kafka with Spring Boot to send and consume JSON messages through Kafka topics.'
 thumbnail: '/images/spring-boot-kafka-thumbnail.webp'
 readingTime: '3 min read'

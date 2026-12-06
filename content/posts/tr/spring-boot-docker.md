@@ -1,12 +1,12 @@
 ---
 title: 'Spring Boot Docker Entegrasyonu'
-publishedDate: '2025-02-21'
+publishedDate: '2026-06-08'
 category:
   id: programming
   name: Programlama
   color: blue
   icon: code
-updatedDate: '2025-02-22'
+updatedDate: '2026-06-08'
 summary: 'Spring Boot uygulamalarını Docker kullanarak Buildpacks ve Jib ile nasıl oluşturup dağıtabileceğinizi öğrenin.'
 thumbnail: '/images/spring-boot-docker-thumbnail.webp'
 readingTime: '3 dk okuma'

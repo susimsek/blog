@@ -1,6 +1,6 @@
 ---
 title: 'Spring Data JPA ile Dinamik Filtreleme'
-publishedDate: '2026-12-06'
+publishedDate: '2026-11-07'
 category:
   id: programming
   name: Programlama

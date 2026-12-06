@@ -1,12 +1,12 @@
 ---
 title: 'Spring Boot ile GraalVM Native Uygulama'
-publishedDate: '2024-12-28'
+publishedDate: '2026-06-03'
 category:
   id: programming
   name: Programlama
   color: blue
   icon: code
-updatedDate: '2024-12-29'
+updatedDate: '2026-06-03'
 summary: 'Spring Boot uygulamalarınızı GraalVM native imajı olarak derleyerek daha hızlı başlatma süreleri ve azaltılmış kaynak kullanımı elde etmeyi öğrenin.'
 thumbnail: '/images/spring-boot-graalvm-thumbnail.webp'
 readingTime: '2 dk okuma'

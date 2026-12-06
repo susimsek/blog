@@ -1,6 +1,6 @@
 ---
 title: 'Spring Security ile Metot Düzeyinde Yetkilendirme'
-publishedDate: '2026-12-06'
+publishedDate: '2026-10-04'
 category:
   id: programming
   name: Programlama

@@ -1,6 +1,6 @@
 ---
 title: 'Build an ERC-1155 Multi-Token Contract with OpenZeppelin'
-publishedDate: '2026-12-06'
+publishedDate: '2026-10-16'
 updatedDate: '2026-12-06'
 category:
   id: programming

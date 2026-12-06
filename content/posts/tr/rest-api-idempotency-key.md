@@ -1,6 +1,6 @@
 ---
 title: 'REST API’de Idempotency Key: Tekrarlanan İstekleri Güvenle Yönetmek'
-publishedDate: '2026-12-06'
+publishedDate: '2026-09-16'
 category:
   id: programming
   name: Programlama

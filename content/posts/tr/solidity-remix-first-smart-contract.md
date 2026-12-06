@@ -1,6 +1,6 @@
 ---
 title: 'Solidity’ye İlk Adım: Remix ile İlk Akıllı Sözleşmeni Yaz'
-publishedDate: '2026-11-30'
+publishedDate: '2026-08-15'
 category:
   id: programming
   name: Programlama

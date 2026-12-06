@@ -1,6 +1,6 @@
 ---
 title: 'Build a Simple Work Queue with Redis Streams and Consumer Groups'
-publishedDate: '2026-12-06'
+publishedDate: '2026-09-17'
 category:
   id: programming
   name: Programming

@@ -1,12 +1,12 @@
 ---
 title: 'Spring Boot Configuration Properties'
-publishedDate: '2026-02-04'
+publishedDate: '2026-06-21'
 category:
   id: programming
   name: Programlama
   color: blue
   icon: code
-updatedDate: '2026-02-17'
+updatedDate: '2026-06-21'
 summary: '@ConfigurationProperties ile tip-güvenli yapılandırma tanımlamayı, @Validated ile ayarları doğrulamayı ve profile-specific application-{profile}.yml dosyalarıyla ortama göre değer yönetimini öğrenin.'
 thumbnail: '/images/spring-boot-configuration-properties-thumbnail.webp'
 readingTime: '3 dk okuma'

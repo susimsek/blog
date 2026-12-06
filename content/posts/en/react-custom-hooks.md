@@ -1,6 +1,6 @@
 ---
 title: 'Reusable Stateful Logic with React Custom Hooks'
-publishedDate: '2026-12-06'
+publishedDate: '2026-10-17'
 category:
   id: programming
   name: Programming

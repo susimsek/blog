@@ -1,6 +1,6 @@
 ---
 title: 'Next.js Route Handler ile Backend for Frontend Geliştirin'
-publishedDate: '2026-12-06'
+publishedDate: '2026-11-12'
 category:
   id: programming
   name: Programlama

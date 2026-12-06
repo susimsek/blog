@@ -1,12 +1,12 @@
 ---
 title: 'Spring Boot JPA Auditing'
-publishedDate: '2025-04-10'
+publishedDate: '2026-06-13'
 category:
   id: programming
   name: Programlama
   color: blue
   icon: code
-updatedDate: '2025-04-11'
+updatedDate: '2026-06-13'
 summary: 'Spring Boot uygulamalarında JPA Auditing ile oluşturulma/değiştirilme tarihlerini ve kullanıcılarını otomatik olarak nasıl yakalayacağınızı öğrenin.'
 thumbnail: '/images/spring-boot-jpa-auditing-thumbnail.webp'
 readingTime: '1 dk okuma'

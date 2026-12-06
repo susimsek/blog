@@ -1,6 +1,6 @@
 ---
 title: 'Terraform and GitHub Actions: Secretless Cloud Access with OIDC'
-publishedDate: '2026-11-25'
+publishedDate: '2026-07-21'
 updatedDate: '2026-11-30'
 category:
   id: programming

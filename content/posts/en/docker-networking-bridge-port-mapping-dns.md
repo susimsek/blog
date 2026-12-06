@@ -1,6 +1,6 @@
 ---
 title: 'Docker Networking for Connected Containers'
-publishedDate: '2026-12-06'
+publishedDate: '2026-10-02'
 category:
   id: programming
   name: Programming

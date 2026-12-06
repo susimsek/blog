@@ -1,12 +1,12 @@
 ---
 title: 'Spring Boot JWE Authentication with JPA'
-publishedDate: '2025-05-11'
+publishedDate: '2026-06-19'
 category:
   id: programming
   name: Programming
   color: blue
   icon: code
-updatedDate: '2025-05-12'
+updatedDate: '2026-06-19'
 summary: 'Learn how to use stateless encrypted JWTs (JWE) to secure your Spring Boot APIs while persisting user identities and roles in a JPA-backed database.'
 thumbnail: '/images/spring-boot-jwe-auth-with-jpa-thumbnail.webp'
 readingTime: '5 min read'

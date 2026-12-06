@@ -1,6 +1,6 @@
 ---
 title: 'Go’da Veritabanı Erişimi ve Transaction Yönetimi'
-publishedDate: '2026-11-24'
+publishedDate: '2026-07-05'
 category:
   id: programming
   name: Programlama

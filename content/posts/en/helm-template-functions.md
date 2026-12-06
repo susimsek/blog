@@ -1,6 +1,6 @@
 ---
 title: 'Helm Templates: Include, With, and Range'
-publishedDate: '2026-12-06'
+publishedDate: '2026-10-23'
 updatedDate: '2026-12-06'
 category:
   id: programming

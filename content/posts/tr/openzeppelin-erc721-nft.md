@@ -1,6 +1,6 @@
 ---
 title: 'OpenZeppelin ile ERC-721 NFT Oluşturma: Mint Etme ve Metadata'
-publishedDate: '2026-12-05'
+publishedDate: '2026-09-10'
 updatedDate: '2026-12-05'
 category:
   id: programming

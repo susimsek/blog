@@ -1,6 +1,6 @@
 ---
 title: 'Build a Blog with Next.js App Router'
-publishedDate: '2026-12-02'
+publishedDate: '2026-08-25'
 category:
   id: programming
   name: Programming

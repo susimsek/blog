@@ -1,6 +1,6 @@
 ---
 title: 'Foundry ile Solidity Fuzz ve Invariant Testleri Yazma'
-publishedDate: '2026-12-06'
+publishedDate: '2026-09-20'
 category:
   id: programming
   name: Programlama

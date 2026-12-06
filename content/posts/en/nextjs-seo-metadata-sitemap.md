@@ -1,6 +1,6 @@
 ---
 title: 'SEO for Static Next.js Sites'
-publishedDate: '2026-12-05'
+publishedDate: '2026-09-07'
 category:
   id: programming
   name: Programming

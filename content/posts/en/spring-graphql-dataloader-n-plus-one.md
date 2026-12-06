@@ -1,6 +1,6 @@
 ---
 title: 'Spring GraphQL: Solving N+1 Queries with DataLoader'
-publishedDate: '2026-12-01'
+publishedDate: '2026-08-22'
 category:
   id: programming
   name: Programming

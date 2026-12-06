@@ -1,6 +1,6 @@
 ---
 title: 'Helm Chart Bağımlılıklarını Yönetme'
-publishedDate: '2026-11-26'
+publishedDate: '2026-07-26'
 category:
   id: programming
   name: Programming

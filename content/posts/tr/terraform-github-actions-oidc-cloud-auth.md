@@ -1,6 +1,6 @@
 ---
 title: 'Terraform ve GitHub Actions: OIDC ile Secretsız Bulut Erişimi'
-publishedDate: '2026-11-25'
+publishedDate: '2026-07-21'
 updatedDate: '2026-11-30'
 category:
   id: programming

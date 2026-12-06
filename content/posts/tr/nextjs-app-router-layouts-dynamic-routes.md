@@ -1,6 +1,6 @@
 ---
 title: 'Next.js App Router ile Blog Oluşturma'
-publishedDate: '2026-12-02'
+publishedDate: '2026-08-25'
 category:
   id: programming
   name: Programlama

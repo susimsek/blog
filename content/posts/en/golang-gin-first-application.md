@@ -1,12 +1,12 @@
 ---
 title: 'Gin - First Application'
-publishedDate: '2024-12-14'
+publishedDate: '2026-05-22'
 category:
   id: programming
   name: Programming
   color: blue
   icon: code
-updatedDate: '2024-12-15'
+updatedDate: '2026-05-22'
 summary: 'Create a Go project with Gin, implement a JSON endpoint, and run the application locally.'
 thumbnail: '/images/golang-gin-first-app-thumbnail.webp'
 readingTime: '1 min read'

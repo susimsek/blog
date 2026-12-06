@@ -1,6 +1,6 @@
 ---
 title: 'Refresh Token Rotation with Spring Security'
-publishedDate: '2026-12-06'
+publishedDate: '2026-11-06'
 category:
   id: programming
   name: Programming

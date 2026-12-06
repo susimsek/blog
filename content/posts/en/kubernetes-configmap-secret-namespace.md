@@ -1,6 +1,6 @@
 ---
 title: 'Configuring Kubernetes Workloads'
-publishedDate: '2026-11-25'
+publishedDate: '2026-07-19'
 category:
   id: programming
   name: Programming

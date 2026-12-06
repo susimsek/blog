@@ -1,6 +1,6 @@
 ---
 title: 'Docker Compose Health Checks and Service Dependencies'
-publishedDate: '2026-12-06'
+publishedDate: '2026-11-24'
 category:
   id: programming
   name: Programming

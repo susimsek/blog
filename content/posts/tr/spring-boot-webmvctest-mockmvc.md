@@ -1,6 +1,6 @@
 ---
 title: 'Spring Boot ile MockMvc REST API Testleri'
-publishedDate: '2026-12-06'
+publishedDate: '2026-11-02'
 category:
   id: programming
   name: Programlama

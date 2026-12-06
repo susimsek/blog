@@ -1,6 +1,6 @@
 ---
 title: 'Blockchain ve EVM’e Giriş: Akıllı Sözleşmeler Nasıl Çalışır?'
-publishedDate: '2026-11-30'
+publishedDate: '2026-08-16'
 updatedDate: '2026-11-30'
 category:
   id: programming

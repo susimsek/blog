@@ -1,6 +1,6 @@
 ---
 title: 'Next.js Server and Client Components: Choose the Right Boundary'
-publishedDate: '2026-12-06'
+publishedDate: '2026-09-25'
 updatedDate: '2026-12-06'
 category:
   id: programming

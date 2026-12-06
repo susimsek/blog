@@ -1,6 +1,6 @@
 ---
 title: 'Filter and Group Collections with Java Streams'
-publishedDate: '2026-12-06'
+publishedDate: '2026-10-31'
 category:
   id: programming
   name: Programming

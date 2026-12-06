@@ -1,6 +1,6 @@
 ---
 title: 'Kubernetes Cost Monitoring with OpenCost: Namespace and Workload Analysis'
-publishedDate: '2026-12-05'
+publishedDate: '2026-08-30'
 updatedDate: '2026-12-05'
 category:
   id: programming

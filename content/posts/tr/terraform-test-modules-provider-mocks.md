@@ -1,6 +1,6 @@
 ---
 title: 'Terraform Modüllerini terraform test ve Sahte Provider’larla Test Etme'
-publishedDate: '2026-11-27'
+publishedDate: '2026-08-03'
 category:
   id: programming
   name: Programlama

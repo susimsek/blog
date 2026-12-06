@@ -1,12 +1,12 @@
 ---
 title: 'Spring Boot Async Tasks'
-publishedDate: '2025-02-20'
+publishedDate: '2026-06-06'
 category:
   id: programming
   name: Programming
   color: blue
   icon: code
-updatedDate: '2025-02-21'
+updatedDate: '2026-06-06'
 summary: 'Learn how to use @Async in Spring Boot to execute tasks asynchronously without blocking the main thread.'
 thumbnail: '/images/spring-boot-async-thumbnail.webp'
 readingTime: '3 min read'

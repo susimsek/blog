@@ -1,6 +1,6 @@
 ---
 title: 'OpenTelemetry in Go Services: Distributed Traces and Metrics'
-publishedDate: '2026-11-26'
+publishedDate: '2026-07-30'
 updatedDate: '2026-11-30'
 category:
   id: programming

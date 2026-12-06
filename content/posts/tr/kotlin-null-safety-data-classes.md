@@ -1,6 +1,6 @@
 ---
 title: 'Kotlin Null Safety ve Data Class Temelleri'
-publishedDate: '2026-12-05'
+publishedDate: '2026-09-13'
 category:
   id: programming
   name: Programlama

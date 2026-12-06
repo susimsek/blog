@@ -1,6 +1,6 @@
 ---
 title: 'Next.js Streaming with Suspense: Render the Page in Pieces'
-publishedDate: '2026-12-06'
+publishedDate: '2026-09-24'
 updatedDate: '2026-12-06'
 category:
   id: programming

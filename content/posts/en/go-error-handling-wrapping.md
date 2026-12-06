@@ -1,6 +1,6 @@
 ---
 title: 'Error Handling and Wrapping in Go'
-publishedDate: '2026-11-24'
+publishedDate: '2026-07-06'
 category:
   id: programming
   name: Programming

@@ -1,6 +1,6 @@
 ---
 title: 'Collect Logs on Every Node with Kubernetes DaemonSets'
-publishedDate: '2026-12-06'
+publishedDate: '2026-11-14'
 category:
   id: programming
   name: Programming

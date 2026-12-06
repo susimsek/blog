@@ -1,12 +1,12 @@
 ---
 title: 'Spring Boot Config Server'
-publishedDate: '2025-02-22'
+publishedDate: '2026-06-09'
 category:
   id: programming
   name: Programlama
   color: blue
   icon: code
-updatedDate: '2025-02-23'
+updatedDate: '2026-06-09'
 summary: 'Spring Boot Config Server kullanarak merkezi yapılandırma yönetimini nasıl gerçekleştireceğinizi öğrenin.'
 thumbnail: '/images/spring-boot-config-server-thumbnail.webp'
 readingTime: '4 dk okuma'

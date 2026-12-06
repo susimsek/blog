@@ -1,12 +1,12 @@
 ---
 title: 'REST API’lerde Girdi Doğrulama'
-publishedDate: '2024-12-15'
+publishedDate: '2026-05-24'
 category:
   id: programming
   name: Programlama
   color: blue
   icon: code
-updatedDate: '2024-12-16'
+updatedDate: '2026-05-24'
 summary: 'Spring Boot ve Gin ile Java, Kotlin ve Go’da REST API girdi doğrulamasını uygulamayı öğrenin. Anotasyon, özel doğrulama ve hata yönetimi örnekleri içerir.'
 thumbnail: '/images/input-validation-thumbnail.webp'
 readingTime: '4 dk okuma'

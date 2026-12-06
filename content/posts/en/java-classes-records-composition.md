@@ -1,6 +1,6 @@
 ---
 title: 'Model a Shopping Cart with Java Classes and Records'
-publishedDate: '2026-12-06'
+publishedDate: '2026-10-14'
 category:
   id: programming
   name: Programming

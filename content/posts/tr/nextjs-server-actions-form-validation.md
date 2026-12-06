@@ -1,6 +1,6 @@
 ---
 title: 'Next.js Server Actions ile Formlar ve Doğrulama'
-publishedDate: '2026-12-02'
+publishedDate: '2026-08-23'
 category:
   id: programming
   name: Programlama

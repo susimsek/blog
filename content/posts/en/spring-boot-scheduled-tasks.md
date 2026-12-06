@@ -1,12 +1,12 @@
 ---
 title: 'Spring Boot Scheduled Tasks'
-publishedDate: '2025-02-20'
+publishedDate: '2026-06-05'
 category:
   id: programming
   name: Programming
   color: blue
   icon: code
-updatedDate: '2025-02-21'
+updatedDate: '2026-06-05'
 summary: 'Learn how to use @Scheduled in Spring Boot to run background tasks at fixed intervals or cron expressions.'
 thumbnail: '/images/spring-boot-scheduled-thumbnail.webp'
 readingTime: '3 min read'

@@ -1,6 +1,6 @@
 ---
 title: 'React Form Validation with TypeScript'
-publishedDate: '2026-12-06'
+publishedDate: '2026-11-11'
 category:
   id: programming
   name: Programming

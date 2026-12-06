@@ -1,6 +1,6 @@
 ---
 title: 'cert-manager ile Kubernetes TLS Sertifika Yönetimi'
-publishedDate: '2026-12-06'
+publishedDate: '2026-11-15'
 category:
   id: programming
   name: Programlama

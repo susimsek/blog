@@ -1,6 +1,6 @@
 ---
 title: 'Upload and Download Files with Spring Boot'
-publishedDate: '2026-12-06'
+publishedDate: '2026-11-08'
 category:
   id: programming
   name: Programming

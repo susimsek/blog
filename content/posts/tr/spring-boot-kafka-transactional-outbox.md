@@ -1,6 +1,6 @@
 ---
 title: 'Spring Boot ve Kafka ile Transactional Outbox: Güvenilir Olay Yayını'
-publishedDate: '2026-11-27'
+publishedDate: '2026-08-08'
 category:
   id: programming
   name: Programlama

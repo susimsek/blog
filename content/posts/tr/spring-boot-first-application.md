@@ -1,12 +1,12 @@
 ---
 title: 'Spring Boot - İlk Uygulama'
-publishedDate: '2024-12-10'
+publishedDate: '2026-05-20'
 category:
   id: programming
   name: Programlama
   color: blue
   icon: code
-updatedDate: '2024-12-11'
+updatedDate: '2026-05-20'
 summary: 'Bir Spring Boot projesi oluşturun, ilk endpoint’i geliştirin ve uygulamayı yerel ortamda çalıştırın.'
 thumbnail: '/images/spring-boot-first-app-thumbnail.webp'
 readingTime: '2 dk okuma'

@@ -1,6 +1,6 @@
 ---
 title: 'Solidity ile Oylama Sözleşmesi Oluşturma'
-publishedDate: '2026-11-30'
+publishedDate: '2026-08-13'
 updatedDate: '2026-11-30'
 category:
   id: programming

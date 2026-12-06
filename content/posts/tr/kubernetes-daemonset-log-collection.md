@@ -1,6 +1,6 @@
 ---
 title: 'Kubernetes DaemonSet ile Her Node’da Log Toplama'
-publishedDate: '2026-12-06'
+publishedDate: '2026-11-14'
 category:
   id: programming
   name: Programlama

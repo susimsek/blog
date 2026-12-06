@@ -1,6 +1,6 @@
 ---
 title: 'Go Dosya İşlemleri: Okuma, Yazma ve JSON'
-publishedDate: '2026-12-06'
+publishedDate: '2026-11-22'
 category:
   id: programming
   name: Programlama

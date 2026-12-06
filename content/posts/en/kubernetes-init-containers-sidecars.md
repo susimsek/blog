@@ -1,6 +1,6 @@
 ---
 title: 'Kubernetes Init Containers and Sidecars: Control Pod Startup'
-publishedDate: '2026-12-06'
+publishedDate: '2026-09-29'
 category:
   id: programming
   name: Programming

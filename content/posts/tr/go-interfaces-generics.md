@@ -1,6 +1,6 @@
 ---
 title: 'Go Interface ve Generics ile Yeniden Kullanılabilir API Tasarımı'
-publishedDate: '2026-11-23'
+publishedDate: '2026-06-26'
 category:
   id: programming
   name: Programlama

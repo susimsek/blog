@@ -1,6 +1,6 @@
 ---
 title: 'Build an MCP Server in Go'
-publishedDate: '2026-12-05'
+publishedDate: '2026-09-01'
 category:
   id: programming
   name: Programming

@@ -1,6 +1,6 @@
 ---
 title: 'Next.js Server ve Client Components: Doğru Sınırı Seçmek'
-publishedDate: '2026-12-06'
+publishedDate: '2026-09-25'
 updatedDate: '2026-12-06'
 category:
   id: programming

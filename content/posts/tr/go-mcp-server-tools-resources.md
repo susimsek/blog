@@ -1,6 +1,6 @@
 ---
 title: 'Go ile MCP Sunucusu Geliştirme'
-publishedDate: '2026-12-05'
+publishedDate: '2026-09-01'
 category:
   id: programming
   name: Programlama

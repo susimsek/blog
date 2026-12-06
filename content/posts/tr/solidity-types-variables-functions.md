@@ -1,6 +1,6 @@
 ---
 title: 'Solidity Temelleri: Tipler ve Fonksiyonlar'
-publishedDate: '2026-11-30'
+publishedDate: '2026-08-14'
 updatedDate: '2026-11-30'
 category:
   id: programming

@@ -1,6 +1,6 @@
 ---
 title: 'GraphQL Cursor Pagination for Large Lists'
-publishedDate: '2026-12-06'
+publishedDate: '2026-09-19'
 category:
   id: programming
   name: Programming

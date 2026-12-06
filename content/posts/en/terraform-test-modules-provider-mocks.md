@@ -1,6 +1,6 @@
 ---
 title: 'Test Terraform Modules with terraform test and Mock Providers'
-publishedDate: '2026-11-27'
+publishedDate: '2026-08-03'
 category:
   id: programming
   name: Programming

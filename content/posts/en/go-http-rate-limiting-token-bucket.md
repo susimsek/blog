@@ -1,6 +1,6 @@
 ---
 title: 'Rate Limiting in Go: net/http Middleware and a Token Bucket'
-publishedDate: '2026-11-25'
+publishedDate: '2026-07-20'
 category:
   id: programming
   name: Programming

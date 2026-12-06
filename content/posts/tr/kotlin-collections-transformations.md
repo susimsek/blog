@@ -1,6 +1,6 @@
 ---
 title: 'Kotlin Koleksiyonlarında Filtreleme ve Dönüşüm'
-publishedDate: '2026-12-06'
+publishedDate: '2026-10-30'
 category:
   id: programming
   name: Programlama

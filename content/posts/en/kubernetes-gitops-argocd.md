@@ -1,6 +1,6 @@
 ---
 title: 'Kubernetes GitOps with Argo CD'
-publishedDate: '2026-12-01'
+publishedDate: '2026-08-21'
 category:
   id: programming
   name: Programming

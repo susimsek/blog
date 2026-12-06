@@ -1,6 +1,6 @@
 ---
 title: 'Kubernetes Workload Access and Network Security'
-publishedDate: '2026-11-25'
+publishedDate: '2026-07-18'
 category:
   id: programming
   name: Programming

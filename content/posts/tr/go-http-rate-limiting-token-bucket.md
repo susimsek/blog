@@ -1,6 +1,6 @@
 ---
 title: 'Go’da Rate Limiting: net/http Middleware ve Token Bucket'
-publishedDate: '2026-11-25'
+publishedDate: '2026-07-20'
 category:
   id: programming
   name: Programlama

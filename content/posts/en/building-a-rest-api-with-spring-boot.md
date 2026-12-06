@@ -1,12 +1,12 @@
 ---
 title: 'Building a REST API with Spring Boot'
-publishedDate: '2024-12-11'
+publishedDate: '2026-05-21'
 category:
   id: programming
   name: Programming
   color: blue
   icon: code
-updatedDate: '2024-12-12'
+updatedDate: '2026-05-21'
 summary: 'Learn how to create a REST API using Spring Boot. Includes HTTP methods, JSON handling, Lombok integration, and curl for testing.'
 thumbnail: '/images/spring-boot-rest-api-thumbnail.webp'
 readingTime: '3 min read'

@@ -1,6 +1,6 @@
 ---
 title: 'Kubernetes Metrics and Alerting with Prometheus'
-publishedDate: '2026-11-27'
+publishedDate: '2026-07-31'
 category:
   id: programming
   name: Programming

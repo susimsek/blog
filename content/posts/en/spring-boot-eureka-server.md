@@ -1,12 +1,12 @@
 ---
 title: 'Spring Boot Eureka Server'
-publishedDate: '2025-02-23'
+publishedDate: '2026-06-10'
 category:
   id: programming
   name: Programming
   color: blue
   icon: code
-updatedDate: '2025-02-24'
+updatedDate: '2026-06-10'
 summary: 'Learn how to set up and configure a Spring Boot Eureka Server for service discovery in microservices architecture.'
 thumbnail: '/images/spring-boot-eureka-server-thumbnail.webp'
 readingTime: '3 min read'

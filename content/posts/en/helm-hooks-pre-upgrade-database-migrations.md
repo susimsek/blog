@@ -1,6 +1,6 @@
 ---
 title: 'Run Database Migrations Before an Upgrade with Helm Hooks'
-publishedDate: '2026-12-05'
+publishedDate: '2026-09-12'
 category:
   id: programming
   name: Programming

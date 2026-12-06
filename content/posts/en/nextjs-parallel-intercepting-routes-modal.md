@@ -1,6 +1,6 @@
 ---
 title: Next.js Parallel and Intercepting Routes for Shareable Modals
-publishedDate: '2026-12-06'
+publishedDate: '2026-09-23'
 updatedDate: '2026-12-06'
 category:
   id: programming

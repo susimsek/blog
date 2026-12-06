@@ -1,6 +1,6 @@
 ---
 title: 'Start a Solidity Project with Foundry: Test and Deploy'
-publishedDate: '2026-11-30'
+publishedDate: '2026-08-12'
 category:
   id: programming
   name: Programming

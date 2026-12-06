@@ -1,6 +1,6 @@
 ---
 title: 'Terraform Provider Alias ile Birden Fazla Hesap ve Bölgeyi Yönetme'
-publishedDate: '2026-12-06'
+publishedDate: '2026-09-26'
 category:
   id: programming
   name: Programlama

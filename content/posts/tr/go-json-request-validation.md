@@ -1,6 +1,6 @@
 ---
 title: 'Go REST API İsteklerinde JSON Doğrulama'
-publishedDate: '2026-12-06'
+publishedDate: '2026-10-28'
 updatedDate: '2026-12-06'
 category:
   id: programming

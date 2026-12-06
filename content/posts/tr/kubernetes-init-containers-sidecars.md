@@ -1,6 +1,6 @@
 ---
 title: 'Kubernetes Init Container ve Sidecar Kullanımı: Pod Başlangıç Akışı'
-publishedDate: '2026-12-06'
+publishedDate: '2026-09-29'
 category:
   id: programming
   name: Programlama

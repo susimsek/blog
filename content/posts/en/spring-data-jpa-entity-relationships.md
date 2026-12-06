@@ -1,6 +1,6 @@
 ---
 title: 'Mapping Relationships with Spring Data JPA'
-publishedDate: '2026-12-06'
+publishedDate: '2026-10-06'
 category:
   id: programming
   name: Programming

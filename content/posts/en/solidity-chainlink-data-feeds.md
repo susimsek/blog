@@ -1,6 +1,6 @@
 ---
 title: Read Chainlink Data Feeds Safely from a Solidity Contract
-publishedDate: '2026-12-06'
+publishedDate: '2026-09-22'
 updatedDate: '2026-12-06'
 category:
   id: programming

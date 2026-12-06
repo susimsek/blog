@@ -1,6 +1,6 @@
 ---
 title: 'Helm Chart Oluşturma ve Doğrulama'
-publishedDate: '2026-11-23'
+publishedDate: '2026-06-29'
 category:
   id: programming
   name: Programlama

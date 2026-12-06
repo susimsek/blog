@@ -1,6 +1,6 @@
 ---
 title: 'Graceful Shutdown and Health Checks for Go Services'
-publishedDate: '2026-11-27'
+publishedDate: '2026-08-01'
 updatedDate: '2026-11-30'
 category:
   id: programming

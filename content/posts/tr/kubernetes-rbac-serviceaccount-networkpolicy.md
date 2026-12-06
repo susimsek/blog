@@ -1,6 +1,6 @@
 ---
 title: 'Kubernetes İş Yüklerinde Erişim ve Ağ Güvenliği'
-publishedDate: '2026-11-25'
+publishedDate: '2026-07-18'
 category:
   id: programming
   name: Programlama

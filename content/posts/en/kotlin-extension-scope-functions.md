@@ -1,6 +1,6 @@
 ---
 title: 'Kotlin Extension and Scope Functions'
-publishedDate: '2026-12-06'
+publishedDate: '2026-10-11'
 category:
   id: programming
   name: Programming

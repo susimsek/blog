@@ -1,6 +1,6 @@
 ---
 title: 'Spring Data JPA ile @Version ve İyimser Kilitleme'
-publishedDate: '2026-12-06'
+publishedDate: '2026-11-03'
 category:
   id: programming
   name: Programlama

@@ -1,6 +1,6 @@
 ---
 title: 'Spring Boot ve SMTP ile E-posta Gönderimi'
-publishedDate: '2026-12-06'
+publishedDate: '2026-11-09'
 category:
   id: programming
   name: Programlama
