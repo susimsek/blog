@@ -1,5 +1,650 @@
 [
   {
+    "id": "spring-boot-liquibase-database-migrations",
+    "title": "Spring Boot ve Liquibase ile Veritabanı Migration Yönetimi",
+    "publishedDate": "2026-12-06",
+    "updatedDate": "2026-12-06",
+    "category": {
+      "id": "programming",
+      "name": "Programlama",
+      "color": "blue",
+      "icon": "code"
+    },
+    "summary": "Liquibase ile sürümlü veritabanı şeması yönetin, migration işlemlerini Spring Boot açılışında çalıştırın ve tekrar çalıştırmayı izole bir entegrasyon testiyle doğrulayın.",
+    "thumbnail": "/images/spring-boot-liquibase-database-migrations-thumbnail.webp",
+    "topics": [
+      {
+        "id": "spring-boot",
+        "name": "Spring Boot",
+        "color": "green"
+      },
+      {
+        "id": "database",
+        "name": "Veritabanı",
+        "color": "cyan"
+      },
+      {
+        "id": "java",
+        "name": "Java",
+        "color": "red"
+      }
+    ],
+    "readingTimeMin": 4,
+    "searchText": "spring boot ve liquibase ile veritabani migration yonetimi liquibase ile surumlu veritabani semasi yonetin migration islemlerini spring boot acilisinda calistirin ve tekrar calistirmayi izole bir entegrasyon testiyle dogrulayin spring boot veritabani java",
+    "source": "blog"
+  },
+  {
+    "id": "spring-data-jpa-optimistic-locking",
+    "title": "Spring Data JPA ile @Version ve İyimser Kilitleme",
+    "publishedDate": "2026-12-06",
+    "updatedDate": "2026-12-06",
+    "category": {
+      "id": "programming",
+      "name": "Programlama",
+      "color": "blue",
+      "icon": "code"
+    },
+    "summary": "JPA sürüm alanıyla kayıp güncellemeleri önleyin, entegrasyon testinde eski veriyi yakalayın ve çakışmaları transaction sınırında yönetin.",
+    "thumbnail": "/images/spring-data-jpa-optimistic-locking-thumbnail.webp",
+    "topics": [
+      {
+        "id": "spring-boot",
+        "name": "Spring Boot",
+        "color": "green"
+      },
+      {
+        "id": "spring-data",
+        "name": "Spring Data",
+        "color": "yellow"
+      },
+      {
+        "id": "jpa",
+        "name": "JPA",
+        "color": "blue"
+      },
+      {
+        "id": "java",
+        "name": "Java",
+        "color": "red"
+      }
+    ],
+    "readingTimeMin": 3,
+    "searchText": "spring data jpa ile version ve iyimser kilitleme jpa surum alaniyla kayip guncellemeleri onleyin entegrasyon testinde eski veriyi yakalayin ve cakismalari transaction sinirinda yonetin spring boot spring data jpa java",
+    "source": "blog"
+  },
+  {
+    "id": "spring-boot-webmvctest-mockmvc",
+    "title": "Spring Boot ile MockMvc REST API Testleri",
+    "publishedDate": "2026-12-06",
+    "updatedDate": "2026-12-06",
+    "category": {
+      "id": "programming",
+      "name": "Programlama",
+      "color": "blue",
+      "icon": "code"
+    },
+    "summary": "Bir Spring MVC REST controller için @WebMvcTest ve MockMvc ile JSON yanıtlarını, doğrulamayı, bulunamayan kaynakları ve servis çağrılarını test edin.",
+    "thumbnail": "/images/spring-boot-webmvctest-mockmvc-thumbnail.webp",
+    "topics": [
+      {
+        "id": "spring-boot",
+        "name": "Spring Boot",
+        "color": "green"
+      },
+      {
+        "id": "testing",
+        "name": "Test",
+        "color": "orange"
+      },
+      {
+        "id": "java",
+        "name": "Java",
+        "color": "red"
+      }
+    ],
+    "readingTimeMin": 3,
+    "searchText": "spring boot ile mockmvc rest api testleri bir spring mvc rest controller icin webmvctest ve mockmvc ile json yanitlarini dogrulamayi bulunamayan kaynaklari ve servis cagrilarini test edin spring boot test java",
+    "source": "blog"
+  },
+  {
+    "id": "spring-data-jpa-n-plus-one",
+    "title": "Spring Data JPA ile N+1 Sorgularını Çözmek",
+    "publishedDate": "2026-12-06",
+    "updatedDate": "2026-12-06",
+    "category": {
+      "id": "programming",
+      "name": "Programlama",
+      "color": "blue",
+      "icon": "code"
+    },
+    "summary": "Hibernate ile N+1 sorgularını yeniden oluşturun; JOIN FETCH ve EntityGraph yaklaşımlarını eksiksiz bir Spring Data JPA testiyle karşılaştırın.",
+    "thumbnail": "/images/spring-data-jpa-n-plus-one-thumbnail.webp",
+    "topics": [
+      {
+        "id": "spring-boot",
+        "name": "Spring Boot",
+        "color": "green"
+      },
+      {
+        "id": "spring-data",
+        "name": "Spring Data",
+        "color": "yellow"
+      },
+      {
+        "id": "jpa",
+        "name": "JPA",
+        "color": "blue"
+      },
+      {
+        "id": "java",
+        "name": "Java",
+        "color": "red"
+      }
+    ],
+    "readingTimeMin": 4,
+    "searchText": "spring data jpa ile n 1 sorgularini cozmek hibernate ile n 1 sorgularini yeniden olusturun join fetch ve entitygraph yaklasimlarini eksiksiz bir spring data jpa testiyle karsilastirin spring boot spring data jpa java",
+    "source": "blog"
+  },
+  {
+    "id": "java-stream-api-collections",
+    "title": "Java Stream ile Collection Filtreleme ve Gruplama",
+    "publishedDate": "2026-12-06",
+    "updatedDate": "2026-12-06",
+    "category": {
+      "id": "programming",
+      "name": "Programlama",
+      "color": "blue",
+      "icon": "code"
+    },
+    "summary": "Java stream kullanarak envanteri filtreleyin, adları dönüştürün, öğeleri gruplayın ve yinelenen anahtarları çalışan örnek ve testlerle yönetin.",
+    "thumbnail": "/images/java-stream-api-collections-thumbnail.webp",
+    "topics": [
+      {
+        "id": "java",
+        "name": "Java",
+        "color": "red"
+      },
+      {
+        "id": "beginner-guide",
+        "name": "Başlangıç Rehberi",
+        "color": "pink"
+      }
+    ],
+    "readingTimeMin": 3,
+    "searchText": "java stream ile collection filtreleme ve gruplama java stream kullanarak envanteri filtreleyin adlari donusturun ogeleri gruplayin ve yinelenen anahtarlari calisan ornek ve testlerle yonetin java baslangic rehberi",
+    "source": "blog"
+  },
+  {
+    "id": "kotlin-collections-transformations",
+    "title": "Kotlin Koleksiyonlarında Filtreleme ve Dönüşüm",
+    "publishedDate": "2026-12-06",
+    "updatedDate": "2026-12-06",
+    "category": {
+      "id": "programming",
+      "name": "Programlama",
+      "color": "blue",
+      "icon": "code"
+    },
+    "summary": "Test edilmiş bir Kotlin örneğiyle envanteri filtreleyin, null değerleri dönüştürün, kayıtları gruplayıp sayın ve koleksiyonları sequence ile karşılaştırın.",
+    "thumbnail": "/images/kotlin-collections-transformations-thumbnail.webp",
+    "topics": [
+      {
+        "id": "kotlin",
+        "name": "Kotlin",
+        "color": "purple"
+      }
+    ],
+    "readingTimeMin": 3,
+    "searchText": "kotlin koleksiyonlarinda filtreleme ve donusum test edilmis bir kotlin ornegiyle envanteri filtreleyin null degerleri donusturun kayitlari gruplayip sayin ve koleksiyonlari sequence ile karsilastirin kotlin",
+    "source": "blog"
+  },
+  {
+    "id": "go-http-api-testing-httptest",
+    "title": "Go HTTP API Testleri: httptest Kullanımı",
+    "publishedDate": "2026-12-06",
+    "updatedDate": "2026-12-06",
+    "category": {
+      "id": "programming",
+      "name": "Programlama",
+      "color": "blue",
+      "icon": "code"
+    },
+    "summary": "Bir JSON endpointini yalnızca Go standart kütüphanesini kullanarak tablo odaklı handler testleri ve yerel HTTP sunucusuyla doğrulayın.",
+    "thumbnail": "/images/go-http-api-testing-httptest-thumbnail.webp",
+    "topics": [
+      {
+        "id": "go",
+        "name": "Go",
+        "color": "brown"
+      },
+      {
+        "id": "rest-api",
+        "name": "REST API",
+        "color": "blue"
+      },
+      {
+        "id": "testing",
+        "name": "Test",
+        "color": "orange"
+      }
+    ],
+    "readingTimeMin": 3,
+    "searchText": "go http api testleri httptest kullanimi bir json endpointini yalnizca go standart kutuphanesini kullanarak tablo odakli handler testleri ve yerel http sunucusuyla dogrulayin go rest api test",
+    "source": "blog"
+  },
+  {
+    "id": "go-json-request-validation",
+    "title": "Go REST API İsteklerinde JSON Doğrulama",
+    "publishedDate": "2026-12-06",
+    "updatedDate": "2026-12-06",
+    "category": {
+      "id": "programming",
+      "name": "Programlama",
+      "color": "blue",
+      "icon": "code"
+    },
+    "summary": "JSON gövdesini sınırlayan, istek alanlarını doğrulayan ve geçersiz girdiler için öngörülebilir hatalar döndüren bir Go HTTP endpointi oluşturup test edin.",
+    "thumbnail": "/images/go-json-request-validation-thumbnail.webp",
+    "topics": [
+      {
+        "id": "go",
+        "name": "Go",
+        "color": "brown"
+      },
+      {
+        "id": "rest-api",
+        "name": "REST API",
+        "color": "blue"
+      },
+      {
+        "id": "security",
+        "name": "Güvenlik",
+        "color": "yellow"
+      }
+    ],
+    "readingTimeMin": 3,
+    "searchText": "go rest api isteklerinde json dogrulama json govdesini sinirlayan istek alanlarini dogrulayan ve gecersiz girdiler icin ongorulebilir hatalar donduren bir go http endpointi olusturup test edin go rest api guvenlik",
+    "source": "blog"
+  },
+  {
+    "id": "go-worker-pool-concurrency",
+    "title": "Go ile Sınırlı Worker Pool Oluşturma",
+    "publishedDate": "2026-12-06",
+    "updatedDate": "2026-12-06",
+    "category": {
+      "id": "programming",
+      "name": "Programlama",
+      "color": "blue",
+      "icon": "code"
+    },
+    "summary": "İş başına hataları, geri basıncı, iptali ve kapanışı yöneten bir worker pool ile Go uygulamasında eşzamanlı işleri ve kuyruğu sınırlayın.",
+    "thumbnail": "/images/go-worker-pool-concurrency-thumbnail.webp",
+    "topics": [
+      {
+        "id": "go",
+        "name": "Go",
+        "color": "brown"
+      },
+      {
+        "id": "concurrency",
+        "name": "Eşzamanlılık",
+        "color": "purple"
+      },
+      {
+        "id": "async-tasks",
+        "name": "Asenkron Görevler",
+        "color": "blue"
+      }
+    ],
+    "readingTimeMin": 3,
+    "searchText": "go ile sinirli worker pool olusturma is basina hatalari geri basinci iptali ve kapanisi yoneten bir worker pool ile go uygulamasinda eszamanli isleri ve kuyrugu sinirlayin go eszamanlilik asenkron gorevler",
+    "source": "blog"
+  },
+  {
+    "id": "kubernetes-kustomize-environments",
+    "title": "Kubernetes Kustomize ile Ortam Yapılandırması",
+    "publishedDate": "2026-12-06",
+    "updatedDate": "2026-12-06",
+    "category": {
+      "id": "programming",
+      "name": "Programlama",
+      "color": "blue",
+      "icon": "code"
+    },
+    "summary": "Ortak bir Kubernetes temeli ve geliştirme ile üretim katmanları oluşturun; ortama özel kaynakları üretin, test edin ve dağıtın.",
+    "thumbnail": "/images/kubernetes-kustomize-environments-thumbnail.webp",
+    "topics": [
+      {
+        "id": "kubernetes",
+        "name": "Kubernetes",
+        "color": "blue"
+      },
+      {
+        "id": "configuration",
+        "name": "Yapılandırma",
+        "color": "cyan"
+      }
+    ],
+    "readingTimeMin": 3,
+    "searchText": "kubernetes kustomize ile ortam yapilandirmasi ortak bir kubernetes temeli ve gelistirme ile uretim katmanlari olusturun ortama ozel kaynaklari uretin test edin ve dagitin kubernetes yapilandirma",
+    "source": "blog"
+  },
+  {
+    "id": "kubernetes-pvc-backup-restore",
+    "title": "Kubernetes PVC Yedekleme ve Geri Yükleme",
+    "publishedDate": "2026-12-06",
+    "updatedDate": "2026-12-06",
+    "category": {
+      "id": "programming",
+      "name": "Programlama",
+      "color": "blue",
+      "icon": "code"
+    },
+    "summary": "Yalıtılmış bir Kubernetes örneğinde CSI snapshot ve ayrı bir dosya arşivi oluşturun, PVC geri yükleyin ve veriyi doğrulayın.",
+    "thumbnail": "/images/kubernetes-pvc-backup-restore-thumbnail.webp",
+    "topics": [
+      {
+        "id": "kubernetes",
+        "name": "Kubernetes",
+        "color": "blue"
+      },
+      {
+        "id": "persistent-storage",
+        "name": "Kalıcı Depolama",
+        "color": "green"
+      }
+    ],
+    "readingTimeMin": 4,
+    "searchText": "kubernetes pvc yedekleme ve geri yukleme yalitilmis bir kubernetes orneginde csi snapshot ve ayri bir dosya arsivi olusturun pvc geri yukleyin ve veriyi dogrulayin kubernetes kalici depolama",
+    "source": "blog"
+  },
+  {
+    "id": "kubernetes-network-troubleshooting",
+    "title": "Kubernetes Ağ Sorunlarını Pod’dan Service’e Giderme",
+    "publishedDate": "2026-12-06",
+    "updatedDate": "2026-12-06",
+    "category": {
+      "id": "programming",
+      "name": "Programlama",
+      "color": "blue",
+      "icon": "code"
+    },
+    "summary": "İstemci Pod’dan DNS ve Service üzerinden endpoint’lere erişimi izleyin; selector, port, readiness ve NetworkPolicy sorunlarını teşhis edin.",
+    "thumbnail": "/images/kubernetes-network-troubleshooting-thumbnail.webp",
+    "topics": [
+      {
+        "id": "kubernetes",
+        "name": "Kubernetes",
+        "color": "blue"
+      },
+      {
+        "id": "containerization",
+        "name": "Konteynerizasyon",
+        "color": "orange"
+      }
+    ],
+    "readingTimeMin": 5,
+    "searchText": "kubernetes ag sorunlarini pod dan service e giderme istemci pod dan dns ve service uzerinden endpoint lere erisimi izleyin selector port readiness ve networkpolicy sorunlarini teshis edin kubernetes konteynerizasyon",
+    "source": "blog"
+  },
+  {
+    "id": "helm-template-functions",
+    "title": "Helm Şablonlarında Include, With ve Range",
+    "publishedDate": "2026-12-06",
+    "updatedDate": "2026-12-06",
+    "category": {
+      "id": "programming",
+      "name": "Programlama",
+      "color": "blue",
+      "icon": "code"
+    },
+    "summary": "Named template, kapsamlı değerler, döngüler ve pipeline kullanarak ConfigMap üreten bir Helm chart oluşturun ve test edin.",
+    "thumbnail": "/images/helm-template-functions-thumbnail.webp",
+    "topics": [
+      {
+        "id": "kubernetes",
+        "name": "Kubernetes",
+        "color": "blue"
+      },
+      {
+        "id": "helm",
+        "name": "Helm",
+        "color": "purple"
+      }
+    ],
+    "readingTimeMin": 3,
+    "searchText": "helm sablonlarinda include with ve range named template kapsamli degerler donguler ve pipeline kullanarak configmap ureten bir helm chart olusturun ve test edin kubernetes helm",
+    "source": "blog"
+  },
+  {
+    "id": "terraform-sensitive-variables-secrets",
+    "title": "Terraform ile Hassas Değişkenler ve Sırlar",
+    "publishedDate": "2026-12-06",
+    "updatedDate": "2026-12-06",
+    "category": {
+      "id": "programming",
+      "name": "Programlama",
+      "color": "blue",
+      "icon": "code"
+    },
+    "summary": "Terraform girdilerini hassas olarak işaretleyin, durum ve plan dosyalarında kalan değerleri inceleyin ve geçici değerlerle daha güvenli yollar seçin.",
+    "thumbnail": "/images/terraform-sensitive-variables-secrets-thumbnail.webp",
+    "topics": [
+      {
+        "id": "terraform",
+        "name": "Terraform",
+        "color": "green"
+      },
+      {
+        "id": "infrastructure-as-code",
+        "name": "Kod Olarak Altyapı",
+        "color": "brown"
+      },
+      {
+        "id": "security",
+        "name": "Güvenlik",
+        "color": "yellow"
+      }
+    ],
+    "readingTimeMin": 4,
+    "searchText": "terraform ile hassas degiskenler ve sirlar terraform girdilerini hassas olarak isaretleyin durum ve plan dosyalarinda kalan degerleri inceleyin ve gecici degerlerle daha guvenli yollar secin terraform kod olarak altyapi guvenlik",
+    "source": "blog"
+  },
+  {
+    "id": "docker-volume-backup-restore",
+    "title": "Docker Volume Yedekleme ve Geri Yükleme",
+    "publishedDate": "2026-12-06",
+    "updatedDate": "2026-12-06",
+    "category": {
+      "id": "programming",
+      "name": "Programlama",
+      "color": "blue",
+      "icon": "code"
+    },
+    "summary": "Docker named volume içeriğini arşivleyin, yeni bir volume üzerine geri yükleyin ve uygulama tutarlılığı ile yedek güvenliğini dikkate alarak doğrulayın.",
+    "thumbnail": "/images/docker-volume-backup-restore-thumbnail.webp",
+    "topics": [
+      {
+        "id": "docker",
+        "name": "Docker",
+        "color": "blue"
+      },
+      {
+        "id": "containerization",
+        "name": "Konteynerizasyon",
+        "color": "orange"
+      }
+    ],
+    "readingTimeMin": 4,
+    "searchText": "docker volume yedekleme ve geri yukleme docker named volume icerigini arsivleyin yeni bir volume uzerine geri yukleyin ve uygulama tutarliligi ile yedek guvenligini dikkate alarak dogrulayin docker konteynerizasyon",
+    "source": "blog"
+  },
+  {
+    "id": "kafka-schema-registry-avro",
+    "title": "Kafka Schema Registry ile Avro Şema Yönetimi",
+    "publishedDate": "2026-12-06",
+    "updatedDate": "2026-12-06",
+    "category": {
+      "id": "programming",
+      "name": "Programlama",
+      "color": "blue",
+      "icon": "code"
+    },
+    "summary": "Kafka ve Schema Registry ile Avro olayları yayınlayın, uyumlu şema değişikliklerini test edin ve okuyucuların eski kayıtları nasıl işlediğini öğrenin.",
+    "thumbnail": "/images/kafka-schema-registry-avro-thumbnail.webp",
+    "topics": [
+      {
+        "id": "kafka",
+        "name": "Kafka",
+        "color": "orange"
+      },
+      {
+        "id": "java",
+        "name": "Java",
+        "color": "red"
+      }
+    ],
+    "readingTimeMin": 4,
+    "searchText": "kafka schema registry ile avro sema yonetimi kafka ve schema registry ile avro olaylari yayinlayin uyumlu sema degisikliklerini test edin ve okuyucularin eski kayitlari nasil isledigini ogrenin kafka java",
+    "source": "blog"
+  },
+  {
+    "id": "redis-cache-stampede",
+    "title": "Redis Cache Stampede Nasıl Önlenir?",
+    "publishedDate": "2026-12-06",
+    "updatedDate": "2026-12-06",
+    "category": {
+      "id": "programming",
+      "name": "Programlama",
+      "color": "blue",
+      "icon": "code"
+    },
+    "summary": "Redis lease, sınırlı yeniden deneme ve sahiplik denetimli yazma ile eşzamanlı cache miss yükünü azaltın; yarışları gerçek sunucuda test edin.",
+    "thumbnail": "/images/redis-cache-stampede-thumbnail.webp",
+    "topics": [
+      {
+        "id": "redis",
+        "name": "Redis",
+        "color": "orange"
+      },
+      {
+        "id": "caching",
+        "name": "Önbellekleme",
+        "color": "brown"
+      }
+    ],
+    "readingTimeMin": 4,
+    "searchText": "redis cache stampede nasil onlenir redis lease sinirli yeniden deneme ve sahiplik denetimli yazma ile eszamanli cache miss yukunu azaltin yarislari gercek sunucuda test edin redis onbellekleme",
+    "source": "blog"
+  },
+  {
+    "id": "nextjs-internationalization-app-router",
+    "title": "Next.js App Router ile Çoklu Dil Desteği",
+    "publishedDate": "2026-12-06",
+    "updatedDate": "2026-12-06",
+    "category": {
+      "id": "programming",
+      "name": "Programlama",
+      "color": "blue",
+      "icon": "code"
+    },
+    "summary": "App Router ile İngilizce ve Türkçe route’lar, tipli sözlükler, dile özel metadata ve statik export kontrolleri oluşturun.",
+    "thumbnail": "/images/nextjs-internationalization-app-router-thumbnail.webp",
+    "topics": [
+      {
+        "id": "nextjs",
+        "name": "Next.js",
+        "color": "red"
+      },
+      {
+        "id": "react",
+        "name": "React",
+        "color": "cyan"
+      },
+      {
+        "id": "typescript",
+        "name": "TypeScript",
+        "color": "yellow"
+      }
+    ],
+    "readingTimeMin": 3,
+    "searchText": "next js app router ile coklu dil destegi app router ile ingilizce ve turkce route lar tipli sozlukler dile ozel metadata ve statik export kontrolleri olusturun next js react typescript",
+    "source": "blog"
+  },
+  {
+    "id": "react-custom-hooks",
+    "title": "React Custom Hook ile Tekrar Kullanılabilir State Mantığı",
+    "publishedDate": "2026-12-06",
+    "updatedDate": "2026-12-06",
+    "category": {
+      "id": "programming",
+      "name": "Programlama",
+      "color": "blue",
+      "icon": "code"
+    },
+    "summary": "Tip güvenli bir debounce hook yazın, iki bağımsız girdide kullanın ve zamanlama, güncelleme ve temizliği React Testing Library ile test edin.",
+    "thumbnail": "/images/react-custom-hooks-thumbnail.webp",
+    "topics": [
+      {
+        "id": "react",
+        "name": "React",
+        "color": "cyan"
+      },
+      {
+        "id": "typescript",
+        "name": "TypeScript",
+        "color": "yellow"
+      },
+      {
+        "id": "testing",
+        "name": "Test",
+        "color": "orange"
+      }
+    ],
+    "readingTimeMin": 3,
+    "searchText": "react custom hook ile tekrar kullanilabilir state mantigi tip guvenli bir debounce hook yazin iki bagimsiz girdide kullanin ve zamanlama guncelleme ve temizligi react testing library ile test edin react typescript test",
+    "source": "blog"
+  },
+  {
+    "id": "openzeppelin-erc1155-multi-token",
+    "title": "OpenZeppelin ile ERC-1155 Çoklu Token Sözleşmesi",
+    "publishedDate": "2026-12-06",
+    "updatedDate": "2026-12-06",
+    "category": {
+      "id": "programming",
+      "name": "Programlama",
+      "color": "blue",
+      "icon": "code"
+    },
+    "summary": "Tekli ve toplu transfer, operatör izinleri, alıcı kontrolleri ve token metadatası içeren, sahibi tarafından mint edilen bir ERC-1155 sözleşmesi geliştirin ve test edin.",
+    "thumbnail": "/images/openzeppelin-erc1155-multi-token-thumbnail.webp",
+    "topics": [
+      {
+        "id": "solidity",
+        "name": "Solidity",
+        "color": "purple"
+      },
+      {
+        "id": "openzeppelin",
+        "name": "OpenZeppelin",
+        "color": "green"
+      },
+      {
+        "id": "ethereum",
+        "name": "Ethereum",
+        "color": "red"
+      },
+      {
+        "id": "testing",
+        "name": "Test",
+        "color": "orange"
+      }
+    ],
+    "readingTimeMin": 3,
+    "searchText": "openzeppelin ile erc 1155 coklu token sozlesmesi tekli ve toplu transfer operator izinleri alici kontrolleri ve token metadatasi iceren sahibi tarafindan mint edilen bir erc 1155 sozlesmesi gelistirin ve test edin solidity openzeppelin ethereum test",
+    "source": "blog"
+  },
+  {
     "id": "java-collections-inventory-list-set-map",
     "title": "Java Collections ile Envanter Oluşturma",
     "summary": "Küçük bir Java envanteri kurarken sıralı List, benzersiz değerler için Set ve anahtarla erişim sağlayan Map yapılarını nerede kullanacağınızı öğrenin.",
