@@ -252,9 +252,12 @@ type AdminCreateErrorMessageInput struct {
 }
 
 type AdminCreatePersonalAccessTokenInput struct {
-	Name          string `json:"name"`
-	Write         bool   `json:"write"`
-	ExpiresInDays int    `json:"expiresInDays"`
+	Name          string  `json:"name"`
+	Description   *string `json:"description,omitempty"`
+	Write         bool    `json:"write"`
+	ExpiresInDays *int    `json:"expiresInDays,omitempty"`
+	ExpiresAt     *string `json:"expiresAt,omitempty"`
+	NoExpiration  bool    `json:"noExpiration"`
 }
 
 type AdminCreatePersonalAccessTokenPayload struct {
@@ -582,13 +585,14 @@ type AdminPasswordResetValidationPayload struct {
 }
 
 type AdminPersonalAccessToken struct {
-	ID         string   `json:"id"`
-	Name       string   `json:"name"`
-	Scopes     []string `json:"scopes"`
-	CreatedAt  string   `json:"createdAt"`
-	ExpiresAt  string   `json:"expiresAt"`
-	LastUsedAt *string  `json:"lastUsedAt,omitempty"`
-	RevokedAt  *string  `json:"revokedAt,omitempty"`
+	ID          string   `json:"id"`
+	Name        string   `json:"name"`
+	Description *string  `json:"description,omitempty"`
+	Scopes      []string `json:"scopes"`
+	CreatedAt   string   `json:"createdAt"`
+	ExpiresAt   *string  `json:"expiresAt,omitempty"`
+	LastUsedAt  *string  `json:"lastUsedAt,omitempty"`
+	RevokedAt   *string  `json:"revokedAt,omitempty"`
 }
 
 type AdminQuery struct {

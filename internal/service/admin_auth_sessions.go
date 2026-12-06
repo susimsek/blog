@@ -96,5 +96,8 @@ func ResolveAdminFromAccessToken(ctx context.Context, token string) (*domain.Adm
 		return nil, nil
 	}
 
-	return &userRecord.AdminUser, nil
+	user := userRecord.AdminUser
+	version := claims.PasswordVersion
+	user.AuthenticatedPasswordVersion = &version
+	return &user, nil
 }

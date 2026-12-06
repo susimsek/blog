@@ -3,22 +3,23 @@ package domain
 import "time"
 
 type AdminUser struct {
-	ID                    string
-	Name                  string
-	Username              string
-	AvatarURL             string
-	AvatarDigest          string
-	AvatarVersion         int64
-	Email                 string
-	PendingEmail          string
-	PendingEmailExpiresAt *time.Time
-	GoogleSubject         string
-	GoogleEmail           string
-	GoogleLinkedAt        *time.Time
-	GithubSubject         string
-	GithubEmail           string
-	GithubLinkedAt        *time.Time
-	Roles                 []string
+	ID                           string
+	Name                         string
+	Username                     string
+	AvatarURL                    string
+	AvatarDigest                 string
+	AvatarVersion                int64
+	Email                        string
+	PendingEmail                 string
+	PendingEmailExpiresAt        *time.Time
+	GoogleSubject                string
+	GoogleEmail                  string
+	GoogleLinkedAt               *time.Time
+	GithubSubject                string
+	GithubEmail                  string
+	GithubLinkedAt               *time.Time
+	Roles                        []string
+	AuthenticatedPasswordVersion *int64 `bson:"-" json:"-"`
 }
 
 type AdminUserRecord struct {

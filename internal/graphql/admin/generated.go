@@ -361,11 +361,13 @@ type ComplexityRoot struct {
 		DeleteErrorMessage               func(childComplexity int, input model.AdminErrorMessageKeyInput) int
 		DeleteMediaAsset                 func(childComplexity int, id string) int
 		DeleteNewsletterSubscriber       func(childComplexity int, input model.AdminDeleteNewsletterSubscriberInput) int
+		DeletePersonalAccessToken        func(childComplexity int, id string) int
 		DisconnectGithub                 func(childComplexity int) int
 		DisconnectGoogle                 func(childComplexity int) int
 		Login                            func(childComplexity int, input model.AdminLoginInput) int
 		Logout                           func(childComplexity int) int
 		RefreshAdminSession              func(childComplexity int) int
+		RegeneratePersonalAccessToken    func(childComplexity int, id string, expiresInDays *int, expiresAt *string, noExpiration bool) int
 		ReplaceMediaAsset                func(childComplexity int, id string, input model.AdminUploadMediaAssetInput) int
 		RequestEmailChange               func(childComplexity int, input model.AdminRequestEmailChangeInput) int
 		RequestPasswordReset             func(childComplexity int, input model.AdminRequestPasswordResetInput) int
@@ -384,6 +386,7 @@ type ComplexityRoot struct {
 		UpdateContentTopic               func(childComplexity int, input model.AdminContentTopicInput) int
 		UpdateErrorMessage               func(childComplexity int, input model.AdminUpdateErrorMessageInput) int
 		UpdateNewsletterSubscriberStatus func(childComplexity int, input model.AdminUpdateNewsletterSubscriberStatusInput) int
+		UpdatePersonalAccessToken        func(childComplexity int, id string, name string, description *string) int
 		UploadMediaAsset                 func(childComplexity int, input model.AdminUploadMediaAssetInput) int
 	}
 
@@ -495,13 +498,14 @@ type ComplexityRoot struct {
 	}
 
 	AdminPersonalAccessToken struct {
-		CreatedAt  func(childComplexity int) int
-		ExpiresAt  func(childComplexity int) int
-		ID         func(childComplexity int) int
-		LastUsedAt func(childComplexity int) int
-		Name       func(childComplexity int) int
-		RevokedAt  func(childComplexity int) int
-		Scopes     func(childComplexity int) int
+		CreatedAt   func(childComplexity int) int
+		Description func(childComplexity int) int
+		ExpiresAt   func(childComplexity int) int
+		ID          func(childComplexity int) int
+		LastUsedAt  func(childComplexity int) int
+		Name        func(childComplexity int) int
+		RevokedAt   func(childComplexity int) int
+		Scopes      func(childComplexity int) int
 	}
 
 	AdminQuery struct {
@@ -586,7 +590,10 @@ type AdminMutationResolver interface {
 	RevokeSession(ctx context.Context, sessionID string) (*model.AdminSessionRevokePayload, error)
 	RevokeAllSessions(ctx context.Context) (*model.AdminSessionRevokePayload, error)
 	CreatePersonalAccessToken(ctx context.Context, input model.AdminCreatePersonalAccessTokenInput) (*model.AdminCreatePersonalAccessTokenPayload, error)
+	UpdatePersonalAccessToken(ctx context.Context, id string, name string, description *string) (*model.AdminPersonalAccessToken, error)
+	RegeneratePersonalAccessToken(ctx context.Context, id string, expiresInDays *int, expiresAt *string, noExpiration bool) (*model.AdminCreatePersonalAccessTokenPayload, error)
 	RevokePersonalAccessToken(ctx context.Context, id string) (*model.AdminSessionRevokePayload, error)
+	DeletePersonalAccessToken(ctx context.Context, id string) (*model.AdminSessionRevokePayload, error)
 	UpdateCommentStatus(ctx context.Context, input model.AdminUpdateCommentStatusInput) (*model.AdminComment, error)
 	DeleteComment(ctx context.Context, input model.AdminDeleteCommentInput) (*model.AdminDeletePayload, error)
 	BulkUpdateCommentStatus(ctx context.Context, input model.AdminBulkUpdateCommentStatusInput) (*model.AdminBulkCommentMutationPayload, error)
@@ -2040,6 +2047,17 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.ComplexityRoot.AdminMutation.DeleteNewsletterSubscriber(childComplexity, args["input"].(model.AdminDeleteNewsletterSubscriberInput)), true
+	case "AdminMutation.deletePersonalAccessToken":
+		if e.ComplexityRoot.AdminMutation.DeletePersonalAccessToken == nil {
+			break
+		}
+
+		args, err := ec.field_AdminMutation_deletePersonalAccessToken_args(ctx, rawArgs)
+		if err != nil {
+			return 0, false
+		}
+
+		return e.ComplexityRoot.AdminMutation.DeletePersonalAccessToken(childComplexity, args["id"].(string)), true
 	case "AdminMutation.disconnectGithub":
 		if e.ComplexityRoot.AdminMutation.DisconnectGithub == nil {
 			break
@@ -2075,6 +2093,17 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.ComplexityRoot.AdminMutation.RefreshAdminSession(childComplexity), true
+	case "AdminMutation.regeneratePersonalAccessToken":
+		if e.ComplexityRoot.AdminMutation.RegeneratePersonalAccessToken == nil {
+			break
+		}
+
+		args, err := ec.field_AdminMutation_regeneratePersonalAccessToken_args(ctx, rawArgs)
+		if err != nil {
+			return 0, false
+		}
+
+		return e.ComplexityRoot.AdminMutation.RegeneratePersonalAccessToken(childComplexity, args["id"].(string), args["expiresInDays"].(*int), args["expiresAt"].(*string), args["noExpiration"].(bool)), true
 	case "AdminMutation.replaceMediaAsset":
 		if e.ComplexityRoot.AdminMutation.ReplaceMediaAsset == nil {
 			break
@@ -2263,6 +2292,17 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.ComplexityRoot.AdminMutation.UpdateNewsletterSubscriberStatus(childComplexity, args["input"].(model.AdminUpdateNewsletterSubscriberStatusInput)), true
+	case "AdminMutation.updatePersonalAccessToken":
+		if e.ComplexityRoot.AdminMutation.UpdatePersonalAccessToken == nil {
+			break
+		}
+
+		args, err := ec.field_AdminMutation_updatePersonalAccessToken_args(ctx, rawArgs)
+		if err != nil {
+			return 0, false
+		}
+
+		return e.ComplexityRoot.AdminMutation.UpdatePersonalAccessToken(childComplexity, args["id"].(string), args["name"].(string), args["description"].(*string)), true
 	case "AdminMutation.uploadMediaAsset":
 		if e.ComplexityRoot.AdminMutation.UploadMediaAsset == nil {
 			break
@@ -2702,6 +2742,12 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.ComplexityRoot.AdminPersonalAccessToken.CreatedAt(childComplexity), true
+	case "AdminPersonalAccessToken.description":
+		if e.ComplexityRoot.AdminPersonalAccessToken.Description == nil {
+			break
+		}
+
+		return e.ComplexityRoot.AdminPersonalAccessToken.Description(childComplexity), true
 	case "AdminPersonalAccessToken.expiresAt":
 		if e.ComplexityRoot.AdminPersonalAccessToken.ExpiresAt == nil {
 			break
@@ -4054,6 +4100,8 @@ func (ec *executionContext) childFields_AdminPersonalAccessToken(ctx context.Con
 		return ec.fieldContext_AdminPersonalAccessToken_id(ctx, field)
 	case "name":
 		return ec.fieldContext_AdminPersonalAccessToken_name(ctx, field)
+	case "description":
+		return ec.fieldContext_AdminPersonalAccessToken_description(ctx, field)
 	case "scopes":
 		return ec.fieldContext_AdminPersonalAccessToken_scopes(ctx, field)
 	case "createdAt":
@@ -4538,6 +4586,20 @@ func (ec *executionContext) field_AdminMutation_deleteNewsletterSubscriber_args(
 	return args, nil
 }
 
+func (ec *executionContext) field_AdminMutation_deletePersonalAccessToken_args(ctx context.Context, rawArgs map[string]any) (map[string]any, error) {
+	var err error
+	args := map[string]any{}
+	arg0, err := graphql.ProcessArgField(ctx, rawArgs, "id",
+		func(ctx context.Context, v any) (string, error) {
+			return ec.unmarshalNID2string(ctx, v)
+		})
+	if err != nil {
+		return nil, err
+	}
+	args["id"] = arg0
+	return args, nil
+}
+
 func (ec *executionContext) field_AdminMutation_login_args(ctx context.Context, rawArgs map[string]any) (map[string]any, error) {
 	var err error
 	args := map[string]any{}
@@ -4549,6 +4611,44 @@ func (ec *executionContext) field_AdminMutation_login_args(ctx context.Context, 
 		return nil, err
 	}
 	args["input"] = arg0
+	return args, nil
+}
+
+func (ec *executionContext) field_AdminMutation_regeneratePersonalAccessToken_args(ctx context.Context, rawArgs map[string]any) (map[string]any, error) {
+	var err error
+	args := map[string]any{}
+	arg0, err := graphql.ProcessArgField(ctx, rawArgs, "id",
+		func(ctx context.Context, v any) (string, error) {
+			return ec.unmarshalNID2string(ctx, v)
+		})
+	if err != nil {
+		return nil, err
+	}
+	args["id"] = arg0
+	arg1, err := graphql.ProcessArgField(ctx, rawArgs, "expiresInDays",
+		func(ctx context.Context, v any) (*int, error) {
+			return ec.unmarshalOInt2ᚖint(ctx, v)
+		})
+	if err != nil {
+		return nil, err
+	}
+	args["expiresInDays"] = arg1
+	arg2, err := graphql.ProcessArgField(ctx, rawArgs, "expiresAt",
+		func(ctx context.Context, v any) (*string, error) {
+			return ec.unmarshalOString2ᚖstring(ctx, v)
+		})
+	if err != nil {
+		return nil, err
+	}
+	args["expiresAt"] = arg2
+	arg3, err := graphql.ProcessArgField(ctx, rawArgs, "noExpiration",
+		func(ctx context.Context, v any) (bool, error) {
+			return ec.unmarshalNBoolean2bool(ctx, v)
+		})
+	if err != nil {
+		return nil, err
+	}
+	args["noExpiration"] = arg3
 	return args, nil
 }
 
@@ -4781,6 +4881,36 @@ func (ec *executionContext) field_AdminMutation_updateNewsletterSubscriberStatus
 		return nil, err
 	}
 	args["input"] = arg0
+	return args, nil
+}
+
+func (ec *executionContext) field_AdminMutation_updatePersonalAccessToken_args(ctx context.Context, rawArgs map[string]any) (map[string]any, error) {
+	var err error
+	args := map[string]any{}
+	arg0, err := graphql.ProcessArgField(ctx, rawArgs, "id",
+		func(ctx context.Context, v any) (string, error) {
+			return ec.unmarshalNID2string(ctx, v)
+		})
+	if err != nil {
+		return nil, err
+	}
+	args["id"] = arg0
+	arg1, err := graphql.ProcessArgField(ctx, rawArgs, "name",
+		func(ctx context.Context, v any) (string, error) {
+			return ec.unmarshalNString2string(ctx, v)
+		})
+	if err != nil {
+		return nil, err
+	}
+	args["name"] = arg1
+	arg2, err := graphql.ProcessArgField(ctx, rawArgs, "description",
+		func(ctx context.Context, v any) (*string, error) {
+			return ec.unmarshalOString2ᚖstring(ctx, v)
+		})
+	if err != nil {
+		return nil, err
+	}
+	args["description"] = arg2
 	return args, nil
 }
 
@@ -10462,6 +10592,94 @@ func (ec *executionContext) fieldContext_AdminMutation_createPersonalAccessToken
 	return fc, nil
 }
 
+func (ec *executionContext) _AdminMutation_updatePersonalAccessToken(ctx context.Context, field graphql.CollectedField) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_AdminMutation_updatePersonalAccessToken(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			fc := graphql.GetFieldContext(ctx)
+			return ec.Resolvers.AdminMutation().UpdatePersonalAccessToken(ctx, fc.Args["id"].(string), fc.Args["name"].(string), fc.Args["description"].(*string))
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v *model.AdminPersonalAccessToken) graphql.Marshaler {
+			return ec.marshalNAdminPersonalAccessToken2ᚖsuaybsimsekᚗcomᚋblogᚑapiᚋinternalᚋgraphqlᚋadminᚋmodelᚐAdminPersonalAccessToken(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_AdminMutation_updatePersonalAccessToken(ctx context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "AdminMutation",
+		Field:      field,
+		IsMethod:   true,
+		IsResolver: true,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.childFields_AdminPersonalAccessToken(ctx, field)
+		},
+	}
+	defer func() {
+		if r := recover(); r != nil {
+			err = ec.Recover(ctx, r)
+			ec.Error(ctx, err)
+		}
+	}()
+	ctx = graphql.WithFieldContext(ctx, fc)
+	if fc.Args, err = ec.field_AdminMutation_updatePersonalAccessToken_args(ctx, field.ArgumentMap(ec.Variables)); err != nil {
+		ec.Error(ctx, err)
+		return fc, err
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _AdminMutation_regeneratePersonalAccessToken(ctx context.Context, field graphql.CollectedField) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_AdminMutation_regeneratePersonalAccessToken(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			fc := graphql.GetFieldContext(ctx)
+			return ec.Resolvers.AdminMutation().RegeneratePersonalAccessToken(ctx, fc.Args["id"].(string), fc.Args["expiresInDays"].(*int), fc.Args["expiresAt"].(*string), fc.Args["noExpiration"].(bool))
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v *model.AdminCreatePersonalAccessTokenPayload) graphql.Marshaler {
+			return ec.marshalNAdminCreatePersonalAccessTokenPayload2ᚖsuaybsimsekᚗcomᚋblogᚑapiᚋinternalᚋgraphqlᚋadminᚋmodelᚐAdminCreatePersonalAccessTokenPayload(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_AdminMutation_regeneratePersonalAccessToken(ctx context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "AdminMutation",
+		Field:      field,
+		IsMethod:   true,
+		IsResolver: true,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.childFields_AdminCreatePersonalAccessTokenPayload(ctx, field)
+		},
+	}
+	defer func() {
+		if r := recover(); r != nil {
+			err = ec.Recover(ctx, r)
+			ec.Error(ctx, err)
+		}
+	}()
+	ctx = graphql.WithFieldContext(ctx, fc)
+	if fc.Args, err = ec.field_AdminMutation_regeneratePersonalAccessToken_args(ctx, field.ArgumentMap(ec.Variables)); err != nil {
+		ec.Error(ctx, err)
+		return fc, err
+	}
+	return fc, nil
+}
+
 func (ec *executionContext) _AdminMutation_revokePersonalAccessToken(ctx context.Context, field graphql.CollectedField) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
@@ -10500,6 +10718,50 @@ func (ec *executionContext) fieldContext_AdminMutation_revokePersonalAccessToken
 	}()
 	ctx = graphql.WithFieldContext(ctx, fc)
 	if fc.Args, err = ec.field_AdminMutation_revokePersonalAccessToken_args(ctx, field.ArgumentMap(ec.Variables)); err != nil {
+		ec.Error(ctx, err)
+		return fc, err
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _AdminMutation_deletePersonalAccessToken(ctx context.Context, field graphql.CollectedField) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_AdminMutation_deletePersonalAccessToken(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			fc := graphql.GetFieldContext(ctx)
+			return ec.Resolvers.AdminMutation().DeletePersonalAccessToken(ctx, fc.Args["id"].(string))
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v *model.AdminSessionRevokePayload) graphql.Marshaler {
+			return ec.marshalNAdminSessionRevokePayload2ᚖsuaybsimsekᚗcomᚋblogᚑapiᚋinternalᚋgraphqlᚋadminᚋmodelᚐAdminSessionRevokePayload(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_AdminMutation_deletePersonalAccessToken(ctx context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "AdminMutation",
+		Field:      field,
+		IsMethod:   true,
+		IsResolver: true,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.childFields_AdminSessionRevokePayload(ctx, field)
+		},
+	}
+	defer func() {
+		if r := recover(); r != nil {
+			err = ec.Recover(ctx, r)
+			ec.Error(ctx, err)
+		}
+	}()
+	ctx = graphql.WithFieldContext(ctx, fc)
+	if fc.Args, err = ec.field_AdminMutation_deletePersonalAccessToken_args(ctx, field.ArgumentMap(ec.Variables)); err != nil {
 		ec.Error(ctx, err)
 		return fc, err
 	}
@@ -13196,6 +13458,29 @@ func (ec *executionContext) fieldContext_AdminPersonalAccessToken_name(_ context
 	return graphql.NewScalarFieldContext("AdminPersonalAccessToken", field, false, false, "String")
 }
 
+func (ec *executionContext) _AdminPersonalAccessToken_description(ctx context.Context, field graphql.CollectedField, obj *model.AdminPersonalAccessToken) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_AdminPersonalAccessToken_description(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.Description, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v *string) graphql.Marshaler {
+			return ec.marshalOString2ᚖstring(ctx, selections, v)
+		},
+		true,
+		false,
+	)
+}
+func (ec *executionContext) fieldContext_AdminPersonalAccessToken_description(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("AdminPersonalAccessToken", field, false, false, "String")
+}
+
 func (ec *executionContext) _AdminPersonalAccessToken_scopes(ctx context.Context, field graphql.CollectedField, obj *model.AdminPersonalAccessToken) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
@@ -13254,11 +13539,11 @@ func (ec *executionContext) _AdminPersonalAccessToken_expiresAt(ctx context.Cont
 			return obj.ExpiresAt, nil
 		},
 		nil,
-		func(ctx context.Context, selections ast.SelectionSet, v string) graphql.Marshaler {
-			return ec.marshalNString2string(ctx, selections, v)
+		func(ctx context.Context, selections ast.SelectionSet, v *string) graphql.Marshaler {
+			return ec.marshalOString2ᚖstring(ctx, selections, v)
 		},
 		true,
-		true,
+		false,
 	)
 }
 func (ec *executionContext) fieldContext_AdminPersonalAccessToken_expiresAt(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
@@ -16690,8 +16975,11 @@ func (ec *executionContext) unmarshalInputAdminCreatePersonalAccessTokenInput(ct
 	if _, present := asMap["write"]; !present {
 		asMap["write"] = false
 	}
+	if _, present := asMap["noExpiration"]; !present {
+		asMap["noExpiration"] = false
+	}
 
-	fieldsInOrder := [...]string{"name", "write", "expiresInDays"}
+	fieldsInOrder := [...]string{"name", "description", "write", "expiresInDays", "expiresAt", "noExpiration"}
 	for _, k := range fieldsInOrder {
 		v, ok := asMap[k]
 		if !ok {
@@ -16705,6 +16993,13 @@ func (ec *executionContext) unmarshalInputAdminCreatePersonalAccessTokenInput(ct
 				return it, err
 			}
 			it.Name = data
+		case "description":
+			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("description"))
+			data, err := ec.unmarshalOString2ᚖstring(ctx, v)
+			if err != nil {
+				return it, err
+			}
+			it.Description = data
 		case "write":
 			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("write"))
 			data, err := ec.unmarshalNBoolean2bool(ctx, v)
@@ -16714,11 +17009,25 @@ func (ec *executionContext) unmarshalInputAdminCreatePersonalAccessTokenInput(ct
 			it.Write = data
 		case "expiresInDays":
 			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("expiresInDays"))
-			data, err := ec.unmarshalNInt2int(ctx, v)
+			data, err := ec.unmarshalOInt2ᚖint(ctx, v)
 			if err != nil {
 				return it, err
 			}
 			it.ExpiresInDays = data
+		case "expiresAt":
+			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("expiresAt"))
+			data, err := ec.unmarshalOString2ᚖstring(ctx, v)
+			if err != nil {
+				return it, err
+			}
+			it.ExpiresAt = data
+		case "noExpiration":
+			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("noExpiration"))
+			data, err := ec.unmarshalNBoolean2bool(ctx, v)
+			if err != nil {
+				return it, err
+			}
+			it.NoExpiration = data
 		}
 	}
 	return it, nil
@@ -20146,9 +20455,30 @@ func (ec *executionContext) _AdminMutation(ctx context.Context, sel ast.Selectio
 			if out.Values[i] == graphql.Null {
 				out.Invalids++
 			}
+		case "updatePersonalAccessToken":
+			out.Values[i] = ec.OperationContext.RootResolverMiddleware(innerCtx, func(ctx context.Context) (res graphql.Marshaler) {
+				return ec._AdminMutation_updatePersonalAccessToken(ctx, field)
+			})
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "regeneratePersonalAccessToken":
+			out.Values[i] = ec.OperationContext.RootResolverMiddleware(innerCtx, func(ctx context.Context) (res graphql.Marshaler) {
+				return ec._AdminMutation_regeneratePersonalAccessToken(ctx, field)
+			})
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
 		case "revokePersonalAccessToken":
 			out.Values[i] = ec.OperationContext.RootResolverMiddleware(innerCtx, func(ctx context.Context) (res graphql.Marshaler) {
 				return ec._AdminMutation_revokePersonalAccessToken(ctx, field)
+			})
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "deletePersonalAccessToken":
+			out.Values[i] = ec.OperationContext.RootResolverMiddleware(innerCtx, func(ctx context.Context) (res graphql.Marshaler) {
+				return ec._AdminMutation_deletePersonalAccessToken(ctx, field)
 			})
 			if out.Values[i] == graphql.Null {
 				out.Invalids++
@@ -21063,6 +21393,11 @@ func (ec *executionContext) _AdminPersonalAccessToken(ctx context.Context, sel a
 			if out.Values[i] == graphql.Null {
 				out.Invalids++
 			}
+		case "description":
+			out.Values[i] = ec._AdminPersonalAccessToken_description(ctx, field, obj)
+			if out.Values[i] == graphql.RequiredNull {
+				out.Invalids++
+			}
 		case "scopes":
 			out.Values[i] = ec._AdminPersonalAccessToken_scopes(ctx, field, obj)
 			if out.Values[i] == graphql.Null {
@@ -21075,7 +21410,7 @@ func (ec *executionContext) _AdminPersonalAccessToken(ctx context.Context, sel a
 			}
 		case "expiresAt":
 			out.Values[i] = ec._AdminPersonalAccessToken_expiresAt(ctx, field, obj)
-			if out.Values[i] == graphql.Null {
+			if out.Values[i] == graphql.RequiredNull {
 				out.Invalids++
 			}
 		case "lastUsedAt":

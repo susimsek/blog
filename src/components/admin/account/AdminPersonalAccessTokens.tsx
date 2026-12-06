@@ -1,105 +1,255 @@
 'use client';
 
 import React, { useCallback, useEffect, useState } from 'react';
-import { Alert, Badge, Button, Card, Form, Spinner } from 'react-bootstrap';
+import { Alert, Badge, Button, Form, Modal, Spinner } from 'react-bootstrap';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { faCopy, faKey, faTrash } from '@fortawesome/free-solid-svg-icons';
+import { faCopy, faRotate, faTrash, faTriangleExclamation } from '@fortawesome/free-solid-svg-icons';
+import DatePicker from 'react-datepicker';
+import { format, isValid, parse } from 'date-fns';
+import { enUS } from 'date-fns/locale/en-US';
+import { tr } from 'date-fns/locale/tr';
+import 'react-datepicker/dist/react-datepicker.css';
+import Link from '@/components/common/Link';
+import { isAdminSessionError } from '@/lib/admin-api/core';
+import { withBasePath } from '@/lib/basePath';
 import {
   createPersonalAccessToken,
+  deletePersonalAccessToken,
   listPersonalAccessTokens,
-  revokePersonalAccessToken,
+  regeneratePersonalAccessToken,
+  updatePersonalAccessToken,
   type PersonalAccessToken,
+  type PersonalAccessTokenExpiry,
 } from '@/lib/admin-api/personal-access-tokens';
+
+const LIST_PATH = '/admin/settings/tokens';
+const LIMIT = 50;
+const DESCRIPTION_BYTE_LIMIT = 1024;
+
+function minimumExpiryDate(timestamp: number) {
+  const date = new Date(timestamp);
+  date.setHours(0, 0, 0, 0);
+  date.setDate(date.getDate() + 1);
+  return date;
+}
+
+function customDateFormat(locale?: string) {
+  return locale === 'tr' ? 'dd.MM.yyyy' : 'MM.dd.yyyy';
+}
+
+function maskDateInput(input: HTMLInputElement) {
+  const separator = '.';
+  const rawValue = input.value;
+  const caret = input.selectionStart ?? rawValue.length;
+  const digitsBeforeCaret = rawValue.slice(0, caret).replace(/\D/g, '').length;
+  const digits = rawValue.replace(/\D/g, '').slice(0, 8);
+  const firstPart = digits.slice(0, 2);
+  const secondPart = digits.slice(2, 4);
+  const year = digits.slice(4);
+  const formatted = `${firstPart}${digits.length >= 2 ? separator : ''}${secondPart}${digits.length >= 4 ? separator : ''}${year}`;
+  let nextCaret = Math.min(digitsBeforeCaret, digits.length);
+  if (digits.length >= 2 && nextCaret >= 2) nextCaret += 1;
+  if (digits.length >= 4 && nextCaret >= 5) nextCaret += 1;
+
+  input.value = formatted;
+  input.setSelectionRange(nextCaret, nextCaret);
+}
 
 type Props = {
   t: (key: string, options?: Record<string, unknown>) => string;
   formatDate: (value: string) => string;
+  mode: 'list' | 'create' | 'detail';
+  tokenId?: string | null;
+  locale?: string;
+  onSessionExpired: () => void;
 };
 
-type DisplayToken = PersonalAccessToken & { expired: boolean };
-
-const withExpiry = (token: PersonalAccessToken): DisplayToken => ({
-  ...token,
-  expired: Date.parse(token.expiresAt) <= Date.now(),
-});
-
-export default function AdminPersonalAccessTokens({ t, formatDate }: Readonly<Props>) {
+export default function AdminPersonalAccessTokens({
+  t,
+  formatDate,
+  mode,
+  tokenId,
+  locale,
+  onSessionExpired,
+}: Readonly<Props>) {
   const text = useCallback(
     (key: string) => t(`adminAccount.personalAccessTokens.${key}`, { ns: 'admin-account' }),
     [t],
   );
-  const [tokens, setTokens] = useState<DisplayToken[]>([]);
-  const [name, setName] = useState('');
-  const [write, setWrite] = useState(false);
-  const [days, setDays] = useState(90);
-  const [secret, setSecret] = useState('');
-  const [loading, setLoading] = useState(true);
-  const [busy, setBusy] = useState(false);
+  const [tokens, setTokens] = useState<PersonalAccessToken[] | null>(null);
   const [error, setError] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [selected, setSelected] = useState<PersonalAccessToken | null>(null);
+  const [name, setName] = useState('');
+  const [description, setDescription] = useState('');
+  const [write, setWrite] = useState(false);
+  const [preset, setPreset] = useState('30');
+  const [customDate, setCustomDate] = useState<Date | null>(null);
+  const [secret, setSecret] = useState('');
   const [copied, setCopied] = useState(false);
-
-  const refresh = useCallback(async () => {
-    try {
-      setTokens((await listPersonalAccessTokens()).map(withExpiry));
-      setError('');
-    } catch {
-      setError(text('error'));
-    } finally {
-      setLoading(false);
-    }
-  }, [text]);
+  const [mcpUrl, setMcpUrl] = useState('');
+  const [now, setNow] = useState(0);
+  const [deleted, setDeleted] = useState(false);
+  const [submitted, setSubmitted] = useState(false);
+  const [dateTouched, setDateTouched] = useState(false);
+  const [rawDateInvalid, setRawDateInvalid] = useState(false);
+  const [savedId, setSavedId] = useState<string | null>(null);
+  const [regeneratingId, setRegeneratingId] = useState<string | null>(null);
+  const nameBytes = new Blob([name.trim()]).size;
+  const nameError = !name.trim() ? 'nameRequired' : nameBytes > 100 ? 'nameTooLong' : '';
+  const normalizedDescription = description.replace(/^\p{White_Space}+|\p{White_Space}+$/gu, '');
+  const descriptionTooLong = new Blob([normalizedDescription]).size > DESCRIPTION_BYTE_LIMIT;
+  const days = Number(preset);
+  const customExpiry = customDate
+    ? new Date(customDate.getFullYear(), customDate.getMonth(), customDate.getDate(), 23, 59, 59, 999)
+    : null;
+  const minDate = minimumExpiryDate(now);
+  const selectedDay = customDate
+    ? new Date(customDate.getFullYear(), customDate.getMonth(), customDate.getDate())
+    : null;
+  const validCustomDate =
+    !rawDateInvalid &&
+    selectedDay !== null &&
+    selectedDay >= minDate &&
+    customExpiry !== null &&
+    customExpiry.getTime() <= now + 365 * 86400000;
+  const validDays =
+    preset === 'never' || (preset === 'custom' ? validCustomDate : Number.isInteger(days) && days >= 1 && days <= 365);
+  const presetExpiryDate = (value: number) => {
+    const date = new Date(now);
+    date.setDate(date.getDate() + value);
+    return format(date, locale === 'tr' ? 'dd MMM yyyy' : 'MMM dd, yyyy', {
+      locale: locale === 'tr' ? tr : enUS,
+    });
+  };
+  const maxDate = new Date(now + 365 * 86400000);
+  const maxEndOfDay = new Date(maxDate.getFullYear(), maxDate.getMonth(), maxDate.getDate(), 23, 59, 59, 999);
+  if (maxEndOfDay.getTime() > now + 365 * 86400000) maxDate.setDate(maxDate.getDate() - 1);
+  const detail = mode === 'detail' && tokenId ? tokens?.find(token => token.id === tokenId) : undefined;
+  const hasChanges = !!detail && (name !== detail.name || description !== (detail.description ?? ''));
+  const isRegenerating = !!detail && regeneratingId === detail.id;
 
   useEffect(() => {
-    let mounted = true;
+    let active = true;
+    const base = process.env.NEXT_PUBLIC_API_BASE_URL?.trim().replace(/\/+$/, '');
+    setMcpUrl(base ? `${base}/api/mcp` : new URL(withBasePath('/api/mcp'), globalThis.location.origin).href);
+    const clock = globalThis.setInterval(() => setNow(Date.now()), 60000);
     void listPersonalAccessTokens()
       .then(items => {
-        if (mounted) setTokens(items.map(withExpiry));
+        if (active) {
+          setNow(Date.now());
+          setTokens(items);
+          const current = mode === 'detail' ? items.find(token => token.id === tokenId) : undefined;
+          if (current) {
+            setName(current.name);
+            setDescription(current.description ?? '');
+          }
+        }
       })
-      .catch(() => {
-        if (mounted) setError(text('error'));
-      })
-      .finally(() => {
-        if (mounted) setLoading(false);
+      .catch(reason => {
+        if (!active) return;
+        if (isAdminSessionError(reason)) onSessionExpired();
+        else setError(text('loadError'));
       });
     return () => {
-      mounted = false;
+      active = false;
+      globalThis.clearInterval(clock);
     };
-  }, [text]);
+  }, [mode, tokenId, onSessionExpired, text]);
 
-  async function create(event: React.FormEvent) {
+  async function create(event: React.FormEvent, submittedAt: number) {
     event.preventDefault();
+    setSubmitted(true);
+    if (!tokens || !validDays || busy || secret) return;
+    if (isRegenerating ? !detail || !!detail.revokedAt : tokens.length >= LIMIT || !!nameError || descriptionTooLong)
+      return;
+    if (
+      preset === 'custom' &&
+      (!selectedDay ||
+        selectedDay < minimumExpiryDate(submittedAt) ||
+        !customExpiry ||
+        customExpiry.getTime() > submittedAt + 365 * 86400000)
+    ) {
+      setDateTouched(true);
+      setNow(submittedAt);
+      return;
+    }
     setBusy(true);
     setError('');
-    setSecret('');
-    setCopied(false);
     try {
-      const result = await createPersonalAccessToken({ name: name.trim(), write, expiresInDays: days });
+      let expiry: PersonalAccessTokenExpiry;
+      if (preset === 'never') expiry = { noExpiration: true, expiresInDays: null };
+      else if (preset === 'custom' && customExpiry)
+        expiry = { noExpiration: false, expiresInDays: null, expiresAt: customExpiry.toISOString() };
+      else if (Number.isInteger(days) && days >= 1 && days <= 365)
+        expiry = { noExpiration: false, expiresInDays: days };
+      else return;
+      const result =
+        isRegenerating && detail
+          ? await regeneratePersonalAccessToken(detail.id, expiry)
+          : await createPersonalAccessToken({
+              name: name.trim(),
+              ...(normalizedDescription ? { description: normalizedDescription } : {}),
+              write,
+              ...expiry,
+            });
+      if (isRegenerating) {
+        setTokens(
+          current => current?.map(token => (token.id === result.metadata.id ? result.metadata : token)) ?? null,
+        );
+        setRegeneratingId(null);
+        setName(result.metadata.name);
+        setDescription(result.metadata.description ?? '');
+      }
       setSecret(result.token);
-      setTokens(current => [{ ...result.metadata, expired: false }, ...current]);
-      setName('');
-      setWrite(false);
-    } catch {
-      setError(text('error'));
+    } catch (reason) {
+      if (isAdminSessionError(reason)) onSessionExpired();
+      else setError(text(isRegenerating ? 'regenerateError' : 'createError'));
     } finally {
       setBusy(false);
     }
   }
 
-  async function revoke(token: PersonalAccessToken) {
-    if (!globalThis.confirm(text('confirmRevoke'))) return;
+  async function remove() {
+    if (!selected || busy) return;
     setBusy(true);
     setError('');
     try {
-      if (!(await revokePersonalAccessToken(token.id))) throw new Error('token not revoked');
-      await refresh();
-    } catch {
-      setError(text('error'));
+      if (!(await deletePersonalAccessToken(selected.id))) throw new Error('Delete failed');
+      setTokens(current => current?.filter(token => token.id !== selected.id) ?? null);
+      if (mode === 'detail') setDeleted(true);
+      setSelected(null);
+    } catch (reason) {
+      if (isAdminSessionError(reason)) onSessionExpired();
+      else setError(text('deleteError'));
     } finally {
       setBusy(false);
     }
   }
 
-  async function copySecret() {
+  async function save(event: React.FormEvent) {
+    event.preventDefault();
+    setSubmitted(true);
+    if (!detail || !hasChanges || nameError || descriptionTooLong || busy) return;
+    setBusy(true);
+    setError('');
+    setSavedId(null);
+    try {
+      const updated = await updatePersonalAccessToken(detail.id, name.trim(), normalizedDescription || null);
+      setTokens(current => current?.map(token => (token.id === detail.id ? updated : token)) ?? null);
+      setName(updated.name);
+      setDescription(updated.description ?? '');
+      setSubmitted(false);
+      setSavedId(detail.id);
+    } catch (reason) {
+      if (isAdminSessionError(reason)) onSessionExpired();
+      else setError(text('updateError'));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function copy() {
     try {
       await navigator.clipboard.writeText(secret);
       setCopied(true);
@@ -108,84 +258,530 @@ export default function AdminPersonalAccessTokens({ t, formatDate }: Readonly<Pr
     }
   }
 
+  function startRegeneration() {
+    if (!detail || detail.revokedAt || busy) return;
+    setName(detail.name);
+    setDescription(detail.description ?? '');
+    setRegeneratingId(detail.id);
+    setPreset('30');
+    setCustomDate(null);
+    setRawDateInvalid(false);
+    setSubmitted(false);
+    setDateTouched(false);
+    setError('');
+    setSavedId(null);
+  }
+
   return (
-    <section className="mt-4" aria-labelledby="personal-access-tokens-title">
-      <h3 className="admin-dashboard-panel-title mb-3" id="personal-access-tokens-title">
-        {text('title')}
-      </h3>
+    <section aria-labelledby="personal-access-tokens-title">
+      <p>
+        <Link href={mode === 'list' ? '/admin/settings/security' : LIST_PATH}>{text('back')}</Link>
+      </p>
+      <div className="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+        <h3 className="admin-dashboard-panel-title mb-0" id="personal-access-tokens-title">
+          {text(mode === 'list' ? 'title' : mode === 'create' ? 'create' : 'details')}
+        </h3>
+        {mode === 'list' && tokens && tokens.length < LIMIT ? (
+          <Link className="btn btn-primary" href={`${LIST_PATH}/new`}>
+            {text('create')}
+          </Link>
+        ) : null}
+      </div>
       <hr className="admin-section-divider mb-3" />
-      <p>{text('description')}</p>
-      {error ? <Alert variant="danger">{error}</Alert> : null}
+      {error && !selected ? (
+        <Alert variant="danger" role="alert">
+          {error}
+        </Alert>
+      ) : null}
+      {!tokens && !error ? <Spinner animation="border" size="sm" aria-label={text('loading')} /> : null}
+      {mode !== 'detail' && tokens && tokens.length >= LIMIT && !secret ? (
+        <Alert variant="warning">{text('limit')}</Alert>
+      ) : null}
+      {mode === 'list' && tokens ? (
+        tokens.length === 0 ? (
+          <p>{text('empty')}</p>
+        ) : (
+          <div className="list-group list-group-flush">
+            {tokens.map(token => {
+              const expired = token.expiresAt !== null && Date.parse(token.expiresAt) <= now;
+              return (
+                <div className="list-group-item px-3 py-3" key={token.id}>
+                  <div className="d-flex flex-wrap justify-content-between align-items-start gap-2">
+                    <div>
+                      <Link href={`${LIST_PATH}/detail?id=${encodeURIComponent(token.id)}`} className="fw-semibold">
+                        {token.name}
+                      </Link>{' '}
+                      <Badge bg={token.revokedAt || expired ? 'secondary' : 'success'}>
+                        {text(token.revokedAt ? 'revoked' : expired ? 'expired' : 'active')}
+                      </Badge>
+                      {token.description ? <p className="mb-1 mt-2">{token.description}</p> : null}
+                      <div className="small mt-2">
+                        {text('scopes')}: {token.scopes.join(', ')}
+                      </div>
+                      <div className="small">
+                        {text('createdAt')}: {formatDate(token.createdAt)}
+                      </div>
+                      <div className="small">
+                        {text('expiresAt')}: {token.expiresAt ? formatDate(token.expiresAt) : text('noExpiration')}
+                      </div>
+                      {!token.expiresAt ? (
+                        <div className="small admin-personal-access-token-status-warning">
+                          <FontAwesomeIcon icon={faTriangleExclamation} className="me-2" style={{ color: 'inherit' }} />
+                          {text('noExpirationWarning')}
+                        </div>
+                      ) : null}
+                      {expired ? (
+                        <div className="small admin-personal-access-token-status-warning">
+                          <FontAwesomeIcon icon={faTriangleExclamation} className="me-2" style={{ color: 'inherit' }} />
+                          {text('expiredWarning')}
+                        </div>
+                      ) : null}
+                    </div>
+                    <div className="d-flex flex-column align-items-start align-items-lg-end gap-2">
+                      <div className="small">
+                        {text('lastUsedAt')}: {token.lastUsedAt ? formatDate(token.lastUsedAt) : text('never')}
+                      </div>
+                      <Button
+                        variant="danger"
+                        size="sm"
+                        onClick={() => {
+                          setError('');
+                          setSelected(token);
+                        }}
+                      >
+                        <FontAwesomeIcon icon={faTrash} className="me-2" />
+                        {text('delete')}
+                      </Button>
+                    </div>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        )
+      ) : null}
+      {mode === 'detail' && tokens ? (
+        detail && !secret && !isRegenerating ? (
+          <div>
+            <h4>{detail.name}</h4>
+            <Badge
+              bg={
+                detail.revokedAt || (detail.expiresAt && Date.parse(detail.expiresAt) <= now) ? 'secondary' : 'success'
+              }
+            >
+              {text(
+                detail.revokedAt
+                  ? 'revoked'
+                  : detail.expiresAt && Date.parse(detail.expiresAt) <= now
+                    ? 'expired'
+                    : 'active',
+              )}
+            </Badge>
+            {savedId === detail.id ? (
+              <Alert variant="success" className="mt-3">
+                {text('updated')}
+              </Alert>
+            ) : null}
+            <Form className="mt-3" noValidate onSubmit={event => void save(event)}>
+              <fieldset disabled={busy}>
+                <Alert variant="warning" className="mb-3 px-4 py-3 lh-base">
+                  <div className="d-flex flex-column flex-lg-row align-items-lg-center justify-content-between gap-3">
+                    <div>
+                      <FontAwesomeIcon icon={faTriangleExclamation} className="me-2" style={{ color: 'inherit' }} />
+                      {text(detail.revokedAt ? 'expiryRevoked' : 'regenerateEntryWarning')}
+                    </div>
+                    {!detail.revokedAt ? (
+                      <div className="flex-shrink-0">
+                        <Button type="button" variant="danger" onClick={startRegeneration}>
+                          <FontAwesomeIcon icon={faRotate} className="me-2" />
+                          {text('regenerate')}
+                        </Button>
+                      </div>
+                    ) : null}
+                  </div>
+                </Alert>
+                <Form.Group className="mb-3" controlId="personal-token-edit-name">
+                  <Form.Label>{text('name')}</Form.Label>
+                  <Form.Control
+                    required
+                    maxLength={100}
+                    value={name}
+                    isInvalid={submitted && !!nameError}
+                    aria-invalid={submitted && !!nameError}
+                    aria-describedby="personal-token-edit-name-error"
+                    onChange={event => setName(event.target.value)}
+                  />
+                  <Form.Control.Feedback
+                    id="personal-token-edit-name-error"
+                    type="invalid"
+                    className={submitted && nameError ? 'd-block' : ''}
+                  >
+                    {nameError ? text(nameError) : ''}
+                  </Form.Control.Feedback>
+                </Form.Group>
+                <Form.Group className="mb-3" controlId="personal-token-edit-description">
+                  <Form.Label>{text('tokenDescription')}</Form.Label>
+                  <Form.Control
+                    as="textarea"
+                    value={description}
+                    isInvalid={submitted && descriptionTooLong}
+                    aria-invalid={submitted && descriptionTooLong}
+                    aria-describedby={
+                      submitted && descriptionTooLong
+                        ? 'personal-token-edit-description-hint personal-token-edit-description-error'
+                        : 'personal-token-edit-description-hint'
+                    }
+                    onChange={event => setDescription(event.target.value)}
+                  />
+                  <Form.Text id="personal-token-edit-description-hint" className="theme-text-muted">
+                    {text('descriptionLimit')}
+                  </Form.Text>
+                  <Form.Control.Feedback
+                    id="personal-token-edit-description-error"
+                    type="invalid"
+                    className={submitted && descriptionTooLong ? 'd-block' : ''}
+                  >
+                    {text('descriptionTooLong')}
+                  </Form.Control.Feedback>
+                </Form.Group>
+                <div className="mb-3">
+                  <div className="fw-semibold">{text('expiresAt')}</div>
+                  <div>
+                    {detail.expiresAt ? (
+                      <>
+                        {text('expiryDatePrefix')} {formatDate(detail.expiresAt)}.
+                      </>
+                    ) : (
+                      text('expiryNeverSentence')
+                    )}{' '}
+                    {detail.revokedAt ? (
+                      text('expiryRevoked')
+                    ) : (
+                      <>
+                        {text('expiryInstruction')}{' '}
+                        <Button
+                          type="button"
+                          variant="link"
+                          className="p-0 align-baseline"
+                          disabled={busy}
+                          onClick={startRegeneration}
+                        >
+                          {text('expiryRegenerateLink')}
+                        </Button>
+                        .
+                      </>
+                    )}
+                  </div>
+                </div>
+                <div className="d-flex flex-wrap gap-2">
+                  <Button type="submit" variant="primary" disabled={busy || !hasChanges}>
+                    {busy ? (
+                      <>
+                        <Spinner as="span" animation="border" size="sm" className="me-2" aria-hidden="true" />
+                        {text('saving')}
+                      </>
+                    ) : (
+                      text('save')
+                    )}
+                  </Button>
+                  <Link
+                    href={LIST_PATH}
+                    className="btn btn-secondary"
+                    aria-disabled={busy}
+                    onClick={event => {
+                      if (busy) event.preventDefault();
+                    }}
+                  >
+                    {text('cancel')}
+                  </Link>
+                </div>
+              </fieldset>
+            </Form>
+            <dl className="mt-3">
+              <dt>{text('scopes')}</dt>
+              <dd>{detail.scopes.join(', ')}</dd>
+              <dt>{text('createdAt')}</dt>
+              <dd>{formatDate(detail.createdAt)}</dd>
+              <dt>{text('lastUsedAt')}</dt>
+              <dd>{detail.lastUsedAt ? formatDate(detail.lastUsedAt) : text('never')}</dd>
+            </dl>
+            {!detail.expiresAt ? (
+              <Alert variant="warning">
+                <FontAwesomeIcon icon={faTriangleExclamation} className="me-2" style={{ color: 'inherit' }} />
+                {text('noExpirationWarning')}
+              </Alert>
+            ) : null}
+            {detail.expiresAt && Date.parse(detail.expiresAt) <= now ? (
+              <Alert variant="warning">
+                <FontAwesomeIcon icon={faTriangleExclamation} className="me-2" style={{ color: 'inherit' }} />
+                {text('expiredWarning')}
+              </Alert>
+            ) : null}
+            <div className="d-flex flex-wrap gap-2">
+              <Button
+                variant="danger"
+                size="sm"
+                disabled={busy}
+                onClick={() => {
+                  setError('');
+                  setSelected(detail);
+                }}
+              >
+                <FontAwesomeIcon icon={faTrash} className="me-2" />
+                {text('delete')}
+              </Button>
+            </div>
+          </div>
+        ) : !detail ? (
+          <Alert variant={deleted ? 'success' : 'warning'}>{text(deleted ? 'deleted' : 'notFound')}</Alert>
+        ) : null
+      ) : null}
       {secret ? (
         <Alert variant="warning">
           <p>{text('showOnce')}</p>
-          <Form.Control aria-label={text('secret')} readOnly value={secret} />
-          <Button className="mt-2" variant="outline-dark" onClick={() => void copySecret()}>
+          <Form.Label htmlFor="personal-token-secret">{text('secret')}</Form.Label>
+          <Form.Control id="personal-token-secret" readOnly value={secret} />
+          <Button className="mt-2" variant="outline-dark" onClick={() => void copy()}>
             <FontAwesomeIcon icon={faCopy} className="me-2" />
-            {copied ? text('copied') : text('copy')}
+            {text(copied ? 'copied' : 'copy')}
           </Button>
+          <div className="mt-3">
+            <strong>{text('mcpUrl')}</strong>
+            <div className="text-break">{mcpUrl}</div>
+          </div>
+          {mode === 'detail' ? (
+            <Button
+              className="mt-3"
+              variant="secondary"
+              onClick={() => {
+                setSecret('');
+                setCopied(false);
+              }}
+            >
+              {text('done')}
+            </Button>
+          ) : null}
         </Alert>
       ) : null}
-      <Form onSubmit={event => void create(event)}>
-        <Form.Group className="mb-3" controlId="personal-token-name">
-          <Form.Label>{text('name')}</Form.Label>
-          <Form.Control maxLength={100} required value={name} onChange={event => setName(event.target.value)} />
-        </Form.Group>
-        <Form.Group className="mb-3" controlId="personal-token-expiry">
-          <Form.Label>{text('expiry')}</Form.Label>
-          <Form.Select value={days} onChange={event => setDays(Number(event.target.value))}>
-            {[30, 90, 180, 365].map(value => (
-              <option key={value} value={value}>
-                {value}
-              </option>
-            ))}
-          </Form.Select>
-        </Form.Group>
-        <Form.Check
-          className="mb-3"
-          id="personal-token-write"
-          type="checkbox"
-          label={text('write')}
-          checked={write}
-          onChange={event => setWrite(event.target.checked)}
-        />
-        <Button type="submit" disabled={busy || !name.trim()}>
-          <FontAwesomeIcon icon={faKey} className="me-2" />
-          {text('create')}
-        </Button>
-      </Form>
-      <h4 className="mt-4 mb-3">{text('existing')}</h4>
-      {loading ? <Spinner animation="border" size="sm" /> : null}
-      {!loading && tokens.length === 0 ? <p>{text('empty')}</p> : null}
-      {tokens.map(token => (
-        <Card key={token.id} className="mb-2">
-          <Card.Body>
-            <div className="d-flex flex-wrap justify-content-between align-items-center gap-2">
-              <div>
-                <strong>{token.name}</strong>{' '}
-                <Badge bg={token.revokedAt || token.expired ? 'secondary' : 'primary'}>
-                  {token.revokedAt
-                    ? text('revoked')
-                    : token.expired
-                      ? text('expired')
-                      : token.scopes.includes('content:write')
-                        ? text('readWrite')
-                        : text('readOnly')}
-                </Badge>
-                <div>
-                  {text('expiresAt')}: {formatDate(token.expiresAt)}
-                </div>
-              </div>
-              {!token.revokedAt ? (
-                <Button variant="outline-danger" disabled={busy} onClick={() => void revoke(token)}>
-                  <FontAwesomeIcon icon={faTrash} className="me-2" />
-                  {text('revoke')}
+      {((mode === 'create' && tokens && tokens.length < LIMIT) || isRegenerating) && !secret ? (
+        <Form noValidate onSubmit={event => void create(event, Date.now())}>
+          <fieldset disabled={busy}>
+            {isRegenerating ? (
+              <>
+                <h4>{text('regenerate')}</h4>
+                <Alert variant="warning" className="mb-3 px-4 py-3 lh-base">
+                  <FontAwesomeIcon icon={faTriangleExclamation} className="me-2" style={{ color: 'inherit' }} />
+                  {text('regenerateWarning')}
+                </Alert>
+              </>
+            ) : (
+              <>
+                <Form.Group className="mb-3" controlId="personal-token-name">
+                  <Form.Label>{text('name')}</Form.Label>
+                  <Form.Control
+                    required
+                    maxLength={100}
+                    value={name}
+                    isInvalid={submitted && !!nameError}
+                    aria-invalid={submitted && !!nameError}
+                    aria-describedby="personal-token-name-error"
+                    onChange={event => setName(event.target.value)}
+                  />
+                  <Form.Control.Feedback
+                    id="personal-token-name-error"
+                    type="invalid"
+                    className={submitted && nameError ? 'd-block' : ''}
+                  >
+                    {nameError ? text(nameError) : ''}
+                  </Form.Control.Feedback>
+                </Form.Group>
+                <Form.Group className="mb-3" controlId="personal-token-description">
+                  <Form.Label>{text('tokenDescription')}</Form.Label>
+                  <Form.Control
+                    as="textarea"
+                    value={description}
+                    isInvalid={submitted && descriptionTooLong}
+                    aria-invalid={submitted && descriptionTooLong}
+                    aria-describedby={
+                      submitted && descriptionTooLong
+                        ? 'personal-token-description-hint personal-token-description-error'
+                        : 'personal-token-description-hint'
+                    }
+                    onChange={event => setDescription(event.target.value)}
+                  />
+                  <Form.Text id="personal-token-description-hint" className="theme-text-muted">
+                    {text('descriptionLimit')}
+                  </Form.Text>
+                  <Form.Control.Feedback
+                    id="personal-token-description-error"
+                    type="invalid"
+                    className={submitted && descriptionTooLong ? 'd-block' : ''}
+                  >
+                    {text('descriptionTooLong')}
+                  </Form.Control.Feedback>
+                </Form.Group>
+              </>
+            )}
+            <div className="row g-3 mb-3 admin-personal-access-token-expiry">
+              <Form.Group
+                className={preset === 'custom' ? 'col-12 col-lg-6' : 'col-12'}
+                controlId="personal-token-expiry"
+              >
+                <Form.Label>{text('expiry')}</Form.Label>
+                <Form.Select value={preset} onChange={event => setPreset(event.target.value)}>
+                  {[7, 30, 60, 90].map(value => (
+                    <option key={value} value={value}>
+                      {value} {text('days')} ({presetExpiryDate(value)})
+                    </option>
+                  ))}
+                  <option value="custom">{text('custom')}</option>
+                  <option value="never">{text('noExpiration')}</option>
+                </Form.Select>
+              </Form.Group>
+              {preset === 'custom' ? (
+                <Form.Group className="col-12 col-lg-6" controlId="personal-token-custom-date">
+                  <Form.Label>
+                    {text('customDate')} <span aria-hidden="true">*</span>
+                  </Form.Label>
+                  <DatePicker
+                    id="personal-token-custom-date"
+                    selected={customDate}
+                    onChange={(date: Date | null) => {
+                      setCustomDate(date);
+                      setRawDateInvalid(false);
+                    }}
+                    onChangeRaw={(event, selection) => {
+                      if (selection) {
+                        setRawDateInvalid(false);
+                        return;
+                      }
+                      if (event?.target instanceof HTMLInputElement) {
+                        maskDateInput(event.target);
+                        const value = event.target.value.trim();
+                        const dateLocale = locale === 'tr' ? tr : enUS;
+                        const dateFormat = customDateFormat(locale);
+                        const parsed = parse(value, dateFormat, new Date(now), { locale: dateLocale });
+                        setRawDateInvalid(
+                          !isValid(parsed) ||
+                            format(parsed, dateFormat, { locale: dateLocale }) !== value ||
+                            parsed < minDate ||
+                            parsed > maxDate,
+                        );
+                      }
+                    }}
+                    onBlur={() => {
+                      setDateTouched(true);
+                      if (rawDateInvalid) setCustomDate(null);
+                    }}
+                    dateFormat={customDateFormat(locale)}
+                    strictParsing
+                    locale={locale === 'tr' ? tr : enUS}
+                    placeholderText={text('customDatePlaceholder')}
+                    showIcon
+                    toggleCalendarOnIconClick
+                    calendarIconClassName="react-datepicker__calendar-icon end-0 top-50 translate-middle-y me-2"
+                    minDate={minDate}
+                    maxDate={maxDate}
+                    className={`form-control ps-3 pe-5${(submitted || dateTouched) && !validCustomDate ? ' is-invalid' : ''}`}
+                    wrapperClassName="d-block"
+                    ariaInvalid={(submitted || dateTouched) && !validCustomDate ? 'true' : undefined}
+                    ariaDescribedBy="personal-token-custom-help personal-token-custom-error"
+                    ariaRequired="true"
+                    required
+                  />
+                  <Form.Text id="personal-token-custom-help" className="theme-text-muted">
+                    {text('customDateHelp')}
+                  </Form.Text>
+                  <Form.Control.Feedback
+                    id="personal-token-custom-error"
+                    type="invalid"
+                    className={(submitted || dateTouched) && !validCustomDate ? 'd-block' : ''}
+                  >
+                    {text('customDateInvalid')}
+                  </Form.Control.Feedback>
+                </Form.Group>
+              ) : null}
+            </div>
+            {preset === 'never' ? (
+              <Alert variant="warning">
+                <FontAwesomeIcon icon={faTriangleExclamation} className="me-2" style={{ color: 'inherit' }} />
+                {text('noExpirationWarning')}
+              </Alert>
+            ) : null}
+            {validDays && preset !== 'never' && preset !== 'custom' ? (
+              <p>
+                {text('expiresAt')}: {formatDate(new Date(now + days * 86400000).toISOString())}
+              </p>
+            ) : null}
+            {!isRegenerating ? (
+              <>
+                <p>{text('readPermission')}</p>
+                <Form.Check
+                  className="mb-3"
+                  id="personal-token-write"
+                  label={text('write')}
+                  checked={write}
+                  onChange={event => setWrite(event.target.checked)}
+                />
+              </>
+            ) : null}
+            <div className="d-flex flex-wrap gap-2">
+              <Button type="submit" variant={isRegenerating ? 'danger' : 'primary'} disabled={busy}>
+                {busy ? (
+                  <>
+                    <Spinner as="span" animation="border" size="sm" className="me-2" aria-hidden="true" />
+                    {text(isRegenerating ? 'regenerating' : 'creating')}
+                  </>
+                ) : (
+                  text(isRegenerating ? 'regenerate' : 'create')
+                )}
+              </Button>
+              {isRegenerating ? (
+                <Button
+                  type="button"
+                  variant="secondary"
+                  disabled={busy}
+                  onClick={() => {
+                    setRegeneratingId(null);
+                    setError('');
+                    setSubmitted(false);
+                  }}
+                >
+                  {text('cancel')}
                 </Button>
               ) : null}
             </div>
-          </Card.Body>
-        </Card>
-      ))}
+          </fieldset>
+        </Form>
+      ) : null}
+      <Modal
+        show={!!selected}
+        onHide={() => !busy && setSelected(null)}
+        centered
+        dialogClassName="admin-personal-access-token-delete-modal"
+      >
+        <Modal.Header closeButton={!busy}>
+          <Modal.Title>{text('deleteTitle')}</Modal.Title>
+        </Modal.Header>
+        <Modal.Body>
+          <p>{text('confirmDelete')}</p>
+          <strong>{selected?.name}</strong>
+          {error ? (
+            <Alert variant="danger" className="mt-3">
+              {error}
+            </Alert>
+          ) : null}
+        </Modal.Body>
+        <Modal.Footer>
+          <Button variant="secondary" disabled={busy} onClick={() => setSelected(null)}>
+            {text('cancel')}
+          </Button>
+          <Button variant="danger" disabled={busy} onClick={() => void remove()}>
+            <FontAwesomeIcon icon={faTrash} className="me-2" />
+            {text('delete')}
+          </Button>
+        </Modal.Footer>
+      </Modal>
     </section>
   );
 }

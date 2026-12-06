@@ -840,7 +840,7 @@ func findAdminUser(ctx context.Context, collection *mongo.Collection, filter bso
 	}
 
 	roles := doc.Roles
-	if len(roles) == 0 {
+	if roles == nil {
 		roles = []string{"admin"}
 	}
 

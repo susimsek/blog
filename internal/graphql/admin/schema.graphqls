@@ -85,7 +85,10 @@ type AdminMutation {
   revokeSession(sessionId: ID!): AdminSessionRevokePayload!
   revokeAllSessions: AdminSessionRevokePayload!
   createPersonalAccessToken(input: AdminCreatePersonalAccessTokenInput!): AdminCreatePersonalAccessTokenPayload!
+  updatePersonalAccessToken(id: ID!, name: String!, description: String): AdminPersonalAccessToken!
+  regeneratePersonalAccessToken(id: ID!, expiresInDays: Int, expiresAt: String, noExpiration: Boolean! = false): AdminCreatePersonalAccessTokenPayload!
   revokePersonalAccessToken(id: ID!): AdminSessionRevokePayload!
+  deletePersonalAccessToken(id: ID!): AdminSessionRevokePayload!
   updateCommentStatus(input: AdminUpdateCommentStatusInput!): AdminComment!
   deleteComment(input: AdminDeleteCommentInput!): AdminDeletePayload!
   bulkUpdateCommentStatus(input: AdminBulkUpdateCommentStatusInput!): AdminBulkCommentMutationPayload!
@@ -115,17 +118,21 @@ type AdminMutation {
 type AdminPersonalAccessToken {
   id: ID!
   name: String!
+  description: String
   scopes: [String!]!
   createdAt: String!
-  expiresAt: String!
+  expiresAt: String
   lastUsedAt: String
   revokedAt: String
 }
 
 input AdminCreatePersonalAccessTokenInput {
   name: String!
+  description: String
   write: Boolean! = false
-  expiresInDays: Int!
+  expiresInDays: Int
+  expiresAt: String
+  noExpiration: Boolean! = false
 }
 
 type AdminCreatePersonalAccessTokenPayload {

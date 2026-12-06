@@ -48,6 +48,9 @@ type AdminAccountPageProps = {
     | 'newsletterSubscribers'
     | 'comments'
     | 'security'
+    | 'tokens'
+    | 'tokenCreate'
+    | 'tokenDetail'
     | 'errors'
     | 'content';
 };
@@ -521,7 +524,7 @@ export default function AdminAccountPage({ section }: Readonly<AdminAccountPageP
           </Link>
           <Link
             href={ADMIN_ROUTES.settings.security}
-            className={`admin-settings-nav-link${isSecuritySection ? ' is-active' : ''}`}
+            className={`admin-settings-nav-link${isSecuritySection || section === 'tokens' || section === 'tokenCreate' || section === 'tokenDetail' ? ' is-active' : ''}`}
           >
             <span className="admin-settings-nav-icon" aria-hidden="true">
               <FontAwesomeIcon icon="lock" />
@@ -928,8 +931,18 @@ export default function AdminAccountPage({ section }: Readonly<AdminAccountPageP
                     isGoogleDisconnectModalOpen={securitySection.isGoogleDisconnectModalOpen}
                     isGithubDisconnectModalOpen={securitySection.isGithubDisconnectModalOpen}
                   />
-                  <AdminPersonalAccessTokens t={t} formatDate={formatSessionDate} />
                 </>
+              ) : null}
+              {section === 'tokens' || section === 'tokenCreate' || section === 'tokenDetail' ? (
+                <AdminPersonalAccessTokens
+                  key={`${section}:${section === 'tokenDetail' ? (searchParams.get('id') ?? '') : ''}`}
+                  t={t}
+                  formatDate={formatSessionDate}
+                  mode={section === 'tokens' ? 'list' : section === 'tokenCreate' ? 'create' : 'detail'}
+                  tokenId={section === 'tokenDetail' ? searchParams.get('id') : null}
+                  locale={locale}
+                  onSessionExpired={handleAdminSessionExpired}
+                />
               ) : null}
             </div>
           </div>
