@@ -148,16 +148,18 @@ export default function PostToc({
       return;
     }
 
-    const headingElements = items
-      .map(item => document.getElementById(item.id))
-      .filter((element): element is HTMLElement => !!element && root.contains(element));
-
-    if (headingElements.length === 0) {
-      setActiveId(null);
-      return;
-    }
+    const getHeadingElements = () =>
+      items
+        .map(item => document.getElementById(item.id))
+        .filter((element): element is HTMLElement => !!element && root.contains(element));
 
     const updateActiveHeading = () => {
+      const headingElements = getHeadingElements();
+      if (headingElements.length === 0) {
+        setActiveId(null);
+        return;
+      }
+
       const stickyOffset = 128;
       let currentId = headingElements[0].id;
 
@@ -172,18 +174,38 @@ export default function PostToc({
       setActiveId(previous => (previous === currentId ? previous : currentId));
     };
 
-    updateActiveHeading();
-
     let observer: IntersectionObserver | null = null;
+    let observedHeadings: HTMLElement[] = [];
     if ('IntersectionObserver' in globalThis) {
       observer = new IntersectionObserver(updateActiveHeading, {
         root: null,
         rootMargin: '-128px 0px -55% 0px',
         threshold: [0, 1],
       });
-      for (const heading of headingElements) {
-        observer.observe(heading);
+    }
+
+    const syncObservedHeadings = () => {
+      const headingElements = getHeadingElements();
+      if (
+        headingElements.length === observedHeadings.length &&
+        headingElements.every((heading, index) => heading === observedHeadings[index])
+      ) {
+        updateActiveHeading();
+        return;
       }
+
+      observer?.disconnect();
+      observedHeadings = headingElements;
+      observedHeadings.forEach(heading => observer?.observe(heading));
+      updateActiveHeading();
+    };
+
+    syncObservedHeadings();
+
+    let contentObserver: MutationObserver | null = null;
+    if ('MutationObserver' in globalThis) {
+      contentObserver = new MutationObserver(syncObservedHeadings);
+      contentObserver.observe(root, { childList: true, subtree: true });
     }
 
     globalThis.window?.addEventListener('scroll', updateActiveHeading, { passive: true });
@@ -191,6 +213,7 @@ export default function PostToc({
 
     return () => {
       observer?.disconnect();
+      contentObserver?.disconnect();
       globalThis.window?.removeEventListener('scroll', updateActiveHeading);
       globalThis.window?.removeEventListener('resize', updateActiveHeading);
     };
@@ -221,6 +244,7 @@ export default function PostToc({
                             if (root && el && !root.contains(el)) return;
                             if (!el) return;
 
+                            setActiveId(item.id);
                             el.scrollIntoView({ behavior: getScrollBehavior(), block: 'start' });
                             globalThis.window?.history.pushState(null, '', `#${item.id}`);
                           }}
