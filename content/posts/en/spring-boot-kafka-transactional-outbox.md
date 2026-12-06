@@ -81,11 +81,12 @@ CREATE TABLE outbox_event (
   attempts INTEGER NOT NULL DEFAULT 0,
   next_attempt_at TIMESTAMPTZ NOT NULL DEFAULT now(),
   locked_until TIMESTAMPTZ,
+  lease_id UUID,
   UNIQUE (aggregate_id, aggregate_sequence)
 );
 ```
 
-In the service, serialize the event including `eventId`, `aggregateId`, `sequence`, `type`, and `data`; then insert both records with `JdbcTemplate`:
+In the service, serialize the event including `eventId`, `aggregateId`, `sequence`, `type`, and `data`; then insert both records with `JdbcTemplate`. This is an excerpt: define `EventEnvelope`, `toJson`, and the injected `jdbc` field for your application.
 
 ```java
 @Transactional
@@ -110,7 +111,7 @@ Use your domain’s persisted version for later events instead of hard-coding se
 
 ## 🛠️ Step 3: Relay Events with Leases and Retries
 
-Poll in a scheduled worker. In a short database transaction, claim one eligible row, set `locked_until`, and commit the claim before contacting Kafka. This PostgreSQL query atomically claims the earliest eligible row while preventing later unpublished events for the same aggregate from overtaking it:
+Poll in a scheduled worker. Generate a fresh UUID for each claim. In a short database transaction, claim one eligible row, set its lease and token, and commit before contacting Kafka. Bind the UUID to the query parameter. This PostgreSQL query atomically claims the earliest eligible row while preventing later unpublished events for the same aggregate from overtaking it:
 
 ```sql
 WITH candidate AS (
@@ -130,23 +131,34 @@ WITH candidate AS (
   FOR UPDATE SKIP LOCKED
 )
 UPDATE outbox_event o
-SET locked_until = now() + interval '30 seconds'
+SET locked_until = now() + interval '30 seconds', lease_id = ?
 FROM candidate c
 WHERE o.event_id = c.event_id
 RETURNING o.*;
 ```
 
-Run it inside a short transaction and commit the lease before contacting Kafka. The lease should exceed the bounded send timeout and be renewed for longer work. PostgreSQL documents row-locking clauses in [`SELECT`](https://www.postgresql.org/docs/current/sql-select.html).
+Run it inside a short transaction and commit the lease before contacting Kafka. The lease should exceed the bounded send timeout and be renewed for longer work, with renewal conditional on the current token. PostgreSQL documents row-locking clauses in [`SELECT`](https://www.postgresql.org/docs/current/sql-select.html).
 
 Publish the claimed payload with the aggregate ID as key, then mark the row published in a new database transaction:
 
 ```java
 kafkaTemplate.send("orders.events", event.aggregateId().toString(), event.payload())
         .get(10, TimeUnit.SECONDS);
-outboxRepository.markPublished(event.eventId());
+int updated = outboxRepository.markPublished(event.eventId(), event.leaseId());
+if (updated == 0) {
+    throw new IllegalStateException("outbox lease lost after send");
+}
 ```
 
-On timeout or send failure, leave the row unpublished, increment `attempts`, clear or expire its lease, and set `next_attempt_at` with capped exponential backoff. The relay must not mark a failed send as published. If Kafka accepted a record but the relay crashed before its database update, it will send the same event again; that duplicate is expected. A poison event blocks later events for its aggregate, so alert and repair or explicitly replay it rather than silently skipping it. Configure retry/error behavior deliberately; Spring Kafka documents listener error handlers and backoff in its [error-handling reference](https://docs.spring.io/spring-kafka/reference/kafka/annotation-error-handling.html).
+Implement `markPublished` with a conditional update and check its affected-row count. Bind the event ID and the claim's UUID, respectively:
+
+```sql
+UPDATE outbox_event
+SET published_at = now(), locked_until = NULL, lease_id = NULL
+WHERE event_id = ? AND lease_id = ? AND published_at IS NULL;
+```
+
+On timeout or send failure, leave the row unpublished and update `attempts`, `next_attempt_at`, and the lease using the same event ID and lease-token condition; use capped exponential backoff. A zero row count means another worker owns the claim or has already completed it; the stale worker must not overwrite that state. The relay must not mark a failed send as published. If Kafka accepted a record but the relay crashed before its database update, it will send the same event again; that duplicate is expected. A poison event blocks later events for its aggregate, so alert and repair or explicitly replay it rather than silently skipping it. Configure retry/error behavior deliberately; Spring Kafka documents listener error handlers and backoff in its [error-handling reference](https://docs.spring.io/spring-kafka/reference/kafka/annotation-error-handling.html).
 
 ## 🧪 Step 4: Make the Consumer Idempotent and Preserve Order
 
@@ -177,9 +189,11 @@ The inbox insert and effect must use the same database transaction. With record 
 
 ## 🧪 Step 5: Verify Failure Cases and Operate the Outbox
 
-Run the application with `./mvnw spring-boot:run` (or `./gradlew bootRun`) and tests with `./mvnw test` (or `./gradlew test`). Expected checks: a failed order transaction leaves neither row; with Kafka stopped, committed orders remain with unpublished outbox rows; after Kafka returns, the relay publishes them; killing the relay after broker acknowledgement can produce a duplicate, while the inbox applies the effect once. Check your test output and database rows to confirm each result.
+These snippets are not a complete application: first implement the envelope, repository, scheduled relay, retry updates, and consumer business effect in your project. Then run that application's tests with `./mvnw test` (or `./gradlew test`). Check that a failed order transaction leaves neither row; with Kafka stopped, committed orders retain unpublished outbox rows; after Kafka returns, the relay publishes them; and stopping the relay after broker acknowledgement can produce a duplicate while the inbox applies the effect once. Also let one lease expire, claim the row with a new token, and verify that an update with the old token affects zero rows while the new owner can mark it published. Check test output and database rows for each result.
 
 Monitor the age of the oldest unpublished row, retry counts, lease expirations, and consumer lag. Delete published rows only after your replay and audit retention window; use bounded batches to avoid long locks. For example, select up to 1,000 rows older than the retention cutoff in a CTE and delete those IDs, repeating the statement until no rows remain. Keep event payloads versioned and ensure schema changes remain readable by deployed consumers.
+
+---
 
 ## 🏁 Conclusion
 

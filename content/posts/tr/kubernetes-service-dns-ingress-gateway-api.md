@@ -1,5 +1,5 @@
 ---
-title: 'Kubernetes’te Trafik Yönlendirme: Service, DNS ve Ingress/Gateway API'
+title: 'Kubernetes’te Trafik Yönlendirme'
 publishedDate: '2026-11-23'
 category:
   id: programming
@@ -114,10 +114,10 @@ Aynı Namespace'te geçici bir tanılama Pod'u başlatıp Service'i sorgulayın 
 ```bash
 kubectl run dns-check -n traffic-demo --rm -i --restart=Never \
   --image=busybox:1.36 -- sh -c \
-  'nslookup web && nslookup web.traffic-demo.svc.cluster.local && wget -qO- http://web/'
+  'nslookup web && nslookup web.traffic-demo && wget -qO- http://web/'
 ```
 
-DNS sorgusu `kubectl get service` çıktısındaki küme IP'sini döndürmeli, HTTP isteği ise NGINX karşılama sayfasının HTML içeriğini göstermelidir. Varsayılan küme etki alanı `cluster.local` olduğundan tam ad çoğunlukla `web.traffic-demo.svc.cluster.local` olur; kümeler farklı bir etki alanı yapılandırabilir. Service'in Namespace'i içindeki kısa ad, bu etki alanını sabitleme ihtiyacını ortadan kaldırır.
+DNS sorgusu `kubectl get service` çıktısındaki küme IP'sini döndürmeli, HTTP isteği ise NGINX karşılama sayfasının HTML içeriğini göstermelidir. Varsayılan küme etki alanı `cluster.local` olduğundan tam ad çoğunlukla `web.traffic-demo.svc.cluster.local` olur; kümeler farklı bir etki alanı yapılandırabilir. Tam adı ayrıca denemek için kendi kümenizin etki alanını kullanın. Yukarıdaki adlar etki alanını sabitlemez.
 
 ## 🛠️ Adım 4: Ingress ile HTTP İsteklerini Yönlendirin
 

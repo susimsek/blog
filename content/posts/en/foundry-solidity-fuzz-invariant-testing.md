@@ -19,7 +19,7 @@ topics:
     color: 'orange'
 ---
 
-A unit test checks a scenario you chose. Fuzzing varies the inputs to one call, while invariant testing explores sequences of calls and checks properties after each sequence. This tutorial builds both techniques around a small Ether vault.
+A unit test checks a scenario you chose. Fuzzing varies the inputs to one call, while invariant testing explores sequences of calls and checks properties after each call. This tutorial builds both techniques around a small Ether vault.
 
 ## 🌟 What You Will Build
 
@@ -118,7 +118,11 @@ contract CreditVaultHandler is Test {
     receive() external payable {}
 
     function deposit(uint256 rawAmount) external {
-        uint256 amount = bound(rawAmount, 1, 1 ether);
+        uint256 available = address(this).balance;
+        if (available == 0) return;
+
+        uint256 limit = available < 1 ether ? available : 1 ether;
+        uint256 amount = bound(rawAmount, 1, limit);
         vault.deposit{value: amount}();
         ghostDeposits += amount;
     }
@@ -134,7 +138,7 @@ contract CreditVaultHandler is Test {
 }
 ```
 
-Add the handler below `CreditVaultTest` in the same test file. The invariant test will fund it once; withdrawals return Ether to the handler, so later generated deposits can continue using that balance.
+Add the handler below `CreditVaultTest` in the same test file. The invariant test funds it once; deposits are capped by its remaining balance and withdrawals replenish that balance. An action with no available funds or credit does nothing. The handler is the only depositor in this model, so the test does not cover interactions among multiple depositors.
 
 ## 🧪 Step 4: Assert Invariants Across Call Sequences
 
@@ -172,7 +176,7 @@ contract CreditVaultInvariantTest is Test {
 }
 ```
 
-Run `forge test --match-contract CreditVaultInvariantTest -vv`. Forge generates call sequences using the handler's selected functions and checks both properties throughout the run. A failing run includes the sequence needed to reproduce the issue. The [invariant testing guide](https://getfoundry.sh/forge/invariant-testing) explains handler targeting and sequence-based checks.
+Run `FOUNDRY_INVARIANT_FAIL_ON_REVERT=true forge test --match-contract CreditVaultInvariantTest -vv`. Forge generates call sequences using the handler's selected functions and checks the properties after each call. Each invariant has its own campaign, so the two functions do not share a generated sequence. Failing on handler reverts prevents an unexpected revert from silently reducing coverage; inspect the call counts and no-op cases as well. A failing run includes a sequence to reproduce the issue. The [invariant testing guide](https://getfoundry.sh/forge/invariant-testing) explains handler targeting and sequence-based checks.
 
 ## 🛠️ Step 5: Make Failures Useful
 

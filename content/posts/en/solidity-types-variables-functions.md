@@ -1,5 +1,5 @@
 ---
-title: 'Solidity Fundamentals: Variables, Data Types, and Functions'
+title: 'Solidity Fundamentals: Types and Functions'
 publishedDate: '2026-11-30'
 updatedDate: '2026-11-30'
 category:
@@ -35,7 +35,7 @@ Solidity classifies types as value or reference types. Integers, booleans, and a
 
 ## 🛠️ Step 1: Recognize the Basic Types
 
-`uint256` is an unsigned 256-bit integer; `uint` is its alias. Solidity 0.8 and later checks ordinary integer arithmetic for overflow and reverts if a result cannot fit. `bool` stores `true` or `false`. An `address` holds a 20-byte account or contract address; use `address payable` when the contract must send Ether. A `string` holds UTF-8 text but has no direct character indexing. Convert it to `bytes` for byte-level operations.
+`uint256` is an unsigned 256-bit integer; `uint` is its alias. Solidity 0.8 and later checks ordinary integer arithmetic for overflow and reverts if a result cannot fit. `bool` stores `true` or `false`. An `address` holds a 20-byte account or contract address; `address payable` provides the `transfer` and `send` members, while a low-level `call{value: ...}` can also send Ether. A `string` represents text but has no direct character indexing or runtime UTF-8 validation. Convert it to `bytes` for byte-level operations.
 
 State variables are declared in the contract body and persist as contract state. A local variable is declared inside a function and exists only while that call executes. Local value types do not persist after the call. Solidity's rules for reference types also depend on whether the data is in persistent storage or temporary call data, which the next step covers.
 

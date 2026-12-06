@@ -166,6 +166,8 @@ Open a pull request with a harmless change. The separate checks should format an
 
 Review the proposed changes, then approve the `production` deployment. Apply should assume its separate role and execute the saved plan. If state or configuration makes that plan stale, rerun planning and review the replacement. A run from another branch must not match the plan subject; the apply subject is constrained by the environment’s branch rule.
 
+---
+
 ## 🏁 Conclusion
 
 OIDC replaces a stored AWS key with short-lived credentials; exact subjects, separate roles, and environment approval control infrastructure changes. Before production, test both trust paths in a non-production account and audit action pins, resource permissions, and state access.

@@ -1,5 +1,5 @@
 ---
-title: 'Helm Chart Anatomy: Templates, Values, and Schema Validation'
+title: 'Building and Validating Helm Charts'
 publishedDate: '2026-11-23'
 category:
   id: programming
@@ -45,7 +45,7 @@ Create the chart directory and its template folder. A chart using the current ch
 mkdir -p tiny-web/templates
 ```
 
-Add the package metadata:
+Stay in the parent directory for the commands in this tutorial. Create the package metadata at `tiny-web/Chart.yaml`:
 
 ```yaml filename="Chart.yaml"
 apiVersion: v2
@@ -58,7 +58,7 @@ appVersion: '1.0.0'
 
 `version` tracks changes to the chart package. `appVersion` is informational application metadata and does not automatically select the container image; the image is configured explicitly below.
 
-Create the chart's default values:
+Create the chart's default values at `tiny-web/values.yaml`:
 
 ```yaml filename="values.yaml"
 replicaCount: 2
@@ -84,11 +84,11 @@ resources:
     memory: 128Mi
 ```
 
-These defaults make the chart render two replicas behind an internal Service. `stable-alpine` is convenient for a local exercise, but a production chart should use an image digest reviewed by the team so a tag change cannot silently alter the deployed image.
+These defaults make the chart render two replicas behind an internal Service. `stable-alpine` is convenient for a local exercise, but a production chart should use an image digest reviewed by the team so a tag change cannot silently alter the deployed image. The template below constructs a `repository:tag` reference; supporting `repository@sha256:...` requires changing the template and schema rather than putting the digest in `image.tag`.
 
 ## 🛠️ Step 2: Add Reusable Helpers and Resource Templates
 
-Named templates keep repeated labels and resource names consistent. Put helper definitions in `_helpers.tpl`; Helm parses this file but does not render it as a Kubernetes resource by itself.
+Named templates keep repeated labels and resource names consistent. Put helper definitions in `tiny-web/templates/_helpers.tpl`; Helm parses this file but does not render it as a Kubernetes resource by itself.
 
 ```gotemplate filename="_helpers.tpl"
 {{- define "tiny-web.name" -}}
@@ -119,7 +119,7 @@ app.kubernetes.io/instance: {{ .Release.Name }}
 
 The selector helper deliberately contains only labels that stay stable for the life of a release. Kubernetes requires a Deployment's selector to match its Pod template labels; putting a changing chart version in the selector can make a later upgrade invalid.
 
-Add a Deployment template that consumes the values and helpers:
+Add `tiny-web/templates/deployment.yaml`, which consumes the values and helpers:
 
 ```yaml filename="deployment.yaml"
 apiVersion: apps/v1
@@ -150,7 +150,7 @@ spec:
             {{- toYaml .Values.resources | nindent 12 }}
 ```
 
-Add a Service using the same selector labels. Its `port` is the client-facing port; `targetPort: http` resolves to the named container port above.
+Add `tiny-web/templates/service.yaml` using the same selector labels. Its `port` is the client-facing port; `targetPort: http` resolves to the named container port above.
 
 ```yaml filename="service.yaml"
 apiVersion: v1
@@ -176,7 +176,7 @@ The `include` function returns the helper output so it can be indented with `nin
 
 The chart can validate user-supplied configuration with `values.schema.json`. Helm applies this JSON Schema to the final merged values during `helm lint`, `helm template`, `helm install`, and `helm upgrade`, so a bad override is caught before the cluster receives the resources.
 
-Create a schema for the values used by this chart:
+Create `tiny-web/values.schema.json` for the values used by this chart:
 
 ```json filename="values.schema.json"
 {
@@ -250,7 +250,7 @@ Create a schema for the values used by this chart:
 
 The schema checks types and allowed values; it does not prove that a Kubernetes cluster can schedule the requested resources or pull the image. It also restricts unknown keys here, which helps catch misspellings such as `replica_count` instead of silently accepting unused configuration.
 
-Create a valid override and an intentionally invalid one:
+Create a valid override and an intentionally invalid one in the parent directory, beside `tiny-web/`:
 
 ```yaml filename="values-demo.yaml"
 replicaCount: 3

@@ -219,7 +219,7 @@ public record PageResponse<T>(
 
 Spring'in `PageRequest` sınıfı sıfır tabanlı indeks kullanır: `page=0` ilk sayfadır. Controller negatif sayfa numaralarını ve `1..100` aralığı dışındaki boyutları reddeder. Ayrıca keyfi istek metnini `Sort.by` metoduna vermek yerine dışarıya açık sıralama adlarını bilinen entity alanlarına eşler.
 
-`id ASC` ölçütü belirleyici bir eşitlik bozucu ekler. Bu ölçüt olmazsa aynı başlığa veya tarihe sahip iki kitap, istekler arasında farklı sıralanabilir; kullanıcı sayfalar arasında ilerlerken tekrar ya da atlanan kayıtlar görebilir.
+`id ASC` ölçütü belirleyici bir eşitlik bozucu ekler. Bu ölçüt olmazsa aynı başlığa veya tarihe sahip iki kitap, istekler arasında farklı sıralanabilir; kullanıcı sayfalar arasında tekrar ya da atlanan kayıtlar görebilir. Ancak bu, ayrı istekleri tutarlı bir anlık görüntüye dönüştürmez: ekleme, silme veya sıralama anahtarının değişmesi offset tabanlı sayfaları yine kaydırabilir. Değişen veri kümelerinde API'nin tutarlılık gereksinimlerine göre keyset pagination veya açık bir snapshot stratejisi değerlendirin.
 
 ```java filename="BookController.java"
 import org.springframework.data.domain.Page;

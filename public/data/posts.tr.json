@@ -1,7 +1,7 @@
 [
   {
     "id": "java-collections-inventory-list-set-map",
-    "title": "Java Collections Rehberi: List, Set ve Map ile Envanter Oluşturma",
+    "title": "Java Collections ile Envanter Oluşturma",
     "summary": "Küçük bir Java envanteri kurarken sıralı List, benzersiz değerler için Set ve anahtarla erişim sağlayan Map yapılarını nerede kullanacağınızı öğrenin.",
     "thumbnail": "/images/java-collections-inventory-list-set-map-thumbnail.webp",
     "topics": [
@@ -26,11 +26,11 @@
       "icon": "code"
     },
     "readingTimeMin": 3,
-    "searchText": "java collections rehberi list set ve map ile envanter olusturma kucuk bir java envanteri kurarken sirali list benzersiz degerler icin set ve anahtarla erisim saglayan map yapilarini nerede kullanacaginizi ogrenin java baslangic rehberi"
+    "searchText": "java collections ile envanter olusturma kucuk bir java envanteri kurarken sirali list benzersiz degerler icin set ve anahtarla erisim saglayan map yapilarini nerede kullanacaginizi ogrenin java baslangic rehberi"
   },
   {
     "id": "java-classes-records-composition",
-    "title": "Java’da Sınıflar ve Nesneler: Constructor, Record ve Composition",
+    "title": "Java Class ve Record ile Alışveriş Sepeti Modelleme",
     "summary": "Java class ve record türleriyle küçük bir alışveriş sepeti modelleyin; constructor ve composition kullanarak geçersiz verinin modele girmesini önleyin.",
     "thumbnail": "/images/java-classes-records-composition-thumbnail.webp",
     "topics": [
@@ -50,7 +50,7 @@
       "icon": "code"
     },
     "readingTimeMin": 3,
-    "searchText": "java da siniflar ve nesneler constructor record ve composition java class ve record turleriyle kucuk bir alisveris sepeti modelleyin constructor ve composition kullanarak gecersiz verinin modele girmesini onleyin java"
+    "searchText": "java class ve record ile alisveris sepeti modelleme java class ve record turleriyle kucuk bir alisveris sepeti modelleyin constructor ve composition kullanarak gecersiz verinin modele girmesini onleyin java"
   },
   {
     "id": "java-exception-handling-resources",
@@ -102,7 +102,7 @@
   },
   {
     "id": "kotlin-extension-scope-functions",
-    "title": "Kotlin Extension ve Scope Function’ları: let, apply, also, run",
+    "title": "Kotlin Extension ve Scope Function Kullanımı",
     "summary": "Nullable girdiyi Kotlin extension ile normalleştirin; let, apply, also ve run fonksiyonlarını alıcı ve dönüş davranışlarına göre kullanın.",
     "thumbnail": "/images/kotlin-extension-scope-functions-thumbnail.webp",
     "topics": [
@@ -122,7 +122,7 @@
       "icon": "code"
     },
     "readingTimeMin": 3,
-    "searchText": "kotlin extension ve scope function lari let apply also run nullable girdiyi kotlin extension ile normallestirin let apply also ve run fonksiyonlarini alici ve donus davranislarina gore kullanin kotlin"
+    "searchText": "kotlin extension ve scope function kullanimi nullable girdiyi kotlin extension ile normallestirin let apply also ve run fonksiyonlarini alici ve donus davranislarina gore kullanin kotlin"
   },
   {
     "id": "go-context-timeouts-cancellation",
@@ -203,7 +203,7 @@
   },
   {
     "id": "spring-boot-transactional-management",
-    "title": "Spring Boot’ta Transaction Yönetimi: @Transactional Ne Zaman ve Nasıl Kullanılır?",
+    "title": "Spring Boot Transaction Yönetimi: @Transactional Kullanımı",
     "summary": "Spring transaction sınırını iş operasyonunun çevresinde tanımlayın, rollback ve read-only davranışını anlayın, iki repository kullanan para transferini test edin.",
     "thumbnail": "/images/spring-boot-transactional-management-thumbnail.webp",
     "topics": [
@@ -228,11 +228,11 @@
       "icon": "code"
     },
     "readingTimeMin": 3,
-    "searchText": "spring boot ta transaction yonetimi transactional ne zaman ve nasil kullanilir spring transaction sinirini is operasyonunun cevresinde tanimlayin rollback ve read only davranisini anlayin iki repository kullanan para transferini test edin spring boot veritabani"
+    "searchText": "spring boot transaction yonetimi transactional kullanimi spring transaction sinirini is operasyonunun cevresinde tanimlayin rollback ve read only davranisini anlayin iki repository kullanan para transferini test edin spring boot veritabani"
   },
   {
     "id": "spring-data-jpa-entity-relationships",
-    "title": "Spring Data JPA İlişkileri: OneToMany, ManyToOne ve Cascade Seçimi",
+    "title": "Spring Data JPA ile İlişki Eşleme",
     "summary": "JPA ile sipariş ve kalemlerini eşleyin, çift yönlü ilişkinin iki tarafını senkron tutun; cascade ve orphan removal kararlarını güvenle verin.",
     "thumbnail": "/images/spring-data-jpa-entity-relationships-thumbnail.webp",
     "topics": [
@@ -257,7 +257,7 @@
       "icon": "code"
     },
     "readingTimeMin": 3,
-    "searchText": "spring data jpa iliskileri onetomany manytoone ve cascade secimi jpa ile siparis ve kalemlerini esleyin cift yonlu iliskinin iki tarafini senkron tutun cascade ve orphan removal kararlarini guvenle verin spring boot jpa"
+    "searchText": "spring data jpa ile iliski esleme jpa ile siparis ve kalemlerini esleyin cift yonlu iliskinin iki tarafini senkron tutun cascade ve orphan removal kararlarini guvenle verin spring boot jpa"
   },
   {
     "id": "spring-boot-problem-details-error-handling",
@@ -348,7 +348,7 @@
   },
   {
     "id": "docker-networking-bridge-port-mapping-dns",
-    "title": "Docker Ağ İletişimi: Bridge, Port Eşleme ve Container DNS",
+    "title": "Docker ile Container Ağ İletişimi",
     "summary": "Container’ları kullanıcı tanımlı bridge ağına bağlayın, container adıyla servis çözümleyin ve yalnızca ana makineye ulaşması gereken portları yayınlayın.",
     "thumbnail": "/images/docker-networking-bridge-port-mapping-dns-thumbnail.webp",
     "topics": [
@@ -373,7 +373,7 @@
       "icon": "code"
     },
     "readingTimeMin": 3,
-    "searchText": "docker ag iletisimi bridge port esleme ve container dns container lari kullanici tanimli bridge agina baglayin container adiyla servis cozumleyin ve yalnizca ana makineye ulasmasi gereken portlari yayinlayin docker konteynerizasyon"
+    "searchText": "docker ile container ag iletisimi container lari kullanici tanimli bridge agina baglayin container adiyla servis cozumleyin ve yalnizca ana makineye ulasmasi gereken portlari yayinlayin docker konteynerizasyon"
   },
   {
     "id": "docker-buildkit-multistage-images",
@@ -769,7 +769,7 @@
   },
   {
     "id": "kafka-consumer-groups-offsets",
-    "title": "Kafka Consumer Group ve Offset’leri: Mesajların Nasıl Paylaşıldığını Anlamak",
+    "title": "Kafka Consumer Group ve Offset’leri",
     "summary": "Yerel Kafka topic’i oluşturun, kayıtları bir group ile tüketin, commit edilmiş offset ve lag değerlerini inceleyip reset işlemini önce önizleyin.",
     "thumbnail": "/images/kafka-consumer-groups-offsets-thumbnail.webp",
     "topics": [
@@ -794,7 +794,7 @@
       "icon": "code"
     },
     "readingTimeMin": 3,
-    "searchText": "kafka consumer group ve offset leri mesajlarin nasil paylasildigini anlamak yerel kafka topic i olusturun kayitlari bir group ile tuketin commit edilmis offset ve lag degerlerini inceleyip reset islemini once onizleyin kafka mesajlasma"
+    "searchText": "kafka consumer group ve offset leri yerel kafka topic i olusturun kayitlari bir group ile tuketin commit edilmis offset ve lag degerlerini inceleyip reset islemini once onizleyin kafka mesajlasma"
   },
   {
     "id": "redis-streams-consumer-groups",
@@ -1094,8 +1094,8 @@
   },
   {
     "id": "nextjs-16-cache-components",
-    "title": "Next.js 16 Cache Components: use cache, cacheLife ve cacheTag",
-    "summary": "Next.js 16 makale sayfasında ortak veriyi use cache ile önbelleğe alın; cacheLife ile tazelik süresini seçin, aramayı istek dışında tutun ve etikete göre yenileyin.",
+    "title": "Next.js 16 Cache Components ile Önbellekleme",
+    "summary": "Next.js 16 makale sayfasında ortak veriyi önbelleğe alın, tazelik süresini yönetin, aramayı isteğe özgü tutun ve etikete göre yenileyin.",
     "thumbnail": "/images/nextjs-16-cache-components-thumbnail.webp",
     "topics": [
       {
@@ -1123,12 +1123,12 @@
       "color": "blue",
       "icon": "code"
     },
-    "readingTimeMin": 4,
-    "searchText": "next js 16 cache components use cache cachelife ve cachetag next js 16 makale sayfasinda ortak veriyi use cache ile onbellege alin cachelife ile tazelik suresini secin aramayi istek disinda tutun ve etikete gore yenileyin next js onbellekleme react"
+    "readingTimeMin": 5,
+    "searchText": "next js 16 cache components ile onbellekleme next js 16 makale sayfasinda ortak veriyi onbellege alin tazelik suresini yonetin aramayi istege ozgu tutun ve etikete gore yenileyin next js onbellekleme react"
   },
   {
     "id": "nextjs-seo-metadata-sitemap",
-    "title": "Next.js ile SEO: Metadata, Open Graph, Sitemap ve Robots.txt",
+    "title": "Statik Next.js Sitelerinde SEO",
     "summary": "Sayfaya özel metadata ve sosyal paylaşım önizlemeleri oluşturun; statik Next.js çıktısıyla uyumlu sitemap ve robots.txt üretin.",
     "thumbnail": "/images/nextjs-seo-metadata-sitemap-thumbnail.webp",
     "topics": [
@@ -1158,11 +1158,11 @@
       "icon": "code"
     },
     "readingTimeMin": 5,
-    "searchText": "next js ile seo metadata open graph sitemap ve robots txt sayfaya ozel metadata ve sosyal paylasim onizlemeleri olusturun statik next js ciktisiyla uyumlu sitemap ve robots txt uretin next js dokumantasyon baslangic rehberi"
+    "searchText": "statik next js sitelerinde seo sayfaya ozel metadata ve sosyal paylasim onizlemeleri olusturun statik next js ciktisiyla uyumlu sitemap ve robots txt uretin next js dokumantasyon baslangic rehberi"
   },
   {
     "id": "docker-compose-local-dev-stack",
-    "title": "Yerel Geliştirme için Docker Compose: Uygulama, PostgreSQL ve Redis",
+    "title": "Docker Compose ile Yerel Geliştirme Ortamı",
     "summary": "Compose sağlık kontrolleri, kalıcı birimler ve özel servis ağıyla uygulama, PostgreSQL ve Redis içeren yerel bir geliştirme ortamı kurun.",
     "thumbnail": "/images/docker-compose-local-dev-stack-thumbnail.webp",
     "topics": [
@@ -1197,11 +1197,11 @@
       "icon": "code"
     },
     "readingTimeMin": 5,
-    "searchText": "yerel gelistirme icin docker compose uygulama postgresql ve redis compose saglik kontrolleri kalici birimler ve ozel servis agiyla uygulama postgresql ve redis iceren yerel bir gelistirme ortami kurun docker veritabani konteynerizasyon baslangic rehberi"
+    "searchText": "docker compose ile yerel gelistirme ortami compose saglik kontrolleri kalici birimler ve ozel servis agiyla uygulama postgresql ve redis iceren yerel bir gelistirme ortami kurun docker veritabani konteynerizasyon baslangic rehberi"
   },
   {
     "id": "typescript-union-types-narrowing-generics",
-    "title": "TypeScript Temelleri: Union Type, Narrowing ve Generics",
+    "title": "TypeScript’te Tip Güvenliği Temelleri",
     "summary": "İlgili değerleri union type ile modelleyin, çalışma zamanında güvenle daraltın ve tekrar kullanılabilir fonksiyonlarda tür ilişkilerini generics ile koruyun.",
     "thumbnail": "/images/typescript-union-types-narrowing-generics-thumbnail.webp",
     "topics": [
@@ -1231,7 +1231,7 @@
       "icon": "code"
     },
     "readingTimeMin": 4,
-    "searchText": "typescript temelleri union type narrowing ve generics ilgili degerleri union type ile modelleyin calisma zamaninda guvenle daraltin ve tekrar kullanilabilir fonksiyonlarda tur iliskilerini generics ile koruyun typescript react baslangic rehberi"
+    "searchText": "typescript te tip guvenligi temelleri ilgili degerleri union type ile modelleyin calisma zamaninda guvenle daraltin ve tekrar kullanilabilir fonksiyonlarda tur iliskilerini generics ile koruyun typescript react baslangic rehberi"
   },
   {
     "id": "spring-boot-4-2-migration",
@@ -1303,7 +1303,7 @@
   },
   {
     "id": "spring-kafka-retry-dlt-idempotency",
-    "title": "Güvenilir Spring Kafka Consumer’ları: Retry, Dead Letter Topic ve Idempotency",
+    "title": "Spring Kafka ile Güvenilir Mesaj İşleme",
     "summary": "Sınırlı retry, izlenen bir dead-letter topic ve tekrar teslimatı güvenli kılan veritabanı inbox’ı ile Spring Kafka consumer’ı kurun.",
     "thumbnail": "/images/spring-kafka-retry-dlt-idempotency-thumbnail.webp",
     "topics": [
@@ -1333,11 +1333,11 @@
       "icon": "code"
     },
     "readingTimeMin": 5,
-    "searchText": "guvenilir spring kafka consumer lari retry dead letter topic ve idempotency sinirli retry izlenen bir dead letter topic ve tekrar teslimati guvenli kilan veritabani inbox i ile spring kafka consumer i kurun spring boot kafka mesajlasma"
+    "searchText": "spring kafka ile guvenilir mesaj isleme sinirli retry izlenen bir dead letter topic ve tekrar teslimati guvenli kilan veritabani inbox i ile spring kafka consumer i kurun spring boot kafka mesajlasma"
   },
   {
     "id": "go-mcp-server-tools-resources",
-    "title": "Go ile MCP Server Geliştirme: Tool, Resource ve Streamable HTTP",
+    "title": "Go ile MCP Sunucusu Geliştirme",
     "summary": "Tipli bir Go MCP sunucusu kurun; doğrulanan bir tool, okunabilir bir resource ve Streamable HTTP uç noktasını MCP Inspector ile sınayın.",
     "thumbnail": "/images/go-mcp-server-tools-resources-thumbnail.webp",
     "topics": [
@@ -1367,7 +1367,7 @@
       "icon": "code"
     },
     "readingTimeMin": 4,
-    "searchText": "go ile mcp server gelistirme tool resource ve streamable http tipli bir go mcp sunucusu kurun dogrulanan bir tool okunabilir bir resource ve streamable http uc noktasini mcp inspector ile sinayin go mcp baslangic rehberi"
+    "searchText": "go ile mcp sunucusu gelistirme tipli bir go mcp sunucusu kurun dogrulanan bir tool okunabilir bir resource ve streamable http uc noktasini mcp inspector ile sinayin go mcp baslangic rehberi"
   },
   {
     "id": "spring-ai-mcp-client",
@@ -1439,7 +1439,7 @@
   },
   {
     "id": "solidity-gas-optimization",
-    "title": "Solidity Gas Optimizasyonu: Storage, Calldata ve Custom Error",
+    "title": "Foundry ile Solidity Gas Optimizasyonu",
     "summary": "Bilinçli storage yerleşimi, salt okunur girdilerde calldata, custom error ve tekrarlanabilir Foundry ölçümleriyle önlenebilir Solidity maliyetlerini azaltın.",
     "thumbnail": "/images/solidity-gas-optimization-thumbnail.webp",
     "topics": [
@@ -1469,7 +1469,7 @@
       "icon": "code"
     },
     "readingTimeMin": 5,
-    "searchText": "solidity gas optimizasyonu storage calldata ve custom error bilincli storage yerlesimi salt okunur girdilerde calldata custom error ve tekrarlanabilir foundry olcumleriyle onlenebilir solidity maliyetlerini azaltin solidity ethereum evm"
+    "searchText": "foundry ile solidity gas optimizasyonu bilincli storage yerlesimi salt okunur girdilerde calldata custom error ve tekrarlanabilir foundry olcumleriyle onlenebilir solidity maliyetlerini azaltin solidity ethereum evm"
   },
   {
     "id": "kotlin-coroutines-flow",
@@ -1531,12 +1531,12 @@
       "color": "blue",
       "icon": "code"
     },
-    "readingTimeMin": 5,
+    "readingTimeMin": 6,
     "searchText": "next js 16 da kimlik dogrulama proxy matcher ve sunucu tarafi yetkilendirme next js 16 rotalarini auth js ve proxy ts ile koruyun kimligi ve sahiplik kontrollerini server component lerde veri erisim katmaninda route handler larda ve server action larda tekrarlayin next js guvenlik"
   },
   {
     "id": "nextjs-static-export-production-deployment",
-    "title": "Next.js Static Export Dağıtımı: Dynamic Route’lar, basePath ve Asset’ler",
+    "title": "Next.js Static Export Dağıtımı",
     "summary": "Next.js 16.4.5 statik çıktısını önceden üretilen dynamic route’lar, doğru alt yol asset URL’leri, tutarlı trailing slash çıktısı ve dağıtım kontrolleriyle yayınlayın.",
     "thumbnail": "/images/nextjs-static-export-production-deployment-thumbnail.webp",
     "topics": [
@@ -1566,11 +1566,11 @@
       "icon": "code"
     },
     "readingTimeMin": 5,
-    "searchText": "next js static export dagitimi dynamic route lar basepath ve asset ler next js 16 4 5 statik ciktisini onceden uretilen dynamic route lar dogru alt yol asset url leri tutarli trailing slash ciktisi ve dagitim kontrolleriyle yayinlayin next js yapilandirma performans"
+    "searchText": "next js static export dagitimi next js 16 4 5 statik ciktisini onceden uretilen dynamic route lar dogru alt yol asset url leri tutarli trailing slash ciktisi ve dagitim kontrolleriyle yayinlayin next js yapilandirma performans"
   },
   {
     "id": "nextjs-app-router-layouts-dynamic-routes",
-    "title": "Next.js App Router Temelleri: Layout, İç İçe Route ve Dynamic Segment’ler",
+    "title": "Next.js App Router ile Blog Oluşturma",
     "summary": "Next.js 16.4.5 App Router ile küçük bir blog kurun; layout, route group, dynamic params, yüklenme arayüzü ve hata sınırlarının çalışan örnekte nasıl birleştiğini öğrenin.",
     "thumbnail": "/images/nextjs-app-router-layouts-dynamic-routes-thumbnail.webp",
     "topics": [
@@ -1600,7 +1600,7 @@
       "icon": "code"
     },
     "readingTimeMin": 4,
-    "searchText": "next js app router temelleri layout ic ice route ve dynamic segment ler next js 16 4 5 app router ile kucuk bir blog kurun layout route group dynamic params yuklenme arayuzu ve hata sinirlarinin calisan ornekte nasil birlestigini ogrenin next js react baslangic rehberi"
+    "searchText": "next js app router ile blog olusturma next js 16 4 5 app router ile kucuk bir blog kurun layout route group dynamic params yuklenme arayuzu ve hata sinirlarinin calisan ornekte nasil birlestigini ogrenin next js react baslangic rehberi"
   },
   {
     "id": "nextjs-data-fetching-cache-revalidation",
@@ -1638,7 +1638,7 @@
   },
   {
     "id": "nextjs-server-actions-form-validation",
-    "title": "Next.js Server Actions ile Formlar: Doğrulama, Pending UI ve Güvenli Mutation’lar",
+    "title": "Next.js Server Actions ile Formlar ve Doğrulama",
     "summary": "Sunucu tarafında Zod doğrulaması, erişilebilir useActionState geri bildirimi ve sahipliği oturumdan türeten güvenli bir App Router formu oluşturun.",
     "thumbnail": "/images/nextjs-server-actions-form-validation-thumbnail.webp",
     "topics": [
@@ -1667,12 +1667,12 @@
       "color": "blue",
       "icon": "code"
     },
-    "readingTimeMin": 4,
-    "searchText": "next js server actions ile formlar dogrulama pending ui ve guvenli mutation lar sunucu tarafinda zod dogrulamasi erisilebilir useactionstate geri bildirimi ve sahipligi oturumdan tureten guvenli bir app router formu olusturun next js react dogrulama"
+    "readingTimeMin": 5,
+    "searchText": "next js server actions ile formlar ve dogrulama sunucu tarafinda zod dogrulamasi erisilebilir useactionstate geri bildirimi ve sahipligi oturumdan tureten guvenli bir app router formu olusturun next js react dogrulama"
   },
   {
     "id": "spring-graphql-dataloader-n-plus-one",
-    "title": "Spring for GraphQL’de N+1 Sorununu Çözme: BatchLoaderRegistry ve DataLoader",
+    "title": "Spring GraphQL: DataLoader ile N+1 Sorununu Çözme",
     "summary": "Spring for GraphQL BatchLoaderRegistry ve DataLoader ile kitap başına yazar sorgularını tek parametreli SQL grubuna indirin; sorgu sayısını GraphQlTester ile doğrulayın.",
     "thumbnail": "/images/spring-graphql-dataloader-n-plus-one-thumbnail.webp",
     "topics": [
@@ -1702,11 +1702,11 @@
       "icon": "code"
     },
     "readingTimeMin": 4,
-    "searchText": "spring for graphql de n 1 sorununu cozme batchloaderregistry ve dataloader spring for graphql batchloaderregistry ve dataloader ile kitap basina yazar sorgularini tek parametreli sql grubuna indirin sorgu sayisini graphqltester ile dogrulayin spring boot graphql veritabani"
+    "searchText": "spring graphql dataloader ile n 1 sorununu cozme spring for graphql batchloaderregistry ve dataloader ile kitap basina yazar sorgularini tek parametreli sql grubuna indirin sorgu sayisini graphqltester ile dogrulayin spring boot graphql veritabani"
   },
   {
     "id": "kubernetes-gitops-argocd",
-    "title": "Kubernetes’te GitOps: Argo CD ile Declarative Deploy, Sync ve Drift Yönetimi",
+    "title": "Kubernetes ve Argo CD ile GitOps",
     "summary": "Argo CD ile Git tabanlı Kubernetes dağıtımı kurun; manuel ve otomatik sync’i karşılaştırın, prune ve self-heal davranışlarını sınayın, secret değerlerini Git dışında tutun.",
     "thumbnail": "/images/kubernetes-gitops-argocd-thumbnail.webp",
     "topics": [
@@ -1736,7 +1736,7 @@
       "icon": "code"
     },
     "readingTimeMin": 6,
-    "searchText": "kubernetes te gitops argo cd ile declarative deploy sync ve drift yonetimi argo cd ile git tabanli kubernetes dagitimi kurun manuel ve otomatik sync i karsilastirin prune ve self heal davranislarini sinayin secret degerlerini git disinda tutun kubernetes argo cd gitops"
+    "searchText": "kubernetes ve argo cd ile gitops argo cd ile git tabanli kubernetes dagitimi kurun manuel ve otomatik sync i karsilastirin prune ve self heal davranislarini sinayin secret degerlerini git disinda tutun kubernetes argo cd gitops"
   },
   {
     "id": "helm-chart-provenance-signing",
@@ -1803,12 +1803,12 @@
       "color": "blue",
       "icon": "code"
     },
-    "readingTimeMin": 5,
+    "readingTimeMin": 6,
     "searchText": "solidity de upgradeable contract lar uups ve transparent proxy leri guvenli kurmak solidity 0 8 x ve openzeppelin 5 x ile uups proxy kurun yukseltmede durumu koruyun storage uyumlulugunu dogrulayin ve transparent proxy farklarini ogrenin solidity openzeppelin guvenlik"
   },
   {
     "id": "go-grpc-production-service",
-    "title": "Go ile Üretime Hazır gRPC Servisi: Protobuf, Deadline, Interceptor ve Health Check",
+    "title": "Go ile gRPC Servisi: Deadline, Loglama ve Health Check",
     "summary": "Üretilen Protobuf kodu, aktarılan deadline, unary log interceptor’ı, standart health check, graceful shutdown ve testlerle küçük bir Go gRPC servisi kurun.",
     "thumbnail": "/images/go-grpc-production-service-thumbnail.webp",
     "topics": [
@@ -1838,11 +1838,11 @@
       "icon": "code"
     },
     "readingTimeMin": 4,
-    "searchText": "go ile uretime hazir grpc servisi protobuf deadline interceptor ve health check uretilen protobuf kodu aktarilan deadline unary log interceptor i standart health check graceful shutdown ve testlerle kucuk bir go grpc servisi kurun go grpc guvenilirlik"
+    "searchText": "go ile grpc servisi deadline loglama ve health check uretilen protobuf kodu aktarilan deadline unary log interceptor i standart health check graceful shutdown ve testlerle kucuk bir go grpc servisi kurun go grpc guvenilirlik"
   },
   {
     "id": "go-oidc-jwt-resource-server",
-    "title": "Go API’de OAuth 2.0/OIDC ve JWT Doğrulama: JWKS, Issuer ve Scope",
+    "title": "Go API’lerinde OIDC ve JWT Doğrulama",
     "summary": "Go API’nizi güvenilir OIDC discovery, yenilenen JWKS anahtarları, sıkı JWT claim kontrolleri ve scope tabanlı yetkilendirmeyle koruyun.",
     "thumbnail": "/images/go-oidc-jwt-resource-server-thumbnail.webp",
     "topics": [
@@ -1872,7 +1872,7 @@
       "icon": "code"
     },
     "readingTimeMin": 4,
-    "searchText": "go api de oauth 2 0 oidc ve jwt dogrulama jwks issuer ve scope go api nizi guvenilir oidc discovery yenilenen jwks anahtarlari siki jwt claim kontrolleri ve scope tabanli yetkilendirmeyle koruyun go guvenlik jwt"
+    "searchText": "go api lerinde oidc ve jwt dogrulama go api nizi guvenilir oidc discovery yenilenen jwks anahtarlari siki jwt claim kontrolleri ve scope tabanli yetkilendirmeyle koruyun go guvenlik jwt"
   },
   {
     "id": "blockchain-evm-smart-contracts-introduction",
@@ -1944,7 +1944,7 @@
   },
   {
     "id": "solidity-types-variables-functions",
-    "title": "Solidity Temelleri: Değişkenler, Veri Tipleri ve Fonksiyonlar",
+    "title": "Solidity Temelleri: Tipler ve Fonksiyonlar",
     "summary": "Remix’te küçük bir sözleşme dağıtarak Solidity değer tiplerini, state ve yerel değişkenleri, fonksiyon görünürlüğü ve değiştirilebilirliğini, ayrıca storage, memory ve calldata’yı öğrenin.",
     "thumbnail": "/images/solidity-types-variables-functions-thumbnail.webp",
     "topics": [
@@ -1968,12 +1968,12 @@
       "color": "blue",
       "icon": "code"
     },
-    "readingTimeMin": 3,
-    "searchText": "solidity temelleri degiskenler veri tipleri ve fonksiyonlar remix te kucuk bir sozlesme dagitarak solidity deger tiplerini state ve yerel degiskenleri fonksiyon gorunurlugu ve degistirilebilirligini ayrica storage memory ve calldata yi ogrenin solidity baslangic rehberi"
+    "readingTimeMin": 4,
+    "searchText": "solidity temelleri tipler ve fonksiyonlar remix te kucuk bir sozlesme dagitarak solidity deger tiplerini state ve yerel degiskenleri fonksiyon gorunurlugu ve degistirilebilirligini ayrica storage memory ve calldata yi ogrenin solidity baslangic rehberi"
   },
   {
     "id": "solidity-state-mapping-events-voting",
-    "title": "Sözleşme Durumu, Mapping ve Event’ler: Zincir Üzerinde Oylama Uygulaması",
+    "title": "Solidity ile Oylama Sözleşmesi Oluşturma",
     "summary": "Kalıcı durumu, adres anahtarlı mapping yapısını, event’leri, özel hataları ve adres başına tek oy kuralını öğrenmek için küçük bir Solidity oylama sözleşmesi oluşturup test edin.",
     "thumbnail": "/images/solidity-state-mapping-events-voting-thumbnail.webp",
     "topics": [
@@ -1998,7 +1998,7 @@
       "icon": "code"
     },
     "readingTimeMin": 4,
-    "searchText": "sozlesme durumu mapping ve event ler zincir uzerinde oylama uygulamasi kalici durumu adres anahtarli mapping yapisini event leri ozel hatalari ve adres basina tek oy kuralini ogrenmek icin kucuk bir solidity oylama sozlesmesi olusturup test edin solidity ethereum"
+    "searchText": "solidity ile oylama sozlesmesi olusturma kalici durumu adres anahtarli mapping yapisini event leri ozel hatalari ve adres basina tek oy kuralini ogrenmek icin kucuk bir solidity oylama sozlesmesi olusturup test edin solidity ethereum"
   },
   {
     "id": "foundry-solidity-project-test-deploy",
@@ -2206,7 +2206,7 @@
   },
   {
     "id": "kubernetes-statefulset-persistent-storage",
-    "title": "Kubernetes'te Kalıcı Veri: StatefulSet, PVC ve StorageClass",
+    "title": "Kubernetes StatefulSet ile Kalıcı Depolama",
     "summary": "StatefulSet ile Pod başına PVC oluşturun, varsayılan StorageClass ön koşulunu anlayın ve Pod yenilendiğinde verinin korunduğunu doğrulayın.",
     "thumbnail": "/images/kubernetes-statefulset-persistent-storage-thumbnail.webp",
     "topics": [
@@ -2236,11 +2236,11 @@
       "icon": "code"
     },
     "readingTimeMin": 3,
-    "searchText": "kubernetes te kalici veri statefulset pvc ve storageclass statefulset ile pod basina pvc olusturun varsayilan storageclass on kosulunu anlayin ve pod yenilendiginde verinin korundugunu dogrulayin kubernetes kalici depolama konteynerizasyon"
+    "searchText": "kubernetes statefulset ile kalici depolama statefulset ile pod basina pvc olusturun varsayilan storageclass on kosulunu anlayin ve pod yenilendiginde verinin korundugunu dogrulayin kubernetes kalici depolama konteynerizasyon"
   },
   {
     "id": "kubernetes-pod-placement-affinity-taints-tolerations",
-    "title": "Kubernetes’te Pod Yerleşimi: Node Affinity, Taints ve Tolerations",
+    "title": "Kubernetes’te Pod Yerleşimini Yönetme",
     "summary": "Kubernetes Pod yerleşimini required ve preferred node affinity ile yönetin; NoSchedule taint ve eşleşen toleration davranışını test edin.",
     "thumbnail": "/images/kubernetes-pod-placement-affinity-taints-tolerations-thumbnail.webp",
     "topics": [
@@ -2265,7 +2265,7 @@
       "icon": "code"
     },
     "readingTimeMin": 4,
-    "searchText": "kubernetes te pod yerlesimi node affinity taints ve tolerations kubernetes pod yerlesimini required ve preferred node affinity ile yonetin noschedule taint ve eslesen toleration davranisini test edin kubernetes kubernetes zamanlama"
+    "searchText": "kubernetes te pod yerlesimini yonetme kubernetes pod yerlesimini required ve preferred node affinity ile yonetin noschedule taint ve eslesen toleration davranisini test edin kubernetes kubernetes zamanlama"
   },
   {
     "id": "helm-package-publish-oci-registry",
@@ -2332,12 +2332,12 @@
       "color": "blue",
       "icon": "code"
     },
-    "readingTimeMin": 3,
+    "readingTimeMin": 4,
     "searchText": "terraform modullerini terraform test ve sahte provider larla test etme terraform modullerini fmt validate plan terraform test ve sahte provider larla sinayin hizli kontrolleri kimlik bilgili entegrasyonlardan ayirip temizligi guvenceye alin terraform kod olarak altyapi test"
   },
   {
     "id": "go-testing-table-tests-fuzzing",
-    "title": "Go Kodunu Test Etme: Tablo Testleri, Alt Testler, Coverage ve Fuzzing",
+    "title": "Go Kodunda Test ve Fuzzing",
     "summary": "Adlandırılmış tablo testleri, anlamlı coverage raporları ve ayrıştırıcı değişmezlerini sınayan yerleşik fuzz hedefiyle Go test paketinizi güçlendirin.",
     "thumbnail": "/images/go-testing-table-tests-fuzzing-thumbnail.webp",
     "topics": [
@@ -2358,7 +2358,7 @@
       }
     ],
     "readingTimeMin": 4,
-    "searchText": "go kodunu test etme tablo testleri alt testler coverage ve fuzzing adlandirilmis tablo testleri anlamli coverage raporlari ve ayristirici degismezlerini sinayan yerlesik fuzz hedefiyle go test paketinizi guclendirin go test fuzz testi",
+    "searchText": "go kodunda test ve fuzzing adlandirilmis tablo testleri anlamli coverage raporlari ve ayristirici degismezlerini sinayan yerlesik fuzz hedefiyle go test paketinizi guclendirin go test fuzz testi",
     "updatedDate": "2026-11-30",
     "publishedDate": "2026-11-27",
     "category": {
@@ -2403,7 +2403,7 @@
   },
   {
     "id": "kubernetes-observability-metrics-prometheus-alerts",
-    "title": "Metrics Server, Prometheus ve Alarmlarla Kubernetes Gözlemlenebilirliği",
+    "title": "Prometheus ile Kubernetes Metrikleri ve Alarmlar",
     "summary": "Kubernetes kaynak metriklerini Prometheus zaman serilerinden ayırın, HPA yapılandırın, işe yarar bir alarm tanımlayın ve iki veri akışını doğrulayın.",
     "thumbnail": "/images/kubernetes-observability-metrics-prometheus-alerts-thumbnail.webp",
     "topics": [
@@ -2428,7 +2428,7 @@
       "icon": "code"
     },
     "readingTimeMin": 3,
-    "searchText": "metrics server prometheus ve alarmlarla kubernetes gozlemlenebilirligi kubernetes kaynak metriklerini prometheus zaman serilerinden ayirin hpa yapilandirin ise yarar bir alarm tanimlayin ve iki veri akisini dogrulayin kubernetes izleme"
+    "searchText": "prometheus ile kubernetes metrikleri ve alarmlar kubernetes kaynak metriklerini prometheus zaman serilerinden ayirin hpa yapilandirin ise yarar bir alarm tanimlayin ve iki veri akisini dogrulayin kubernetes izleme"
   },
   {
     "id": "go-opentelemetry-http-service-tracing-metrics",
@@ -2558,7 +2558,7 @@
   },
   {
     "id": "helm-chart-dependencies-library-charts",
-    "title": "Helm Chart Bağımlılıkları: Alt Chart’lar, Koşullar ve Kilit Dosyası",
+    "title": "Helm Chart Bağımlılıklarını Yönetme",
     "summary": "Helm alt chart’larını sürüm kısıtları, takma adlar ve koşullarla tanımlayın; bağımlılık derlemelerini Chart.lock ile tekrarlanabilir kılıp lint ve render çıktısını karşılaştırın.",
     "thumbnail": "/images/helm-chart-dependencies-library-charts-thumbnail.webp",
     "topics": [
@@ -2588,7 +2588,7 @@
       "icon": "code"
     },
     "readingTimeMin": 4,
-    "searchText": "helm chart bagimliliklari alt chart lar kosullar ve kilit dosyasi helm alt chart larini surum kisitlari takma adlar ve kosullarla tanimlayin bagimlilik derlemelerini chart lock ile tekrarlanabilir kilip lint ve render ciktisini karsilastirin kubernetes helm konteynerizasyon"
+    "searchText": "helm chart bagimliliklarini yonetme helm alt chart larini surum kisitlari takma adlar ve kosullarla tanimlayin bagimlilik derlemelerini chart lock ile tekrarlanabilir kilip lint ve render ciktisini karsilastirin kubernetes helm konteynerizasyon"
   },
   {
     "id": "terraform-workspaces-environment-state",
@@ -2659,7 +2659,7 @@
   },
   {
     "id": "go-performance-benchmarks-pprof",
-    "title": "Go Performansı: Benchmark, pprof ve Profiling",
+    "title": "Go Uygulamalarında Profil ve Performans Ölçümü",
     "summary": "Tekrarlanabilir benchmark ölçümleri alın, CPU ve bellek profillerini inceleyin, pprof erişimini güvenli biçimde sınırlandırın.",
     "thumbnail": "/images/go-performance-benchmarks-pprof-thumbnail.webp",
     "topics": [
@@ -2680,7 +2680,7 @@
       }
     ],
     "readingTimeMin": 4,
-    "searchText": "go performansi benchmark pprof ve profiling tekrarlanabilir benchmark olcumleri alin cpu ve bellek profillerini inceleyin pprof erisimini guvenli bicimde sinirlandirin go performans test",
+    "searchText": "go uygulamalarinda profil ve performans olcumu tekrarlanabilir benchmark olcumleri alin cpu ve bellek profillerini inceleyin pprof erisimini guvenli bicimde sinirlandirin go performans test",
     "updatedDate": "2026-11-30",
     "publishedDate": "2026-11-26",
     "category": {
@@ -2779,7 +2779,7 @@
   },
   {
     "id": "kubernetes-configmap-secret-namespace",
-    "title": "ConfigMap, Secret ve Namespace ile Yapılandırma Yönetimi",
+    "title": "Kubernetes İş Yüklerini Yapılandırma",
     "summary": "Sıradan ayarları kimlik bilgilerinden ayırın, Kubernetes kaynaklarını Namespace ile kapsamlandırın ve ortam değişkeni ile dosya güncellemelerini doğrulayın.",
     "thumbnail": "/images/kubernetes-configmap-secret-namespace-thumbnail.webp",
     "topics": [
@@ -2809,11 +2809,11 @@
       "icon": "code"
     },
     "readingTimeMin": 3,
-    "searchText": "configmap secret ve namespace ile yapilandirma yonetimi siradan ayarlari kimlik bilgilerinden ayirin kubernetes kaynaklarini namespace ile kapsamlandirin ve ortam degiskeni ile dosya guncellemelerini dogrulayin kubernetes yapilandirma guvenlik"
+    "searchText": "kubernetes is yuklerini yapilandirma siradan ayarlari kimlik bilgilerinden ayirin kubernetes kaynaklarini namespace ile kapsamlandirin ve ortam degiskeni ile dosya guncellemelerini dogrulayin kubernetes yapilandirma guvenlik"
   },
   {
     "id": "kubernetes-rbac-serviceaccount-networkpolicy",
-    "title": "Kubernetes Güvenliği: RBAC, ServiceAccount ve NetworkPolicy",
+    "title": "Kubernetes İş Yüklerinde Erişim ve Ağ Güvenliği",
     "summary": "Ad alanı kapsamlı RBAC ile ayrı bir ServiceAccount oluşturun, gereksiz API kimlik bilgilerini bağlamayın ve DNS çıkışına izin veren bir NetworkPolicy ile trafiği sınırlayın.",
     "thumbnail": "/images/kubernetes-rbac-serviceaccount-networkpolicy-thumbnail.webp",
     "topics": [
@@ -2838,11 +2838,11 @@
       "icon": "code"
     },
     "readingTimeMin": 4,
-    "searchText": "kubernetes guvenligi rbac serviceaccount ve networkpolicy ad alani kapsamli rbac ile ayri bir serviceaccount olusturun gereksiz api kimlik bilgilerini baglamayin ve dns cikisina izin veren bir networkpolicy ile trafigi sinirlayin kubernetes guvenlik"
+    "searchText": "kubernetes is yuklerinde erisim ve ag guvenligi ad alani kapsamli rbac ile ayri bir serviceaccount olusturun gereksiz api kimlik bilgilerini baglamayin ve dns cikisina izin veren bir networkpolicy ile trafigi sinirlayin kubernetes guvenlik"
   },
   {
     "id": "helm-release-lifecycle-upgrade-rollback",
-    "title": "Helm Release Yaşam Döngüsü: Kurulum, Yükseltme ve Geri Alma",
+    "title": "Helm Release Yaşam Döngüsünü Yönetme",
     "summary": "Bir Helm release’i kurun, hazır olma kontrolleriyle yükseltin, revision geçmişini inceleyin ve geri almanın sınırlarını bilerek önceki sürüme dönün.",
     "thumbnail": "/images/helm-release-lifecycle-upgrade-rollback-thumbnail.webp",
     "topics": [
@@ -2872,7 +2872,7 @@
       "icon": "code"
     },
     "readingTimeMin": 4,
-    "searchText": "helm release yasam dongusu kurulum yukseltme ve geri alma bir helm release i kurun hazir olma kontrolleriyle yukseltin revision gecmisini inceleyin ve geri almanin sinirlarini bilerek onceki surume donun kubernetes helm konteynerizasyon"
+    "searchText": "helm release yasam dongusunu yonetme bir helm release i kurun hazir olma kontrolleriyle yukseltin revision gecmisini inceleyin ve geri almanin sinirlarini bilerek onceki surume donun kubernetes helm konteynerizasyon"
   },
   {
     "id": "terraform-plan-apply-drift-detection",
@@ -2910,7 +2910,7 @@
   },
   {
     "id": "go-concurrency-goroutines-channels",
-    "title": "Go’da Eşzamanlılık: Goroutine, Channel ve İptal",
+    "title": "Goroutine ve Channel ile Go’da Eşzamanlılık",
     "summary": "Goroutine ve channel kullanarak sınırlı bir Go iş havuzu kurun; context ile zaman sınırını ve iptali taşıyıp sıralama, hata ve kapanış davranışını test edin.",
     "thumbnail": "/images/go-concurrency-goroutines-channels-thumbnail.webp",
     "topics": [
@@ -2931,7 +2931,7 @@
       }
     ],
     "readingTimeMin": 3,
-    "searchText": "go da eszamanlilik goroutine channel ve iptal goroutine ve channel kullanarak sinirli bir go is havuzu kurun context ile zaman sinirini ve iptali tasiyip siralama hata ve kapanis davranisini test edin go eszamanlilik asenkron gorevler",
+    "searchText": "goroutine ve channel ile go da eszamanlilik goroutine ve channel kullanarak sinirli bir go is havuzu kurun context ile zaman sinirini ve iptali tasiyip siralama hata ve kapanis davranisini test edin go eszamanlilik asenkron gorevler",
     "updatedDate": "2026-11-30",
     "publishedDate": "2026-11-25",
     "category": {
@@ -3005,7 +3005,7 @@
   },
   {
     "id": "helm-chart-testing-lint-template-helm-test",
-    "title": "Helm Chart Testleri: CI’da helm lint, helm template ve helm test",
+    "title": "CI ile Helm Chart Testleri",
     "summary": "Chart metadata ve values ayarlarını doğrulayın, render edilmiş Kubernetes kaynaklarını inceleyin ve Helm test hook’unu tekrarlanabilir bir CI kontrolü olarak çalıştırın.",
     "thumbnail": "/images/helm-chart-testing-lint-template-helm-test-thumbnail.webp",
     "topics": [
@@ -3035,7 +3035,7 @@
       "icon": "code"
     },
     "readingTimeMin": 3,
-    "searchText": "helm chart testleri ci da helm lint helm template ve helm test chart metadata ve values ayarlarini dogrulayin render edilmis kubernetes kaynaklarini inceleyin ve helm test hook unu tekrarlanabilir bir ci kontrolu olarak calistirin kubernetes helm test"
+    "searchText": "ci ile helm chart testleri chart metadata ve values ayarlarini dogrulayin render edilmis kubernetes kaynaklarini inceleyin ve helm test hook unu tekrarlanabilir bir ci kontrolu olarak calistirin kubernetes helm test"
   },
   {
     "id": "terraform-count-for-each-resource-addresses",
@@ -3063,7 +3063,7 @@
       "color": "blue",
       "icon": "code"
     },
-    "readingTimeMin": 3,
+    "readingTimeMin": 4,
     "searchText": "terraform count ve for each kaynak adresleri ve guvenli refactor terraform da count ve for each ile ornek kimligini karsilastirin sayisal indekslerden kararli anahtarlara state tarafindan yonetilen nesneleri yeniden olusturmadan gecin terraform kod olarak altyapi"
   },
   {
@@ -3194,12 +3194,12 @@
       "color": "blue",
       "icon": "code"
     },
-    "readingTimeMin": 4,
+    "readingTimeMin": 5,
     "searchText": "terraform state ve remote backend tasima kilitleme ve guvenlik terraform state eslemesini ogrenin yerel state i kilitlenen uzak backend e tasiyip dogrulayin state dosyalarini ve backend kimlik bilgilerini ekip is akislarinda koruyun terraform kod olarak altyapi guvenlik"
   },
   {
     "id": "go-error-handling-wrapping",
-    "title": "Go’da Hata Yönetimi: Sarma, Sentinel Hatalar ve errors.Is/As",
+    "title": "Go’da Hata Yönetimi ve Hata Sarma",
     "summary": "Hatalara bağlam eklerken kararlı hata kategorilerini ve yapılandırılmış ayrıntıları errors.Is ile errors.As üzerinden kullanılabilir tutun.",
     "thumbnail": "/images/go-error-handling-wrapping-thumbnail.webp",
     "topics": [
@@ -3220,7 +3220,7 @@
       }
     ],
     "readingTimeMin": 3,
-    "searchText": "go da hata yonetimi sarma sentinel hatalar ve errors is as hatalara baglam eklerken kararli hata kategorilerini ve yapilandirilmis ayrintilari errors is ile errors as uzerinden kullanilabilir tutun go hata yonetimi temiz kodlama",
+    "searchText": "go da hata yonetimi ve hata sarma hatalara baglam eklerken kararli hata kategorilerini ve yapilandirilmis ayrintilari errors is ile errors as uzerinden kullanilabilir tutun go hata yonetimi temiz kodlama",
     "updatedDate": "2026-11-30",
     "publishedDate": "2026-11-24",
     "category": {
@@ -3232,7 +3232,7 @@
   },
   {
     "id": "go-database-sql-transactions",
-    "title": "Go’da Veritabanı Erişimi: database/sql, Transaction ve Güvenli Sorgular",
+    "title": "Go’da Veritabanı Erişimi ve Transaction Yönetimi",
     "summary": "Go’da paylaşılan database/sql bağlantı havuzunu kurun; parametreli sorgu, context zaman aşımı ve birbiriyle tutarlı yazma işlemleri için transaction kullanın.",
     "thumbnail": "/images/go-database-sql-transactions-thumbnail.webp",
     "topics": [
@@ -3253,7 +3253,7 @@
       }
     ],
     "readingTimeMin": 4,
-    "searchText": "go da veritabani erisimi database sql transaction ve guvenli sorgular go da paylasilan database sql baglanti havuzunu kurun parametreli sorgu context zaman asimi ve birbiriyle tutarli yazma islemleri icin transaction kullanin go veritabani guvenlik",
+    "searchText": "go da veritabani erisimi ve transaction yonetimi go da paylasilan database sql baglanti havuzunu kurun parametreli sorgu context zaman asimi ve birbiriyle tutarli yazma islemleri icin transaction kullanin go veritabani guvenlik",
     "updatedDate": "2026-11-30",
     "publishedDate": "2026-11-24",
     "category": {
@@ -3265,7 +3265,7 @@
   },
   {
     "id": "kubernetes-pod-debugging-events-logs-ephemeral-containers",
-    "title": "Kubernetes’te Pod Sorunlarını Giderme: Events, Logs ve Ephemeral Containers",
+    "title": "Kubernetes Pod Sorunlarını Giderme",
     "summary": "Pod durumunu, Events kayıtlarını ve güncel ya da önceki container loglarını inceleyin; distroless imajlarda yetkileri gözeterek ephemeral container kullanın.",
     "thumbnail": "/images/kubernetes-pod-debugging-events-logs-ephemeral-containers-thumbnail.webp",
     "topics": [
@@ -3295,7 +3295,7 @@
       "icon": "code"
     },
     "readingTimeMin": 4,
-    "searchText": "kubernetes te pod sorunlarini giderme events logs ve ephemeral containers pod durumunu events kayitlarini ve guncel ya da onceki container loglarini inceleyin distroless imajlarda yetkileri gozeterek ephemeral container kullanin kubernetes izleme konteynerizasyon"
+    "searchText": "kubernetes pod sorunlarini giderme pod durumunu events kayitlarini ve guncel ya da onceki container loglarini inceleyin distroless imajlarda yetkileri gozeterek ephemeral container kullanin kubernetes izleme konteynerizasyon"
   },
   {
     "id": "kubernetes-vpa-pod-resource-recommendations-update-modes",
@@ -3352,7 +3352,7 @@
       "color": "blue",
       "icon": "code"
     },
-    "readingTimeMin": 4,
+    "readingTimeMin": 5,
     "searchText": "external secrets operator ve vault ile kubernetes secret yonetimi external secrets operator i kubernetes kimlik dogrulamasi en az yetkili kv v2 politikasi ve yenilenen bir kubernetes secret ile vault a baglayin kubernetes guvenlik"
   },
   {
@@ -3391,7 +3391,7 @@
   },
   {
     "id": "kubernetes-service-dns-ingress-gateway-api",
-    "title": "Kubernetes’te Trafik Yönlendirme: Service, DNS ve Ingress/Gateway API",
+    "title": "Kubernetes’te Trafik Yönlendirme",
     "summary": "Namespace kapsamlı bir ClusterIP Service oluşturun, Kubernetes DNS ile bulun ve HTTP trafiğini Ingress controller veya Gateway API ile yönlendirin.",
     "thumbnail": "/images/kubernetes-service-dns-ingress-gateway-api-thumbnail.webp",
     "topics": [
@@ -3416,11 +3416,11 @@
       "icon": "code"
     },
     "readingTimeMin": 5,
-    "searchText": "kubernetes te trafik yonlendirme service dns ve ingress gateway api namespace kapsamli bir clusterip service olusturun kubernetes dns ile bulun ve http trafigini ingress controller veya gateway api ile yonlendirin kubernetes kubernetes ag iletisimi"
+    "searchText": "kubernetes te trafik yonlendirme namespace kapsamli bir clusterip service olusturun kubernetes dns ile bulun ve http trafigini ingress controller veya gateway api ile yonlendirin kubernetes kubernetes ag iletisimi"
   },
   {
     "id": "helm-chart-structure-templates-values-schema",
-    "title": "Helm Chart Yapısı: Şablonlar, Değerler ve Şema Doğrulama",
+    "title": "Helm Chart Oluşturma ve Doğrulama",
     "summary": "Küçük bir Helm chart’ını metadata, values, yardımcı şablonlar ve Kubernetes kaynaklarıyla kurun; ayarları doğrulayıp render edilmiş manifestleri inceleyin.",
     "thumbnail": "/images/helm-chart-structure-templates-values-schema-thumbnail.webp",
     "topics": [
@@ -3450,11 +3450,11 @@
       "icon": "code"
     },
     "readingTimeMin": 4,
-    "searchText": "helm chart yapisi sablonlar degerler ve sema dogrulama kucuk bir helm chart ini metadata values yardimci sablonlar ve kubernetes kaynaklariyla kurun ayarlari dogrulayip render edilmis manifestleri inceleyin kubernetes helm konteynerizasyon"
+    "searchText": "helm chart olusturma ve dogrulama kucuk bir helm chart ini metadata values yardimci sablonlar ve kubernetes kaynaklariyla kurun ayarlari dogrulayip render edilmis manifestleri inceleyin kubernetes helm konteynerizasyon"
   },
   {
     "id": "terraform-modules-inputs-outputs-validation",
-    "title": "Terraform Modülleri: Girdiler, Çıktılar ve Doğrulama",
+    "title": "Terraform Modülü Oluşturma ve Doğrulama",
     "summary": "Türlenmiş girdiler, doğrulama ve çıktılar içeren providersız bir Terraform alt modülü kurun; kök modülden çağırıp arayüzünü güvenle doğrulayın.",
     "thumbnail": "/images/terraform-modules-inputs-outputs-validation-thumbnail.webp",
     "topics": [
@@ -3479,7 +3479,7 @@
       "icon": "code"
     },
     "readingTimeMin": 3,
-    "searchText": "terraform modulleri girdiler ciktilar ve dogrulama turlenmis girdiler dogrulama ve ciktilar iceren providersiz bir terraform alt modulu kurun kok modulden cagirip arayuzunu guvenle dogrulayin terraform kod olarak altyapi"
+    "searchText": "terraform modulu olusturma ve dogrulama turlenmis girdiler dogrulama ve ciktilar iceren providersiz bir terraform alt modulu kurun kok modulden cagirip arayuzunu guvenle dogrulayin terraform kod olarak altyapi"
   },
   {
     "id": "go-modules-dependency-management",
@@ -3549,7 +3549,7 @@
   },
   {
     "id": "kubernetes-deployment-rolling-updates-rollback",
-    "title": "Kubernetes Deployment Güncellemeleri: Rolling Update, maxSurge ve Rollback",
+    "title": "Kubernetes Deployment Güncellemelerini Yönetme",
     "summary": "Güvenli bir Kubernetes Deployment dağıtımı yapılandırın; maxSurge ve maxUnavailable değerlerini anlayın, sürümleri inceleyin ve sorunlu bir yayını geri alın.",
     "thumbnail": "/images/kubernetes-deployment-rolling-updates-rollback-thumbnail.webp",
     "topics": [
@@ -3574,7 +3574,7 @@
       "icon": "code"
     },
     "readingTimeMin": 3,
-    "searchText": "kubernetes deployment guncellemeleri rolling update maxsurge ve rollback guvenli bir kubernetes deployment dagitimi yapilandirin maxsurge ve maxunavailable degerlerini anlayin surumleri inceleyin ve sorunlu bir yayini geri alin kubernetes konteynerizasyon"
+    "searchText": "kubernetes deployment guncellemelerini yonetme guvenli bir kubernetes deployment dagitimi yapilandirin maxsurge ve maxunavailable degerlerini anlayin surumleri inceleyin ve sorunlu bir yayini geri alin kubernetes konteynerizasyon"
   },
   {
     "id": "spring-boot-grpc",
@@ -3586,6 +3586,11 @@
         "id": "java",
         "name": "Java",
         "color": "red"
+      },
+      {
+        "id": "kotlin",
+        "name": "Kotlin",
+        "color": "purple"
       },
       {
         "id": "spring-boot",
@@ -3609,7 +3614,7 @@
       }
     ],
     "readingTimeMin": 6,
-    "searchText": "spring boot ile grpc protobuf sozlesmeleri jwt kimlik dogrulama dogrulama jpa ve in process test destegiyle spring boot uzerinde guvenli bir grpc api gelistirmeyi ogrenin java spring boot grpc guvenlik dogrulama",
+    "searchText": "spring boot ile grpc protobuf sozlesmeleri jwt kimlik dogrulama dogrulama jpa ve in process test destegiyle spring boot uzerinde guvenli bir grpc api gelistirmeyi ogrenin java kotlin spring boot grpc guvenlik dogrulama",
     "updatedDate": "2026-08-04",
     "publishedDate": "2026-08-04",
     "source": "blog",
@@ -3657,7 +3662,7 @@
   {
     "id": "captain-tsubasa-rise-of-new-champions",
     "title": "Captain Tsubasa: Rise of New Champions",
-    "summary": "World Fighters gelmeden önce Rise of New Champions, Captain Tsubasa’nın modern konsol kimliğini en net gösteren oyun olarak öne çıkıyor: hızlı, gösterişli ve bütünüyle anime futbolu ruhuna yaslanan bir yapım.",
+    "summary": "Captain Tsubasa: Rise of New Champions oyununun oynanışını, sürümlerini, DLC içeriklerini ve topluluk kaynaklarını inceleyin.",
     "thumbnail": "/images/captain-tsubasa-rise-of-new-champions-thumbnail.webp",
     "topics": [
       {
@@ -3677,7 +3682,7 @@
       }
     ],
     "readingTimeMin": 4,
-    "searchText": "captain tsubasa rise of new champions world fighters gelmeden once rise of new champions captain tsubasa nin modern konsol kimligini en net gosteren oyun olarak one cikiyor hizli gosterisli ve butunuyle anime futbolu ruhuna yaslanan bir yapim captain tsubasa anime oyunu spor oyunu",
+    "searchText": "captain tsubasa rise of new champions captain tsubasa rise of new champions oyununun oynanisini surumlerini dlc iceriklerini ve topluluk kaynaklarini inceleyin captain tsubasa anime oyunu spor oyunu",
     "updatedDate": "2026-02-27",
     "publishedDate": "2026-02-26",
     "source": "blog",
@@ -3821,7 +3826,7 @@
         "color": "blue"
       }
     ],
-    "readingTimeMin": 4,
+    "readingTimeMin": 6,
     "searchText": "spring boot jpa ile jwe kimlik dogrulamasi stateless sifreli jwt ler jwe kullanarak spring boot api lerinizi guvenli hale getirirken kullanici kimliklerini ve rolleri jpa destekli bir veritabaninda nasil saklayacaginizi ogrenin java kotlin spring boot guvenlik jwt jwe jpa",
     "updatedDate": "2025-05-12",
     "publishedDate": "2025-05-11",
@@ -3874,7 +3879,7 @@
         "color": "red"
       }
     ],
-    "readingTimeMin": 3,
+    "readingTimeMin": 5,
     "searchText": "spring boot ldap ve jwe kimlik dogrulama ldap kimlik dogrulama ve jwe sifreli jwt lerle spring boot api lerinizi external directory entegrasyonu ve token gizliligi ile nasil guvene alacaginizi ogrenin java kotlin spring boot guvenlik jwt jwe ldap",
     "updatedDate": "2025-05-11",
     "publishedDate": "2025-05-10",
@@ -3922,7 +3927,7 @@
         "color": "orange"
       }
     ],
-    "readingTimeMin": 3,
+    "readingTimeMin": 4,
     "searchText": "spring boot jwe kimlik dogrulama jwt lerinizi jwe ile sifreleyerek gizlilik ve butunlugu saglamak icin spring boot api lerinizi nasil guvence altina alacaginizi ogrenin java kotlin spring boot guvenlik jwt jwe",
     "updatedDate": "2025-05-04",
     "publishedDate": "2025-05-03",
@@ -4769,7 +4774,7 @@
   {
     "id": "spring-boot-devtools",
     "title": "Spring Boot DevTools",
-    "summary": "Spring Boot DevTools ile hızlı geliştirme sürecinizi nasıl hızlandırabileceğinizi keşfedin. Canlı yeniden yükleme, önbellekleme ve hata ayıklama ipuçları içerir.",
+    "summary": "Spring Boot DevTools ile canlı yeniden yükleme, önbellek ayarları, yeniden başlatma istisnaları ve hata ayıklamayı yapılandırın.",
     "thumbnail": "/images/spring-boot-devtools-thumbnail.webp",
     "topics": [
       {
@@ -4794,7 +4799,7 @@
       }
     ],
     "readingTimeMin": 3,
-    "searchText": "spring boot devtools spring boot devtools ile hizli gelistirme surecinizi nasil hizlandirabileceginizi kesfedin canli yeniden yukleme onbellekleme ve hata ayiklama ipuclari icerir java kotlin spring boot gelistirme araclari",
+    "searchText": "spring boot devtools spring boot devtools ile canli yeniden yukleme onbellek ayarlari yeniden baslatma istisnalari ve hata ayiklamayi yapilandirin java kotlin spring boot gelistirme araclari",
     "updatedDate": "2024-12-20",
     "publishedDate": "2024-12-19",
     "category": {
@@ -4926,7 +4931,7 @@
   {
     "id": "object-relational-mapping",
     "title": "Object-Relational Mapping",
-    "summary": "Spring Boot kullanarak Java, Kotlin ve Go (Gin) ile PostgreSQL entegrasyonu ve temel CRUD işlemlerini içeren bir ORM tabanlı uygulamanın nasıl kurulacağını öğrenin.",
+    "summary": "Java ve Kotlin ile Spring Boot, Go ile Gin kullanarak PostgreSQL destekli ORM ve CRUD API örnekleri oluşturun.",
     "thumbnail": "/images/orm-thumbnail.webp",
     "topics": [
       {
@@ -4961,7 +4966,7 @@
       }
     ],
     "readingTimeMin": 3,
-    "searchText": "object relational mapping spring boot kullanarak java kotlin ve go gin ile postgresql entegrasyonu ve temel crud islemlerini iceren bir orm tabanli uygulamanin nasil kurulacagini ogrenin java kotlin go spring boot gin orm",
+    "searchText": "object relational mapping java ve kotlin ile spring boot go ile gin kullanarak postgresql destekli orm ve crud api ornekleri olusturun java kotlin go spring boot gin orm",
     "updatedDate": "2024-12-17",
     "publishedDate": "2024-12-16",
     "category": {
@@ -5022,7 +5027,7 @@
   {
     "id": "spring-boot-graphql",
     "title": "Spring GraphQL ile API Oluşturma",
-    "summary": "Java ve Kotlin kullanarak Spring for GraphQL ile GraphQL API\\u201leri nasıl oluşturacağınızı öğrenin. Şema oluşturma, sorgu işleme ve entegrasyonu içerir.",
+    "summary": "Java ve Kotlin kullanarak Spring for GraphQL ile GraphQL API’leri nasıl oluşturacağınızı öğrenin. Şema oluşturma, sorgu işleme ve entegrasyonu içerir.",
     "thumbnail": "/images/spring-boot-graphql-thumbnail.webp",
     "topics": [
       {
@@ -5047,7 +5052,7 @@
       }
     ],
     "readingTimeMin": 3,
-    "searchText": "spring graphql ile api olusturma java ve kotlin kullanarak spring for graphql ile graphql api u201leri nasil olusturacaginizi ogrenin sema olusturma sorgu isleme ve entegrasyonu icerir java kotlin spring boot graphql",
+    "searchText": "spring graphql ile api olusturma java ve kotlin kullanarak spring for graphql ile graphql api leri nasil olusturacaginizi ogrenin sema olusturma sorgu isleme ve entegrasyonu icerir java kotlin spring boot graphql",
     "updatedDate": "2024-12-16",
     "publishedDate": "2024-12-15",
     "category": {
@@ -5060,7 +5065,7 @@
   {
     "id": "golang-gin-first-application",
     "title": "Gin - İlk Uygulama",
-    "summary": "Sıfırdan ilk Golang Gin uygulamanızı oluşturmanıza yardımcı olacak, yeni başlayanlar için rehber. Temelleri öğrenin ve Gin ile yolculuğunuza başlayın.",
+    "summary": "Gin ile bir Go projesi oluşturun, JSON endpoint’i geliştirin ve uygulamayı yerel ortamda çalıştırın.",
     "thumbnail": "/images/golang-gin-first-app-thumbnail.webp",
     "topics": [
       {
@@ -5080,7 +5085,7 @@
       }
     ],
     "readingTimeMin": 3,
-    "searchText": "gin ilk uygulama sifirdan ilk golang gin uygulamanizi olusturmaniza yardimci olacak yeni baslayanlar icin rehber temelleri ogrenin ve gin ile yolculugunuza baslayin go gin baslangic rehberi",
+    "searchText": "gin ilk uygulama gin ile bir go projesi olusturun json endpoint i gelistirin ve uygulamayi yerel ortamda calistirin go gin baslangic rehberi",
     "updatedDate": "2024-12-15",
     "publishedDate": "2024-12-14",
     "category": {
@@ -5131,7 +5136,7 @@
   {
     "id": "spring-boot-first-application",
     "title": "Spring Boot - İlk Uygulama",
-    "summary": "Spring Boot ile ilk uygulamanızı sıfırdan oluşturmak için başlangıç seviyesinde bir rehber. Temel bilgileri öğrenin ve Spring Boot ile yolculuğunuza başlayın.",
+    "summary": "Bir Spring Boot projesi oluşturun, ilk endpoint’i geliştirin ve uygulamayı yerel ortamda çalıştırın.",
     "thumbnail": "/images/spring-boot-first-app-thumbnail.webp",
     "topics": [
       {
@@ -5156,7 +5161,7 @@
       }
     ],
     "readingTimeMin": 3,
-    "searchText": "spring boot ilk uygulama spring boot ile ilk uygulamanizi sifirdan olusturmak icin baslangic seviyesinde bir rehber temel bilgileri ogrenin ve spring boot ile yolculugunuza baslayin java kotlin spring boot baslangic rehberi",
+    "searchText": "spring boot ilk uygulama bir spring boot projesi olusturun ilk endpoint i gelistirin ve uygulamayi yerel ortamda calistirin java kotlin spring boot baslangic rehberi",
     "updatedDate": "2024-12-11",
     "publishedDate": "2024-12-10",
     "category": {

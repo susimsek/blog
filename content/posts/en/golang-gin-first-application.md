@@ -7,7 +7,7 @@ category:
   color: blue
   icon: code
 updatedDate: '2024-12-15'
-summary: 'A beginner-friendly guide to creating your first Golang Gin application from scratch. Learn the basics and start your journey with Gin.'
+summary: 'Create a Go project with Gin, implement a JSON endpoint, and run the application locally.'
 thumbnail: '/images/golang-gin-first-app-thumbnail.webp'
 readingTime: '1 min read'
 topics:
@@ -27,8 +27,6 @@ Gin simplifies the process of building high-performance web applications with Go
 ---
 
 ## 🌟 What you'll learn
-
-In this section, we clarify What you'll learn and summarize the key points you will apply in implementation.
 
 - How to initialize a minimal Gin project structure.
 - How to build and expose your first JSON endpoint.
@@ -95,8 +93,6 @@ func main() {
 
 ## ▶️ Step 3: Run the Application
 
-In this section, we clarify Step 3: Run the Application and summarize the key points you will apply in implementation.
-
 1. Open a terminal in the project folder.
 2. Execute the following command to run your application:
 
@@ -118,4 +114,4 @@ Response:
 
 ## 🏁 Conclusion
 
-You now have a practical Gin - First Application implementation with a clear, production-friendly structure. As a next step, adapt configuration and tests to your own domain, then validate behavior under realistic traffic and failure scenarios.
+The Gin application serves a JSON response at `/hello`. Add routes and separate their handlers as the application grows.

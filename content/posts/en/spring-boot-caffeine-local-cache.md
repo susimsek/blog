@@ -28,7 +28,7 @@ Spring Boot's cache abstraction lets service methods declare what to cache, whil
 
 - Java 17 or later and a Spring Boot application with a service and product repository.
 - A Maven project using Spring Boot dependency management.
-- A product lookup whose result can tolerate a short period of staleness.
+- A product lookup that tolerates stale data, including potentially long-lived entries under access-based expiration.
 
 ## 🛠️ Step 1: Add the Cache Dependencies
 
@@ -74,7 +74,7 @@ spring.cache.cache-names=products
 spring.cache.caffeine.spec=maximumSize=500,expireAfterAccess=600s
 ```
 
-The size limit and expiration solve different problems: one caps how many entries the cache retains, while the other limits how long an idle entry remains eligible for reuse. Choose both based on memory and freshness requirements.
+The size limit and expiration solve different problems: one caps how many entries the cache retains, while the other limits how long an idle entry remains eligible for reuse. Access-based expiration does not bound the age of a frequently read entry. If entry age must be bounded, consider `expireAfterWrite` as well and test the resulting freshness policy; neither expiration nor local eviction guarantees immediate consistency with external writes.
 
 ## 🛠️ Step 4: Cache Reads and Evict Updated Products
 
@@ -108,7 +108,7 @@ public class ProductService {
 }
 ```
 
-The first call for an ID loads the repository; a later call can reuse the cached value. After a successful update, the next read loads the new value. If saving fails, the default eviction timing leaves the previous entry in place; choose another policy if stale data would be unsafe.
+The first call for an ID loads the repository; a later call can reuse the cached value. With no concurrent requests, the first read after a successful update loads the new value. A concurrent read can load an old value before the update and put it into the cache after eviction, so this example alone does not guarantee consistency under races. If saving fails, the default eviction timing leaves the previous entry in place; choose a concurrency and invalidation policy that matches the application's consistency requirements.
 
 ## 🧪 Step 5: Verify the Cache Behavior
 

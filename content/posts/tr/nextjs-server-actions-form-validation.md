@@ -1,5 +1,5 @@
 ---
-title: 'Next.js Server Actions ile Formlar: Doğrulama, Pending UI ve Güvenli Mutation’lar'
+title: 'Next.js Server Actions ile Formlar ve Doğrulama'
 publishedDate: '2026-12-02'
 category:
   id: programming
@@ -40,6 +40,8 @@ pnpm add zod
 ```
 
 Veritabanı ve kimlik sağlayıcıları uygulamaya özgü olduğundan örnek, mevcut kurulumlarını `auth()` ve `db` arkasında tutar. Bu iki importu uygulamanızın kullandığı sağlayıcıya uyarlayın. Server Action’lar çalışan bir Next.js sunucusuna ihtiyaç duyar; `output: 'export'` ile üretilen statik dışa aktarımdan çalıştırılamaz. Ayrıntılar için [statik dışa aktarım sınırlamalarına](https://nextjs.org/docs/app/guides/static-exports) bakın.
+
+Aşağıdaki yollar `@/` takma adının proje kökünü gösterdiğini varsayar: şemayı, durumu ve oturum adaptörünü `lib/` altına; action'ı `app/actions.ts`, formu `app/ui/support-request-form.tsx`, sayfayı `app/support-requests/new/page.tsx` konumuna koyun. Sağlayıcıya özgü `auth.ts`, `lib/db.ts`, oturum açma ve destek talebi listesi route'ları bu örnekte verilmez; bunları kendiniz sağlayın. `@/` takma adı `src/` gösteriyorsa yolları buna göre uyarlayın.
 
 ## 🛠️ Adım 1: Şemayı ve serileştirilebilir form durumunu tanımlayın
 
@@ -210,6 +212,7 @@ export function SupportRequestForm() {
         <input
           id="subject"
           name="subject"
+          disabled={pending}
           required
           minLength={5}
           maxLength={120}
@@ -225,6 +228,7 @@ export function SupportRequestForm() {
         <textarea
           id="message"
           name="message"
+          disabled={pending}
           required
           minLength={20}
           maxLength={4000}
@@ -247,6 +251,8 @@ export function SupportRequestForm() {
 ```
 
 `useActionState` hook’unun üçüncü dönüş değeri bekleme bayrağıdır. Permalink, bu aynı component’i ve action’ı render eden rotayla eşleşir; React’in hydrate öncesindeki gezinmede action sonucunu taşımasını sağlar. Ayrı bir submit button component’i bu duruma ihtiyaç duyarsa React'in [`useFormStatus`](https://react.dev/reference/react-dom/hooks/useFormStatus) hook’u da kullanılabilir; ancak hook formun içindeki bir alt component’te çağrılmalıdır.
+
+React, action hata döndürmeden tamamlandığında kontrolsüz alanları sıfırlar; dönen doğrulama hatası da buna dahildir. Geçersiz gönderimde dönen değerler yeni varsayılanlar olur ve sıfırlama sırasında korunur; başarılı gönderimde boş varsayılanlar alanları temizler. Sıfırlamanın gönderimden sonraki düzenlemeleri ezmemesi için alanlar istek beklerken devre dışıdır.
 
 ## ▶️ Adım 4: Formu rotada gösterin ve akışı doğrulayın
 
@@ -280,7 +286,8 @@ Rota HTTP 200 yanıtıyla açılmalıdır. Tarayıcıda ve veritabanında şu du
 
 | Test                                                       | Beklenen sonuç                                                                                |
 | ---------------------------------------------------------- | --------------------------------------------------------------------------------------------- |
-| Boş konu ya da 20 karakterden kısa mesaj gönderin          | Action alan hatalarını döndürür; veritabanına satır eklenmez.                                 |
+| Boş konu ya da 20 karakterden kısa mesaj gönderin          | Tarayıcı doğrulaması gönderimi engeller; action çalışmaz ve satır eklenmez.                   |
+| Konuya beş boşluk, mesaja geçerli bir değer girin          | Tarayıcı gönderir; sunucu boşlukları kırpar ve satır eklemeden konu hatası döndürür.          |
 | Oturum açıkken geçerli değerler gönderin                   | Oturumdaki kullanıcı ID’si `ownerId` olan tek satır eklenir; liste rotası yeniden doğrulanır. |
 | Sahte `ownerId` veya yinelenen `subject` alanları gönderin | Sahiplik oturumdan alınır; beklenen alanların yinelenmesi doğrulamadan geçmez.                |
 | Action’a doğrudan oturumsuz istek gönderin                 | Action yetkisiz durum döndürür ve hiçbir veri yazmaz.                                         |

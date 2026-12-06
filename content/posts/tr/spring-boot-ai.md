@@ -34,14 +34,12 @@ Spring AI, AI mühendisliği için Spring’in taşınabilirlik ve modüler tasa
 
 ## 🌟 Neden Spring AI Kullanılmalı?
 
-Bu bölümde Neden Spring AI Kullanılmalı? konusunu netleştirip uygulamada kullanacağınız temel noktaları özetliyoruz.
-
-- Sağlayıcıdan bağımsız taşınabilirlik: Kodunuzu bir kez yazın, AI sağlayıcıları (OpenAI, Anthropic, Azure vb.) arasında değiştirmeler yapmadan geçiş yapın.
+- Sağlayıcı soyutlaması: Uygulama kodunu sağlayıcılar arasında paylaşırken bağımlılıkları, yapılandırmayı, modelleri ve sağlayıcıya özgü yetenekleri uyarlayın.
 - POJO tabanlı tasarım: AI girdi ve çıktılarınızı düz Java/Kotlin nesneleri olarak modelleyerek tür güvenliği ve kolay entegrasyon sağlayın.
 - Yapılandırılmış çıktılar: Model yanıtlarını alan nesnelerinize otomatik olarak eşleyin.
 - Vektör veri deposu entegrasyonu: Chroma, Pinecone, Redis gibi önde gelen vektör veritabanları için birleşik API desteği.
 - Araç/fonksiyon çağrısı: LLM’lerin gerçek zamanlı veri için özel fonksiyonları veya servisleri çağırmasına izin verin.
-- Gözlemlenebilirlik ve değerlendirme: AI işlemlerini izlemeniz ve halüsinasyonları tespit etmeniz için yerleşik metrikler ve değerlendirme araçları.
+- Gözlemlenebilirlik ve değerlendirme: Metrikler ve değerlendirme araçları AI işlemlerini incelemeye yardımcı olur; halüsinasyonların saptanmasını garanti etmez.
 - Sohbet soyutlamaları: WebClient benzeri akıcı bir ChatClient API’si ile chat agentlar oluşturun.
 - Retrieval-augmented generation (RAG): Advisorler ve bellek API’leri ile belgelere dayalı QA ve geçmiş sohbete dayalı sohbeti basitleştirin.
 
@@ -53,19 +51,30 @@ Aşağıdakilere sahip olduğunuzdan emin olun:
 
 - ☕ Java Development Kit (JDK) 17+
 - 📦 Maven veya Gradle kurulumu
-- 🐳 Spring Boot 3+
+- 🐳 Spring AI 1.0.9 ile Spring Boot 3.4.x veya 3.5.x
 - 🔑 OpenAI API Anahtarı (çevre değişkeni `OPENAI_API_KEY` olarak tanımlı)
 
 ---
 
 ## 🛠️ Adım 1: Bağımlılıkları Ekleyin
 
-Spring AI OpenAI başlatıcısı, Spring Web ve Lombok’u projenize ekleyin.
+Spring Boot parent kullanan mevcut Maven projesine Spring AI BOM'unu ekleyin. Bunlar yapılandırma parçalarıdır; bkz. [Spring AI 1.0 uyumluluk rehberi](https://docs.spring.io/spring-ai/reference/1.0/getting-started.html).
 
 :::tabs
 @tab Maven [icon=maven]
 
 ```xml filename="pom.xml"
+<dependencyManagement>
+  <dependencies>
+    <dependency>
+      <groupId>org.springframework.ai</groupId>
+      <artifactId>spring-ai-bom</artifactId>
+      <version>1.0.9</version>
+      <type>pom</type>
+      <scope>import</scope>
+    </dependency>
+  </dependencies>
+</dependencyManagement>
 <dependencies>
   <dependency>
     <groupId>org.springframework.boot</groupId>
@@ -75,30 +84,22 @@ Spring AI OpenAI başlatıcısı, Spring Web ve Lombok’u projenize ekleyin.
     <groupId>org.springframework.ai</groupId>
     <artifactId>spring-ai-starter-model-openai</artifactId>
   </dependency>
-  <dependency>
-    <groupId>org.projectlombok</groupId>
-    <artifactId>lombok</artifactId>
-    <scope>provided</scope>
-  </dependency>
 </dependencies>
 ```
 
 @tab Gradle [icon=gradle]
 
 ```groovy filename="build.gradle"
-plugins {
-  id 'org.springframework.boot' version '3.2.0'
-}
-
 dependencies {
+  implementation platform('org.springframework.ai:spring-ai-bom:1.0.9')
   implementation 'org.springframework.boot:spring-boot-starter-web'
   implementation 'org.springframework.ai:spring-ai-starter-model-openai'
-  compileOnly 'org.projectlombok:lombok'
-  annotationProcessor 'org.projectlombok:lombok'
 }
 ```
 
 :::
+
+Gradle parçası da Spring Boot bağımlılık yönetimi etkin bir 3.4.x veya 3.5.x projesi varsayar.
 
 ---
 
@@ -115,6 +116,8 @@ spring:
         options:
           model: gpt-4.1-mini
 ```
+
+Endpoint yerel bir gösterimdir: gerçek dağıtımda kimlik doğrulama, hız ve harcama sınırları, girdi doğrulaması ve hassas istemler için politika gerekir. Model erişimi ve yanıtları sağlayıcı hesabına bağlıdır; API anahtarını depoya eklemeyin.
 
 ---
 
@@ -249,4 +252,4 @@ curl -X GET "http://localhost:8080/joke?topic=dogs"
 
 ## 🏁 Sonuç
 
-Artık Spring Boot AI Entegrasyonu için üretim odaklı bir Spring Boot temeliniz var. Sonraki adımda ayarları kendi domainine uyarlayıp test ve gözlemlenebilirlik katmanını ekleyerek gerçek trafik altında doğrulayın.
+Controller, sohbet isteklerini `ChatClient` kullanan servise iletiyor. Örneği çalıştırmadan önce API anahtarını ortam değişkeniyle tanımlayın.

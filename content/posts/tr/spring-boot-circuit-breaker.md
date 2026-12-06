@@ -7,7 +7,7 @@ category:
   color: blue
   icon: code
 updatedDate: '2025-03-14'
-summary: 'Spring Boot uygulamalarında dayanıklı mikro hizmetler için Circuit Breaker nasıl uygulanır öğrenin.'
+summary: 'Spring Boot uygulamalarında Circuit Breaker kullanımını öğrenerek mikro hizmetlerin dayanıklılığını artırın.'
 thumbnail: '/images/spring-boot-circuit-breaker-thumbnail.webp'
 readingTime: '3 dk okuma'
 topics:
@@ -37,13 +37,11 @@ Spring Boot Circuit Breaker, mikro hizmetler mimarisinde ardışık hataların �
 
 ## 🌟 Neden Circuit Breaker Kullanmalıyız?
 
-Bu bölümde Neden Circuit Breaker Kullanmalıyız? konusunu netleştirip uygulamada kullanacağınız temel noktaları özetliyoruz.
-
 - Mikro hizmetlerde zincirleme hataları önler.
 - Uygulama dayanıklılığını artırır, aşırı hatalı istekleri durdurur.
-- Hizmet sağlığı geri kazandığında otomatik olarak iyileşir.
+- Açık durumda bekledikten sonra sınırlı yarı açık çağrılarla iyileşmeyi sınar.
 - Gereksiz bekleme sürelerini önleyerek gecikmeyi azaltır.
-- Hataları yönetmek için yapılandırılabilir yeniden deneme stratejileri sunar.
+- Ayrı yapılandırılmış bir yeniden deneme politikasıyla birlikte kullanılabilir.
 
 ---
 
@@ -53,29 +51,40 @@ Aşağıdakilere sahip olduğunuzdan emin olun:
 
 - ☕ Java Development Kit (JDK) 17+
 - 📞 Maven veya Gradle kurulu
-- 🌐 Spring Boot & Spring Cloud
+- 🌐 Spring Boot 3.x projesi; Kotlin örnekleri ayrıca Kotlin Spring eklentisini gerektirir
 - 🧐 Circuit Breaker davranışını göstermek için bir REST API
 
 ---
 
 ## 🛠️ Adım 1: Bağımlılıkları Ekleyin
 
-Bu bölümde Adım 1: Bağımlılıkları Ekleyin konusunu netleştirip uygulamada kullanacağınız temel noktaları özetliyoruz.
-
 Maven:
 
 ```xml filename="pom.xml"
 <dependency>
-  <groupId>org.springframework.cloud</groupId>
-  <artifactId>spring-cloud-starter-circuitbreaker-resilience4j</artifactId>
+  <groupId>org.springframework.boot</groupId>
+  <artifactId>spring-boot-starter-web</artifactId>
+</dependency>
+<dependency>
+  <groupId>org.springframework.boot</groupId>
+  <artifactId>spring-boot-starter-aop</artifactId>
+</dependency>
+<dependency>
+  <groupId>io.github.resilience4j</groupId>
+  <artifactId>resilience4j-spring-boot3</artifactId>
+  <version>2.2.0</version>
 </dependency>
 ```
 
 Gradle:
 
 ```groovy filename="build.gradle"
-implementation 'org.springframework.cloud:spring-cloud-starter-circuitbreaker-resilience4j'
+implementation 'org.springframework.boot:spring-boot-starter-web'
+implementation 'org.springframework.boot:spring-boot-starter-aop'
+implementation 'io.github.resilience4j:resilience4j-spring-boot3:2.2.0'
 ```
+
+Bu parçalar Spring Boot bağımlılık yönetimi varsayar. Resilience4j anotasyonu kendi Spring Boot entegrasyonunu ve AOP'yi gerektirir; yalnızca Spring Cloud circuit-breaker factory starter'ı anotasyonu etkinleştirmez. Çağrılar aynı nesne içinden değil, Spring proxy üzerinden servise ulaşmalıdır.
 
 ---
 
@@ -83,7 +92,7 @@ implementation 'org.springframework.cloud:spring-cloud-starter-circuitbreaker-re
 
 `application.yml` dosyanızda Circuit Breaker ayarlarını tanımlayın.
 
-```yaml filename="config.yml"
+```yaml filename="application.yml"
 resilience4j:
   circuitbreaker:
     instances:
@@ -96,6 +105,8 @@ resilience4j:
         minimum-number-of-calls: 5
         wait-duration-in-open-state: 5s
 ```
+
+`unreliable-service` adresini erişilebilir bir test servisiyle değiştirin veya fallback yolunu sınamak için bilerek erişilemez bırakın. Circuit breaker ağ zaman aşımı değildir; gerçek bir downstream servis için bağlantı ve okuma zaman aşımlarını ayrıca yapılandırın.
 
 ---
 
@@ -234,8 +245,10 @@ Circuit Breaker’ı test etmek için:
 curl -X GET http://localhost:8080/api/data
 ```
 
+Downstream erişilemediğinde fallback metni döner. En az beş başarısız çağrıdan sonra devre açılabilir; açık durumdaki çağrılar downstream'e ulaşmadan fallback kullanır. Beş saniye sonra en fazla üç yarı açık çağrı iyileşmeyi sınar. Yalnızca fallback yanıtı durum geçişini kanıtlamaz; doğrulamak için breaker metriklerini veya olaylarını inceleyin.
+
 ---
 
 ## 🏁 Sonuç
 
-Artık Spring Boot Circuit Breaker için üretim odaklı bir Spring Boot temeliniz var. Sonraki adımda ayarları kendi domainine uyarlayıp test ve gözlemlenebilirlik katmanını ekleyerek gerçek trafik altında doğrulayın.
+Servis, harici API çağrısını Resilience4j circuit breaker ile koruyup controller üzerinden sunuyor. Hata yolunu incelemek için bağımlı servis erişilemezken endpoint'i test edin.

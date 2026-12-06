@@ -1,5 +1,5 @@
 ---
-title: 'Java Collections Guide: Build an Inventory with List, Set, and Map'
+title: 'Build an Inventory with Java Collections'
 publishedDate: '2026-12-06'
 category:
   id: programming

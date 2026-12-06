@@ -30,6 +30,8 @@ The canary example increases the new ReplicaSet in stages and waits at a manual 
 
 Canary and blue-green are alternative strategies. Argo Rollouts is a separate controller and custom resource from Argo CD, although it can be managed by Argo CD as part of a GitOps workflow.
 
+The `--watch` commands below keep displaying status. Once the expected healthy or paused state appears, press `Ctrl+C` to stop watching before continuing; this does not stop the Rollout.
+
 ## 📋 Prerequisites
 
 - A disposable Kubernetes cluster with `kubectl` configured and permission to create Rollouts, Deployments, and Services.
@@ -191,7 +193,14 @@ spec:
       autoPromotionEnabled: false
 ```
 
-Apply the resources, then change the image from `blue` to `green` and apply the file again:
+Apply the initial blue version and wait until the Rollout is healthy and the active Service points to it:
+
+```bash
+kubectl apply -f rollout-blue-green.yaml
+kubectl argo rollouts get rollout rollout-bluegreen --watch
+```
+
+Then change the image from `blue` to `green` in `rollout-blue-green.yaml` and apply the file again:
 
 ```bash
 kubectl apply -f rollout-blue-green.yaml

@@ -1,5 +1,5 @@
 ---
-title: 'Kubernetes’te Pod Sorunlarını Giderme: Events, Logs ve Ephemeral Containers'
+title: 'Kubernetes Pod Sorunlarını Giderme'
 publishedDate: '2026-11-24'
 updatedDate: '2026-11-24'
 category:
@@ -32,6 +32,7 @@ Kubernetes belirtileri farklı katmanlarda raporlar: Pod koşulları zamanlama v
 
 - Test amaçlı bir Kubernetes kümesi ve bu kümeye bağlı bir `kubectl` context’i.
 - Bir ad alanı ve Pod oluşturma; bu ad alanındaki Pod, log ve Events kayıtlarını okuma izni.
+- Kullanılmayan bir `pod-debug-demo` ad alanı; temizlik ad alanının tamamını siler.
 - Örnek BusyBox imajı için onaylı bir registry yolu. Ortamınız izin vermiyorsa örnek imajı kurumunuzun onayladığı imajla değiştirin.
 - Ephemeral container bölümü için `pods/ephemeralcontainers` alt kaynağını güncelleme izni ve onaylı bir debug imajı.
 
@@ -42,7 +43,7 @@ Bu Pod iki satır çıktı yazar ve `1` çıkış koduyla kapanır. Bir Pod’un
 Yalıtılmış bir ad alanı oluşturun:
 
 ```sh
-kubectl create namespace pod-debug-demo --dry-run=client -o yaml | kubectl apply -f -
+kubectl create namespace pod-debug-demo
 ```
 
 Aşağıdaki içeriği `crash-demo.yaml` adıyla kaydedip uygulayın:

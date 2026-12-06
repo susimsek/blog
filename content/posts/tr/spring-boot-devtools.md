@@ -7,7 +7,7 @@ category:
   color: blue
   icon: code
 updatedDate: '2024-12-20'
-summary: 'Spring Boot DevTools ile hızlı geliştirme sürecinizi nasıl hızlandırabileceğinizi keşfedin. Canlı yeniden yükleme, önbellekleme ve hata ayıklama ipuçları içerir.'
+summary: 'Spring Boot DevTools ile canlı yeniden yükleme, önbellek ayarları, yeniden başlatma istisnaları ve hata ayıklamayı yapılandırın.'
 thumbnail: '/images/spring-boot-devtools-thumbnail.webp'
 readingTime: '2 dk okuma'
 topics:
@@ -33,7 +33,7 @@ Spring Boot DevTools, geliştirme sürecinizi hızlandırmak isteyen geliştiric
 
 Spring Boot DevTools geliştiricilere şunları sunar:
 
-- Canlı Yeniden Yükleme: Kod değişikliklerinde uygulamayı otomatik olarak yeniden yükler.
+- Otomatik Yeniden Başlatma: Derlenmiş classpath dosyaları değiştiğinde uygulamayı yeniden başlatır.
 - Önbellekleme İyileştirmeleri: Daha hızlı yineleme için şablon önbelleklemesini devre dışı bırakır.
 - Hata Ayıklama Araçları: Geliştirme sürecinde hata ayıklama deneyimini iyileştirir.
 
@@ -77,7 +77,7 @@ Spring Boot DevTools, minimal yapılandırma gerektirir ancak bazı özelleştir
 
 ### Canlı Yeniden Yükleme
 
-Canlı yeniden yükleme, IntelliJ IDEA veya Eclipse gibi desteklenen IDE'lerle DevTools kullanılırken varsayılan olarak etkindir.
+LiveReload sunucusu varsayılan olarak etkindir; tarayıcının yenilenmesi için bir LiveReload tarayıcı eklentisi gerekir. DevTools'un uygulamayı yeniden başlatması için kod değişiklikleri derlenerek classpath güncellenmelidir.
 
 ### Önbellekleme
 
@@ -100,22 +100,7 @@ spring.devtools.restart.exclude=static/**,public/**
 
 ## 🛠️ Adım 3: Hata Ayıklama İyileştirmeleri
 
-Spring Boot DevTools, hata ayıklamayı şu şekilde iyileştirir:
-
-- Otomatik Yeniden Başlatma: Kod değişiklikleri algılandığında uygulama bağlamını yeniden başlatır.
-- Uzaktan Hata Ayıklama: Uzak sunucularda çalışan uygulamaları hata ayıklama yeteneği sunar.
-
-Uzaktan hata ayıklamayı etkinleştirmek için:
-
-```properties filename="application.properties"
-spring.devtools.remote.secret=benimsifre
-```
-
-Bağlanmak için şu komutu kullanın:
-
-```bash
-java -jar myapp.jar -Dspring.devtools.remote.secret=benimsifre
-```
+Yerel çalışan uygulamada kesme noktaları kullanmak için IDE'nizin hata ayıklayıcısını kullanın. DevTools uzaktan desteği ayrı bir özelliktir, uzaktan hata ayıklayıcı değildir ve üretimde kesinlikle etkinleştirilmemelidir. İstemci ve güvenlik gereksinimleri için [Spring Boot DevTools belgelerine](https://docs.spring.io/spring-boot/reference/using/devtools.html#using.devtools.remote) bakın.
 
 ---
 
@@ -127,7 +112,7 @@ Uygulamayı aşağıdaki komutla çalıştırın:
 ./mvnw spring-boot:run
 ```
 
-Kodunuzda değişiklik yapın ve canlı yeniden yükleme ile uygulama bağlamının yeniden başlatıldığını gözlemleyin.
+Bir sınıfı değiştirip IDE'nizde projeyi yeniden derleyin; uygulama bağlamının yeniden başlatıldığını gözlemleyin. Statik dosyalar ve şablonlar uygulamayı yeniden başlatmadan tarayıcıyı yenileyebilir.
 
 ---
 
@@ -135,9 +120,9 @@ Kodunuzda değişiklik yapın ve canlı yeniden yükleme ile uygulama bağlamın
 
 Spring Boot DevTools özelliklerini aşağıdaki şekilde test edebilirsiniz:
 
-- Canlı Yeniden Yükleme: Kontrolcünüzde veya şablonunuzda bir değişiklik yapın ve dosyayı kaydedin. Uygulama otomatik olarak yeniden yüklenmelidir.
+- Otomatik Yeniden Başlatma: Controller'da bir değişiklik yapıp projeyi yeniden derleyin. Uygulama yeniden başlatılmalıdır.
 - Şablon Güncellemeleri: Bir `.html` dosyasını güncelleyerek sunucuyu yeniden başlatmadan değişiklikleri kontrol edin.
-- Hata Ayıklama: IDE'ńizde kesme noktaları ekleyin ve `DevTools` etkin olduğundan emin olarak uzaktan hata ayıklamayı test edin.
+- Hata Ayıklama: Uygulamayı IDE'nizin hata ayıklama modunda çalıştırıp yerel bir kesme noktasını doğrulayın.
 
 ---
 

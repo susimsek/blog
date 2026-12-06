@@ -267,6 +267,8 @@ The refill test should accept the first two requests, reject the third with a ha
 
 This in-memory map has two intentional limits. First, it retains every key indefinitely; a public endpoint with many source addresses can grow memory without bound. Add idle-entry expiration and a maximum size, or use a bounded cache. Second, each process owns its own buckets, so multiple replicas multiply the effective allowance and do not share state. A shared store or gateway-level limiter is needed for a global quota. The single mutex also serializes bucket updates; profile before replacing this simple design with sharding or a vetted limiter.
 
+---
+
 ## 🏁 Conclusion
 
 The middleware now enforces a clear policy: a per-key burst capacity, a continuous refill rate, concurrency-safe token consumption, and a standards-based `429` response with a retry hint. Before production, the next step is to bound and expire client state, then decide whether identity and quota enforcement belong in a trusted gateway or a shared distributed store.

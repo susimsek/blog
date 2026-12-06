@@ -34,8 +34,6 @@ Spring Boot with GraalVM Native enables developers to create applications that o
 
 ## 🌟 Why Build a Native Application with GraalVM?
 
-In this section, we clarify Why Build a Native Application with GraalVM? and summarize the key points you will apply in implementation.
-
 - Faster Startup Times: Native images start much faster compared to JVM-based applications.
 - Reduced Resource Usage: Native images consume less memory, making them ideal for cloud and containerized environments.
 - Enhanced Security: Smaller runtime and reduced attack surface.
@@ -57,13 +55,14 @@ Ensure you have the following:
 
 Add the GraalVM Native Build Tools plugin to your `pom.xml` or `build.gradle` file.
 
+Start with a Spring Boot 3.5 project from Spring Initializr with Spring Web and GraalVM Native Support. For Maven, use `spring-boot-starter-parent` and include both `spring-boot-maven-plugin` and the native plugin in the build; the parent supplies the `native` profile and plugin version. For Gradle, retain the generated Spring Boot and language plugins. Use the artifact/project name `myproject` for the executable below.
+
 Maven:
 
 ```xml filename="pom.xml"
 <plugin>
     <groupId>org.graalvm.buildtools</groupId>
     <artifactId>native-maven-plugin</artifactId>
-    <version>0.9.20</version>
 </plugin>
 ```
 
@@ -71,7 +70,7 @@ Gradle:
 
 ```groovy filename="build.gradle"
 plugins {
-    id 'org.graalvm.buildtools.native' version '0.9.20'
+    id 'org.graalvm.buildtools.native' version '0.10.6'
 }
 ```
 
@@ -136,13 +135,11 @@ fun main(args: Array<String>) {
 
 ## 🛠️ Step 3: Build a Native Image
 
-In this section, we clarify Step 3: Build a Native Image and summarize the key points you will apply in implementation.
-
 Maven:
 Run the following command to create a native image:
 
 ```bash
-mvn -Pnative package
+mvn -Pnative native:compile
 ```
 
 Gradle:
@@ -161,13 +158,13 @@ Spring Boot provides built-in support for creating Docker images with native exe
 Maven:
 
 ```bash
-mvn -Pnative spring-boot:build-image
+mvn -Pnative spring-boot:build-image -Dspring-boot.build-image.imageName=myproject:0.0.1-SNAPSHOT
 ```
 
 Gradle:
 
 ```bash
-gradle bootBuildImage
+gradle bootBuildImage --imageName=myproject:0.0.1-SNAPSHOT
 ```
 
 The Docker image will be available locally and can be run using:
@@ -180,8 +177,6 @@ docker run --rm -p 8080:8080 myproject:0.0.1-SNAPSHOT
 
 ## ▶️ Running the Application
 
-In this section, we clarify Running the Application and summarize the key points you will apply in implementation.
-
 ### Running Locally
 
 You can run the native image directly:
@@ -189,6 +184,8 @@ You can run the native image directly:
 ```bash
 ./target/myproject
 ```
+
+For Gradle, the executable is `./build/native/nativeCompile/myproject`. Run either the local executable or the container, not both on port 8080.
 
 ### Running in Docker
 
@@ -218,4 +215,4 @@ Hello from GraalVM Native!
 
 ## 🏁 Conclusion
 
-You now have a practical Spring Boot GraalVM Native Application implementation with a clear, production-friendly Spring Boot structure. As a next step, adapt configuration and tests to your own domain, then validate behavior under realistic traffic and failure scenarios.
+The example builds a native Spring Boot application and packages it as a container image. Run it and call the REST endpoint to check the resulting executable.

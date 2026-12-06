@@ -56,12 +56,17 @@ Maven:
   <groupId>org.springframework.boot</groupId>
   <artifactId>spring-boot-starter-aop</artifactId>
 </dependency>
+<dependency>
+  <groupId>org.springframework.boot</groupId>
+  <artifactId>spring-boot-starter-web</artifactId>
+</dependency>
 ```
 
 Gradle:
 
 ```groovy filename="build.gradle"
 implementation 'org.springframework.boot:spring-boot-starter-aop'
+implementation 'org.springframework.boot:spring-boot-starter-web'
 ```
 
 ---
@@ -69,6 +74,8 @@ implementation 'org.springframework.boot:spring-boot-starter-aop'
 ## 🛠️ Step 2: Define a Service
 
 Create a simple service to demonstrate AOP.
+
+For Kotlin, use a Spring Initializr project with the `kotlin-spring` compiler plugin so Spring can proxy the service class.
 
 :::tabs
 @tab Java [icon=java]
@@ -192,7 +199,6 @@ Controller
 package com.example.demo.controller;
 
 import com.example.demo.service.UserService;
-import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -200,13 +206,16 @@ import org.springframework.web.bind.annotation.RestController;
 
 @RestController
 @RequestMapping("/api/users")
-@RequiredArgsConstructor
 public class UserController {
 
     private final UserService userService;
 
+    public UserController(UserService userService) {
+        this.userService = userService;
+    }
+
     @GetMapping("/{id}")
-    public String getUserById(@PathVariable String id) {
+    public String getUserById(@PathVariable("id") String id) {
         return userService.getUserById(id);
     }
 
@@ -237,7 +246,7 @@ class UserController(
 ) {
 
     @GetMapping("/{id}")
-    fun getUserById(@PathVariable id: String): String = userService.getUserById(id)
+    fun getUserById(@PathVariable("id") id: String): String = userService.getUserById(id)
 
     @GetMapping
     fun getAllUsers(): String = userService.getAllUsers()
@@ -283,4 +292,4 @@ curl -X GET http://localhost:8080/api/users/1
 
 ## 🏁 Conclusion
 
-You now have a practical Aspect-Oriented Programming in Spring Boot implementation with a clear, production-friendly Spring Boot structure. As a next step, adapt configuration and tests to your own domain, then validate behavior under realistic traffic and failure scenarios.
+The aspect logs service method execution separately from the service and controller code. Call the user endpoints and inspect the logs to see the advice run.

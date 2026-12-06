@@ -34,14 +34,12 @@ Spring AI is a framework for AI engineering that applies Spring’s portability 
 
 ## 🌟 Why Use Spring AI?
 
-In this section, we clarify Why Use Spring AI? and summarize the key points you will apply in implementation.
-
-- Provider-agnostic portability: Write code once and switch between AI providers (OpenAI, Anthropic, Azure, etc.) without changes.
+- Provider abstraction: Share application code across providers, while adapting dependencies, configuration, models, and provider-specific capabilities.
 - POJO-based design: Model AI inputs and outputs as plain Java/Kotlin objects for type safety and easy integration.
 - Structured outputs: Automatically map model responses to your domain objects.
 - Vector store integration: Seamless support for major vector databases (Chroma, Pinecone, Redis, etc.) via a unified API.
 - Tool/function calling: Enable LLMs to invoke custom functions or services for real-time data.
-- Observability & evaluation: Built-in metrics and evaluation utilities to monitor AI operations and detect hallucinations.
+- Observability & evaluation: Metrics and evaluation utilities help assess AI operations; they do not guarantee detection of hallucinations.
 - Chat abstractions: Fluent ChatClient API, similar to Spring’s WebClient, for building conversational agents.
 - Retrieval-augmented generation (RAG): Simplify document-based QA and memory-backed chat with advisors and memory APIs.
 
@@ -53,19 +51,30 @@ Ensure you have the following:
 
 - ☕ Java Development Kit (JDK) 17+
 - 📦 Maven or Gradle installed
-- 🐳 Spring Boot 3+
+- 🐳 Spring Boot 3.4.x or 3.5.x with Spring AI 1.0.9
 - 🔑 OpenAI API Key (set as environment variable `OPENAI_API_KEY`)
 
 ---
 
 ## 🛠️ Step 1: Add Dependencies
 
-Include Spring AI starter for OpenAI, Spring Web, and Lombok.
+Use a Spring Boot parent and import the Spring AI BOM. These are excerpts for an existing Maven project; see the [Spring AI 1.0 compatibility guide](https://docs.spring.io/spring-ai/reference/1.0/getting-started.html).
 
 :::tabs
 @tab Maven [icon=maven]
 
 ```xml filename="pom.xml"
+<dependencyManagement>
+  <dependencies>
+    <dependency>
+      <groupId>org.springframework.ai</groupId>
+      <artifactId>spring-ai-bom</artifactId>
+      <version>1.0.9</version>
+      <type>pom</type>
+      <scope>import</scope>
+    </dependency>
+  </dependencies>
+</dependencyManagement>
 <dependencies>
   <dependency>
     <groupId>org.springframework.boot</groupId>
@@ -75,30 +84,22 @@ Include Spring AI starter for OpenAI, Spring Web, and Lombok.
     <groupId>org.springframework.ai</groupId>
     <artifactId>spring-ai-starter-model-openai</artifactId>
   </dependency>
-  <dependency>
-    <groupId>org.projectlombok</groupId>
-    <artifactId>lombok</artifactId>
-    <scope>provided</scope>
-  </dependency>
 </dependencies>
 ```
 
 @tab Gradle [icon=gradle]
 
 ```groovy filename="build.gradle"
-plugins {
-  id 'org.springframework.boot' version '3.2.0'
-}
-
 dependencies {
+  implementation platform('org.springframework.ai:spring-ai-bom:1.0.9')
   implementation 'org.springframework.boot:spring-boot-starter-web'
   implementation 'org.springframework.ai:spring-ai-starter-model-openai'
-  compileOnly 'org.projectlombok:lombok'
-  annotationProcessor 'org.projectlombok:lombok'
 }
 ```
 
 :::
+
+The Gradle excerpt also assumes an existing Spring Boot 3.4.x or 3.5.x project with Spring Boot dependency management enabled.
 
 ---
 
@@ -116,6 +117,8 @@ spring:
           model: gpt-4.1-mini
 ```
 
+The endpoint is a local demonstration: a real deployment needs authentication, rate and spending limits, input validation, and a policy for sensitive prompts. Model access and responses depend on the provider account; do not commit the API key.
+
 ---
 
 ## 🛠️ Step 3: Implement the Service Layer
@@ -130,7 +133,6 @@ package com.example.ai.service;
 
 import org.springframework.ai.chat.client.ChatClient;
 import org.springframework.stereotype.Service;
-import lombok.RequiredArgsConstructor;
 
 @Service
 public class AIService {
@@ -188,13 +190,15 @@ import com.example.ai.service.AIService;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
-import lombok.RequiredArgsConstructor;
 
 @RestController
-@RequiredArgsConstructor
 public class ChatController {
 
     private final AIService aiService;
+
+    public ChatController(AIService aiService) {
+        this.aiService = aiService;
+    }
 
     @GetMapping("/joke")
     public String getJoke(@RequestParam(defaultValue = "dogs") String topic) {
@@ -252,4 +256,4 @@ curl -X GET "http://localhost:8080/joke?topic=dogs"
 
 ## 🏁 Conclusion
 
-You now have a practical Spring Boot AI Integration implementation with a clear, production-friendly Spring Boot structure. As a next step, adapt configuration and tests to your own domain, then validate behavior under realistic traffic and failure scenarios.
+The controller delegates chat requests to a service built around `ChatClient`. Set the API key through the environment before running the example.

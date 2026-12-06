@@ -107,7 +107,11 @@ The production plan should also propose one new resource instead of reporting th
 
 ## 🛠️ Step 4: Guard Commands Against the Wrong Target
 
-Before a deployment command, check the selected workspace against the environment the pipeline or operator intended. This shell guard stops before planning when the selection is unexpected:
+Step 3 left `production` selected. Switch back to `staging` for this example, then check the selection against the intended environment. The guard stops before planning when the selection is unexpected:
+
+```bash
+terraform workspace select staging
+```
 
 ```bash
 expected_workspace=staging

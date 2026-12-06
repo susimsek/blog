@@ -7,7 +7,7 @@ category:
   color: blue
   icon: code
 updatedDate: '2024-12-16'
-summary: 'Java ve Kotlin kullanarak Spring for GraphQL ile GraphQL API\u201leri nasıl oluşturacağınızı öğrenin. Şema oluşturma, sorgu işleme ve entegrasyonu içerir.'
+summary: 'Java ve Kotlin kullanarak Spring for GraphQL ile GraphQL API’leri nasıl oluşturacağınızı öğrenin. Şema oluşturma, sorgu işleme ve entegrasyonu içerir.'
 thumbnail: '/images/spring-boot-graphql-thumbnail.webp'
 readingTime: '3 dk okuma'
 topics:
@@ -296,4 +296,4 @@ query {
 
 ## 🏁 Sonuç
 
-Artık Spring GraphQL ile API Oluşturma için üretim odaklı bir Spring Boot temeliniz var. Sonraki adımda ayarları kendi domainine uyarlayıp test ve gözlemlenebilirlik katmanını ekleyerek gerçek trafik altında doğrulayın.
+Şema GraphQL API'sini tanımlıyor; controller ve servis de veriyi sağlıyor. Yanıtları şemayla karşılaştırmak için örnek sorguları çalıştırın.

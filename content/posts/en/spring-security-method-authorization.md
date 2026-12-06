@@ -31,6 +31,8 @@ The example keeps request authentication in the security filter chain and places
 - Maven or Gradle dependency management from Spring Boot.
 - `spring-security-test` and MockMvc for the authorization check.
 
+For the test below, use a Spring Boot 4.x application with `spring-boot-starter-webmvc`, `spring-boot-starter-security`, and the test-scoped `spring-boot-starter-webmvc-test` and `spring-security-test` dependencies. Place the application, configuration, service, and controller in the same package or a package scanned by the application; place the test in the corresponding test package. Boot 3 uses a different `AutoConfigureMockMvc` package.
+
 ## 🛠️ Step 1: Enable Method Security
 
 Add method security to a configuration class. The starter still handles the filter chain; the annotation activates method interceptors such as `@PreAuthorize`.
@@ -98,21 +100,75 @@ public class ReportService {
 
 Keep authorization expressions close to the operation they guard, but avoid putting complex policy into long SpEL strings. Extract complicated checks into a dedicated authorization bean or a focused policy service.
 
+Expose the protected operation through a controller. The request rule requires an authenticated user; the service supplies the stricter role check.
+
+```java filename="ReportController.java"
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
+
+@RestController
+@RequestMapping("/api/reports")
+public class ReportController {
+  private final ReportService reports;
+
+  public ReportController(ReportService reports) {
+    this.reports = reports;
+  }
+
+  @GetMapping("/internal")
+  public String internal() {
+    return reports.generateInternalReport();
+  }
+}
+```
+
 ## 🧪 Step 4: Test Allowed and Denied Calls
 
 Use Spring Security's MockMvc request post-processors to supply test users. These checks exercise the HTTP filter chain and method interceptor together; they do not require a real identity provider.
 
 ```java filename="ReportControllerTest.java"
-mockMvc.perform(get("/api/reports/internal")
-        .with(user("alice").roles("ADMIN")))
-    .andExpect(status().isOk());
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.test.web.servlet.MockMvc;
 
-mockMvc.perform(get("/api/reports/internal")
-        .with(user("bob").roles("USER")))
-    .andExpect(status().isForbidden());
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+@SpringBootTest
+@AutoConfigureMockMvc
+class ReportControllerTest {
+  @Autowired
+  MockMvc mockMvc;
+
+  @Test
+  void adminCanReadReport() throws Exception {
+    mockMvc.perform(get("/api/reports/internal")
+            .with(user("alice").roles("ADMIN")))
+        .andExpect(status().isOk())
+        .andExpect(content().string("Internal report"));
+  }
+
+  @Test
+  void userWithoutAdminRoleIsDenied() throws Exception {
+    mockMvc.perform(get("/api/reports/internal")
+            .with(user("bob").roles("USER")))
+        .andExpect(status().isForbidden());
+  }
+
+  @Test
+  void anonymousRequestIsRejected() throws Exception {
+    mockMvc.perform(get("/api/reports/internal"))
+        .andExpect(status().isUnauthorized());
+  }
+}
 ```
 
-The admin request should reach the handler; the authenticated user without `ROLE_ADMIN` should receive `403`. A request without an authenticated user should receive `401`. Inject `MockMvc`, use `@AutoConfigureMockMvc`, and add the `spring-security-test` test dependency.
+Run `./mvnw test` or `./gradlew test` with your project's wrapper. All three tests should pass: the admin receives the report, the authenticated user without `ROLE_ADMIN` receives `403`, and an anonymous request receives `401`. The mock users exercise authorization without testing a real identity provider or password authentication.
 
 ## 🛠️ Step 5: Avoid Proxy Bypasses
 

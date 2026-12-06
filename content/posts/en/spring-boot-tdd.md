@@ -34,8 +34,6 @@ Test-Driven Development (TDD) helps you build robust applications by writing tes
 
 ## 🌟 Why Use TDD in Spring Boot?
 
-In this section, we clarify Why Use TDD in Spring Boot? and summarize the key points you will apply in implementation.
-
 - Fail Fast: Catch issues early during development.
 - Clean Design: Forces modular, testable code structure.
 - Refactor with Confidence: Tests serve as a safety net.
@@ -185,4 +183,4 @@ Now that your test passes, you can safely refactor your code. TDD is a loop:
 
 ## 🏁 Conclusion
 
-You now have a practical Spring Boot Test-Driven Development implementation with a clear, production-friendly Spring Boot structure. As a next step, adapt configuration and tests to your own domain, then validate behavior under realistic traffic and failure scenarios.
+The example starts with a test, adds the service implementation, and runs the test suite. Continue the cycle by testing the next behavior before implementing it.

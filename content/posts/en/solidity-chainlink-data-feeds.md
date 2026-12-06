@@ -27,6 +27,7 @@ The reader accepts a feed proxy address and a maximum age at deployment, then ex
 ## 📋 Prerequisites
 
 - Foundry installed, including `forge` and `cast`.
+- Node.js and npm for the Chainlink dependency.
 - Basic Solidity and EVM familiarity.
 - An RPC endpoint and a funded test account only if you choose to deploy to a public test network.
 
@@ -56,7 +57,7 @@ The interface import uses the package's current shared path. Let the installed p
 
 ## 🛠️ Step 2: Implement a Freshness-Checked Reader
 
-Create a reader that checks configuration once, then rejects invalid or stale values on every read. `latestRoundData()` returns an `int256` answer and an `updatedAt` timestamp; `decimals()` tells consumers how to interpret the answer's scale.
+Create `src/EthUsdReader.sol`. The reader checks configuration once, then rejects invalid or stale values on every read. `latestRoundData()` returns an `int256` answer and an `updatedAt` timestamp; `decimals()` tells consumers how to interpret the answer's scale.
 
 ```solidity filename="EthUsdReader.sol"
 // SPDX-License-Identifier: MIT
@@ -147,7 +148,7 @@ contract MockFeed {
 }
 ```
 
-The first test checks the exact answer and scale. The second sets the mock timestamp far enough in the past to exceed the reader's one-hour policy.
+Place the mock in `test/MockFeed.sol` and the following test in `test/EthUsdReader.t.sol`. The first test checks the exact answer and scale. The second sets the mock timestamp far enough in the past to exceed the reader's one-hour policy.
 
 ```solidity filename="EthUsdReader.t.sol"
 // SPDX-License-Identifier: MIT
@@ -178,6 +179,33 @@ contract EthUsdReaderTest is Test {
         vm.expectRevert(EthUsdReader.StalePrice.selector);
         reader.readPrice();
     }
+
+    function testAcceptsAnswerAtMaxAge() public {
+        vm.warp(10_000);
+        MockFeed mock = new MockFeed(1, 6_400);
+        EthUsdReader reader = new EthUsdReader(address(mock), 3_600);
+        reader.readPrice();
+    }
+
+    function testRejectsNonPositiveAnswer() public {
+        vm.warp(10_000);
+        MockFeed mock = new MockFeed(0, block.timestamp);
+        EthUsdReader reader = new EthUsdReader(address(mock), 3_600);
+        vm.expectRevert(EthUsdReader.InvalidPrice.selector);
+        reader.readPrice();
+    }
+
+    function testRejectsInvalidTimestamps() public {
+        vm.warp(10_000);
+        MockFeed missing = new MockFeed(1, 0);
+        MockFeed future = new MockFeed(1, 10_001);
+        EthUsdReader missingReader = new EthUsdReader(address(missing), 3_600);
+        EthUsdReader futureReader = new EthUsdReader(address(future), 3_600);
+        vm.expectRevert(EthUsdReader.InvalidTimestamp.selector);
+        missingReader.readPrice();
+        vm.expectRevert(EthUsdReader.InvalidTimestamp.selector);
+        futureReader.readPrice();
+    }
 }
 ```
 
@@ -188,7 +216,7 @@ forge build
 forge test
 ```
 
-The build should compile the Chainlink interface import, and both tests should pass. If the stale-answer test unexpectedly succeeds, check that its timestamp and `maxAgeSeconds` differ by more than the configured limit.
+The build should compile the Chainlink interface import, and all five reader tests should pass. The exact maximum age is accepted; a greater age is stale. If the stale-answer test unexpectedly succeeds, check that its timestamp and `maxAgeSeconds` differ by more than the configured limit. These mocks do not validate a live feed, its market data, or network availability.
 
 ## ▶️ Step 4: Select and Read the Intended Network Feed
 
@@ -200,10 +228,11 @@ After importing a Foundry keystore account called `deployer`, deploy to a test n
 forge create src/EthUsdReader.sol:EthUsdReader \
   --rpc-url "$SEPOLIA_RPC_URL" \
   --account deployer \
+  --broadcast \
   --constructor-args "$ETH_USD_FEED_PROXY" 3600
 ```
 
-Record the deployed address, then make a read-only call:
+Without `--broadcast`, `forge create` performs a dry run and does not deploy the contract. After the broadcast is confirmed, set `READER_ADDRESS` to the deployed address, then make a read-only call:
 
 ```bash
 cast call "$READER_ADDRESS" \

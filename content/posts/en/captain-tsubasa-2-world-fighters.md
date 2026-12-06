@@ -22,7 +22,7 @@ topics:
     color: 'blue'
 ---
 
-A new major Captain Tsubasa game is on the way, and the first official reveal already points to a much bigger scope than many fans expected. `Captain Tsubasa 2: World Fighters` is being presented as a high-energy arcade soccer experience with a strong anime identity and a large playable roster.
+`Captain Tsubasa 2: World Fighters` was announced as an arcade soccer game with a large playable roster. This article preserves the February 2026 announcement snapshot; [Bandai Namco subsequently announced its North American and European launch on August 28, 2026](https://www.bandainamcoent.com/news/captain-tsubasa-2-world-fighters-launches-today-bringing-super-action-soccer-back-to-the-pitch). Release dates can differ by region.
 
 In this article, I separate confirmed details from early assumptions, using the official Bandai Namco page as the primary source and the community wiki as a secondary tracking reference.
 
@@ -32,7 +32,7 @@ In this article, I separate confirmed details from early assumptions, using the 
 
 What makes this announcement notable is not only the sequel label, but the scale implied by the official messaging: broader platform reach, a larger cast, and a stronger emphasis on cinematic match presentation.
 
-- Official page already lists a `2026` release window
+- The initial announcement listed a `2026` release window
 - Platform coverage includes console + PC (`Steam`)
 - The reveal messaging emphasizes scale: teams, characters, and cinematic cutscenes
 - Gameplay wording suggests a deeper on-field action system rather than a simple roster refresh
@@ -41,7 +41,7 @@ What makes this announcement notable is not only the sequel label, but the scale
 
 ## 📋 Prerequisites
 
-This breakdown is written for readers who already know the `Captain Tsubasa` anime/manga universe and want a clean, decision-friendly snapshot of what is confirmed today.
+This breakdown is written for readers familiar with the `Captain Tsubasa` anime/manga universe and the information available at the February 2026 announcement.
 
 - Familiarity with arcade football / anime sports game design
 - Interest in launch-platform planning (`PS5`, `Xbox Series X|S`, `Switch`, `PC`)
@@ -51,7 +51,7 @@ This breakdown is written for readers who already know the `Captain Tsubasa` ani
 
 ## 🛠️ Official Facts
 
-Start with the official Bandai Namco page. At this stage, it is the most reliable source for release-window, platform, and publisher-facing metadata.
+The initial [February 5, 2026 announcement](https://en.bandainamcoent.eu/captain-tsubasa/news/captain-tsubasa-2-world-fighters-launching-2026) provides the historical context below. Consult the current game page for later updates.
 
 Source links:
 
@@ -59,7 +59,7 @@ Source links:
 - [Captain Tsubasa Fandom Wiki page](https://captaintsubasa.fandom.com/wiki/Captain_Tsubasa_2:_World_Fighters)
 - [Announcement Trailer (YouTube)](https://youtu.be/oXf50MRXfM8)
 
-Confirmed on the official page:
+Listed on the official page at the time:
 
 - Title: `CAPTAIN TSUBASA 2: WORLD FIGHTERS`
 - Release window: `2026`
@@ -68,13 +68,13 @@ Confirmed on the official page:
 - Feature tag shown: `Single-player`
 - Platforms shown: `PlayStation 5`, `Xbox Series X|S`, `Steam`, `Nintendo Switch`
 
-The page also includes wishlist/store entry points, media assets, and a news card tied to the reveal announcement dated `February 5, 2026`.
+The original reveal was dated `February 5, 2026`.
 
 ---
 
 ## 🛠️ Gameplay Pitch
 
-Even without a full gameplay breakdown, the wording on the official page is enough to outline the intended player experience.
+The initial announcement outlined the intended player experience:
 
 The official overview highlights:
 
@@ -84,7 +84,7 @@ The official overview highlights:
 
 The feature section adds more detail:
 
-- `150+` cutscenes/move highlights on the pitch
+- More than `150` animated special moves on the pitch
 - New and improved on-field action for passing, dribbling, tackling, and blocking
 - A new goalkeeper-versus-shooter interaction system for super shots and blocks
 
@@ -94,7 +94,7 @@ Taken together, these points suggest a cinematic arcade formula that leans into 
 
 ## 🛠️ Community References
 
-The Fandom page is useful as a fast-moving reference hub, but it should still be treated as a secondary source until the official site and storefront pages publish fuller details.
+The Fandom page is a secondary reference hub; check important details against the official site and storefronts.
 
 As of `February 26, 2026`, the Fandom page is helpful for tracking updates, but several areas still appear to be in-progress:
 
@@ -106,18 +106,18 @@ That is normal for a newly announced title. Use the wiki to monitor changes, but
 
 ---
 
-## 🧪 Key Unknowns
+## 🧪 Questions at Announcement
 
-Reveal pages usually lock in the marketing pitch first, while the most purchase-relevant details arrive later. These are the key items to watch next.
+In February 2026, the announcement left these purchase-relevant questions open. The release date and editions have since been announced; consult current storefronts for the remaining details.
 
-- Exact release date (official page currently shows `2026` only)
+- Exact release date (the announcement showed only `2026`)
 - Full mode list (single-player is listed, but online/local modes need explicit confirmation)
 - Pricing and edition breakdowns by platform/store
 - Performance targets on `Switch` vs `PS5/Xbox Series X|S/PC`
 - Monetization details (the official page already shows ESRB interactive notice for `In-Game Purchases`)
 - Region-specific availability and language support
 
-The official page also lists ESRB-related descriptors such as `Mild Violence` and `Mild Language`, which helps set early expectations for the U.S. rating context.
+The official page also listed ESRB-related descriptors such as `Mild Violence` and `Mild Language` for the U.S. rating context.
 
 ---
 
@@ -130,7 +130,7 @@ If you want to stay updated without chasing every rumor, this order keeps the si
 3. Community wiki/Fandom page for aggregated roster/team/story references
 4. Store pages (`Steam`, console storefronts) for pricing, edition, and system requirement updates
 
-If you plan to buy at launch, wishlist the game on your preferred platform and re-check the official page after each trailer or news drop.
+Before buying, check the current store listing for your region and platform.
 
 ---
 
@@ -160,7 +160,7 @@ This media section is split into two parts so you can quickly check the official
 
 ### Gallery
 
-This gallery gives you a quick visual read on the game’s art direction, character presentation, and match effects while the official rollout is still in its early phase.
+This gallery shows the art direction, character presentation, and match effects from the early rollout.
 
 Source gallery: [Captain Tsubasa Fandom Wiki page](https://captaintsubasa.fandom.com/wiki/Captain_Tsubasa_2:_World_Fighters)
 
@@ -211,4 +211,4 @@ Source gallery: [Captain Tsubasa Fandom Wiki page](https://captaintsubasa.fandom
 
 ## 🏁 Conclusion
 
-Based on the current reveal materials, `Captain Tsubasa 2: World Fighters` looks like a significantly bigger anime arcade football release with broad platform coverage, a large roster, and a more cinematic gameplay pitch. The practical next step is to track the official Bandai Namco page for the exact release date and full mode breakdown before choosing a launch platform.
+The reveal presented `Captain Tsubasa 2: World Fighters` as a cinematic arcade football game with a large roster. The game has since launched; check current official and regional store listings for editions, modes, and availability.

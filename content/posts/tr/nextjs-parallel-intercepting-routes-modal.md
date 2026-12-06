@@ -49,6 +49,7 @@ app/
 │       └── page.tsx
 └── @modal/
     ├── default.tsx
+    ├── page.tsx
     ├── [...catchAll]/
     │   └── page.tsx
     └── (.)photos/
@@ -174,7 +175,7 @@ export default function RootLayout({ children, modal }: { children: ReactNode; m
 }
 ```
 
-Slot'un varsayılan ve catch-all sayfaları bilerek küçük tutulur.
+Slot'un varsayılan ve eşleşen sayfaları bilerek küçük tutulur. İlk örneği `app/@modal/default.tsx` konumuna, ikinci örneği hem `app/@modal/page.tsx` hem de `app/@modal/[...catchAll]/page.tsx` konumuna koyun. `[...catchAll]` `/` ile eşleşmediği için ayrı root sayfası gereklidir.
 
 ```tsx filename="default.tsx"
 export default function DefaultModalSlot() {
@@ -252,7 +253,7 @@ import styles from './photo-modal.module.css';
 export function PhotoModal({ children }: { children: ReactNode }) {
   return (
     <div className={styles.backdrop}>
-      <section className={styles.dialog} role="dialog" aria-modal="true" aria-labelledby="photo-title">
+      <section className={styles.dialog} role="dialog" aria-labelledby="photo-title">
         <Link className={styles.close} href="/photos">
           Close photo
         </Link>
@@ -263,7 +264,7 @@ export function PhotoModal({ children }: { children: ReactNode }) {
 }
 ```
 
-Üretim modalında odağı dialog içine taşıyın, klavye odağını modalda tutun, kapanınca odağı geri verin ve Escape desteği ekleyin.
+Bu örnek route davranışını gösterir; erişilebilir bir modal değildir, çünkü klavye odağı arka plana ulaşabilir. Arka plan etkisizleştirilmediği için `aria-modal="true"` bilerek kullanılmamıştır. Modal olarak kullanmadan önce arka planı etkisizleştiren, odağı içeri taşıyıp tutan, kapanınca geri veren ve Escape desteği sağlayan erişilebilir bir dialog uygulaması kullanın.
 
 ## 🧪 Adım 5: Yumuşak ve Doğrudan Navigasyonu Sınayın
 
@@ -273,7 +274,7 @@ Uygulamayı Node.js sunucu dağıtımıyla çalıştırıp şu durumları kontro
 - Tarayıcının geri düğmesini kullanın. Dialog kapanmalı, galeri açık kalmalıdır.
 - İleri düğmesini kullanın. Fotoğraf dialog'u yeniden açılmalıdır.
 - `/photos/lake` adresini yeni sekmede açın veya sayfayı yenileyin. Overlay olmadan tam detay sayfası görünmelidir.
-- Modalın içinden başka route'a gidin. Catch-all slot overlay'i kapatmalıdır.
+- “Close photo” bağlantısını seçin. `/photos` için catch-all slot overlay'i kapatmalıdır. Uygulamanıza `/` bağlantısı eklerseniz slot'un root sayfası da overlay'i kapatmalıdır.
 
 Proje `output: 'export'` kullanıyorsa bu deseni orada etkinleştirmeyin: Next.js, Intercepting Routes'u statik dışa aktarımda desteklenmeyen özellikler arasında listeler. Eğitim için sunucu dağıtımı kullanın veya route yakalamaya bağlı olmayan client-side dialog oluşturun.
 

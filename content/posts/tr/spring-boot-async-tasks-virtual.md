@@ -34,22 +34,19 @@ Spring Boot 3.2 ve üzeri sürümler, JDK 21’in sanal thread desteğini otomat
 
 ## 🌟 Neden Spring Boot'ta Sanal Thread Kullanmalıyız?
 
-Bu bölümde Neden Spring Boot'ta Sanal Thread Kullanmalıyız? konusunu netleştirip uygulamada kullanacağınız temel noktaları özetliyoruz.
-
 - Hafif Maliyet: Sanal thread’ler, geleneksel platform thread’lere kıyasla çok daha az kaynak kullanır.
-- Bloklamasız: `@Async` ile işaretlenen metodlar ana thread’i meşgul etmeden çalışır.
-- Yüksek Ölçeklenebilirlik: Binlerce concurrent iş yükünü düşük bellek ayak iziyle yönetir.
-- Basit Konfigürasyon: Tek bir özellik (property) ekleyerek tüm executor ve scheduler’ları sanal thread’li yapar.
+- Asenkron yürütme: `@Async` işi executor'a aktarır; işin kendisi yine bloklayıcı olabilir.
+- Kapasite: Veritabanı bağlantıları, uzak servisler ve CPU sınırlı kaynaklardır.
+- Basit varsayılan: Özel executor tarafından geçersiz kılınmadığında Boot executor'ı tek bir özellikle etkinleştirilir.
 
 ---
 
 ## 📋 Gereksinimler
 
-Bu bölümde Gereksinimler konusunu netleştirip uygulamada kullanacağınız temel noktaları özetliyoruz.
-
 - ☕ Java Development Kit (JDK) 21 veya üzeri
 - 📦 Spring Boot 3.2+
 - 🔤 IDE (IntelliJ IDEA, Eclipse vb.)
+- Kotlin örnekleri Spring'in servise proxy uygulayabilmesi için Kotlin Spring derleyici eklentisini gerektirir.
 
 ---
 
@@ -89,11 +86,13 @@ spring:
 spring.threads.virtual.enabled=true
 ```
 
-Bu ayar, aşağıdakileri otomatik yapılandırır:
+Bu ayar, uygun olduğunda ve özel yapılandırmayla değiştirilmediğinde aşağıdakileri etkiler:
 
 - `applicationTaskExecutor` (Async)
 - Task scheduler (`@Scheduled`)
 - HTTP sunucu thread havuzları (Tomcat/Jetty)
+
+Varsayılan proxy modunda yalnızca başka bir bean üzerinden gelen çağrılar yakalanır. Servisin kendi içindeki çağrısı `@Async` anotasyonunu atlar. Sanal thread'ler bloklayıcı işlemleri bloklamasız yapmaz veya downstream eşzamanlılık sınırlarını kaldırmaz.
 
 ---
 
@@ -152,28 +151,37 @@ fun main(args: Array<String>) {
 ```java filename="AsyncVirtualService.java"
 package com.example.async;
 
-import lombok.extern.slf4j.Slf4j;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalTime;
 import java.util.concurrent.CompletableFuture;
 
-@Slf4j
 @Service
 public class AsyncVirtualService {
+    private static final Logger log = LoggerFactory.getLogger(AsyncVirtualService.class);
 
     @Async
     public void runTask() {
         log.info("[{}] Asenkron başlatıldı: {}", LocalTime.now(), Thread.currentThread());
-        try { Thread.sleep(1000); } catch (InterruptedException ignored) {}
+        try { Thread.sleep(1000); } catch (InterruptedException interrupted) {
+            Thread.currentThread().interrupt();
+            return;
+        }
         log.info("[{}] Asenkron tamamlandı: {}", LocalTime.now(), Thread.currentThread());
     }
 
     @Async
-    public CompletableFuture<String> runAndReturn() throws InterruptedException {
-        Thread.sleep(500);
-        return CompletableFuture.completedFuture("Tamamlandı");
+    public CompletableFuture<String> runAndReturn() {
+        try {
+            Thread.sleep(500);
+            return CompletableFuture.completedFuture("Tamamlandı");
+        } catch (InterruptedException interrupted) {
+            Thread.currentThread().interrupt();
+            return CompletableFuture.failedFuture(interrupted);
+        }
     }
 }
 ```
@@ -197,14 +205,22 @@ class AsyncVirtualService {
     @Async
     fun runTask() {
         log.info("[{}] Asenkron başlatıldı: {}", LocalTime.now(), Thread.currentThread())
-        try { Thread.sleep(1000) } catch (_: InterruptedException) {}
+        try { Thread.sleep(1000) } catch (interrupted: InterruptedException) {
+            Thread.currentThread().interrupt()
+            return
+        }
         log.info("[{}] Asenkron tamamlandı: {}", LocalTime.now(), Thread.currentThread())
     }
 
     @Async
     fun runAndReturn(): CompletableFuture<String> {
-        Thread.sleep(500)
-        return CompletableFuture.completedFuture("Tamamlandı")
+        return try {
+            Thread.sleep(500)
+            CompletableFuture.completedFuture("Tamamlandı")
+        } catch (interrupted: InterruptedException) {
+            Thread.currentThread().interrupt()
+            CompletableFuture.failedFuture(interrupted)
+        }
     }
 }
 ```
@@ -223,17 +239,20 @@ Aşağıdaki endpoint’leri kullanarak servis metodlarını tetikleyin:
 ```java filename="AsyncVirtualController.java"
 package com.example.async;
 
-import lombok.RequiredArgsConstructor;
+import java.util.concurrent.CompletableFuture;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 @RestController
 @RequestMapping("/async")
-@RequiredArgsConstructor
 public class AsyncVirtualController {
 
     private final AsyncVirtualService service;
+
+    public AsyncVirtualController(AsyncVirtualService service) {
+        this.service = service;
+    }
 
     @GetMapping("/run")
     public String triggerRun() {
@@ -242,9 +261,8 @@ public class AsyncVirtualController {
     }
 
     @GetMapping("/run-return")
-    public String triggerRunAndReturn() throws Exception {
-        var future = service.runAndReturn();
-        return future.get();
+    public CompletableFuture<String> triggerRunAndReturn() {
+        return service.runAndReturn();
     }
 }
 ```
@@ -258,11 +276,10 @@ import org.springframework.web.bind.annotation.GetMapping
 import org.springframework.web.bind.annotation.RequestMapping
 import org.springframework.web.bind.annotation.RestController
 
-import lombok.RequiredArgsConstructor
+import java.util.concurrent.CompletableFuture
 
 @RestController
 @RequestMapping("/async")
-@RequiredArgsConstructor
 class AsyncVirtualController(private val service: AsyncVirtualService) {
 
     @GetMapping("/run")
@@ -272,15 +289,15 @@ class AsyncVirtualController(private val service: AsyncVirtualService) {
     }
 
     @GetMapping("/run-return")
-    @Throws(Exception::class)
-    fun triggerRunAndReturn(): String {
-        val future = service.runAndReturn()
-        return future.get()
+    fun triggerRunAndReturn(): CompletableFuture<String> {
+        return service.runAndReturn()
     }
 }
 ```
 
 :::
+
+`/run` yanıtı işin başarıyla tamamlandığını değil, executor'a gönderildiğini gösterir; hataları gözlemlemek için `AsyncUncaughtExceptionHandler` yapılandırın veya future kullanın. Diğer endpoint, istek thread'ini `get()` ile bekletmek yerine future'ı Spring MVC'ye döndürür.
 
 ---
 
@@ -315,4 +332,4 @@ curl http://localhost:8080/async/run-return
 
 ## 🏁 Sonuç
 
-Artık Spring Boot Sanal Thread’li Asenkron Görevler için üretim odaklı bir Spring Boot temeliniz var. Sonraki adımda ayarları kendi domainine uyarlayıp test ve gözlemlenebilirlik katmanını ekleyerek gerçek trafik altında doğrulayın.
+Örnekte sanal thread'ler etkinleştirilip `@Async` metotları REST endpoint'leri üzerinden çağrılıyor. Her isteğin ardından görevin çalışmasını loglardan takip edebilirsiniz.

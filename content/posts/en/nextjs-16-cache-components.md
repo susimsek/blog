@@ -1,5 +1,5 @@
 ---
-title: 'Next.js 16 Cache Components: use cache, cacheLife, and cacheTag'
+title: 'Caching with Next.js 16 Cache Components'
 publishedDate: '2026-12-05'
 category:
   id: programming
@@ -52,7 +52,7 @@ const nextConfig: NextConfig = {
 export default nextConfig;
 ```
 
-Restart the development server after changing configuration. Cache Components is an opt-in model: the `use cache` directive below will not work as intended if the option is absent. If your project uses `output: 'export'`, use a server deployment for this example instead; the static export cannot execute its Server Action or on-demand revalidation endpoint. See the official [static export guide](https://nextjs.org/docs/app/guides/static-exports).
+Restart the development server after changing configuration. Cache Components is an opt-in model: the `use cache` directive below will not work as intended if the option is absent. If your project uses `output: 'export'`, use a server deployment for this example instead; the static export cannot execute its Server Action or on-demand revalidation. See the official [static export guide](https://nextjs.org/docs/app/guides/static-exports).
 
 ## 🛠️ Step 2: Cache a Shared Data Snapshot
 
@@ -176,6 +176,8 @@ This split keeps arbitrary search text out of the cache key because filtering is
 
 Create `app/actions.ts`. A Server Action is a useful place to mark the shared entry stale after an editorial update or when an operator requests a refresh. This demo does not mutate the public sample API; it shows the invalidation signal only. In a real app, call it after the source write succeeds, not before.
 
+This action is deliberately unauthenticated for a local demonstration: anyone who can invoke it can repeatedly invalidate the shared cache. Before deployment, authenticate and authorize the operator inside the action, and apply an appropriate rate limit. Hiding the button alone does not protect the action.
+
 ```typescript filename="actions.ts"
 'use server';
 
@@ -199,7 +201,7 @@ pnpm build
 pnpm start
 ```
 
-Expected: the build completes, the server prints its local URL, and `/` shows up to eight article titles plus a snapshot timestamp. Search with `/?q=next`; the list should narrow to titles containing “next”, while the snapshot timestamp stays the same. This demonstrates that the query filters a cached shared result instead of producing a separate remote fetch.
+Expected: the build completes, the server prints its local URL, and `/` shows up to eight article titles plus a snapshot timestamp. Search for a word from one of those titles; the list should narrow while the snapshot timestamp stays the same, provided the entry has not revalidated in the meantime. A timestamp alone does not prove the upstream request count; use the server-side log described below to observe cache execution.
 
 Select “Refresh cached data”. The action marks `sample-blog-posts` stale. With `'max'`, the first render can still show the existing timestamp because refresh runs on demand in the background. Visit the page again after that refresh completes; the timestamp should advance. The article titles may remain unchanged because the public source may not have changed. A successful invalidation means the cached function becomes eligible to run again, not that it edits upstream data.
 

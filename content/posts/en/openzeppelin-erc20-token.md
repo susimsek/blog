@@ -71,7 +71,7 @@ If your generated configuration already has other settings, keep them and add th
 
 ## 🛠️ Step 2: Implement a fixed-supply token
 
-Replace `src/Counter.sol` with `src/WorkshopToken.sol` and add this contract:
+Create `src/WorkshopToken.sol` and add this contract. Leave the scaffold's `src/Counter.sol` in place if its generated script still imports it:
 
 ```solidity filename="WorkshopToken.sol"
 // SPDX-License-Identifier: MIT
@@ -92,7 +92,7 @@ This is a fixed-supply design because there is no callable mint function after d
 
 ## 🧪 Step 3: Test transfers and allowances
 
-Replace `test/Counter.t.sol` with `test/WorkshopToken.t.sol`. The tests below deploy a fresh token for each case, transfer to two test accounts, and verify the resulting integer balances:
+Create `test/WorkshopToken.t.sol`. The tests below deploy a fresh token for each case, transfer to two test accounts, and verify the resulting integer balances:
 
 ```solidity filename="WorkshopToken.t.sol"
 // SPDX-License-Identifier: MIT
@@ -163,14 +163,14 @@ contract WorkshopTokenTest is Test {
 
 `vm.prank(alice)` makes the next call originate from Alice, which lets the test exercise approval as the token holder. The test contract then acts as the spender. OpenZeppelin Contracts 5.x reverts on failed transfers and insufficient allowance rather than returning `false`; the generic `vm.expectRevert()` checks that each invalid operation fails. For more specific assertions, tests can match the standard custom error and its arguments. Foundry documents these tools in its [testing guide](https://getfoundry.sh/forge/tests).
 
-An allowance does not transfer tokens when it is created. It authorizes a spender to call `transferFrom` up to the approved amount; each successful call reduces the remaining allowance by the amount spent. Setting an allowance to zero revokes the current permission. That is why the test checks both account balances and the allowance left after spending.
+An allowance does not transfer tokens when it is created. It authorizes a spender to call `transferFrom` up to the approved amount; in OpenZeppelin, a successful call reduces a finite allowance by the amount spent. The maximum `uint256` allowance is treated as infinite and is not reduced. Setting an allowance to zero revokes the permission once that transaction takes effect; it cannot undo spending already executed. That is why the test checks both account balances and the finite allowance left after spending.
 
 ## 🧪 Step 4: Run the test suite
 
 From the project root, run:
 
 ```bash
-forge test -vv
+forge test --match-contract WorkshopTokenTest -vv
 ```
 
 The expected result is five passing tests and no failures. If compilation fails, check that the source and test filenames match the imports, the OpenZeppelin remapping points to `lib/openzeppelin-contracts/contracts/`, and the selected compiler is Solidity 0.8.24. No network deployment is needed to run these tests.

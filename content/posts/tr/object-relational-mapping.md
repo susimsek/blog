@@ -7,7 +7,7 @@ category:
   color: blue
   icon: code
 updatedDate: '2024-12-17'
-summary: 'Spring Boot kullanarak Java, Kotlin ve Go (Gin) ile PostgreSQL entegrasyonu ve temel CRUD işlemlerini içeren bir ORM tabanlı uygulamanın nasıl kurulacağını öğrenin.'
+summary: 'Java ve Kotlin ile Spring Boot, Go ile Gin kullanarak PostgreSQL destekli ORM ve CRUD API örnekleri oluşturun.'
 thumbnail: '/images/orm-thumbnail.webp'
 readingTime: '3 dk okuma'
 topics:
@@ -100,8 +100,10 @@ spring.jpa.hibernate.ddl-auto=update
 
 Henüz yapmadıysanız, [Spring Initializr](https://start.spring.io/) kullanarak projenizi oluşturun:
 
-1. Spring Web, Spring Data JPA ve PostgreSQL Driver bağımlılıklarını seçin.
+1. Spring Web, Spring Data JPA, PostgreSQL Driver ve Java için Lombok bağımlılıklarını seçin.
 2. Projeyi indirin ve tercih ettiğiniz IDE'ye aktarın.
+
+Önce `demo` veritabanını oluşturun ve yapılandırmadaki veya DSN'deki örnek kimlik bilgilerini değiştirin. Bu ayarlar yalnızca yerel geliştirme içindir; `ddl-auto=update` ve devre dışı TLS, üretim ortamı migration veya güvenlik politikası değildir. Kotlin projesinde Kotlin Spring eklentisi ve Jackson Kotlin modülü de gereklidir.
 
 Go projeleri için:
 
@@ -137,6 +139,7 @@ import lombok.Data;
 
 @Data
 @Entity
+@Table(name = "users")
 public class User {
 
     @Id
@@ -168,14 +171,13 @@ package com.example.demo.controller;
 
 import com.example.demo.entity.User;
 import com.example.demo.repository.UserRepository;
+import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
 
 @RestController
 @RequestMapping("/api/users")
-import lombok.RequiredArgsConstructor;
-
 @RequiredArgsConstructor
 public class UserController {
 
@@ -203,14 +205,15 @@ package com.example.demo.entity
 import jakarta.persistence.*
 
 @Entity
-class User(
+@Table(name = "users")
+open class User(
   @Id
   @GeneratedValue(strategy = GenerationType.IDENTITY)
-  val id: Long = 0,
+  open var id: Long? = null,
 
-  var name: String,
+  open var name: String = "",
 
-  var email: String
+  open var email: String = ""
 )
 ```
 
@@ -270,7 +273,9 @@ func connectDatabase() {
 	}
 
 	DB = db
-	DB.AutoMigrate(&User{})
+	if err := DB.AutoMigrate(&User{}); err != nil {
+		panic(err)
+	}
 }
 
 type User struct {
@@ -291,7 +296,10 @@ import (
 
 func getUsers(c *gin.Context) {
 	var users []User
-	DB.Find(&users)
+	if err := DB.Find(&users).Error; err != nil {
+		c.JSON(500, gin.H{"error": "database query failed"})
+		return
+	}
 	c.JSON(200, users)
 }
 
@@ -301,7 +309,10 @@ func createUser(c *gin.Context) {
 		c.JSON(400, gin.H{"error": err.Error()})
 		return
 	}
-	DB.Create(&user)
+	if err := DB.Create(&user).Error; err != nil {
+		c.JSON(500, gin.H{"error": "database insert failed"})
+		return
+	}
 	c.JSON(201, user)
 }
 
@@ -322,8 +333,6 @@ func main() {
 
 ## ▶️ Uygulamaları Çalıştırma
 
-Bu bölümde Uygulamaları Çalıştırma konusunu netleştirip uygulamada kullanacağınız temel noktaları özetliyoruz.
-
 - Spring Boot:
 
   ```bash
@@ -333,7 +342,7 @@ Bu bölümde Uygulamaları Çalıştırma konusunu netleştirip uygulamada kulla
 - Gin:
 
   ```bash
-  go run main.go
+  go run .
   ```
 
 ---
@@ -360,4 +369,4 @@ curl -X POST http://localhost:8080/api/users \
 
 ## 🏁 Sonuç
 
-Artık Object-Relational Mapping için üretim odaklı bir Spring Boot temeliniz var. Sonraki adımda ayarları kendi domainine uyarlayıp test ve gözlemlenebilirlik katmanını ekleyerek gerçek trafik altında doğrulayın.
+Spring Data JPA ve Gin/GORM örnekleri, kullanıcı kayıtlarını PostgreSQL'e eşleyip HTTP üzerinden sunuyor. Yukarıdaki curl istekleriyle kullanıcı oluşturmayı ve listelemeyi deneyin.

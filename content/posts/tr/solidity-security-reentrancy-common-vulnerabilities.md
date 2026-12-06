@@ -160,10 +160,14 @@ contract ReenteringReceiver {
     receive() external payable {
         if (!attempted) {
             attempted = true;
-            (bool success,) = address(vault).call(
+            (bool success, bytes memory reason) = address(vault).call(
                 abi.encodeCall(vault.withdraw, (1 wei))
             );
             require(!success, "reentry was not blocked");
+            require(
+                keccak256(reason) == keccak256(abi.encodeWithSignature("ReentrancyGuardReentrantCall()")),
+                "unexpected reentry error"
+            );
         }
     }
 }
@@ -191,13 +195,13 @@ contract CreditVaultTest is Test {
     function test_RevertWhen_NonOwnerSweeps() public {
         address stranger = address(0xBEEF);
         vm.prank(stranger);
-        vm.expectRevert(CreditVault.Unauthorized.selector);
+        vm.expectRevert(abi.encodeWithSelector(CreditVault.Unauthorized.selector, stranger));
         vault.sweepSurplus(payable(stranger), 1 wei);
     }
 }
 ```
 
-`forge test -vv` komutunu çalıştırın. İki test de geçmelidir: reentrancy reddedilir, yabancı hesap fazla bakiyeyi çekemez. Foundry [`expectRevert`](https://book.getfoundry.sh/cheatcodes/expect-revert) yetki hatalarını doğrular. Çekim tutarlarını fuzz edin ve keyfi yatırma/çekme dizilerinde `address(vault).balance >= vault.totalCredit()` invariant'ını denetleyin; [Foundry invariant testleri](https://book.getfoundry.sh/forge/invariant-testing) rehberine bakın.
+`forge test -vv` komutunu çalıştırın. İki test de geçmelidir: callback guard'ın tam hata verisini, yetki testi ise özel hatayı çağıran adresiyle birlikte doğrular. Callback'in yalnızca başarısız olması guard'ın çalıştığını kanıtlamaz; CEI de bu ikinci çekimi reddeder. Foundry [`expectRevert`](https://getfoundry.sh/reference/cheatcodes/expect-revert) ile hata verisinin tamamı eşleştirilebilir. Çekim tutarlarını fuzz edin ve keyfi yatırma/çekme dizilerinde `address(vault).balance >= vault.totalCredit()` invariant'ını denetleyin; [Foundry invariant testleri](https://book.getfoundry.sh/forge/invariant-testing) rehberine bakın.
 
 ## 🛠️ Adım 5: Aritmetiği, Dizileri ve Dış Çağrıları Gözden Geçirin
 

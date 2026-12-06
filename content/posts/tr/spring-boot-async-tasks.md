@@ -31,8 +31,6 @@ Spring Boot, `@Async` anotasyonu ile arka planda asenkron görevler çalıştır
 
 ## 🌟 Neden Spring Boot'ta @Async Kullanmalıyız?
 
-Bu bölümde Neden Spring Boot'ta @Async Kullanmalıyız? konusunu netleştirip uygulamada kullanacağınız temel noktaları özetliyoruz.
-
 - Engellenmeyen Çalıştırma: Görevleri ana thread'i bekletmeden çalıştırır.
 - Geliştirilmiş Performans: Bağımsız görevleri paralel olarak yürütür.
 - Daha İyi Ölçeklenebilirlik: Diğer süreçler için kaynakları serbest bırakır.
@@ -120,6 +118,8 @@ fun main(args: Array<String>) {
 
 `@Async` anotasyonunu kullanarak bir asenkron metot tanımlayın.
 
+Kotlin için servisin proxy ile kullanılabilmesi amacıyla `kotlin-spring` derleyici eklentisini içeren bir Spring Initializr projesi kullanın. Metodu aşağıdaki controller gibi başka bir Spring bean üzerinden çağırın; aynı nesnenin içinden yapılan çağrı proxy'yi atlar.
+
 :::tabs
 @tab Java [icon=java]
 
@@ -174,14 +174,16 @@ Bir REST controller oluşturarak asenkron işlemi tetikleyin.
 package com.example.async;
 
 import org.springframework.web.bind.annotation.*;
-import lombok.RequiredArgsConstructor;
 
 @RestController
 @RequestMapping("/async")
-@RequiredArgsConstructor
 public class AsyncController {
 
     private final AsyncTask asyncTask;
+
+    public AsyncController(AsyncTask asyncTask) {
+        this.asyncTask = asyncTask;
+    }
 
     @GetMapping("/run")
     public String triggerAsyncTask() {
@@ -233,8 +235,6 @@ gradle bootRun
 
 ## 🧪 Asenkron Görevi Test Etme
 
-Bu bölümde Asenkron Görevi Test Etme konusunu netleştirip uygulamada kullanacağınız temel noktaları özetliyoruz.
-
 ### Asenkron Görevi Tetikleme:
 
 Bu çağrı ile asenkron akışı tetikleyip görev yürütümünü loglar üzerinden takip edebilirsiniz.
@@ -255,4 +255,4 @@ Asenkron görev çalıştırıldı: 12:00:01
 
 ## 🏁 Sonuç
 
-Artık Spring Boot Asenkron Görevler için üretim odaklı bir Spring Boot temeliniz var. Sonraki adımda ayarları kendi domainine uyarlayıp test ve gözlemlenebilirlik katmanını ekleyerek gerçek trafik altında doğrulayın.
+Controller'ın tetiklediği `@Async` servis metodu ayrı çalışıyor. Görevi istekten bağımsız izlemek için endpoint'i çağırıp konsol çıktısına bakın.

@@ -1,5 +1,5 @@
 ---
-title: 'Solidity Gas Optimization: Storage, Calldata, and Custom Errors'
+title: 'Solidity Gas Optimization with Foundry'
 publishedDate: '2026-12-05'
 category:
   id: programming
@@ -132,7 +132,7 @@ Custom errors typically make revert data more compact than descriptive strings a
 
 ## 🧪 Step 5: Test State Changes and Revert Data
 
-Replace `test/GasAwareVault.t.sol` with these focused tests. They check a successful deposit and partial withdrawal, the exact custom-error payload for an oversized withdrawal, and values returned for both funded and empty addresses.
+Create `test/GasAwareVault.t.sol` with these focused tests. They check a successful deposit and partial withdrawal, the exact custom-error payload for an oversized withdrawal, and values returned for both funded and empty addresses.
 
 ```solidity filename="GasAwareVault.t.sol"
 // SPDX-License-Identifier: MIT
@@ -195,7 +195,7 @@ Run the build, tests, and gas report from the project directory:
 
 ```bash filename="validation.sh"
 forge build
-forge test --gas-report
+forge test --match-contract GasAwareVaultTest --gas-report
 ```
 
 The build should exit successfully. Forge should report three passing tests; the error test must match `InsufficientBalance(1 ether, 2 ether)`, and the batch test must return `1 ether` and `0`. The gas report records the measured functions for this compiler configuration. Foundry’s [test reference](https://www.getfoundry.sh/forge/reference/test) documents the report option.

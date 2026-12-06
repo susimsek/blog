@@ -1,5 +1,5 @@
 ---
-title: 'Sözleşme Durumu, Mapping ve Event’ler: Zincir Üzerinde Oylama Uygulaması'
+title: 'Solidity ile Oylama Sözleşmesi Oluşturma'
 publishedDate: '2026-11-30'
 updatedDate: '2026-11-30'
 category:

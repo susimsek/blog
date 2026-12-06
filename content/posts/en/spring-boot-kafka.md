@@ -34,8 +34,6 @@ Apache Kafka is a distributed event streaming platform that facilitates real-tim
 
 ## 🌟 Why Use Kafka?
 
-In this section, we clarify Why Use Kafka? and summarize the key points you will apply in implementation.
-
 - Scalable Messaging: Handle large volumes of data seamlessly.
 - Fault Tolerance: Ensure data durability and high availability.
 - Real-Time Processing: Process and analyze data in real time.
@@ -51,6 +49,10 @@ In this section, we clarify Why Use Kafka? and summarize the key points you will
 - 📦 Maven or Gradle installed
 - 🔠 A Java IDE (e.g., IntelliJ IDEA, Eclipse)
 - 🔠 Apache Kafka installed and running
+- A Kafka topic named `my-topic` on the broker at `localhost:9092`; create it first or use an existing topic with that name.
+- A Spring Boot 3.4.x project with Spring Web and, for the Java example, Lombok with annotation processing enabled. You can select these in Spring Initializr; use its matching Maven or Gradle project and wrapper.
+
+Select Java or Kotlin when generating the project and use only that language's tab throughout. The generated main application class must be in `com.example.kafka` or a parent package so component scanning finds the examples.
 
 ---
 
@@ -93,8 +95,6 @@ spring.kafka.consumer.properties.spring.json.trusted.packages=*
 
 ## 🛠️ Step 3: Create a Model for JSON Messages
 
-In this section, we clarify Step 3: Create a Model for JSON Messages and summarize the key points you will apply in implementation.
-
 ### Model Class
 
 This model defines the message contract shared across producer, consumer, and controller layers.
@@ -134,8 +134,6 @@ data class Message(
 ---
 
 ## 🛠️ Step 4: Implement Kafka Producer and Consumer
-
-In this section, we clarify Step 4: Implement Kafka Producer and Consumer and summarize the key points you will apply in implementation.
 
 ### Producer Example
 
@@ -254,7 +252,7 @@ public class KafkaController {
     private final KafkaProducer kafkaProducer;
 
     @PostMapping("/publish")
-    public String publishMessage(@RequestParam String topic, @RequestBody Message message) {
+    public String publishMessage(@RequestParam("topic") String topic, @RequestBody Message message) {
         kafkaProducer.sendMessage(topic, message);
         return "Message sent to topic: " + topic;
     }
@@ -275,7 +273,7 @@ import org.springframework.web.bind.annotation.*
 class KafkaController(private val kafkaProducer: KafkaProducer) {
 
     @PostMapping("/publish")
-    fun publishMessage(@RequestParam topic: String, @RequestBody message: Message): String {
+    fun publishMessage(@RequestParam("topic") topic: String, @RequestBody message: Message): String {
         kafkaProducer.sendMessage(topic, message)
         return "Message sent to topic: $topic"
     }
@@ -294,6 +292,8 @@ Run the application using the following command:
 ./mvnw spring-boot:run
 ```
 
+For a Gradle project, use `./gradlew bootRun` instead.
+
 ---
 
 ## 🧪 Testing the API
@@ -301,13 +301,15 @@ Run the application using the following command:
 You can test the Kafka Producer endpoint using cURL or Postman:
 
 ```bash
-curl -X POST "http://localhost:8080/kafka/publish" \
+curl -X POST "http://localhost:8080/kafka/publish?topic=my-topic" \
 -H "Content-Type: application/json" \
 -d '{"id": "123", "content": "Hello Kafka!"}'
 ```
+
+The endpoint should respond with `Message sent to topic: my-topic`, and the consumer should log the message. The producer sends asynchronously, so the HTTP response alone does not confirm that Kafka persisted it; check the consumer output and broker connectivity.
 
 ---
 
 ## 🏁 Conclusion
 
-You now have a practical Spring Boot Kafka Integration implementation with a clear, production-friendly Spring Boot structure. As a next step, adapt configuration and tests to your own domain, then validate behavior under realistic traffic and failure scenarios.
+The producer publishes JSON messages to Kafka, and the consumer reads them from the configured topic. Send a request to the controller and inspect the consumer output.

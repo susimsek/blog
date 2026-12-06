@@ -1,5 +1,5 @@
 ---
-title: 'Persistent Data in Kubernetes: StatefulSets, PVCs, and StorageClasses'
+title: 'Persistent Storage with Kubernetes StatefulSets'
 publishedDate: '2026-11-27'
 category:
   id: programming
@@ -112,12 +112,16 @@ Read the file created on the volume, delete only the Pod, then wait for its repl
 ```bash
 kubectl exec ledger-0 -- cat /data/marker.txt
 kubectl delete pod ledger-0
+for i in $(seq 1 120); do
+  kubectl get pod ledger-0 >/dev/null 2>&1 && break
+  sleep 1
+done
 kubectl wait --for=condition=Ready pod/ledger-0 --timeout=120s
 kubectl exec ledger-0 -- cat /data/marker.txt
 kubectl get pvc data-ledger-0
 ```
 
-The StatefulSet controller recreates `ledger-0`, and the same `data-ledger-0` claim is mounted again. The timestamp printed before deletion should match the one printed afterward, and the PVC should still be `Bound`. This demonstrates persistence across Pod replacement; it does not test node failure, storage failure, or restoration from backup.
+The bounded loop gives the controller time to recreate `ledger-0` before waiting for readiness; if it never appears, inspect the StatefulSet and its events. The same `data-ledger-0` claim is mounted again. The timestamp printed before deletion should match the one printed afterward, and the PVC should still be `Bound`. This demonstrates persistence across Pod replacement; it does not test node failure, storage failure, or restoration from backup.
 
 ## 🛠️ Step 4: Understand the Boundaries
 
@@ -135,6 +139,13 @@ These Kubernetes references describe the workload, claim, and storage-class beha
 - [Persistent Volumes and PersistentVolumeClaims](https://kubernetes.io/docs/concepts/storage/persistent-volumes/)
 - [StorageClasses](https://kubernetes.io/docs/concepts/storage/storage-classes/)
 - [Headless Services](https://kubernetes.io/docs/concepts/services-networking/service/#headless-services)
+
+When finished, remove the demo StatefulSet and Service. The claim is retained by default; inspect its contents and the volume's reclaim policy before deciding whether to delete it separately.
+
+```bash
+kubectl delete -f ledger.yaml
+kubectl get pvc data-ledger-0
+```
 
 ---
 

@@ -1,5 +1,5 @@
 ---
-title: 'Docker Compose for Local Development: App, PostgreSQL, and Redis'
+title: 'A Local Development Stack with Docker Compose'
 publishedDate: '2026-12-05'
 category:
   id: programming
@@ -191,7 +191,6 @@ services:
       - '127.0.0.1:3000:3000'
     volumes:
       - ./src:/app/src
-      - /app/node_modules
     depends_on:
       db:
         condition: service_healthy
@@ -231,7 +230,7 @@ The doubled dollar signs in the PostgreSQL health check defer variable expansion
 
 Both databases keep their ports off the host. This reduces accidental exposure and avoids collisions with locally installed services. The app port binds only to `127.0.0.1`, so it is reachable from your machine but not from other machines on the network. The Redis image's [official guidance](https://hub.docker.com/_/redis) warns against exposing an unauthenticated Redis server beyond a trusted environment.
 
-The mounts have different jobs: `./src:/app/src` reflects host edits inside the app container, while the anonymous `/app/node_modules` volume keeps host dependencies from hiding the Linux dependencies installed in the image. `postgres_data` and `redis_data` preserve service data when Compose replaces the containers. Editing source does not require an image rebuild; changing the dependency manifest does.
+The `./src:/app/src` bind mount reflects host edits inside the app container without hiding `/app/node_modules` from the image. `postgres_data` and `redis_data` preserve service data when Compose replaces the containers. Editing source does not require an image rebuild; changing the dependency manifest does.
 
 ## 🧪 Step 5: Validate and Start the Stack
 

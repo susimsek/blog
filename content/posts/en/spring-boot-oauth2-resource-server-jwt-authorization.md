@@ -183,6 +183,8 @@ The resource server obtains public keys from the issuer's JWK Set. Providers can
 
 Keep Spring Security's generic bearer error responses unless there is a clear API contract for custom JSON. Invalid or missing credentials should remain `401`; a valid identity without permission should remain `403`, as described in [RFC 6750](https://www.rfc-editor.org/rfc/rfc6750). Do not return decoder exceptions, issuer metadata, raw tokens, or sensitive claims to clients or logs. Log a request correlation ID and a sanitized failure category instead.
 
+---
+
 ## 🏁 Conclusion
 
 This resource server verifies issuer, signature, time claims, and API audience before translating OAuth scopes into route and method authorities. As a production hardening next step, run integration tests against your real identity-provider configuration and rehearse overlapping-key rotation before deploying a signing-key change.

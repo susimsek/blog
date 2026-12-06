@@ -17,7 +17,7 @@ A command-line tool becomes hard to operate when every option is global and conf
 
 ## 🌟 Make Configuration Precedence Visible
 
-The example uses this order: built-in defaults, JSON file, environment variables, then explicitly supplied flags. The final value is validated once before the server starts. Keeping that policy in one function makes local runs and deployments behave consistently.
+The example uses this order: built-in defaults, JSON file, environment variables, then nonempty flags. The final value is validated once before the server starts. Keeping that policy in one function makes local runs and deployments behave consistently.
 
 The standard `flag` package does not create subcommands automatically. The program selects a command from the first argument and parses the remaining arguments with that command's `flag.FlagSet`.
 
@@ -69,9 +69,12 @@ func loadConfig(path, addressFlag, timeoutFlag string) (serverConfig, error) {
 
 		decoder := json.NewDecoder(file)
 		decoder.DisallowUnknownFields()
-		var values fileConfig
+		var values *fileConfig
 		if err := decoder.Decode(&values); err != nil {
 			return serverConfig{}, fmt.Errorf("decode config: %w", err)
+		}
+		if values == nil {
+			return serverConfig{}, errors.New("config must be a JSON object")
 		}
 		var extra any
 		if err := decoder.Decode(&extra); err != io.EOF {
@@ -123,7 +126,7 @@ func loadConfig(path, addressFlag, timeoutFlag string) (serverConfig, error) {
 }
 ```
 
-This first part of `main.go` defines the configuration loader. An absent or empty setting keeps the value from the previous layer; an invalid duration or unknown JSON field stops startup with an error.
+This first part of `main.go` defines the configuration loader. Empty JSON and flag values leave the previous layer unchanged. A present environment variable overrides the previous layer even when empty: an empty address fails final validation unless a nonempty flag replaces it, while an empty or invalid timeout fails immediately during parsing. Unknown JSON fields and a `null` document also stop startup.
 
 ## 🛠️ Step 2: Add Independent Subcommands
 
@@ -206,7 +209,15 @@ Create a small JSON file. Command-line settings override the file and environmen
 
 Start the server with `go run . serve -config server.json -addr :9090`. The startup log should show `address=:9090 read_header_timeout=3s`; `curl -i http://localhost:9090/healthz` should return `200` and `ok`. An environment override such as `BLOG_ADDRESS=:7070` takes precedence over the JSON file but is still overridden by `-addr`.
 
-Run `go run . version` to print `blogctl dev`. Run `go run . serve -read-header-timeout invalid` to confirm the program reports a duration parsing error and exits with status `2` instead of starting with an unsafe default.
+Run `go run . version` to print `blogctl dev`. To verify the program's own exit status, build and run the binary:
+
+```bash
+go build -o blogctl .
+./blogctl serve -read-header-timeout invalid
+echo $?
+```
+
+The program reports a duration parsing error and exits with status `2`. With `go run`, the Go command itself reports the program's failure and exits with status `1`.
 
 ## 🛠️ Step 4: Keep the Command Testable
 
@@ -221,6 +232,7 @@ func TestLoadConfigPrecedence(t *testing.T) {
 	}
 
 	t.Setenv("BLOG_ADDRESS", ":7070")
+	t.Setenv("BLOG_READ_HEADER_TIMEOUT", "7s")
 	cfg, err := loadConfig(path, ":9090", "2s")
 	if err != nil {
 		t.Fatal(err)
@@ -231,7 +243,21 @@ func TestLoadConfigPrecedence(t *testing.T) {
 }
 ```
 
-Add `os`, `path/filepath`, `testing`, and `time` to the test imports. Run `go test ./...`; the test should pass and demonstrate that explicit flags win over both the environment and the file.
+Add `os`, `path/filepath`, `testing`, and `time` to the test imports. Add this test to the same file to check the JSON root:
+
+```go filename="main_test.go"
+func TestLoadConfigRejectsNull(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "server.json")
+	if err := os.WriteFile(path, []byte("null"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := loadConfig(path, "", ""); err == nil {
+		t.Fatal("expected null configuration to be rejected")
+	}
+}
+```
+
+Run `go test ./...`; both tests should pass.
 
 ---
 

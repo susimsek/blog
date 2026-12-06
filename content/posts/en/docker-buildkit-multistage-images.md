@@ -58,13 +58,13 @@ COPY go.mod go.sum ./
 RUN --mount=type=cache,target=/go/pkg/mod go mod download
 
 COPY . .
-RUN --mount=type=cache,target=/root/.cache/go-build \\
-    CGO_ENABLED=0 GOOS=linux go build -trimpath \\
+RUN --mount=type=cache,target=/root/.cache/go-build \
+    CGO_ENABLED=0 GOOS=linux go build -trimpath \
       -ldflags="-s -w" -o /out/app ./cmd/server
 
 FROM alpine:3.22 AS runtime
-RUN apk add --no-cache ca-certificates \\
-    && addgroup -S app \\
+RUN apk add --no-cache ca-certificates \
+    && addgroup -S app \
     && adduser -S -G app app
 COPY --from=build --chown=app:app /out/app /usr/local/bin/app
 USER app
@@ -90,7 +90,7 @@ Inspect the configured user and verify that the final stage does not contain the
 
 ```bash
 docker image inspect --format='{{.Config.User}}' demo-api:local
-docker run --rm --entrypoint /bin/sh demo-api:local \\
+docker run --rm --entrypoint /bin/sh demo-api:local \
   -c 'if command -v go >/dev/null; then exit 1; else echo "Go toolchain absent"; fi'
 ```
 
@@ -101,8 +101,8 @@ If the image fails to start, check that the build output path matches the main p
 Start the service and call its health endpoint if it provides one. The application should respond through the published port, while the runtime image remains independent of the compiler and source tree.
 
 ```bash
-docker run --rm --name demo-api \\
-  --publish 127.0.0.1:8080:8080 \\
+docker run --rm --name demo-api \
+  --publish 127.0.0.1:8080:8080 \
   demo-api:local
 ```
 

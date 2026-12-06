@@ -160,13 +160,13 @@ describe('Box UUPS upgrade', function () {
 
     const implementation = await BoxV1.deploy();
     await implementation.waitForDeployment();
-    await expect(implementation.initialize(7n, owner.address)).to.be.reverted;
+    await expect(implementation.initialize(7n, owner.address)).to.revert(ethers);
 
     const proxy = await upgradesApi.deployProxy(BoxV1, [41n, owner.address], { kind: 'uups' });
     const proxyAddress = await proxy.getAddress();
 
     expect(await proxy.value()).to.equal(41n);
-    await expect(proxy.initialize(99n, owner.address)).to.be.reverted;
+    await expect(proxy.initialize(99n, owner.address)).to.revert(ethers);
 
     await upgradesApi.validateUpgrade(proxyAddress, BoxV2, { kind: 'uups' });
     const upgraded = await upgradesApi.upgradeProxy(proxyAddress, BoxV2, { kind: 'uups' });
@@ -178,8 +178,9 @@ describe('Box UUPS upgrade', function () {
 
     const nextImplementation = await BoxV2.deploy();
     await nextImplementation.waitForDeployment();
-    await expect(upgraded.connect(outsider).upgradeToAndCall(await nextImplementation.getAddress(), '0x')).to.be
-      .reverted;
+    await expect(upgraded.connect(outsider).upgradeToAndCall(await nextImplementation.getAddress(), '0x')).to.revert(
+      ethers,
+    );
   });
 });
 ```
@@ -247,7 +248,23 @@ main().catch(error => {
 });
 ```
 
-Configure the intended network and signer in Hardhat before running deployment commands. The upgrade should keep the proxy address and report `Preserved value: 41`. A storage-layout incompatibility should stop validation; do not silence it with `unsafeSkipStorageCheck`. For a multisig or governance-controlled owner, use `prepareUpgrade` to validate and deploy the implementation separately, then submit the authorized UUPS call through that governance system. See the [Hardhat Upgrades API](https://docs.openzeppelin.com/upgrades-plugins/api-hardhat-upgrades#validateupgrade) for the exact options and behavior.
+Save the scripts as `scripts/deploy-box.ts` and `scripts/upgrade-box.ts`. For a local rehearsal, start a persistent development node in a separate terminal and leave it running:
+
+```bash
+npx hardhat node
+```
+
+In the project terminal, deploy to that node, set `BOX_PROXY_ADDRESS` to the printed proxy address, and run the upgrade against the same node:
+
+```bash
+npx hardhat run scripts/deploy-box.ts --network localhost
+export BOX_PROXY_ADDRESS=0xYourDeployedProxyAddress
+npx hardhat run scripts/upgrade-box.ts --network localhost
+```
+
+Replace the placeholder with the actual address before the upgrade. Separate default simulated runs do not share chain state; keeping the local node running preserves the deployed proxy between commands. The upgrade should keep the proxy address and report `Preserved value: 41`. Stop the node after testing; its development accounts and keys are public test data and must not be used on public networks.
+
+For a test network, configure the intended network and signer in Hardhat and use that same network for both commands. A storage-layout incompatibility should stop validation; do not silence it with `unsafeSkipStorageCheck`. For a multisig or governance-controlled owner, use `prepareUpgrade` to validate and deploy the implementation separately, then submit the authorized UUPS call through that governance system. See the [Hardhat Upgrades API](https://docs.openzeppelin.com/upgrades-plugins/api-hardhat-upgrades#validateupgrade) for the exact options and behavior.
 
 ## 🛠️ Step 6: Compare proxy tradeoffs and harden operations
 

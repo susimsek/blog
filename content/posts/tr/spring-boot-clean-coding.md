@@ -49,6 +49,8 @@ Temiz kodlama ilkelerini benimsemek şu faydaları sağlar:
 - 🔤 Bir Java IDE (IntelliJ IDEA, Eclipse vb.)
 - 🛠️ Spring Boot temel bilgilerine hakimiyet
 
+`com.example.cleanproject` paketinde Spring Web, Spring Data JPA ve H2 Database bağımlılıkları bulunan mevcut bir Spring Boot 3.x projesiyle başlayın. Aynı projede iki dili karıştırmak yerine örneklerin tamamında Java veya Kotlin seçin. Alt paketlerin taranması için ana uygulama sınıfı `com.example.cleanproject` paketinde olmalıdır. Kotlin için Kotlin reflection, Jackson Kotlin modülü ve `kotlin-spring` derleyici eklentisi gerekir. Aşağıdaki parçalar, projeye eklenecek bileşenlerdir; tam bir build dosyası değildir.
+
 ---
 
 ## 🛠️ Adım 1: Projenizi Yapılandırın
@@ -92,29 +94,54 @@ Lombok, Java'daki gereksiz kodu azaltarak sınıflarınızı daha kısa ve okuna
 </dependency>
 ```
 
+Spring Boot parent `lombok.version` değerini yönetirken, JDK 23 ve sonrasında da annotation processing çalışması için Maven compiler eklentisini açıkça yapılandırın:
+
+```xml filename="pom.xml"
+<build>
+  <plugins>
+    <plugin>
+      <groupId>org.apache.maven.plugins</groupId>
+      <artifactId>maven-compiler-plugin</artifactId>
+      <configuration>
+        <annotationProcessorPaths>
+          <path>
+            <groupId>org.projectlombok</groupId>
+            <artifactId>lombok</artifactId>
+            <version>${lombok.version}</version>
+          </path>
+        </annotationProcessorPaths>
+      </configuration>
+    </plugin>
+  </plugins>
+</build>
+```
+
+Projede zaten `build` bölümü varsa bu yapılandırmayı mevcut bölüme ekleyin. Spring Boot parent kullanılmıyorsa Lombok sürümünü açıkça yönetin.
+
 - Gradle:
 
 ```groovy filename="build.gradle"
-provided 'org.projectlombok:lombok'
+compileOnly 'org.projectlombok:lombok'
 annotationProcessor 'org.projectlombok:lombok'
 ```
 
 ### Örnek: Lombok ile Entity
 
-Aşağıdaki örnek, Örnek: Lombok ile Entity için pratik bir bağlam sunar ve doğrudan uygulanabilir.
+Değişebilir entity alanlarından equality ve string metotları üretmek yerine açık getter ve setter kullanın. Tablo adı, H2'nin ayrılmış `USER` sözcüğüyle çakışmayı önler.
 
 ```java filename="User.java"
 package com.example.cleanproject.entity;
 
 import jakarta.persistence.*;
-import lombok.Data;
+import lombok.Getter;
+import lombok.Setter;
 import lombok.NoArgsConstructor;
-import lombok.AllArgsConstructor;
 
-@Data
+@Getter
+@Setter
 @NoArgsConstructor
-@AllArgsConstructor
 @Entity
+@Table(name = "app_users")
 public class User {
 
     @Id
@@ -129,8 +156,8 @@ public class User {
 
 Faydalar:
 
-- `@Data`, getter, setter, equals, hashCode ve toString metotlarını otomatik olarak oluşturur.
-- `@NoArgsConstructor` ve `@AllArgsConstructor` yapıcı metotları oluşturur.
+- `@Getter` ve `@Setter`, entity eşitliği tanımlamadan erişim metotlarını üretir.
+- `@NoArgsConstructor`, JPA'nın gerektirdiği parametresiz yapıcıyı sağlar.
 
 ---
 
@@ -140,7 +167,7 @@ Kotlin, modern özellikleri ile doğal olarak daha temiz kod yazılmasını sağ
 
 ### Örnek: Kotlin ile Entity
 
-Aşağıdaki örnek, Örnek: Kotlin ile Entity için pratik bir bağlam sunar ve doğrudan uygulanabilir.
+JPA entity'leri parametresiz yapıcıya ihtiyaç duyar; Hibernate, final olmayan entity ve özellikler için proxy oluşturabilir. Bu örnek, değişebilir entity durumunda `data class` kullanmak yerine bunları açıkça tanımlar.
 
 ```kotlin filename="User.kt"
 package com.example.cleanproject.entity
@@ -148,19 +175,17 @@ package com.example.cleanproject.entity
 import jakarta.persistence.*
 
 @Entity
-data class User(
-    @Id
+@Table(name = "app_users")
+open class User {
+    @field:Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
-    val id: Long = 0,
-    var name: String,
-    var email: String
-)
+    open var id: Long? = null
+    open var name: String = ""
+    open var email: String = ""
+}
 ```
 
-Kotlin'in Avantajları:
-
-- `data class`, `toString`, `equals` ve `hashCode` metotlarını otomatik olarak oluşturur.
-- Değişmez özellikler (`val`) daha iyi stabilite sağlar.
+Üretilen kimlik başlangıçta `null` olur ve entity kaydedildiğinde atanır. Aşağıdaki DTO ise değer tabanlı eşitliğin uygun olduğu bir `data class` kullanır.
 
 ---
 
@@ -170,7 +195,34 @@ Bileşenleri ayırmak ve test edilebilirliği arttırmak için dependency inject
 
 ### Örnek: Service Katmanı ile DI
 
-Aşağıdaki örnek, Örnek: Service Katmanı ile DI için pratik bir bağlam sunar ve doğrudan uygulanabilir.
+Önce repository arayüzünü ekleyin. Spring Data uygulama başlarken bu arayüzün implementasyonunu oluşturur.
+
+:::tabs
+@tab Java [icon=java]
+
+```java filename="UserRepository.java"
+package com.example.cleanproject.repository;
+
+import com.example.cleanproject.entity.User;
+import org.springframework.data.jpa.repository.JpaRepository;
+
+public interface UserRepository extends JpaRepository<User, Long> {}
+```
+
+@tab Kotlin [icon=kotlin]
+
+```kotlin filename="UserRepository.kt"
+package com.example.cleanproject.repository
+
+import com.example.cleanproject.entity.User
+import org.springframework.data.jpa.repository.JpaRepository
+
+interface UserRepository : JpaRepository<User, Long>
+```
+
+:::
+
+Repository'yi servis yapıcısı üzerinden enjekte edin:
 
 :::tabs
 @tab Java [icon=java]
@@ -218,13 +270,13 @@ class UserService(
 
 ---
 
-## 🛠️ Adım 5: Veri Transferi İçin DTO'ları Kullananın
+## 🛠️ Adım 5: Veri Transferi İçin DTO'ları Kullanın
 
 Data Transfer Object (DTO), domain ve API katmanlarını ayırarak daha iyi kapsülleme sağlar.
 
 ### Örnek: User İçin DTO
 
-Aşağıdaki örnek, Örnek: User İçin DTO için pratik bir bağlam sunar ve doğrudan uygulanabilir.
+Controller her entity'yi bu yanıt DTO'suna dönüştürür; böylece kalıcılık nesneleri API yanıtından ayrılır.
 
 :::tabs
 @tab Java [icon=java]
@@ -233,8 +285,10 @@ Aşağıdaki örnek, Örnek: User İçin DTO için pratik bir bağlam sunar ve d
 package com.example.cleanproject.dto;
 
 import lombok.Data;
+import lombok.AllArgsConstructor;
 
 @Data
+@AllArgsConstructor
 public class UserDTO {
     private String name;
     private String email;
@@ -282,7 +336,9 @@ public class UserController {
 
     @GetMapping
     public List<UserDTO> getAllUsers() {
-        return userService.getAllUsers();
+        return userService.getAllUsers().stream()
+            .map(user -> new UserDTO(user.getName(), user.getEmail()))
+            .toList();
     }
 }
 ```
@@ -304,6 +360,7 @@ class UserController(
 
     @GetMapping
     fun getAllUsers(): List<UserDTO> = userService.getAllUsers()
+        .map { user -> UserDTO(user.name, user.email) }
 }
 ```
 
@@ -313,13 +370,13 @@ class UserController(
 
 ## ▶️ Uygulamayı Çalıştırma
 
-Uygulamayı aşağıdaki komutla çalıştırın:
+Maven projesinin kök dizininde, Maven wrapper varsa çalıştırın:
 
 ```bash
 ./mvnw spring-boot:run
 ```
 
-Postman veya cURL gibi bir aracı kullanarak endpoint'leri test edin.
+Gradle projesinde bunun yerine `./gradlew bootRun` kullanın. Varsayılan gömülü H2 veritabanında başlangıç verisi yoksa aşağıdaki yanıt boş bir dizidir; H2'nin bellekteki verileri uygulama durduğunda kaybolur.
 
 ---
 
@@ -333,8 +390,10 @@ API'yi aşağıdaki cURL komutu ile test edebilirsiniz:
 curl -X GET http://localhost:8080/api/users
 ```
 
+Yeni bir veritabanı için beklenen yanıt: `[]` (HTTP 200).
+
 ---
 
 ## 🏁 Sonuç
 
-Artık Spring Boot Temiz Kodlama Pratikleri için üretim odaklı bir Spring Boot temeliniz var. Sonraki adımda ayarları kendi domainine uyarlayıp test ve gözlemlenebilirlik katmanını ekleyerek gerçek trafik altında doğrulayın.
+Örnek, kalıcılık, servis ve API yanıt türlerini birbirinden ayırır. Gerçek bir dağıtıma uyarlamadan önce uygulama testleri ve kalıcı veritabanı yapılandırması ekleyin.

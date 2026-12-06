@@ -31,8 +31,6 @@ Spring Boot allows developers to easily schedule and execute background tasks us
 
 ## 🌟 Why Use @Scheduled in Spring Boot?
 
-In this section, we clarify Why Use @Scheduled in Spring Boot? and summarize the key points you will apply in implementation.
-
 - Automate Tasks: Run jobs periodically without human interaction.
 - Efficient Resource Usage: Schedule tasks without blocking main threads.
 - Supports Fixed Rate, Fixed Delay, and Cron Expressions.
@@ -52,7 +50,7 @@ Ensure you have the following:
 
 ## 🛠️ Step 1: Add Dependencies
 
-To enable scheduling, you need to include spring-boot-starter-web in your `pom.xml` or `build.gradle` file.
+This example includes `spring-boot-starter-web` in `pom.xml` or `build.gradle` to keep the application running with an embedded web server.
 
 Maven:
 
@@ -70,7 +68,7 @@ implementation 'org.springframework.boot:spring-boot-starter-web'
 ```
 
 > Why `spring-boot-starter-web`?
-> Spring Boot applications using `@Scheduled` need a running Spring Context. Including `spring-boot-starter-web` ensures that the application lifecycle is properly managed.
+> Scheduling itself does not require a web server; a non-web application may use `spring-boot-starter` with an appropriate lifecycle.
 
 ---
 
@@ -186,8 +184,6 @@ The scheduled task will execute every 5 seconds and print a timestamp.
 
 ## 🧪 Testing the Scheduled Task
 
-In this section, we clarify Testing the Scheduled Task and summarize the key points you will apply in implementation.
-
 ### Expected Console Output:
 
 Compare your console logs with this output to quickly confirm the behavior is correct.
@@ -202,4 +198,4 @@ Scheduled task executed at: 12:00:11
 
 ## 🏁 Conclusion
 
-You now have a practical Spring Boot Scheduled Tasks implementation with a clear, production-friendly Spring Boot structure. As a next step, adapt configuration and tests to your own domain, then validate behavior under realistic traffic and failure scenarios.
+The `@Scheduled` example runs tasks at configured intervals. Leave the application running and compare its console output with the expected timing.

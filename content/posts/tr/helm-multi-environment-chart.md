@@ -33,7 +33,7 @@ Bu düzen tek başına iki ortamı eşdeğer yapmaz. Dağıtım hattınız boyun
 ## 📋 Gereksinimler
 
 - `helm` komutuyla erişilebilen Helm CLI.
-- Namespace ve iş yükü oluşturma yetkisine sahip bir Kubernetes kümesine bağlı `kubectl`.
+- Namespace ve iş yükü oluşturma yetkiniz olan geçici bir Kubernetes kümesine bağlı `kubectl`. Yeni `web-dev` ve `web-prod` namespace'leri kullanın; başka bir iş yüküne ait mevcut release'i yükseltmeyin.
 - Kümenin çekebileceği bir container image. Örnek, chart’ın çalıştırılabilmesi için herkese açık `nginx:stable-alpine` image’ını kullanır; üretimde gözden geçirilmiş, değişmez bir image digest’i sabitleyin.
 - YAML ve Kubernetes Deployment’ları hakkında temel bilgi.
 
@@ -173,6 +173,13 @@ Parola, token, özel anahtar veya başka bir kimlik bilgisini `values-dev.yaml`,
 Kimlik bilgilerini yönetilen bir secret store veya şifreleme ve en az ayrıcalıklı RBAC ile korunan bir Kubernetes Secret akışı üzerinden sağlayın. Uygulama bir Secret’a ihtiyaç duyuyorsa chart’ı mevcut Secret’ı referans alacak şekilde uyarlayın ya da secret yönetim controller’ı kullanın; açık metin bilgileri ve çözülmüş secret dosyalarını repoya eklemeyin. Helm release verilerine erişimi de kısıtlayın.
 
 Üretimde ayrıca chart ve image sürümlerini sabitleyin, render edilmiş manifestleri CI’da doğrulayın, kaynak ve erişilebilirlik politikalarını gerçek iş yükü ölçümlerine göre belirleyin ve geri alma sürecini test edin.
+
+İşiniz bitince yalnızca bu laboratuvar için oluşturduğunuz release'leri kaldırın. Helm namespace'leri otomatik olarak silmez:
+
+```bash
+helm uninstall web-dev --namespace web-dev
+helm uninstall web-prod --namespace web-prod
+```
 
 ## 🛠️ İleri Okuma
 

@@ -1,5 +1,5 @@
 ---
-title: 'Docker Networking: Bridge, Port Mapping, and Container DNS'
+title: 'Docker Networking for Connected Containers'
 publishedDate: '2026-12-06'
 category:
   id: programming
@@ -46,12 +46,12 @@ The inspect output should show a bridge driver and an empty container list befor
 Attach the database to the bridge. The optional host mapping below binds PostgreSQL to loopback for a local database client; containers on `app-net` still connect to its internal port `5432`.
 
 ```bash
-docker run --detach \\
-  --name app-db \\
-  --network app-net \\
-  --env POSTGRES_DB=app \\
-  --env POSTGRES_PASSWORD=dev-only-change-me \\
-  --publish 127.0.0.1:5433:5432 \\
+docker run --detach \
+  --name app-db \
+  --network app-net \
+  --env POSTGRES_DB=app \
+  --env POSTGRES_PASSWORD=dev-only-change-me \
+  --publish 127.0.0.1:5433:5432 \
   postgres:19-alpine
 ```
 
@@ -64,7 +64,7 @@ Run a temporary PostgreSQL client on the same network. It resolves `app-db` thro
 The official image performs initialization in the background. If the first check reports that there is no response yet, wait a few seconds and run it again.
 
 ```bash
-docker run --rm --network app-net postgres:19-alpine \\
+docker run --rm --network app-net postgres:19-alpine \
   pg_isready -h app-db -p 5432 -U postgres
 ```
 
@@ -75,10 +75,10 @@ Expected output ends with `accepting connections`. From a host machine, the opti
 Start a small web container and bind its HTTP port to loopback. This mapping makes the web service reachable from the host without binding it to every network interface.
 
 ```bash
-docker run --detach \\
-  --name app-web \\
-  --network app-net \\
-  --publish 127.0.0.1:8080:80 \\
+docker run --detach \
+  --name app-web \
+  --network app-net \
+  --publish 127.0.0.1:8080:80 \
   nginx:alpine
 curl -I http://127.0.0.1:8080
 ```

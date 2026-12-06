@@ -160,10 +160,14 @@ contract ReenteringReceiver {
     receive() external payable {
         if (!attempted) {
             attempted = true;
-            (bool success,) = address(vault).call(
+            (bool success, bytes memory reason) = address(vault).call(
                 abi.encodeCall(vault.withdraw, (1 wei))
             );
             require(!success, "reentry was not blocked");
+            require(
+                keccak256(reason) == keccak256(abi.encodeWithSignature("ReentrancyGuardReentrantCall()")),
+                "unexpected reentry error"
+            );
         }
     }
 }
@@ -191,13 +195,13 @@ contract CreditVaultTest is Test {
     function test_RevertWhen_NonOwnerSweeps() public {
         address stranger = address(0xBEEF);
         vm.prank(stranger);
-        vm.expectRevert(CreditVault.Unauthorized.selector);
+        vm.expectRevert(abi.encodeWithSelector(CreditVault.Unauthorized.selector, stranger));
         vault.sweepSurplus(payable(stranger), 1 wei);
     }
 }
 ```
 
-Run `forge test -vv`. Both tests should pass: reentry is rejected and a stranger cannot sweep surplus. Foundry's [`expectRevert`](https://book.getfoundry.sh/cheatcodes/expect-revert) asserts authorization failures. Add fuzzed withdrawal amounts and an invariant requiring `address(vault).balance >= vault.totalCredit()` after arbitrary deposits and withdrawals; see Foundry's [invariant testing guide](https://book.getfoundry.sh/forge/invariant-testing).
+Run `forge test -vv`. Both tests should pass: the callback checks the exact guard error, while the authorization test matches the custom error and its caller argument. A generic failed callback would not prove the guard ran: CEI alone would also reject this second withdrawal. Foundry's [`expectRevert`](https://getfoundry.sh/reference/cheatcodes/expect-revert) supports matching full revert data. Add fuzzed withdrawal amounts and an invariant requiring `address(vault).balance >= vault.totalCredit()` after arbitrary deposits and withdrawals; see Foundry's [invariant testing guide](https://book.getfoundry.sh/forge/invariant-testing).
 
 ## 🛠️ Step 5: Review Arithmetic, Arrays, and External Calls
 

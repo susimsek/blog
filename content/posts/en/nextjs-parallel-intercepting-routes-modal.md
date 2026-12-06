@@ -48,6 +48,7 @@ app/
 │       └── page.tsx
 └── @modal/
     ├── default.tsx
+    ├── page.tsx
     ├── [...catchAll]/
     │   └── page.tsx
     └── (.)photos/
@@ -173,7 +174,7 @@ export default function RootLayout({ children, modal }: { children: ReactNode; m
 }
 ```
 
-The slot's default and catch-all pages are intentionally small.
+The slot's default and matching pages are intentionally small. Put the first snippet at `app/@modal/default.tsx`; use the second at both `app/@modal/page.tsx` and `app/@modal/[...catchAll]/page.tsx`. The separate root page is necessary because `[...catchAll]` does not match `/`.
 
 ```tsx filename="default.tsx"
 export default function DefaultModalSlot() {
@@ -251,7 +252,7 @@ import styles from './photo-modal.module.css';
 export function PhotoModal({ children }: { children: ReactNode }) {
   return (
     <div className={styles.backdrop}>
-      <section className={styles.dialog} role="dialog" aria-modal="true" aria-labelledby="photo-title">
+      <section className={styles.dialog} role="dialog" aria-labelledby="photo-title">
         <Link className={styles.close} href="/photos">
           Close photo
         </Link>
@@ -262,7 +263,7 @@ export function PhotoModal({ children }: { children: ReactNode }) {
 }
 ```
 
-In a production modal, trap focus, move focus into the dialog when it opens, restore it after close, and support Escape.
+This is a routing demonstration, not an accessible modal: keyboard focus can still reach the background. It intentionally omits `aria-modal="true"` because the background is not inert. Before using it as a modal, use an accessible dialog implementation that makes the background inert, moves and traps focus, restores focus after close, and supports Escape.
 
 ## 🧪 Step 5: Check Soft and Direct Navigation
 
@@ -272,7 +273,7 @@ Run the application with a Node.js server deployment and test these paths:
 - Use browser Back. The dialog should close and the gallery should remain.
 - Use browser Forward. The photo dialog should reopen.
 - Open `/photos/lake` in a new tab or refresh it. The full detail page should render without an overlay.
-- Navigate to another route from inside the modal. The catch-all slot should clear the overlay.
+- Select “Close photo”. The `/photos` catch-all slot should clear the overlay. If your app adds a link to `/`, its slot page should clear it too.
 
 If this project uses `output: 'export'`, do not enable this pattern there: Next.js lists Intercepting Routes among the unsupported static-export features. Use a server deployment for the tutorial, or implement a client-side dialog that does not depend on route interception.
 

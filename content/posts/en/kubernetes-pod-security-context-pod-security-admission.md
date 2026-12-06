@@ -53,10 +53,10 @@ metadata:
     pod-security.kubernetes.io/audit-version: latest
 ```
 
-Save this as `namespace.yaml`, then apply and inspect the labels:
+Save this as `namespace.yaml`, then create the namespace and inspect the labels. If it already exists, stop and choose a different name throughout the lab instead of changing an existing namespace's admission policy:
 
 ```sh
-kubectl apply -f namespace.yaml
+kubectl create -f namespace.yaml
 kubectl get namespace pod-security-demo --show-labels
 ```
 
@@ -157,6 +157,12 @@ kubectl apply --dry-run=server -f privileged-probe.yaml
 ```
 
 Expect a non-zero exit and a message that the Pod violates the `restricted` policy. If it is accepted, verify the namespace labels and confirm that the cluster has not exempted the namespace or disabled PSA enforcement. Do not apply the probe without `--dry-run=server`.
+
+When finished, delete the namespace only if you created it for this lab; this also removes its Deployment and Pods:
+
+```sh
+kubectl delete namespace pod-security-demo
+```
 
 ---
 

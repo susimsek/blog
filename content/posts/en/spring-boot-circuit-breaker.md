@@ -37,13 +37,11 @@ Spring Boot Circuit Breaker is a fault-tolerance mechanism used to prevent casca
 
 ## 🌟 Why Use Circuit Breaker?
 
-In this section, we clarify Why Use Circuit Breaker? and summarize the key points you will apply in implementation.
-
 - Prevents cascading failures in microservices.
 - Improves application resilience by stopping excessive failed requests.
-- Automatically recovers when services become healthy again.
+- Tests recovery through limited half-open calls after the open interval.
 - Reduces latency by preventing unnecessary waits for failed services.
-- Configurable retry strategies to manage failures efficiently.
+- Can be combined with a separately configured retry policy.
 
 ---
 
@@ -53,29 +51,40 @@ Ensure you have the following:
 
 - ☕ Java Development Kit (JDK) 17+
 - 📦 Maven or Gradle installed
-- 🌐 Spring Boot & Spring Cloud
+- 🌐 A Spring Boot 3.x project; Kotlin examples also need the Kotlin Spring plugin
 - 🛠 A REST API to demonstrate Circuit Breaker behavior
 
 ---
 
 ## 🛠️ Step 1: Add Dependencies
 
-In this section, we clarify Step 1: Add Dependencies and summarize the key points you will apply in implementation.
-
 Maven:
 
 ```xml filename="pom.xml"
 <dependency>
-  <groupId>org.springframework.cloud</groupId>
-  <artifactId>spring-cloud-starter-circuitbreaker-resilience4j</artifactId>
+  <groupId>org.springframework.boot</groupId>
+  <artifactId>spring-boot-starter-web</artifactId>
+</dependency>
+<dependency>
+  <groupId>org.springframework.boot</groupId>
+  <artifactId>spring-boot-starter-aop</artifactId>
+</dependency>
+<dependency>
+  <groupId>io.github.resilience4j</groupId>
+  <artifactId>resilience4j-spring-boot3</artifactId>
+  <version>2.2.0</version>
 </dependency>
 ```
 
 Gradle:
 
 ```groovy filename="build.gradle"
-implementation 'org.springframework.cloud:spring-cloud-starter-circuitbreaker-resilience4j'
+implementation 'org.springframework.boot:spring-boot-starter-web'
+implementation 'org.springframework.boot:spring-boot-starter-aop'
+implementation 'io.github.resilience4j:resilience4j-spring-boot3:2.2.0'
 ```
+
+These excerpts assume Spring Boot dependency management. The Resilience4j annotation requires its Spring Boot integration and AOP; the Spring Cloud circuit-breaker factory starter alone does not enable this annotation. Calls must enter the service through the Spring proxy, not through self-invocation.
 
 ---
 
@@ -83,7 +92,7 @@ implementation 'org.springframework.cloud:spring-cloud-starter-circuitbreaker-re
 
 Define Circuit Breaker settings in `application.yml`.
 
-```yaml filename="config.yml"
+```yaml filename="application.yml"
 resilience4j:
   circuitbreaker:
     instances:
@@ -97,15 +106,15 @@ resilience4j:
         wait-duration-in-open-state: 5s
 ```
 
+Replace `unreliable-service` with a reachable test service or intentionally leave it unavailable to exercise the fallback. A circuit breaker is not a network timeout: configure connection and read timeouts separately before using a real downstream service.
+
 ---
 
 ## 🛠️ Step 3: Implement Circuit Breaker in a REST Service
 
-In this section, we clarify Step 3: Implement Circuit Breaker in a REST Service and summarize the key points you will apply in implementation.
-
 ### Create a Service to Call an External API
 
-The following example gives practical context for Create a Service to Call an External API and can be applied directly.
+The service calls an external API and defines a fallback for failed calls.
 
 :::tabs
 @tab Java [icon=java]
@@ -238,8 +247,10 @@ Test the Circuit Breaker:
 curl -X GET http://localhost:8080/api/data
 ```
 
+With the downstream unavailable, the response is the fallback text. After at least five failed calls the circuit can open; calls while open use the fallback without reaching the downstream. After five seconds, up to three half-open calls probe recovery. A fallback response alone does not prove the state transition; inspect breaker metrics or events to verify it.
+
 ---
 
 ## 🏁 Conclusion
 
-You now have a practical Spring Boot Circuit Breaker implementation with a clear, production-friendly Spring Boot structure. As a next step, adapt configuration and tests to your own domain, then validate behavior under realistic traffic and failure scenarios.
+The service wraps an external API call with a Resilience4j circuit breaker and exposes it through a controller. Test the endpoint with the downstream service unavailable to examine the failure path.

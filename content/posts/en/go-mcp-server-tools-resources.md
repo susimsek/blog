@@ -1,5 +1,5 @@
 ---
-title: 'Build an MCP Server in Go: Tools, Resources, and Streamable HTTP'
+title: 'Build an MCP Server in Go'
 publishedDate: '2026-12-05'
 category:
   id: programming

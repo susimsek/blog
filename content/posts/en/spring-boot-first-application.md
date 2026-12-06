@@ -7,7 +7,7 @@ category:
   color: blue
   icon: code
 updatedDate: '2024-12-11'
-summary: 'A beginner-friendly guide to creating your first Spring Boot application from scratch. Learn the basics and start your journey with Spring Boot.'
+summary: 'Create a Spring Boot project, implement a first endpoint, and run the application locally.'
 thumbnail: '/images/spring-boot-first-app-thumbnail.webp'
 readingTime: '2 min read'
 topics:
@@ -59,7 +59,8 @@ You can create your first Spring Boot project in two ways:
 - Configure the following:
   - 📂 Project: `Maven`
   - 👨‍💻 Language: `Java` or `Kotlin`
-  - 🔄 Spring Boot Version: `3.0.0` (or the latest version).
+  - 🔄 Spring Boot Version: choose an available version compatible with your JDK.
+  - 📦 Group and artifact: `com.example` and `demo`, matching the package below.
   - 📜 Add dependencies: `Spring Web`
 - Click Generate to download the project files.
 
@@ -112,16 +113,17 @@ import org.springframework.web.bind.annotation.RestController
 
 @SpringBootApplication
 @RestController
-class DemoApplication
+class DemoApplication {
+    @GetMapping("/hello")
+    fun sayHello(): String {
+        return "Hello, Spring Boot!"
+    }
+}
 
 fun main(args: Array<String>) {
     runApplication<DemoApplication>(*args)
 }
 
-@GetMapping("/hello")
-fun sayHello(): String {
-    return "Hello, Spring Boot!"
-}
 ```
 
 :::

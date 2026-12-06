@@ -34,8 +34,6 @@ OpenAPI simplifies API documentation and testing by providing an interactive int
 
 ## 🌟 Why Use OpenAPI?
 
-In this section, we clarify Why Use OpenAPI? and summarize the key points you will apply in implementation.
-
 - Interactive Documentation: Offers a user-friendly interface for exploring APIs.
 - Standardized Format: Generates machine-readable API definitions.
 - Ease of Testing: Provides built-in tools for testing endpoints.
@@ -225,4 +223,4 @@ You can test the generated API documentation by exploring the Swagger UI interfa
 
 ## 🏁 Conclusion
 
-You now have a practical Spring Boot with OpenAPI implementation with a clear, production-friendly Spring Boot structure. As a next step, adapt configuration and tests to your own domain, then validate behavior under realistic traffic and failure scenarios.
+SpringDoc generates an OpenAPI description for the annotated controller and makes it available through Swagger UI. Open the UI to inspect and try the documented endpoints.

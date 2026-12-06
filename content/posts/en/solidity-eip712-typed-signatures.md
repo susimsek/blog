@@ -27,6 +27,7 @@ EIP-712 hashes structured data with a domain that identifies the application, ve
 ## 📋 Prerequisites
 
 - Foundry installed with <code>forge</code>.
+- Node.js and npm for the OpenZeppelin dependency.
 - Basic Solidity types, mappings, and transaction familiarity.
 - A development wallet or a local test account. Never use a production key for this exercise.
 
@@ -39,7 +40,7 @@ Create a Foundry project and install OpenZeppelin Contracts. Configure Foundry t
 ```bash
 forge init typed-message --no-git
 cd typed-message
-npm install @openzeppelin/contracts
+npm install @openzeppelin/contracts@5
 ```
 
 Merge these values into the existing <code>[profile.default]</code> table in <code>foundry.toml</code>:
@@ -56,7 +57,7 @@ The EIP-712 helper and ECDSA library are imported from OpenZeppelin Contracts 5.
 
 ## 🛠️ Step 2: Define the Domain, Message, and Replay Protection
 
-The signed Message includes the signer, content, nonce, and deadline. Dynamic strings are hashed before they are placed in the struct hash, as required by EIP-712 encoding.
+Create <code>src/TypedMessageVerifier.sol</code>. The signed Message includes the signer, content, nonce, and deadline. Dynamic strings are hashed before they are placed in the struct hash, as required by EIP-712 encoding.
 
 ```solidity filename="TypedMessageVerifier.sol"
 // SPDX-License-Identifier: MIT
@@ -106,7 +107,7 @@ contract TypedMessageVerifier is EIP712 {
 }
 ```
 
-The function is intentionally callable by a relayer: <code>msg.sender</code> is not treated as the signer. The signer is recovered from the typed-data signature, and a successful verification consumes that signer's current nonce. If the signature is invalid, expired, or already used, the call reverts and the nonce does not advance.
+The function is intentionally callable by a relayer: <code>msg.sender</code> is not treated as the signer. The signer is recovered from the typed-data signature, and a successful transaction consumes that signer's current nonce. A simulated read such as <code>eth_call</code> does not persist the nonce change. If the signature is invalid, expired, or already used, the call reverts and the nonce does not advance. This ECDSA example does not validate ERC-1271 contract-wallet signatures; use and test an appropriate contract-signature verifier when supporting those wallets.
 
 ## 🛠️ Step 3: Prepare Matching Typed Data
 
@@ -148,7 +149,7 @@ Replace the contract and signer placeholders with checksummed addresses. Read th
 
 ## 🧪 Step 4: Sign and Verify Locally
 
-A Foundry test can sign the same digest without exposing a real key. It computes the EIP-712 domain separator for the deployed test instance, signs the digest with a test-only private key, then verifies that replaying the signature fails after the nonce changes.
+A Foundry test can sign the same digest without exposing a real key. Save the following as <code>test/TypedMessageVerifier.t.sol</code>. It computes the EIP-712 domain separator for the deployed test instance, signs the digest with a test-only private key, then verifies that replaying the signature fails after the nonce changes.
 
 ```solidity filename="TypedMessageVerifier.t.sol"
 // SPDX-License-Identifier: MIT
@@ -228,7 +229,7 @@ Both tests should pass. The first proves the signature is accepted once and the 
 
 ## 🛠️ Step 5: Bind the Signature to the Real Action
 
-The sample proves who signed a message and consumes a nonce; it does not execute an invoice approval. Before using this pattern for a real action, put every action parameter that affects authorization into the typed struct, including an asset, amount, recipient, and any relayer restriction your rules require. Verify the signature and perform the authorized state change atomically in the same transaction.
+The sample proves who signed a message and consumes a nonce; it does not execute an invoice approval. Anyone holding a valid signature can call the public verifier first and consume its nonce, so a separate later action relying on that signature can be blocked. Before using this pattern for a real action, put every action parameter that affects authorization into the typed struct, including an asset, amount, recipient, and any relayer restriction your rules require. Make verification and nonce consumption internal to the authorized action, and perform the state change atomically in the same transaction.
 
 Do not use signature bytes as a unique request ID. The nonce is the replay guard, the deadline limits how long the authorization is valid, and the EIP-712 domain separates the contract and chain. Add tests for wrong signers, changed fields, expired deadlines, nonce reuse, and the exact production action.
 

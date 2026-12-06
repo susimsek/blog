@@ -31,13 +31,11 @@ topics:
     color: 'orange'
 ---
 
-JPA Auditing in Spring Boot allows you to automatically track who created or modified an entity and when. This is extremely useful for audit logs, history tracking, and debugging.
+JPA Auditing in Spring Boot can populate the creator, last modifier, and their timestamps on an entity. These fields describe its current state; they are not an immutable audit log or a history of every change.
 
 ---
 
 ## 🌟 Why Use JPA Auditing?
-
-In this section, we clarify Why Use JPA Auditing? and summarize the key points you will apply in implementation.
 
 - 📅 Auto track `createdDate`, `lastModifiedDate`
 - 👤 Record `createdBy`, `modifiedBy`
@@ -122,12 +120,17 @@ fun main(args: Array<String>) {
 
 ## 🛠️ Step 3: Create AuditorAware Bean
 
-This bean tells Spring Security who the current user is. Here's a basic static user example:
+This bean tells the auditing infrastructure which auditor to record. The fixed name below is for a local demonstration; it does not read or authenticate the current user. A real application needs an authenticated principal or explicit system identity; see the [Spring Data auditing reference](https://docs.spring.io/spring-data/jpa/reference/auditing.html).
 
 :::tabs
 @tab Java [icon=java]
 
 ```java filename="AuditingConfig.java"
+import java.util.Optional;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+import org.springframework.data.domain.AuditorAware;
+
 @Configuration
 public class AuditingConfig {
 
@@ -141,6 +144,11 @@ public class AuditingConfig {
 @tab Kotlin [icon=kotlin]
 
 ```kotlin filename="AuditingConfig.kt"
+import java.util.Optional
+import org.springframework.context.annotation.Bean
+import org.springframework.context.annotation.Configuration
+import org.springframework.data.domain.AuditorAware
+
 @Configuration
 class AuditingConfig {
 
@@ -155,7 +163,7 @@ class AuditingConfig {
 
 ## 🛠️ Step 4: Annotate Your Entity
 
-Use auditing annotations like `@CreatedDate`, `@LastModifiedDate`, etc.
+The entity excerpts omit imports and Java getters and setters; add those in your project. Kotlin JPA entities also need appropriate no-arg and all-open compiler plugins or equivalent explicit configuration. Use auditing annotations like `@CreatedDate` and `@LastModifiedDate`.
 
 :::tabs
 @tab Java [icon=java]
@@ -225,7 +233,7 @@ Now when you save an entity using `JpaRepository`, auditing fields will be popul
 
 ## 🧪 Testing
 
-You can test JPA Auditing functionality by saving an entity and checking whether the audit fields are populated.
+The test excerpts assume an `ArticleRepository extends JpaRepository<Article, Long>`, JUnit and Spring test dependencies, an embedded test database, and the necessary imports. They cover insertion only; add an update-and-flush test and test your actual auditor provider separately.
 
 :::tabs
 @tab Java [icon=java]
@@ -287,4 +295,4 @@ class ArticleRepositoryTest {
 
 ## 🏁 Conclusion
 
-You now have a practical Spring Boot JPA Auditing implementation with a clear, production-friendly Spring Boot structure. As a next step, adapt configuration and tests to your own domain, then validate behavior under realistic traffic and failure scenarios.
+JPA auditing records creation and modification details; the configured `AuditorAware` bean supplies the auditor. Create and update an entity to inspect those fields.

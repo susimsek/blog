@@ -1,5 +1,5 @@
 ---
-title: 'Go Error Handling: Wrapping, Sentinel Errors, and errors.Is/As'
+title: 'Error Handling and Wrapping in Go'
 publishedDate: '2026-11-24'
 category:
   id: programming

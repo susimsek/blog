@@ -1,5 +1,5 @@
 ---
-title: 'Java’da Sınıflar ve Nesneler: Constructor, Record ve Composition'
+title: 'Java Class ve Record ile Alışveriş Sepeti Modelleme'
 publishedDate: '2026-12-06'
 category:
   id: programming

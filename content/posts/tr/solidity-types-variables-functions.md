@@ -1,5 +1,5 @@
 ---
-title: 'Solidity Temelleri: Değişkenler, Veri Tipleri ve Fonksiyonlar'
+title: 'Solidity Temelleri: Tipler ve Fonksiyonlar'
 publishedDate: '2026-11-30'
 updatedDate: '2026-11-30'
 category:
@@ -35,7 +35,7 @@ Solidity’de tipler değer ve referans tipleri olarak sınıflandırılır. Tam
 
 ## 🛠️ Adım 1: Temel Tipleri Tanıyın
 
-`uint256`, negatif değer alamayan işaretsiz 256 bitlik bir tamsayıdır; `uint` bunun takma adıdır. Solidity 0.8 ve sonrası taşmayı kontrol eder, sonuç tipe sığmıyorsa işlemi geri alır. `bool`, `true` veya `false` tutar. `address`, bir hesap ya da sözleşmenin 20 baytlık adresidir; Ether göndermek için `address payable` kullanılır. `string`, UTF-8 metin tutar ancak doğrudan karakter indeksleme sunmaz. Bayt düzeyinde işlemler için `bytes` tipine dönüştürün.
+`uint256`, negatif değer alamayan işaretsiz 256 bitlik bir tamsayıdır; `uint` bunun takma adıdır. Solidity 0.8 ve sonrası taşmayı kontrol eder, sonuç tipe sığmıyorsa işlemi geri alır. `bool`, `true` veya `false` tutar. `address`, bir hesap ya da sözleşmenin 20 baytlık adresidir; `address payable` türü `transfer` ve `send` üyelerini sunar, düşük seviyeli `call{value: ...}` ile de Ether gönderilebilir. `string` metni temsil eder, ancak doğrudan karakter indeksleme veya çalışma zamanında UTF-8 doğrulaması sağlamaz. Bayt düzeyinde işlemler için `bytes` tipine dönüştürün.
 
 State değişkenleri sözleşme gövdesinde tanımlanır ve sözleşme state’inde kalıcıdır. Yerel değişken bir fonksiyon içinde tanımlanır ve yalnızca o çağrı yürütülürken bulunur. Yerel değer tipleri çağrı sona erdikten sonra kalıcı olmaz. Referans tiplerinde ise kurallar, verinin kalıcı depolamada mı yoksa geçici çağrı verisinde mi bulunduğuna göre değişir; bunu sonraki adımda göreceğiz.
 

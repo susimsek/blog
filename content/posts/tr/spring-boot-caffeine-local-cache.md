@@ -28,7 +28,7 @@ Spring Boot önbellek soyutlaması, servis metotlarının neyi önbelleğe alaca
 
 - Servisi ve ürün repository’si bulunan Spring Boot uygulaması ve Java 17 veya üzeri.
 - Spring Boot bağımlılık yönetimini kullanan bir Maven projesi.
-- Sonucunun kısa süreli eski kalmasını tolere edebileceği bir ürün sorgusu.
+- Erişim bazlı süre sonunda girdilerin uzun süre eski kalabilmesi dahil, eski veriyi tolere eden bir ürün sorgusu.
 
 ## 🛠️ Adım 1: Önbellek Bağımlılıklarını Ekleyin
 
@@ -74,7 +74,7 @@ spring.cache.cache-names=products
 spring.cache.caffeine.spec=maximumSize=500,expireAfterAccess=600s
 ```
 
-Boyut sınırı ve süre sonu farklı sorunları çözer: ilki önbelleğin tuttuğu girdi sayısını, ikincisi ise kullanılmayan girdinin yeniden kullanılabilir kalacağı süreyi sınırlar. İkisini de bellek ve güncellik ihtiyaçlarına göre seçin.
+Boyut sınırı ve süre sonu farklı sorunları çözer: ilki önbelleğin tuttuğu girdi sayısını, ikincisi ise kullanılmayan girdinin yeniden kullanılabilir kalacağı süreyi sınırlar. Erişim bazlı süre sonu, sık okunan bir girdinin yaşını sınırlamaz. Girdi yaşını sınırlamak gerekiyorsa `expireAfterWrite` seçeneğini de değerlendirin ve güncellik politikasını test edin; süre sonu veya yerel geçersiz kılma, harici yazımlarla anında tutarlılık garantisi vermez.
 
 ## 🛠️ Adım 4: Okumaları Önbelleğe Alıp Güncellenen Ürünleri Silin
 
@@ -108,7 +108,7 @@ public class ProductService {
 }
 ```
 
-Bir ID için ilk çağrı repository’den veri yükler; sonraki çağrı önbellekteki değeri yeniden kullanabilir. Başarılı güncellemeden sonra bir sonraki okuma yeni değeri yükler. Kaydetme başarısız olursa varsayılan silme zamanlaması önceki girdiyi korur; bu eski değer güvenli değilse farklı bir politika seçin.
+Bir ID için ilk çağrı repository’den veri yükler; sonraki çağrı önbellekteki değeri yeniden kullanabilir. Eşzamanlı istek yoksa başarılı güncellemeden sonraki ilk okuma yeni değeri yükler. Eşzamanlı bir okuma eski değeri güncellemeden önce yükleyip geçersiz kılmadan sonra önbelleğe yazabilir; bu nedenle örnek tek başına yarış durumlarında tutarlılık garantisi vermez. Kaydetme başarısız olursa varsayılan silme zamanlaması önceki girdiyi korur; uygulamanın tutarlılık gereksinimlerine uygun eşzamanlılık ve geçersiz kılma politikası seçin.
 
 ## 🧪 Adım 5: Önbellek Davranışını Doğrulayın
 

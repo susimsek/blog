@@ -118,7 +118,7 @@ printf 'Changed outside Terraform\n' > managed.txt
 terraform plan
 ```
 
-Planda `local_file.tutorial` için bir güncelleme veya yeniden oluşturma önerisi görünmelidir. Henüz apply etmeyin: önce dış değişikliğin yanlışlıkla mı yapıldığına, yoksa yeni istenen yapılandırmanın parçası mı olması gerektiğine karar verin.
+`local` sağlayıcısı bu dosyayı içerik hash'iyle tanır. Düzenlemeden sonra eski kaynağı eksik kabul eder; normal plan `local_file.tutorial` kaynağını yeniden oluşturmayı önerir. Henüz apply etmeyin: önce dış değişikliğin yanlışlıkla mı yapıldığına, yoksa yeni istenen yapılandırmanın parçası mı olması gerektiğine karar verin.
 
 Terraform’dan tanımlı değeri geri yüklemesini istemeden değişikliği incelemek için refresh-only kipini kullanın:
 
@@ -127,12 +127,13 @@ terraform plan -refresh-only -out=drift.tfplan
 terraform show -no-color drift.tfplan
 ```
 
-Planda nesnenin Terraform dışında değiştiği belirtilmelidir. Refresh-only planı gözlemlenen dosyanın Terraform state’ine işlenmesini önerir; dosyayı `main.tf` ile aynı hâle getirmez. Refresh-only planı apply edilene kadar güncellenmiş state diske yazılmaz.
+Refresh-only planı, düzenlenmiş dosya diskte durmasına rağmen `local_file.tutorial` kaynağını silinmiş olarak bildirir. Bu sağlayıcı ve kaynak için önerilen state değişikliği eski kaynak kaydını kaldırır; yeni dosya içeriğini sahiplenmez veya dosyayı değiştirmez. Plan uygulanana kadar state'e yazılmaz. Başka sağlayıcılar eksik kaynak yerine değişen alanları bildirebilir.
 
 Bu laboratuvarda farkı görmek için gözlemi bir kez kabul edin, ardından yapılandırmada tanımlanan içeriği geri yükleyin:
 
 ```bash
-terraform apply -refresh-only
+terraform apply drift.tfplan
+terraform state list
 cat managed.txt
 terraform plan -out=restore.tfplan
 terraform show -no-color restore.tfplan
@@ -140,7 +141,7 @@ terraform apply restore.tfplan
 cat managed.txt
 ```
 
-Refresh-only apply kaynak eklenmediğini, değiştirilmediğini veya silinmediğini bildirmeli; `cat` çıktısı hâlâ `Changed outside Terraform` olmalıdır: yalnızca state güncellendi. Sonraki normal plan `Managed value: version one` içeriğini geri getirmeyi önermelidir. İncelenmiş bu planı apply ettikten sonra dosyada tanımlanan değer görünür. Dış değişiklik kasıtlıysa bir sonraki normal apply’dan önce Terraform yapılandırmasını yeni durumu ifade edecek şekilde güncelleyin. Uzak kaynaklarla ilgili örnekler için HashiCorp’un [resource drift eğitimini](https://developer.hashicorp.com/terraform/tutorials/state/resource-drift) inceleyebilirsiniz.
+Refresh-only apply altyapıda kaynak eklenmediğini, değiştirilmediğini veya silinmediğini bildirir. `terraform state list` artık boştur; `cat` çıktısı hâlâ `Changed outside Terraform` gösterir. Sonraki normal plan kaynağı yeniden oluşturmayı önerir; uygulandığında dosyanın üzerine `Managed value: version one` yazılır. Dış değişiklik kasıtlıysa sonraki normal apply'dan önce Terraform yapılandırmasını güncelleyin. Gerçek bir ortamda eksik kaynak bildirimini körü körüne kabul etmeyin: hatalı sağlayıcı yapılandırması da mevcut kaynağı eksik gösterebilir. Uzak kaynak örnekleri için HashiCorp'un [resource drift eğitimini](https://developer.hashicorp.com/terraform/tutorials/state/resource-drift) inceleyin.
 
 ## 🛠️ Adım 6: Plan Sonuçlarını CI’da Otomatik Apply Etmeden Yönetin
 

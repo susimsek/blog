@@ -1,5 +1,5 @@
 ---
-title: 'Kubernetes Observability with Metrics Server, Prometheus, and Alerts'
+title: 'Kubernetes Metrics and Alerting with Prometheus'
 publishedDate: '2026-11-27'
 category:
   id: programming
@@ -30,13 +30,19 @@ Prometheus scrapes configured targets and stores timestamped samples for queries
 ## 📋 Prerequisites
 
 - A reachable Kubernetes cluster and `kubectl` configured for the intended context.
-- Permission to create Deployments and HorizontalPodAutoscalers in the `default` namespace.
+- Permission to create a disposable namespace, Deployment, and HorizontalPodAutoscaler.
 - Metrics Server installed in the cluster for the Metrics API steps. Some distributions install it as an add-on; verify rather than assume it is present.
 - For the alert steps, a separately installed Prometheus setup that scrapes kube-state-metrics, plus Prometheus Operator and its `PrometheusRule` CRD.
 
 ## 🛠️ Step 1: Deploy a Workload with Resource Requests
 
-HPA CPU utilization is calculated against the containers' CPU requests. Create a small Deployment with explicit requests and limits; replace the image with an organization-supported image if required by your environment.
+HPA CPU utilization is calculated against the containers' CPU requests. Create a new namespace for the lab; if it already exists, stop and choose a different name throughout the example.
+
+```bash
+kubectl create namespace metrics-lab
+```
+
+Create a small Deployment with explicit requests and limits; replace the image with an organization-supported image if required by your environment.
 
 Save this manifest as `web.yaml`:
 
@@ -45,7 +51,7 @@ apiVersion: apps/v1
 kind: Deployment
 metadata:
   name: web
-  namespace: default
+  namespace: metrics-lab
   labels:
     app: web
 spec:
@@ -77,8 +83,8 @@ Apply it and wait for both replicas to become ready:
 
 ```bash
 kubectl apply -f web.yaml
-kubectl rollout status deployment/web
-kubectl get pods -l app=web
+kubectl rollout status deployment/web -n metrics-lab
+kubectl get pods -n metrics-lab -l app=web
 ```
 
 The rollout should complete and show two ready Pods. The CPU request is the denominator used for the HPA utilization target in the next step.
@@ -90,7 +96,7 @@ First check whether the aggregated Metrics API is registered and returning data:
 ```bash
 kubectl get apiservice | grep metrics.k8s.io
 kubectl top nodes
-kubectl top pods -l app=web
+kubectl top pods -n metrics-lab -l app=web
 ```
 
 The APIService list should include a `metrics.k8s.io` entry, and `kubectl top` should return recent CPU and memory values. If the API is absent or the command reports that metrics are unavailable, inspect the cluster's Metrics Server deployment and kubelet connectivity. Do not install a second copy before checking how your cluster manages add-ons.
@@ -102,7 +108,7 @@ apiVersion: autoscaling/v2
 kind: HorizontalPodAutoscaler
 metadata:
   name: web
-  namespace: default
+  namespace: metrics-lab
 spec:
   scaleTargetRef:
     apiVersion: apps/v1
@@ -123,8 +129,8 @@ Apply it and inspect the controller's view:
 
 ```bash
 kubectl apply -f web-hpa.yaml
-kubectl get hpa web
-kubectl describe hpa web
+kubectl get hpa web -n metrics-lab
+kubectl describe hpa web -n metrics-lab
 ```
 
 Once metrics arrive, the current CPU column should contain a value instead of `<unknown>`, and the HPA should report a valid target. The idle sample workload may stay at two replicas; scaling occurs only when measured average CPU reaches the configured target. The [HPA documentation](https://kubernetes.io/docs/tasks/run-application/horizontal-pod-autoscale/) covers resource requests and scaling behavior.
@@ -175,15 +181,22 @@ spec:
 
 `PrometheusRule` is a Prometheus Operator custom resource, not a built-in Kubernetes kind. Install the Operator and CRD first. The `prometheus: platform` and `role: alert-rules` labels are examples: change them to match the target Prometheus resource's `spec.ruleSelector`. The rule's namespace must also be allowed by `spec.ruleNamespaceSelector`; by default, rule discovery is namespace-scoped. The Operator's [alerting guide](https://prometheus-operator.dev/docs/developer/alerting/) documents these selectors.
 
-Apply the rule and verify that it was accepted:
+Create the rule and verify that it was accepted. Use a new name if `pod-restart-burst` already exists in the target namespace; do not overwrite another team's rule:
 
 ```bash
 kubectl apply --dry-run=server -f pod-restart-alert.yaml
-kubectl apply -f pod-restart-alert.yaml
+kubectl create -f pod-restart-alert.yaml
 kubectl -n monitoring get prometheusrule pod-restart-burst
 ```
 
 Server-side validation confirms that the API recognizes the custom resource, not that Prometheus selected or evaluated it. In the Prometheus UI, confirm that `PodRestartBurst` appears under the loaded rules and query `ALERTS{alertname="PodRestartBurst"}` when the condition is pending or firing. Check the Prometheus target list for kube-state-metrics and verify the source series before treating a missing alert as a rule failure. Alert delivery also requires a configured Alertmanager and a route for the rule's labels.
+
+When finished, remove only the rule and namespace created for this lab. The namespace deletion also removes its Deployment and HPA:
+
+```bash
+kubectl delete -f pod-restart-alert.yaml
+kubectl delete namespace metrics-lab
+```
 
 ---
 

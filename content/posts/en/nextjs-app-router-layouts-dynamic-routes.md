@@ -1,5 +1,5 @@
 ---
-title: 'Next.js App Router Fundamentals: Layouts, Nested Routes, and Dynamic Segments'
+title: 'Build a Blog with Next.js App Router'
 publishedDate: '2026-12-02'
 category:
   id: programming
@@ -47,15 +47,15 @@ The sample uses local in-memory data so the route behavior is easy to verify wit
 
 ## 🛠️ Step 1: Create the Project and Map Its Routes
 
-Start from the official App Router scaffold, then pin Next.js to the version used for these examples. When prompted, choose TypeScript, ESLint, App Router, and a `src/` directory; styling choices do not affect the route tree.
+Start from the official App Router scaffold, then pin Next.js to the version used for these examples. The options select TypeScript, the App Router, a `src/` directory, and the `@/*` alias. This example uses route-segment configuration, so it disables Cache Components; styling choices do not affect the route tree.
 
 ```bash
-pnpm create next-app app-router-guide
+pnpm create next-app@16.4.5 app-router-guide --ts --app --src-dir --import-alias '@/*' --no-cache-components
 cd app-router-guide
 pnpm add next@16.4.5
 ```
 
-Create or arrange the following files. The route group name is intentionally in parentheses, and the dynamic folder uses square brackets.
+Create or arrange the following files. Move or remove the scaffold's `src/app/page.tsx` when adding `src/app/(site)/page.tsx`: both map to `/`, so leaving both causes a route conflict. The route group name is intentionally in parentheses, and the dynamic folder uses square brackets.
 
 ```text
 src/

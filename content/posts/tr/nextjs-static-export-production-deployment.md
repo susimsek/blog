@@ -1,5 +1,5 @@
 ---
-title: 'Next.js Static Export Dağıtımı: Dynamic Route’lar, basePath ve Asset’ler'
+title: 'Next.js Static Export Dağıtımı'
 publishedDate: '2026-12-03'
 category:
   id: programming
@@ -45,7 +45,7 @@ Sayfanın kullanıcıya özel veriye ihtiyacı varsa genel bir sayfa kabuğu ür
 
 ## 🛠️ Adım 2: Her dynamic route’u build sırasında üretin
 
-`src/app/posts/[slug]/page.tsx` route’u için export’ta bulunması gereken her slug adına bir nesne döndürün. Aşağıda basit bir yerel veri kaynağı var; üretim projesi bunu build sırasında doğrulanmış içerik yükleyen bir kaynakla değiştirebilir.
+`src/app/posts/[slug]/page.tsx` route’u için export’ta bulunması gereken her slug adına bir nesne döndürün. Aşağıdaki basit yerel veri kaynağını `src/lib/posts.ts` olarak kaydedin; üretim projesi bunu build sırasında doğrulanmış içerik yükleyen bir kaynakla değiştirebilir.
 
 ```typescript filename="posts.ts"
 export const posts = [
@@ -144,9 +144,9 @@ Bu repoda `/graphql` ve `/api/*` rewrites ayarları yalnızca geliştirme ortam�
 Aşağıdaki komutlar repoda yapılandırılmış `build/` dizinini ve POSIX shell’i varsayar. Yalnızca geliştirme sunucusuna bakmak yerine hem kök sayfanın hem de üretilen dynamic route’un dosyalarını kontrol eder.
 
 ```bash
-pnpm build
-test -f build/index.html
-test -f build/posts/dynamic-routes/index.html
+pnpm build &&
+test -f build/index.html &&
+test -f build/posts/dynamic-routes/index.html &&
 printf 'Static route files exist\n'
 ```
 
@@ -164,9 +164,10 @@ Route dosyası yine `build/posts/` altında bulunmalıdır; eşleşen tarayıcı
 
 ## ▶️ Adım 6: Önizleyin ve dağıtımı doğrulayın
 
-Alan adı köküne dağıtım için export dizinini bir statik sunucuyla açın. Geliştirme sunucusu bu kontrolün yerine geçmez; çünkü yalnızca yüklediğiniz dosyaların çözemeyeceği route’ları ve istek proxy’lerini çalıştırabilir.
+Önceki adımda `/docs` için build aldınız. Alan adı kökünü önizlemeden önce boş base path ile yeniden build alın, ardından export dizinini statik sunucuyla açın. Geliştirme sunucusu bu kontrolün yerine geçmez; çünkü yalnızca yüklediğiniz dosyaların çözemeyeceği route’ları ve istek proxy’lerini çalıştırabilir.
 
 ```bash
+NEXT_PUBLIC_BASE_PATH= pnpm build
 pnpm dlx serve build
 ```
 

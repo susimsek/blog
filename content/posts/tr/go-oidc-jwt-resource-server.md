@@ -1,5 +1,5 @@
 ---
-title: 'Go API’de OAuth 2.0/OIDC ve JWT Doğrulama: JWKS, Issuer ve Scope'
+title: 'Go API’lerinde OIDC ve JWT Doğrulama'
 publishedDate: '2026-11-30'
 category:
   id: programming
@@ -401,7 +401,7 @@ Key set her 15 dakikada bir yenilenir ve token bilinmeyen `kid` taşıdığında
 
 Discovery, bir istekte issuer seçme yöntemi değil, güveni başlatma adımıdır. Issuer ve audience değerlerini dağıtım yapılandırmasında tutun, TLS kullanın ve `jku` adresini ya da doğrulanmamış token içine gömülü bir URL’yi izlemeyin. İzin verilen imzalama algoritmalarını kodda veya güvenilir yapılandırmada sabitleyin; token’ın `alg` başlığına göre seçim yapmayın. Bu kontroller, [RFC 9068](https://www.rfc-editor.org/rfc/rfc9068.html) access token doğrulama rehberi ve [RFC 8725](https://www.rfc-editor.org/rfc/rfc8725.html) JWT güvenlik uygulamalarıyla uyumludur.
 
-JWT doğrulaması yerel yapıldığı için süresi dolmamış token, issuer’da iptal edilse bile `exp` zamanına dek kullanılabilir. Kısa ömürlü access token’lar tercih edin; anında iptal gereken işlemlerde introspection veya çevrimiçi başka bir politika denetimi kullanın. Birden fazla issuer destekliyorsanız katı bir issuer allowlist’i kullanıp her issuer’ı kendi audience ve key set’ine bağlayın. Sırf discovery endpoint’i yanıt verdi diye bir issuer’a güvenmeyin.
+JWT doğrulaması yerel yapıldığı için token, issuer’da iptal edilse bile kullanılmaya devam edebilir. Bu örnekteki 30 saniyelik saat farkı toleransı, `exp` zamanından sonra 30 saniyeye kadar kabul edilmesine ve `iat` ile `nbf` değerlerinin de 30 saniyeye kadar gelecekte olmasına izin verir. Eski imzalama anahtarını son token'ın süresi dolduktan sonra bu tolerans boyunca da saklayın. Kısa ömürlü access token’lar tercih edin; anında iptal gereken işlemlerde introspection veya çevrimiçi başka bir politika denetimi kullanın. Birden fazla issuer destekliyorsanız katı bir issuer allowlist’i kullanıp her issuer’ı kendi audience ve key set’ine bağlayın. Sırf discovery endpoint’i yanıt verdi diye bir issuer’a güvenmeyin.
 
 ---
 

@@ -170,6 +170,8 @@ Planı inceleyip `production` dağıtımını onaylayın. Apply ayrı rolü üst
 
 Komuttaki `tfplan` dosya adı önemlidir: Terraform yeni bir plan hesaplamak yerine incelenmiş dosyadaki işlemleri uygular ve bu kullanımda ayrıca etkileşimli onay istemez. Dosya bulunamazsa veya backend ile uyuşmazsa job başarısız olmalı; bu durumda artifact yolunu ya da state yapılandırmasını düzeltip planı yeniden üretin, onaysız yeni bir apply’a geçmeyin.
 
+---
+
 ## 🏁 Sonuç
 
 OIDC, kalıcı AWS anahtarını kısa ömürlü kimlik bilgileriyle değiştirir; tam subject değerleri, ayrı roller ve ortam onayı altyapı değişikliklerini sınırlar. Production öncesinde iki güven yolunu sınayın, eylemleri SHA ile sabitleyin ve kaynak izinleriyle state erişimini denetleyin. GitHub’ın subject biçimi değişirse IAM güven koşullarını ve workflow doğrulamalarını aynı değişiklikte güncelleyin. Ayrıca plan artifact’ını yalnızca üretildiği commit ve güvenilir job’larla ilişkilendirerek onay aşamasındaki belirsizliği azaltın.

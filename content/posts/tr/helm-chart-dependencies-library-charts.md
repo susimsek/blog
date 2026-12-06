@@ -1,5 +1,5 @@
 ---
-title: 'Helm Chart Bağımlılıkları: Alt Chart’lar, Koşullar ve Kilit Dosyası'
+title: 'Helm Chart Bağımlılıklarını Yönetme'
 publishedDate: '2026-11-26'
 category:
   id: programming
@@ -113,6 +113,62 @@ grep -n '^  replicas:' /tmp/checkout-enabled.yaml
 
 Deployment sayıları `1` ve `2` olmalıdır. Son komut alt chart için `2`, üst chart için `1` replica değeri göstermelidir. `helm template` manifestleri yerel makinede üretir ve Kubernetes kümesine bağlanmaz. Gerçek bir release’te kullanmadan önce render edilen adları, imaj başvurularını, kaynak isteklerini ve Secret’ları inceleyin. Kimlik bilgilerini commit edilen değer dosyalarına koymayın.
 
+### Yardımcı Şablonları Library Chart ile Paylaşın
+
+Application subchart kendi kaynaklarını üretir; library chart ise uygulama chart'larının çağırabileceği isimli şablonlar sağlar. `checkout` yanında bir library oluşturun:
+
+```bash
+mkdir -p common-labels/templates
+```
+
+Bu iki dosyayı sırasıyla `common-labels/` ve `common-labels/templates/` içine kaydedin:
+
+```yaml filename="Chart.yaml"
+apiVersion: v2
+name: common-labels
+version: 0.1.0
+type: library
+```
+
+```gotemplate filename="_labels.tpl"
+{{- define "common-labels.labels" -}}
+app.kubernetes.io/instance: {{ .Release.Name | quote }}
+app.kubernetes.io/managed-by: {{ .Release.Service | quote }}
+{{- end -}}
+```
+
+Bu girdiyi `checkout/Chart.yaml` içindeki mevcut `dependencies` listesine, `hello-world` girdisini koruyarak ekleyin:
+
+```yaml
+- name: common-labels
+  version: '0.1.0'
+  repository: 'file://../common-labels'
+```
+
+Yardımcı şablonu üst chart'a ait bir kaynakta kullanmak için `checkout/templates/library-demo.yaml` dosyasını oluşturun:
+
+```gotemplate filename="library-demo.yaml"
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ .Release.Name }}-library-demo
+  labels:
+    {{- include "common-labels.labels" . | nindent 4 }}
+data:
+  enabled: 'true'
+```
+
+Lock dosyasını güncelleyip yeniden render edin:
+
+```bash
+helm dependency update ./checkout
+helm lint --strict ./checkout
+helm template checkout ./checkout > /tmp/checkout-library.yaml
+grep -A 5 '^  name: checkout-library-demo$' /tmp/checkout-library.yaml
+```
+
+ConfigMap içinde `app.kubernetes.io/instance: "checkout"` ve `app.kubernetes.io/managed-by: "Helm"` görünmelidir. Library kendi başına kaynak oluşturmaz; ConfigMap'i üst chart şablonu oluşturur. Library kaynağını ve güncellenmiş `Chart.lock` dosyasını birlikte commit edin; CI'da aynı göreli dizin düzeniyle `helm dependency build` kullanın. Helm'in [library chart rehberine](https://helm.sh/docs/topics/library_charts/) bakın.
+
 ## 🛠️ Adım 5: Doğru Release Sınırını Seçin
 
 Üst chart, uygulama ve bağımlılığının genellikle birlikte dağıtıldığı, yükseltildiği ve geri alındığı durumlarda uygundur. Böylece tek bir değer arayüzü ve birlikte gruplanan kaynaklar için tek bir işlem elde edilir. Bunun karşılığında ortak bir yaşam döngüsü oluşur: alt chart’taki değişiklik tüm release’i etkileyebilir ve geri alma, release’in chart yapılandırmasını önceki sürüme döndürür; rastgele dış yan etkileri geri almaz.
@@ -123,7 +179,7 @@ Bu eğitim yalnızca yerel render yaptı; Kubernetes kaynakları oluşturmadı. 
 
 ```bash
 helm repo remove helm-examples # yalnızca bu eğitim için eklediyseniz
-rm -rf ./checkout /tmp/checkout-disabled.yaml /tmp/checkout-enabled.yaml
+rm -rf ./checkout ./common-labels /tmp/checkout-disabled.yaml /tmp/checkout-enabled.yaml /tmp/checkout-library.yaml
 ```
 
 ---

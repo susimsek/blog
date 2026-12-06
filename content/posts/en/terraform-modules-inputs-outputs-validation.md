@@ -1,5 +1,5 @@
 ---
-title: 'Terraform Modules: Inputs, Outputs, and Validation'
+title: 'Building and Validating Terraform Modules'
 publishedDate: '2026-11-23'
 category:
   id: programming

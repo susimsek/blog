@@ -28,7 +28,7 @@ topics:
     color: 'orange'
   - id: 'containerization'
     name: 'Konteynerizasyon'
-    color: 'pink'
+    color: 'orange'
 ---
 
 Spring Boot, Kubernetes ile sorunsuz bir şekilde bütünleşerek konteynerleştirilmiş, ölçeklenebilir uygulamalar oluşturmanıza olanak tanır. Bu rehberde, Spring Boot uygulamalarının Kubernetes kümesi içinde nasıl dağıtılacağını ve yönetileceğini öğreneceksiniz.
@@ -36,8 +36,6 @@ Spring Boot, Kubernetes ile sorunsuz bir şekilde bütünleşerek konteynerleşt
 ---
 
 ## 🌟 Neden Spring Boot İçin Kubernetes Kullanmalıyız?
-
-Bu bölümde Neden Spring Boot İçin Kubernetes Kullanmalıyız? konusunu netleştirip uygulamada kullanacağınız temel noktaları özetliyoruz.
 
 - Ölçeklenebilirlik: Trafiğe göre uygulamaları otomatik olarak ölçekleyin.
 - Kendi Kendine İyileşme: Kubernetes, başarısız olan konteynerleri otomatik olarak yeniden başlatır.
@@ -148,7 +146,14 @@ fun main(args: Array<String>) {
 
 ## 🛠️ Adım 3: Kubernetes Dağıtımı ve Servisi Tanımlayın
 
-deployment.yaml dosyasını oluşturun:
+Bu uygulamanın imajını oluşturup çalışan tek düğümlü Minikube kümesine yükleyin:
+
+```bash
+./mvnw spring-boot:build-image -Dspring-boot.build-image.imageName=myproject:0.0.1-SNAPSHOT
+minikube image load myproject:0.0.1-SNAPSHOT
+```
+
+Başka bir küme için imajı tüm düğümlerin erişebildiği bir registry'ye gönderin ve aşağıdaki imaj adını değiştirin. Ardından deployment.yaml dosyasını oluşturun:
 
 ```yaml filename="deployment.yaml"
 apiVersion: apps/v1
@@ -168,6 +173,7 @@ spec:
       containers:
         - name: spring-boot-app
           image: myproject:0.0.1-SNAPSHOT
+          imagePullPolicy: IfNotPresent
           ports:
             - containerPort: 8080
 ```
@@ -180,7 +186,7 @@ kind: Service
 metadata:
   name: spring-boot-service
 spec:
-  type: LoadBalancer
+  type: ClusterIP
   selector:
     app: spring-boot-app
   ports:
@@ -200,16 +206,17 @@ kubectl apply -f service.yaml
 
 ## ▶️ Uygulamayı Çalıştırma
 
-Dağıtım tamamlandıktan sonra servis IP adresini alın:
+Dağıtımın hazır olmasını bekleyin ve bir terminalde servis portunu yönlendirin:
 
 ```bash
-kubectl get services
+kubectl rollout status deployment/spring-boot-app
+kubectl port-forward service/spring-boot-service 8080:80
 ```
 
-Uç noktayı test edin:
+Yönlendirme komutunu çalışır durumda bırakın ve başka bir terminalde uç noktayı test edin:
 
 ```bash
-curl -X GET http://servis-adresi/hello
+curl -X GET http://localhost:8080/hello
 ```
 
 Beklenen Çıktı:
@@ -222,4 +229,4 @@ Merhaba! Spring Boot Kubernetes üzerinde çalışıyor.
 
 ## 🏁 Sonuç
 
-Artık Spring Boot Kubernetes Entegrasyonu için üretim odaklı bir Spring Boot temeliniz var. Sonraki adımda ayarları kendi domainine uyarlayıp test ve gözlemlenebilirlik katmanını ekleyerek gerçek trafik altında doğrulayın.
+Örnekte Spring Boot servisi Kubernetes için paketlenip Deployment ve Service ile sunuluyor. Manifestleri uyguladıktan sonra oluşturulan kaynakları inceleyin.

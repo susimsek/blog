@@ -118,7 +118,7 @@ printf 'Changed outside Terraform\n' > managed.txt
 terraform plan
 ```
 
-The plan should report an update or replacement for `local_file.tutorial`. Do not apply it yet: first decide whether the external change is accidental or should become the new desired configuration.
+The `local` provider identifies this managed file by its content hash. After the edit, it treats the original resource as missing, so the normal plan proposes creating `local_file.tutorial` again. Do not apply it yet: first decide whether the external change is accidental or should become the new desired configuration.
 
 Use refresh-only mode to inspect the change without asking Terraform to restore the configured value:
 
@@ -127,12 +127,13 @@ terraform plan -refresh-only -out=drift.tfplan
 terraform show -no-color drift.tfplan
 ```
 
-The plan should identify that an object changed outside Terraform. A refresh-only plan proposes updating Terraform's state to reflect the observed file; it does not change the file to match `main.tf`. It also does not write the updated state until you apply the refresh-only plan.
+The refresh-only plan reports that `local_file.tutorial` was deleted, even though the edited file remains on disk. For this provider and resource, the proposed state change removes the old resource entry; it does not adopt the new file content or change the file. No state change is written until the plan is applied. Other providers may report changed attributes instead of a missing resource.
 
 For this lab, accept the observation once to see the distinction, then restore the configuration's declared content:
 
 ```bash
-terraform apply -refresh-only
+terraform apply drift.tfplan
+terraform state list
 cat managed.txt
 terraform plan -out=restore.tfplan
 terraform show -no-color restore.tfplan
@@ -140,7 +141,7 @@ terraform apply restore.tfplan
 cat managed.txt
 ```
 
-The refresh-only apply should report no resources added, changed, or destroyed, and `cat` should still show `Changed outside Terraform`: only state was updated. The subsequent normal plan should propose restoring `Managed value: version one`; after applying that reviewed plan, the file should contain the declared value again. If the external change is intentional, update the Terraform configuration to represent it before the next normal apply. See HashiCorp's [resource drift tutorial](https://developer.hashicorp.com/terraform/tutorials/state/resource-drift) for remote-resource examples.
+The refresh-only apply reports no infrastructure resources added, changed, or destroyed. `terraform state list` is now empty, while `cat` still shows `Changed outside Terraform`. The subsequent normal plan proposes creating the resource again; applying it overwrites the file with `Managed value: version one`. If the external change is intentional, update the Terraform configuration before the next normal apply. Never accept a missing-resource refresh blindly in a real environment: an incorrect provider configuration can also make an existing resource appear missing. See HashiCorp's [resource drift tutorial](https://developer.hashicorp.com/terraform/tutorials/state/resource-drift) for remote-resource examples.
 
 ## 🛠️ Step 6: Handle Plan Results in CI Without Auto-Applying
 

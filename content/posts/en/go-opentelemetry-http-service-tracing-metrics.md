@@ -301,6 +301,8 @@ The ratio in `TraceIDRatioBased(0.1)` is an example, not a universal target. Par
 
 Metric attributes define time-series dimensions. The example uses a bounded route, method, and status code. Never label a metric with raw paths containing IDs, user or session identifiers, query strings, or arbitrary error text: each distinct value can create another series. Keep detailed, request-specific context in traces, redact sensitive values, and check the SDK's cardinality-limit behavior and your backend's series budget. OpenTelemetry documents [trace sampling](https://opentelemetry.io/docs/specs/otel/trace/sdk/#sampling) and [metric cardinality limits](https://opentelemetry.io/docs/specs/otel/metrics/sdk/#cardinality-limits) separately because they control different costs.
 
+---
+
 ## 🏁 Conclusion
 
 This service now connects incoming context, server and application spans, bounded request metrics, OTLP export, and a deadline-bound shutdown in one small Go process. Before production, the next step is to secure the Collector connection, export to your chosen trace and metric backends, and test queue capacity, sampling, and shutdown behavior under representative load.

@@ -1,5 +1,5 @@
 ---
-title: 'Metrics Server, Prometheus ve Alarmlarla Kubernetes Gözlemlenebilirliği'
+title: 'Prometheus ile Kubernetes Metrikleri ve Alarmlar'
 publishedDate: '2026-11-27'
 category:
   id: programming
@@ -30,13 +30,19 @@ Prometheus ise yapılandırılmış hedeflerden düzenli aralıklarla metrik top
 ## 📋 Gereksinimler
 
 - Erişilebilir bir Kubernetes kümesi ve hedef bağlama ayarlı `kubectl`.
-- `default` namespace'inde Deployment ve HorizontalPodAutoscaler oluşturma izni.
+- Geçici bir namespace, Deployment ve HorizontalPodAutoscaler oluşturma izni.
 - Metrics API adımları için kümeye kurulmuş Metrics Server. Bazı dağıtımlar bunu eklenti olarak kurar; mevcut olduğunu varsaymak yerine kontrol edin.
 - Alarm adımları için kube-state-metrics'i tarayan, ayrıca kurulmuş bir Prometheus ve `PrometheusRule` CRD'siyle birlikte Prometheus Operator.
 
 ## 🛠️ Adım 1: Kaynak İstekleri Tanımlanmış Bir İş Yükü Dağıtın
 
-HPA'nın CPU kullanım yüzdesi, konteynerlerin CPU isteklerine göre hesaplanır. Açık istek ve limitleri olan küçük bir Deployment oluşturun. Ortamınızın gerektirdiği durumda imajı kurumunuzun desteklediği bir imajla değiştirin.
+HPA'nın CPU kullanım yüzdesi, konteynerlerin CPU isteklerine göre hesaplanır. Önce laboratuvar için yeni bir namespace oluşturun; zaten varsa durun ve örneğin tamamında farklı bir ad seçin.
+
+```bash
+kubectl create namespace metrics-lab
+```
+
+Açık istek ve limitleri olan küçük bir Deployment oluşturun. Ortamınızın gerektirdiği durumda imajı kurumunuzun desteklediği bir imajla değiştirin.
 
 Bu manifesti `web.yaml` adıyla kaydedin:
 
@@ -45,7 +51,7 @@ apiVersion: apps/v1
 kind: Deployment
 metadata:
   name: web
-  namespace: default
+  namespace: metrics-lab
   labels:
     app: web
 spec:
@@ -77,8 +83,8 @@ Uygulayın ve iki replikayı bekleyin:
 
 ```bash
 kubectl apply -f web.yaml
-kubectl rollout status deployment/web
-kubectl get pods -l app=web
+kubectl rollout status deployment/web -n metrics-lab
+kubectl get pods -n metrics-lab -l app=web
 ```
 
 Rollout tamamlandığında iki Pod da hazır görünmelidir. Bir sonraki adımdaki HPA hedefi, CPU kullanımını bu manifestteki `requests.cpu` değerine göre değerlendirir.
@@ -90,7 +96,7 @@ Rollout tamamlandığında iki Pod da hazır görünmelidir. Bir sonraki adımda
 ```bash
 kubectl get apiservice | grep metrics.k8s.io
 kubectl top nodes
-kubectl top pods -l app=web
+kubectl top pods -n metrics-lab -l app=web
 ```
 
 APIService listesinde `metrics.k8s.io` girdisi bulunmalı; `kubectl top` ise yakın dönem CPU ve bellek değerlerini göstermelidir. API yoksa veya metriklerin alınamadığı bildirilirse kümenizin Metrics Server dağıtımını ve kubelet bağlantısını inceleyin. Kümenin eklentileri nasıl yönettiğini kontrol etmeden ikinci bir kopya kurmayın.
@@ -102,7 +108,7 @@ apiVersion: autoscaling/v2
 kind: HorizontalPodAutoscaler
 metadata:
   name: web
-  namespace: default
+  namespace: metrics-lab
 spec:
   scaleTargetRef:
     apiVersion: apps/v1
@@ -123,8 +129,8 @@ Uygulayıp denetleyicinin gördüğü durumu inceleyin:
 
 ```bash
 kubectl apply -f web-hpa.yaml
-kubectl get hpa web
-kubectl describe hpa web
+kubectl get hpa web -n metrics-lab
+kubectl describe hpa web -n metrics-lab
 ```
 
 Metrikler geldikten sonra mevcut CPU sütununda `<unknown>` yerine bir değer, HPA durumunda da geçerli bir hedef görünmelidir. Boştaki örnek iş yükü iki replikada kalabilir; ölçekleme ancak ölçülen ortalama CPU yapılandırılan hedefe ulaştığında gerçekleşir. Kaynak istekleri ve ölçekleme davranışı için [HPA belgelerine](https://kubernetes.io/docs/tasks/run-application/horizontal-pod-autoscale/) bakabilirsiniz.
@@ -175,15 +181,22 @@ spec:
 
 `PrometheusRule`, Prometheus Operator'a ait bir özel kaynaktır; Kubernetes'in yerleşik bir türü değildir. Önce Operator ve CRD kurulmalıdır. `prometheus: platform` ve `role: alert-rules` etiketleri örnektir: hedef Prometheus kaynağındaki `spec.ruleSelector` ile eşleşecek şekilde değiştirin. Kuralın namespace'i de `spec.ruleNamespaceSelector` tarafından kapsanmalıdır; varsayılan olarak kurallar aynı namespace içinden bulunur. Bu seçicilerin ayrıntıları Prometheus Operator'ın [alarm kılavuzunda](https://prometheus-operator.dev/docs/developer/alerting/) yer alır.
 
-Kuralı uygulayıp kabul edildiğini doğrulayın:
+Kuralı oluşturup kabul edildiğini doğrulayın. Hedef namespace'te `pod-restart-burst` zaten varsa başka bir ad kullanın; başka bir ekibin kuralının üzerine yazmayın:
 
 ```bash
 kubectl apply --dry-run=server -f pod-restart-alert.yaml
-kubectl apply -f pod-restart-alert.yaml
+kubectl create -f pod-restart-alert.yaml
 kubectl -n monitoring get prometheusrule pod-restart-burst
 ```
 
 Sunucu tarafı doğrulaması yalnızca API'nin özel kaynağı tanıdığını gösterir; Prometheus'un kuralı seçtiğini veya değerlendirdiğini göstermez. Prometheus arayüzündeki yüklenmiş kurallarda `PodRestartBurst` kaydını doğrulayın. Koşul `pending` ya da `firing` durumundayken `ALERTS{alertname="PodRestartBurst"}` sorgusunu deneyin. Kural görünmüyorsa hata kabul etmeden önce hedef listesini ve kaynak seriyi kontrol edin. Bildirim teslimi için ayrıca yapılandırılmış bir Alertmanager ve kural etiketleriyle eşleşen bir yönlendirme gerekir.
+
+İşiniz bitince yalnızca bu laboratuvar için oluşturduğunuz kuralı ve namespace'i silin. Namespace silinince Deployment ve HPA da kaldırılır:
+
+```bash
+kubectl delete -f pod-restart-alert.yaml
+kubectl delete namespace metrics-lab
+```
 
 ---
 

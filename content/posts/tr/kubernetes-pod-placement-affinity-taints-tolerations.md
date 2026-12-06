@@ -1,5 +1,5 @@
 ---
-title: 'Kubernetes’te Pod Yerleşimi: Node Affinity, Taints ve Tolerations'
+title: 'Kubernetes’te Pod Yerleşimini Yönetme'
 publishedDate: '2026-11-27'
 updatedDate: '2026-11-29'
 category:

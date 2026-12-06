@@ -45,10 +45,10 @@ Veritabanı veya harici API gerekmiyor. Örnekteki kısa bekleme, loading durumu
 
 ## 🛠️ Adım 1: App Router Projesi Oluşturun
 
-Bir proje oluşturun; CLI sorarsa TypeScript ve App Router seçeneklerini seçin. Ardından tutorial’da kullandığımız framework sürümünü yükleyin. Başlangıç seçenekleri sorulursa stil tercihleri route dosyalarını etkilemez.
+Aşağıda kullanılan TypeScript, App Router, `src/` dizini ve `@/*` import alias'ı ile bir proje oluşturun. Komut başka başlangıç seçenekleri de sorabilir; stil tercihleri route dosyalarını etkilemez. Ardından rehberdeki framework sürümünü yükleyin.
 
 ```bash
-pnpm create next-app nextjs-route-states
+pnpm create next-app@16.4.5 nextjs-route-states --ts --app --src-dir --import-alias '@/*'
 cd nextjs-route-states
 pnpm add next@16.4.5
 pnpm list next

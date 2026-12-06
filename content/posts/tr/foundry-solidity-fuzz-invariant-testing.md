@@ -19,7 +19,7 @@ topics:
     color: 'orange'
 ---
 
-Birim testi sizin seçtiğiniz bir senaryoyu kontrol eder. Fuzz testi tek bir çağrının girdilerini değiştirir; invariant testi ise çağrı dizileri üretip her diziden sonra doğru kalması gereken özellikleri denetler. Bu eğitimde iki yöntemi küçük bir Ether kasası üzerinde uygulayacağız.
+Birim testi sizin seçtiğiniz bir senaryoyu kontrol eder. Fuzz testi tek bir çağrının girdilerini değiştirir; invariant testi ise çağrı dizileri üretip her çağrıdan sonra doğru kalması gereken özellikleri denetler. Bu eğitimde iki yöntemi küçük bir Ether kasası üzerinde uygulayacağız.
 
 ## 🌟 Neler Yapacağız
 
@@ -118,7 +118,11 @@ contract CreditVaultHandler is Test {
     receive() external payable {}
 
     function deposit(uint256 rawAmount) external {
-        uint256 amount = bound(rawAmount, 1, 1 ether);
+        uint256 available = address(this).balance;
+        if (available == 0) return;
+
+        uint256 limit = available < 1 ether ? available : 1 ether;
+        uint256 amount = bound(rawAmount, 1, limit);
         vault.deposit{value: amount}();
         ghostDeposits += amount;
     }
@@ -134,7 +138,7 @@ contract CreditVaultHandler is Test {
 }
 ```
 
-Handler’ı aynı test dosyasında `CreditVaultTest` sözleşmesinin altına ekleyin. Invariant test kurulumu handler’a bir kez bakiye aktaracak; çekilen Ether handler’a geri döneceği için sonraki üretilmiş yatırmalar da bu bakiyeyi kullanabilir.
+Handler’ı aynı test dosyasında `CreditVaultTest` sözleşmesinin altına ekleyin. Invariant testi handler’a bir kez bakiye sağlar; yatırmalar kalan bakiyeyle sınırlıdır ve çekilen Ether bakiyeyi yeniler. Kullanılabilir bakiye veya alacak yoksa ilgili eylem işlem yapmaz. Bu modelde tek yatıran handler olduğu için farklı yatırımcılar arasındaki etkileşimler kapsanmaz.
 
 ## 🧪 Adım 4: Çağrı Dizileri Boyunca Invariant’ları Doğrulayın
 
@@ -172,7 +176,7 @@ contract CreditVaultInvariantTest is Test {
 }
 ```
 
-`forge test --match-contract CreditVaultInvariantTest -vv` komutunu çalıştırın. Forge handler’ın seçili fonksiyonlarıyla çağrı dizileri üretir ve her çalıştırmada iki özelliği de denetler. Başarısız bir test, hatayı yeniden üretmek için gereken diziyi içerir. [Invariant test rehberi](https://getfoundry.sh/forge/invariant-testing), handler hedeflemeyi ve dizi tabanlı kontrolleri açıklar.
+`FOUNDRY_INVARIANT_FAIL_ON_REVERT=true forge test --match-contract CreditVaultInvariantTest -vv` komutunu çalıştırın. Forge handler’ın seçili fonksiyonlarıyla çağrı dizileri üretir ve her çağrıdan sonra özellikleri denetler. Her invariant ayrı bir test kampanyasında çalışır; iki fonksiyon aynı üretilmiş diziyi paylaşmaz. Handler revert'lerini hata saymak, beklenmedik revert'lerin kapsamı sessizce azaltmasını önler; çağrı sayılarını ve işlem yapmayan durumları da inceleyin. Başarısız test, hatayı yeniden üretmek için bir dizi içerir. [Invariant test rehberi](https://getfoundry.sh/forge/invariant-testing), handler hedeflemeyi ve dizi tabanlı kontrolleri açıklar.
 
 ## 🛠️ Adım 5: Hata Raporlarını Faydalı Kılın
 

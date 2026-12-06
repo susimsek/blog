@@ -53,10 +53,10 @@ metadata:
     pod-security.kubernetes.io/audit-version: latest
 ```
 
-Bu içeriği `namespace.yaml` adıyla kaydedip uygulayın ve etiketleri görüntüleyin:
+Bu içeriği `namespace.yaml` adıyla kaydedip ad alanını oluşturun ve etiketleri görüntüleyin. Ad alanı zaten varsa mevcut ad alanının politikasını değiştirmek yerine durun ve örneğin tamamında farklı bir ad kullanın:
 
 ```sh
-kubectl apply -f namespace.yaml
+kubectl create -f namespace.yaml
 kubectl get namespace pod-security-demo --show-labels
 ```
 
@@ -157,6 +157,12 @@ kubectl apply --dry-run=server -f privileged-probe.yaml
 ```
 
 Sıfırdan farklı çıkış kodu ve Pod’un `restricted` politikasını ihlal ettiğini belirten bir mesaj bekleyin. İstek kabul edilirse ad alanı etiketlerini doğrulayın; ayrıca kümenin bu ad alanını muaf tutmadığını ve PSA enforcement’ı devre dışı bırakmadığını kontrol edin. Probu `--dry-run=server` olmadan uygulamayın.
+
+İşiniz bitince yalnızca bu laboratuvar için oluşturduğunuz ad alanını silin; Deployment ve Pod'lar da kaldırılır:
+
+```sh
+kubectl delete namespace pod-security-demo
+```
 
 ---
 

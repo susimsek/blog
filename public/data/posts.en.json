@@ -1,7 +1,7 @@
 [
   {
     "id": "java-collections-inventory-list-set-map",
-    "title": "Java Collections Guide: Build an Inventory with List, Set, and Map",
+    "title": "Build an Inventory with Java Collections",
     "summary": "Build a small Java inventory and learn when an ordered List, a unique-value Set, and a key-based Map each make the code simpler.",
     "thumbnail": "/images/java-collections-inventory-list-set-map-thumbnail.webp",
     "topics": [
@@ -26,11 +26,11 @@
       "icon": "code"
     },
     "readingTimeMin": 3,
-    "searchText": "java collections guide build an inventory with list set and map build a small java inventory and learn when an ordered list a unique value set and a key based map each make the code simpler java beginner guide"
+    "searchText": "build an inventory with java collections build a small java inventory and learn when an ordered list a unique value set and a key based map each make the code simpler java beginner guide"
   },
   {
     "id": "java-classes-records-composition",
-    "title": "Java Classes and Objects: Constructors, Records, and Composition",
+    "title": "Model a Shopping Cart with Java Classes and Records",
     "summary": "Model a small shopping cart with Java classes and records, then use constructors and composition to keep invalid data out of the domain.",
     "thumbnail": "/images/java-classes-records-composition-thumbnail.webp",
     "topics": [
@@ -50,7 +50,7 @@
       "icon": "code"
     },
     "readingTimeMin": 3,
-    "searchText": "java classes and objects constructors records and composition model a small shopping cart with java classes and records then use constructors and composition to keep invalid data out of the domain java"
+    "searchText": "model a shopping cart with java classes and records model a small shopping cart with java classes and records then use constructors and composition to keep invalid data out of the domain java"
   },
   {
     "id": "java-exception-handling-resources",
@@ -102,7 +102,7 @@
   },
   {
     "id": "kotlin-extension-scope-functions",
-    "title": "Kotlin Extension Functions and Scope Functions: let, apply, also, and run",
+    "title": "Kotlin Extension and Scope Functions",
     "summary": "Normalize nullable input with a Kotlin extension and use let, apply, also, and run according to their receiver and return-value behavior.",
     "thumbnail": "/images/kotlin-extension-scope-functions-thumbnail.webp",
     "topics": [
@@ -122,7 +122,7 @@
       "icon": "code"
     },
     "readingTimeMin": 3,
-    "searchText": "kotlin extension functions and scope functions let apply also and run normalize nullable input with a kotlin extension and use let apply also and run according to their receiver and return value behavior kotlin"
+    "searchText": "kotlin extension and scope functions normalize nullable input with a kotlin extension and use let apply also and run according to their receiver and return value behavior kotlin"
   },
   {
     "id": "go-context-timeouts-cancellation",
@@ -203,7 +203,7 @@
   },
   {
     "id": "spring-boot-transactional-management",
-    "title": "Spring Boot Transactions: When and How to Use @Transactional",
+    "title": "Spring Boot Transactions: When to Use @Transactional",
     "summary": "Place Spring transaction boundaries around business operations, understand rollback and read-only behavior, and test a transfer across two repositories.",
     "thumbnail": "/images/spring-boot-transactional-management-thumbnail.webp",
     "topics": [
@@ -228,11 +228,11 @@
       "icon": "code"
     },
     "readingTimeMin": 3,
-    "searchText": "spring boot transactions when and how to use transactional place spring transaction boundaries around business operations understand rollback and read only behavior and test a transfer across two repositories spring boot database"
+    "searchText": "spring boot transactions when to use transactional place spring transaction boundaries around business operations understand rollback and read only behavior and test a transfer across two repositories spring boot database"
   },
   {
     "id": "spring-data-jpa-entity-relationships",
-    "title": "Spring Data JPA Relationships: OneToMany, ManyToOne, and Cascade Choices",
+    "title": "Mapping Relationships with Spring Data JPA",
     "summary": "Map an order and its line items with JPA, keep both sides of a bidirectional association in sync, and choose cascade and orphan removal safely.",
     "thumbnail": "/images/spring-data-jpa-entity-relationships-thumbnail.webp",
     "topics": [
@@ -257,7 +257,7 @@
       "icon": "code"
     },
     "readingTimeMin": 3,
-    "searchText": "spring data jpa relationships onetomany manytoone and cascade choices map an order and its line items with jpa keep both sides of a bidirectional association in sync and choose cascade and orphan removal safely spring boot jpa"
+    "searchText": "mapping relationships with spring data jpa map an order and its line items with jpa keep both sides of a bidirectional association in sync and choose cascade and orphan removal safely spring boot jpa"
   },
   {
     "id": "spring-boot-problem-details-error-handling",
@@ -348,7 +348,7 @@
   },
   {
     "id": "docker-networking-bridge-port-mapping-dns",
-    "title": "Docker Networking: Bridge, Port Mapping, and Container DNS",
+    "title": "Docker Networking for Connected Containers",
     "summary": "Connect containers on a user-defined bridge, resolve services by container name, and publish only the ports that need to reach the host.",
     "thumbnail": "/images/docker-networking-bridge-port-mapping-dns-thumbnail.webp",
     "topics": [
@@ -373,7 +373,7 @@
       "icon": "code"
     },
     "readingTimeMin": 3,
-    "searchText": "docker networking bridge port mapping and container dns connect containers on a user defined bridge resolve services by container name and publish only the ports that need to reach the host docker containerization"
+    "searchText": "docker networking for connected containers connect containers on a user defined bridge resolve services by container name and publish only the ports that need to reach the host docker containerization"
   },
   {
     "id": "docker-buildkit-multistage-images",
@@ -648,7 +648,7 @@
       "color": "blue",
       "icon": "code"
     },
-    "readingTimeMin": 3,
+    "readingTimeMin": 4,
     "searchText": "next js parallel and intercepting routes for shareable modals build a photo detail route that opens as a modal during gallery navigation works as a full page on direct visits and closes cleanly with route state next js"
   },
   {
@@ -677,7 +677,7 @@
       "color": "blue",
       "icon": "code"
     },
-    "readingTimeMin": 3,
+    "readingTimeMin": 4,
     "searchText": "read chainlink data feeds safely from a solidity contract build and test a solidity price feed reader that validates positive answers and freshness reads feed decimals and avoids hard coded network assumptions solidity ethereum"
   },
   {
@@ -706,7 +706,7 @@
       "color": "blue",
       "icon": "code"
     },
-    "readingTimeMin": 3,
+    "readingTimeMin": 4,
     "searchText": "solidity eip 712 signatures typed data and verification verify typed messages in solidity with an eip 712 domain openzeppelin ecdsa recovery a deadline and per signer nonces that prevent replay solidity ethereum"
   },
   {
@@ -769,7 +769,7 @@
   },
   {
     "id": "kafka-consumer-groups-offsets",
-    "title": "Kafka Consumer Groups and Offsets: How Message Delivery Works",
+    "title": "Kafka Consumer Groups and Offsets",
     "summary": "Create a local Kafka topic, consume records as a group, inspect committed offsets and lag, and preview a safe offset reset.",
     "thumbnail": "/images/kafka-consumer-groups-offsets-thumbnail.webp",
     "topics": [
@@ -794,7 +794,7 @@
       "icon": "code"
     },
     "readingTimeMin": 3,
-    "searchText": "kafka consumer groups and offsets how message delivery works create a local kafka topic consume records as a group inspect committed offsets and lag and preview a safe offset reset kafka messaging"
+    "searchText": "kafka consumer groups and offsets create a local kafka topic consume records as a group inspect committed offsets and lag and preview a safe offset reset kafka messaging"
   },
   {
     "id": "redis-streams-consumer-groups",
@@ -919,7 +919,7 @@
       "color": "blue",
       "icon": "code"
     },
-    "readingTimeMin": 4,
+    "readingTimeMin": 5,
     "searchText": "pagination and sorting in spring boot with spring data jpa build a pageable spring data jpa endpoint with a safe sort allowlist bounded page sizes stable ordering clear response metadata and mockmvc tests spring boot spring data database rest api"
   },
   {
@@ -1094,7 +1094,7 @@
   },
   {
     "id": "nextjs-16-cache-components",
-    "title": "Next.js 16 Cache Components: use cache, cacheLife, and cacheTag",
+    "title": "Caching with Next.js 16 Cache Components",
     "summary": "Build a Next.js 16 article page that caches shared data with use cache, controls freshness with cacheLife, keeps search request-specific, and revalidates by tag.",
     "thumbnail": "/images/nextjs-16-cache-components-thumbnail.webp",
     "topics": [
@@ -1124,11 +1124,11 @@
       "icon": "code"
     },
     "readingTimeMin": 5,
-    "searchText": "next js 16 cache components use cache cachelife and cachetag build a next js 16 article page that caches shared data with use cache controls freshness with cachelife keeps search request specific and revalidates by tag next js caching react"
+    "searchText": "caching with next js 16 cache components build a next js 16 article page that caches shared data with use cache controls freshness with cachelife keeps search request specific and revalidates by tag next js caching react"
   },
   {
     "id": "nextjs-seo-metadata-sitemap",
-    "title": "SEO in Next.js: Metadata, Open Graph, Sitemap, and Robots.txt",
+    "title": "SEO for Static Next.js Sites",
     "summary": "Set page-specific metadata and social previews, then generate a sitemap and robots.txt that match a statically exported Next.js site.",
     "thumbnail": "/images/nextjs-seo-metadata-sitemap-thumbnail.webp",
     "topics": [
@@ -1158,11 +1158,11 @@
       "icon": "code"
     },
     "readingTimeMin": 6,
-    "searchText": "seo in next js metadata open graph sitemap and robots txt set page specific metadata and social previews then generate a sitemap and robots txt that match a statically exported next js site next js documentation beginner guide"
+    "searchText": "seo for static next js sites set page specific metadata and social previews then generate a sitemap and robots txt that match a statically exported next js site next js documentation beginner guide"
   },
   {
     "id": "docker-compose-local-dev-stack",
-    "title": "Docker Compose for Local Development: App, PostgreSQL, and Redis",
+    "title": "A Local Development Stack with Docker Compose",
     "summary": "Build a local app, PostgreSQL, and Redis stack with Compose health checks, persistent volumes, private service networking, and a practical verification flow.",
     "thumbnail": "/images/docker-compose-local-dev-stack-thumbnail.webp",
     "topics": [
@@ -1196,12 +1196,12 @@
       "color": "blue",
       "icon": "code"
     },
-    "readingTimeMin": 6,
-    "searchText": "docker compose for local development app postgresql and redis build a local app postgresql and redis stack with compose health checks persistent volumes private service networking and a practical verification flow docker database containerization beginner guide"
+    "readingTimeMin": 5,
+    "searchText": "a local development stack with docker compose build a local app postgresql and redis stack with compose health checks persistent volumes private service networking and a practical verification flow docker database containerization beginner guide"
   },
   {
     "id": "typescript-union-types-narrowing-generics",
-    "title": "TypeScript Fundamentals: Union Types, Narrowing, and Generics",
+    "title": "Type-Safe TypeScript Fundamentals",
     "summary": "Model related values with union types, narrow them safely at runtime, and use generics to preserve useful relationships across reusable functions.",
     "thumbnail": "/images/typescript-union-types-narrowing-generics-thumbnail.webp",
     "topics": [
@@ -1231,7 +1231,7 @@
       "icon": "code"
     },
     "readingTimeMin": 5,
-    "searchText": "typescript fundamentals union types narrowing and generics model related values with union types narrow them safely at runtime and use generics to preserve useful relationships across reusable functions typescript react beginner guide"
+    "searchText": "type safe typescript fundamentals model related values with union types narrow them safely at runtime and use generics to preserve useful relationships across reusable functions typescript react beginner guide"
   },
   {
     "id": "spring-boot-4-2-migration",
@@ -1303,7 +1303,7 @@
   },
   {
     "id": "spring-kafka-retry-dlt-idempotency",
-    "title": "Reliable Spring Kafka Consumers: Retries, Dead-Letter Topics, and Idempotency",
+    "title": "Reliable Message Processing with Spring Kafka",
     "summary": "Build a Spring Kafka consumer with bounded retries, a monitored dead-letter topic, and a database inbox that makes redelivery safe.",
     "thumbnail": "/images/spring-kafka-retry-dlt-idempotency-thumbnail.webp",
     "topics": [
@@ -1333,11 +1333,11 @@
       "icon": "code"
     },
     "readingTimeMin": 5,
-    "searchText": "reliable spring kafka consumers retries dead letter topics and idempotency build a spring kafka consumer with bounded retries a monitored dead letter topic and a database inbox that makes redelivery safe spring boot kafka messaging"
+    "searchText": "reliable message processing with spring kafka build a spring kafka consumer with bounded retries a monitored dead letter topic and a database inbox that makes redelivery safe spring boot kafka messaging"
   },
   {
     "id": "go-mcp-server-tools-resources",
-    "title": "Build an MCP Server in Go: Tools, Resources, and Streamable HTTP",
+    "title": "Build an MCP Server in Go",
     "summary": "Build a typed Go MCP server with a validated tool, a readable resource, Streamable HTTP, and repeatable checks using MCP Inspector.",
     "thumbnail": "/images/go-mcp-server-tools-resources-thumbnail.webp",
     "topics": [
@@ -1367,7 +1367,7 @@
       "icon": "code"
     },
     "readingTimeMin": 5,
-    "searchText": "build an mcp server in go tools resources and streamable http build a typed go mcp server with a validated tool a readable resource streamable http and repeatable checks using mcp inspector go mcp beginner guide"
+    "searchText": "build an mcp server in go build a typed go mcp server with a validated tool a readable resource streamable http and repeatable checks using mcp inspector go mcp beginner guide"
   },
   {
     "id": "spring-ai-mcp-client",
@@ -1439,7 +1439,7 @@
   },
   {
     "id": "solidity-gas-optimization",
-    "title": "Solidity Gas Optimization: Storage, Calldata, and Custom Errors",
+    "title": "Solidity Gas Optimization with Foundry",
     "summary": "Reduce avoidable Solidity costs with deliberate storage layout, calldata for read-only inputs, custom errors, and repeatable Foundry measurements.",
     "thumbnail": "/images/solidity-gas-optimization-thumbnail.webp",
     "topics": [
@@ -1469,7 +1469,7 @@
       "icon": "code"
     },
     "readingTimeMin": 5,
-    "searchText": "solidity gas optimization storage calldata and custom errors reduce avoidable solidity costs with deliberate storage layout calldata for read only inputs custom errors and repeatable foundry measurements solidity ethereum evm"
+    "searchText": "solidity gas optimization with foundry reduce avoidable solidity costs with deliberate storage layout calldata for read only inputs custom errors and repeatable foundry measurements solidity ethereum evm"
   },
   {
     "id": "kotlin-coroutines-flow",
@@ -1531,12 +1531,12 @@
       "color": "blue",
       "icon": "code"
     },
-    "readingTimeMin": 6,
+    "readingTimeMin": 7,
     "searchText": "authentication in next js 16 proxy matching and server side authorization protect next js 16 routes with auth js and proxy ts then repeat identity and ownership checks in server components a data access layer route handlers and server actions next js security"
   },
   {
     "id": "nextjs-static-export-production-deployment",
-    "title": "Deploying a Next.js Static Export: Dynamic Routes, basePath, and Assets",
+    "title": "Deploying a Next.js Static Export",
     "summary": "Build and deploy a Next.js 16.4.5 static export with generated dynamic routes, correct subpath asset URLs, predictable trailing-slash output, and production checks.",
     "thumbnail": "/images/nextjs-static-export-production-deployment-thumbnail.webp",
     "topics": [
@@ -1566,11 +1566,11 @@
       "icon": "code"
     },
     "readingTimeMin": 5,
-    "searchText": "deploying a next js static export dynamic routes basepath and assets build and deploy a next js 16 4 5 static export with generated dynamic routes correct subpath asset urls predictable trailing slash output and production checks next js configuration performance"
+    "searchText": "deploying a next js static export build and deploy a next js 16 4 5 static export with generated dynamic routes correct subpath asset urls predictable trailing slash output and production checks next js configuration performance"
   },
   {
     "id": "nextjs-app-router-layouts-dynamic-routes",
-    "title": "Next.js App Router Fundamentals: Layouts, Nested Routes, and Dynamic Segments",
+    "title": "Build a Blog with Next.js App Router",
     "summary": "Build a small blog with Next.js 16.4.5 App Router and learn how layouts, route groups, dynamic params, loading UI, and error boundaries fit together.",
     "thumbnail": "/images/nextjs-app-router-layouts-dynamic-routes-thumbnail.webp",
     "topics": [
@@ -1600,7 +1600,7 @@
       "icon": "code"
     },
     "readingTimeMin": 5,
-    "searchText": "next js app router fundamentals layouts nested routes and dynamic segments build a small blog with next js 16 4 5 app router and learn how layouts route groups dynamic params loading ui and error boundaries fit together next js react beginner guide"
+    "searchText": "build a blog with next js app router build a small blog with next js 16 4 5 app router and learn how layouts route groups dynamic params loading ui and error boundaries fit together next js react beginner guide"
   },
   {
     "id": "nextjs-data-fetching-cache-revalidation",
@@ -1638,7 +1638,7 @@
   },
   {
     "id": "nextjs-server-actions-form-validation",
-    "title": "Next.js Server Actions for Forms: Validation, Pending UI, and Safe Mutations",
+    "title": "Next.js Server Actions: Forms and Validation",
     "summary": "Build an authenticated App Router form with server-side Zod validation, accessible useActionState feedback, progressive enhancement, and ownership derived only from the session.",
     "thumbnail": "/images/nextjs-server-actions-form-validation-thumbnail.webp",
     "topics": [
@@ -1668,11 +1668,11 @@
       "icon": "code"
     },
     "readingTimeMin": 5,
-    "searchText": "next js server actions for forms validation pending ui and safe mutations build an authenticated app router form with server side zod validation accessible useactionstate feedback progressive enhancement and ownership derived only from the session next js react validation"
+    "searchText": "next js server actions forms and validation build an authenticated app router form with server side zod validation accessible useactionstate feedback progressive enhancement and ownership derived only from the session next js react validation"
   },
   {
     "id": "spring-graphql-dataloader-n-plus-one",
-    "title": "Fixing GraphQL N+1 Queries with Spring for GraphQL: BatchLoaderRegistry and DataLoader",
+    "title": "Spring GraphQL: Solving N+1 Queries with DataLoader",
     "summary": "Use Spring for GraphQL BatchLoaderRegistry and DataLoader to replace per-book author lookups with one parameterized SQL batch, then verify query counts with GraphQlTester.",
     "thumbnail": "/images/spring-graphql-dataloader-n-plus-one-thumbnail.webp",
     "topics": [
@@ -1702,11 +1702,11 @@
       "icon": "code"
     },
     "readingTimeMin": 5,
-    "searchText": "fixing graphql n 1 queries with spring for graphql batchloaderregistry and dataloader use spring for graphql batchloaderregistry and dataloader to replace per book author lookups with one parameterized sql batch then verify query counts with graphqltester spring boot graphql database"
+    "searchText": "spring graphql solving n 1 queries with dataloader use spring for graphql batchloaderregistry and dataloader to replace per book author lookups with one parameterized sql batch then verify query counts with graphqltester spring boot graphql database"
   },
   {
     "id": "kubernetes-gitops-argocd",
-    "title": "GitOps on Kubernetes: Declarative Deployments, Sync, and Drift Management with Argo CD",
+    "title": "Kubernetes GitOps with Argo CD",
     "summary": "Build a Git-backed Kubernetes deployment with Argo CD, compare manual and automated sync, test pruning and self-healing, and keep secret values out of Git.",
     "thumbnail": "/images/kubernetes-gitops-argocd-thumbnail.webp",
     "topics": [
@@ -1736,7 +1736,7 @@
       "icon": "code"
     },
     "readingTimeMin": 7,
-    "searchText": "gitops on kubernetes declarative deployments sync and drift management with argo cd build a git backed kubernetes deployment with argo cd compare manual and automated sync test pruning and self healing and keep secret values out of git kubernetes argo cd gitops"
+    "searchText": "kubernetes gitops with argo cd build a git backed kubernetes deployment with argo cd compare manual and automated sync test pruning and self healing and keep secret values out of git kubernetes argo cd gitops"
   },
   {
     "id": "helm-chart-provenance-signing",
@@ -1808,7 +1808,7 @@
   },
   {
     "id": "go-grpc-production-service",
-    "title": "Build a Production-Ready gRPC Service in Go: Protobuf, Deadlines, Interceptors, and Health Checks",
+    "title": "Go gRPC Service: Deadlines, Logging and Health Checks",
     "summary": "Build and test a small Go gRPC service with generated Protobuf code, propagated deadlines, structured unary logging, standard health checks, and graceful shutdown.",
     "thumbnail": "/images/go-grpc-production-service-thumbnail.webp",
     "topics": [
@@ -1838,11 +1838,11 @@
       "icon": "code"
     },
     "readingTimeMin": 4,
-    "searchText": "build a production ready grpc service in go protobuf deadlines interceptors and health checks build and test a small go grpc service with generated protobuf code propagated deadlines structured unary logging standard health checks and graceful shutdown go grpc reliability"
+    "searchText": "go grpc service deadlines logging and health checks build and test a small go grpc service with generated protobuf code propagated deadlines structured unary logging standard health checks and graceful shutdown go grpc reliability"
   },
   {
     "id": "go-oidc-jwt-resource-server",
-    "title": "OAuth 2.0/OIDC and JWT Validation in Go APIs: JWKS, Issuers, and Scopes",
+    "title": "OIDC and JWT Validation in Go APIs",
     "summary": "Protect a Go API with trusted OIDC discovery, rotating JWKS keys, strict JWT claim checks, and scope-based authorization without parsing unverified claims.",
     "thumbnail": "/images/go-oidc-jwt-resource-server-thumbnail.webp",
     "topics": [
@@ -1872,7 +1872,7 @@
       "icon": "code"
     },
     "readingTimeMin": 5,
-    "searchText": "oauth 2 0 oidc and jwt validation in go apis jwks issuers and scopes protect a go api with trusted oidc discovery rotating jwks keys strict jwt claim checks and scope based authorization without parsing unverified claims go security jwt"
+    "searchText": "oidc and jwt validation in go apis protect a go api with trusted oidc discovery rotating jwks keys strict jwt claim checks and scope based authorization without parsing unverified claims go security jwt"
   },
   {
     "id": "blockchain-evm-smart-contracts-introduction",
@@ -1944,7 +1944,7 @@
   },
   {
     "id": "solidity-types-variables-functions",
-    "title": "Solidity Fundamentals: Variables, Data Types, and Functions",
+    "title": "Solidity Fundamentals: Types and Functions",
     "summary": "Learn Solidity value types, state and local variables, function visibility and mutability, plus storage, memory, and calldata by deploying a small contract in Remix.",
     "thumbnail": "/images/solidity-types-variables-functions-thumbnail.webp",
     "topics": [
@@ -1969,11 +1969,11 @@
       "icon": "code"
     },
     "readingTimeMin": 4,
-    "searchText": "solidity fundamentals variables data types and functions learn solidity value types state and local variables function visibility and mutability plus storage memory and calldata by deploying a small contract in remix solidity beginner guide"
+    "searchText": "solidity fundamentals types and functions learn solidity value types state and local variables function visibility and mutability plus storage memory and calldata by deploying a small contract in remix solidity beginner guide"
   },
   {
     "id": "solidity-state-mapping-events-voting",
-    "title": "Contract State, Mappings, and Events: Build an On-Chain Voting App",
+    "title": "Build a Solidity Voting Contract",
     "summary": "Build and test a small Solidity voting contract to learn persistent state, address-keyed mappings, events, custom errors, and a one-vote-per-address rule.",
     "thumbnail": "/images/solidity-state-mapping-events-voting-thumbnail.webp",
     "topics": [
@@ -1998,7 +1998,7 @@
       "icon": "code"
     },
     "readingTimeMin": 4,
-    "searchText": "contract state mappings and events build an on chain voting app build and test a small solidity voting contract to learn persistent state address keyed mappings events custom errors and a one vote per address rule solidity ethereum"
+    "searchText": "build a solidity voting contract build and test a small solidity voting contract to learn persistent state address keyed mappings events custom errors and a one vote per address rule solidity ethereum"
   },
   {
     "id": "foundry-solidity-project-test-deploy",
@@ -2167,7 +2167,7 @@
       "color": "blue",
       "icon": "code"
     },
-    "readingTimeMin": 4,
+    "readingTimeMin": 5,
     "searchText": "spring boot and kafka transactional outbox reliable event publishing build a spring boot outbox relay that commits business data and events together publishes to kafka with retries and handles duplicate delivery safely spring boot kafka messaging"
   },
   {
@@ -2206,7 +2206,7 @@
   },
   {
     "id": "kubernetes-statefulset-persistent-storage",
-    "title": "Persistent Data in Kubernetes: StatefulSets, PVCs, and StorageClasses",
+    "title": "Persistent Storage with Kubernetes StatefulSets",
     "summary": "Build a small StatefulSet, provision a per-Pod volume with a PVC, and verify that its data survives Pod replacement while learning what storage does not protect.",
     "thumbnail": "/images/kubernetes-statefulset-persistent-storage-thumbnail.webp",
     "topics": [
@@ -2236,11 +2236,11 @@
       "icon": "code"
     },
     "readingTimeMin": 3,
-    "searchText": "persistent data in kubernetes statefulsets pvcs and storageclasses build a small statefulset provision a per pod volume with a pvc and verify that its data survives pod replacement while learning what storage does not protect kubernetes persistent storage containerization"
+    "searchText": "persistent storage with kubernetes statefulsets build a small statefulset provision a per pod volume with a pvc and verify that its data survives pod replacement while learning what storage does not protect kubernetes persistent storage containerization"
   },
   {
     "id": "kubernetes-pod-placement-affinity-taints-tolerations",
-    "title": "Pod Placement in Kubernetes: Node Affinity, Taints, and Tolerations",
+    "title": "Control Pod Placement in Kubernetes",
     "summary": "Constrain Kubernetes Pod placement with required and preferred node affinity, then test a NoSchedule taint and matching toleration.",
     "thumbnail": "/images/kubernetes-pod-placement-affinity-taints-tolerations-thumbnail.webp",
     "topics": [
@@ -2265,7 +2265,7 @@
       "icon": "code"
     },
     "readingTimeMin": 4,
-    "searchText": "pod placement in kubernetes node affinity taints and tolerations constrain kubernetes pod placement with required and preferred node affinity then test a noschedule taint and matching toleration kubernetes kubernetes scheduling"
+    "searchText": "control pod placement in kubernetes constrain kubernetes pod placement with required and preferred node affinity then test a noschedule taint and matching toleration kubernetes kubernetes scheduling"
   },
   {
     "id": "helm-package-publish-oci-registry",
@@ -2337,7 +2337,7 @@
   },
   {
     "id": "go-testing-table-tests-fuzzing",
-    "title": "Test Go Code: Table Tests, Subtests, Coverage, and Fuzzing",
+    "title": "Testing and Fuzzing Go Code",
     "summary": "Build a reliable Go test suite with named table cases, meaningful coverage reports, and a native fuzz target that checks parser invariants.",
     "thumbnail": "/images/go-testing-table-tests-fuzzing-thumbnail.webp",
     "topics": [
@@ -2358,7 +2358,7 @@
       }
     ],
     "readingTimeMin": 4,
-    "searchText": "test go code table tests subtests coverage and fuzzing build a reliable go test suite with named table cases meaningful coverage reports and a native fuzz target that checks parser invariants go testing fuzz testing",
+    "searchText": "testing and fuzzing go code build a reliable go test suite with named table cases meaningful coverage reports and a native fuzz target that checks parser invariants go testing fuzz testing",
     "updatedDate": "2026-11-30",
     "publishedDate": "2026-11-27",
     "category": {
@@ -2403,7 +2403,7 @@
   },
   {
     "id": "kubernetes-observability-metrics-prometheus-alerts",
-    "title": "Kubernetes Observability with Metrics Server, Prometheus, and Alerts",
+    "title": "Kubernetes Metrics and Alerting with Prometheus",
     "summary": "Separate Kubernetes resource metrics from Prometheus time series, configure an HPA, add an actionable alert, and verify both data paths.",
     "thumbnail": "/images/kubernetes-observability-metrics-prometheus-alerts-thumbnail.webp",
     "topics": [
@@ -2428,7 +2428,7 @@
       "icon": "code"
     },
     "readingTimeMin": 4,
-    "searchText": "kubernetes observability with metrics server prometheus and alerts separate kubernetes resource metrics from prometheus time series configure an hpa add an actionable alert and verify both data paths kubernetes monitoring"
+    "searchText": "kubernetes metrics and alerting with prometheus separate kubernetes resource metrics from prometheus time series configure an hpa add an actionable alert and verify both data paths kubernetes monitoring"
   },
   {
     "id": "go-opentelemetry-http-service-tracing-metrics",
@@ -2558,7 +2558,7 @@
   },
   {
     "id": "helm-chart-dependencies-library-charts",
-    "title": "Helm Chart Dependencies: Subcharts, Conditions, and Lock Files",
+    "title": "Managing Helm Chart Dependencies",
     "summary": "Declare Helm subcharts with version constraints, aliases, and conditions; use Chart.lock to reproduce dependency builds, then lint and compare rendered output.",
     "thumbnail": "/images/helm-chart-dependencies-library-charts-thumbnail.webp",
     "topics": [
@@ -2587,8 +2587,8 @@
       "color": "blue",
       "icon": "code"
     },
-    "readingTimeMin": 4,
-    "searchText": "helm chart dependencies subcharts conditions and lock files declare helm subcharts with version constraints aliases and conditions use chart lock to reproduce dependency builds then lint and compare rendered output kubernetes helm containerization"
+    "readingTimeMin": 5,
+    "searchText": "managing helm chart dependencies declare helm subcharts with version constraints aliases and conditions use chart lock to reproduce dependency builds then lint and compare rendered output kubernetes helm containerization"
   },
   {
     "id": "terraform-workspaces-environment-state",
@@ -2659,7 +2659,7 @@
   },
   {
     "id": "go-performance-benchmarks-pprof",
-    "title": "Go Performance: Benchmarks, pprof, and Profiling",
+    "title": "Profiling and Benchmarking Go Applications",
     "summary": "Measure Go code with repeatable benchmarks, inspect CPU and memory profiles, and expose pprof only through a controlled endpoint.",
     "thumbnail": "/images/go-performance-benchmarks-pprof-thumbnail.webp",
     "topics": [
@@ -2680,7 +2680,7 @@
       }
     ],
     "readingTimeMin": 4,
-    "searchText": "go performance benchmarks pprof and profiling measure go code with repeatable benchmarks inspect cpu and memory profiles and expose pprof only through a controlled endpoint go performance testing",
+    "searchText": "profiling and benchmarking go applications measure go code with repeatable benchmarks inspect cpu and memory profiles and expose pprof only through a controlled endpoint go performance testing",
     "updatedDate": "2026-11-30",
     "publishedDate": "2026-11-26",
     "category": {
@@ -2779,7 +2779,7 @@
   },
   {
     "id": "kubernetes-configmap-secret-namespace",
-    "title": "Configuration with ConfigMaps, Secrets, and Namespaces",
+    "title": "Configuring Kubernetes Workloads",
     "summary": "Separate ordinary settings from credentials, scope Kubernetes resources with namespaces, and verify how environment variables and mounted files receive updates.",
     "thumbnail": "/images/kubernetes-configmap-secret-namespace-thumbnail.webp",
     "topics": [
@@ -2809,11 +2809,11 @@
       "icon": "code"
     },
     "readingTimeMin": 4,
-    "searchText": "configuration with configmaps secrets and namespaces separate ordinary settings from credentials scope kubernetes resources with namespaces and verify how environment variables and mounted files receive updates kubernetes configuration security"
+    "searchText": "configuring kubernetes workloads separate ordinary settings from credentials scope kubernetes resources with namespaces and verify how environment variables and mounted files receive updates kubernetes configuration security"
   },
   {
     "id": "kubernetes-rbac-serviceaccount-networkpolicy",
-    "title": "Kubernetes Security: RBAC, ServiceAccount, and NetworkPolicy",
+    "title": "Kubernetes Workload Access and Network Security",
     "summary": "Create a dedicated ServiceAccount with namespace-scoped RBAC, disable unused API credentials, and restrict workload traffic with an ingress and DNS-aware egress NetworkPolicy.",
     "thumbnail": "/images/kubernetes-rbac-serviceaccount-networkpolicy-thumbnail.webp",
     "topics": [
@@ -2838,11 +2838,11 @@
       "icon": "code"
     },
     "readingTimeMin": 4,
-    "searchText": "kubernetes security rbac serviceaccount and networkpolicy create a dedicated serviceaccount with namespace scoped rbac disable unused api credentials and restrict workload traffic with an ingress and dns aware egress networkpolicy kubernetes security"
+    "searchText": "kubernetes workload access and network security create a dedicated serviceaccount with namespace scoped rbac disable unused api credentials and restrict workload traffic with an ingress and dns aware egress networkpolicy kubernetes security"
   },
   {
     "id": "helm-release-lifecycle-upgrade-rollback",
-    "title": "Helm Release Lifecycle: Install, Upgrade, Rollback, and History",
+    "title": "Managing the Helm Release Lifecycle",
     "summary": "Install a Helm release, upgrade it with readiness checks, inspect revision history, and roll back a failed change while understanding rollback limits.",
     "thumbnail": "/images/helm-release-lifecycle-upgrade-rollback-thumbnail.webp",
     "topics": [
@@ -2872,7 +2872,7 @@
       "icon": "code"
     },
     "readingTimeMin": 4,
-    "searchText": "helm release lifecycle install upgrade rollback and history install a helm release upgrade it with readiness checks inspect revision history and roll back a failed change while understanding rollback limits kubernetes helm containerization"
+    "searchText": "managing the helm release lifecycle install a helm release upgrade it with readiness checks inspect revision history and roll back a failed change while understanding rollback limits kubernetes helm containerization"
   },
   {
     "id": "terraform-plan-apply-drift-detection",
@@ -2910,7 +2910,7 @@
   },
   {
     "id": "go-concurrency-goroutines-channels",
-    "title": "Go Concurrency: Goroutines, Channels, and Cancellation",
+    "title": "Go Concurrency with Goroutines and Channels",
     "summary": "Build a bounded Go worker pool with goroutines and channels, propagate deadlines with context, and test result ordering, failures, and cancellation.",
     "thumbnail": "/images/go-concurrency-goroutines-channels-thumbnail.webp",
     "topics": [
@@ -2931,7 +2931,7 @@
       }
     ],
     "readingTimeMin": 4,
-    "searchText": "go concurrency goroutines channels and cancellation build a bounded go worker pool with goroutines and channels propagate deadlines with context and test result ordering failures and cancellation go concurrency async tasks",
+    "searchText": "go concurrency with goroutines and channels build a bounded go worker pool with goroutines and channels propagate deadlines with context and test result ordering failures and cancellation go concurrency async tasks",
     "updatedDate": "2026-11-30",
     "publishedDate": "2026-11-25",
     "category": {
@@ -3005,7 +3005,7 @@
   },
   {
     "id": "helm-chart-testing-lint-template-helm-test",
-    "title": "Helm Chart Testing: helm lint, helm template, and helm test in CI",
+    "title": "Testing Helm Charts in CI",
     "summary": "Validate chart metadata and values, inspect rendered Kubernetes resources, and run a Helm test hook as a repeatable CI gate.",
     "thumbnail": "/images/helm-chart-testing-lint-template-helm-test-thumbnail.webp",
     "topics": [
@@ -3035,7 +3035,7 @@
       "icon": "code"
     },
     "readingTimeMin": 4,
-    "searchText": "helm chart testing helm lint helm template and helm test in ci validate chart metadata and values inspect rendered kubernetes resources and run a helm test hook as a repeatable ci gate kubernetes helm testing"
+    "searchText": "testing helm charts in ci validate chart metadata and values inspect rendered kubernetes resources and run a helm test hook as a repeatable ci gate kubernetes helm testing"
   },
   {
     "id": "terraform-count-for-each-resource-addresses",
@@ -3194,12 +3194,12 @@
       "color": "blue",
       "icon": "code"
     },
-    "readingTimeMin": 5,
+    "readingTimeMin": 6,
     "searchText": "terraform state and remote backends migration locking and security understand terraform state move a local workspace to a locked remote backend verify the migration and protect state files and backend credentials in team workflows terraform infrastructure as code security"
   },
   {
     "id": "go-error-handling-wrapping",
-    "title": "Go Error Handling: Wrapping, Sentinel Errors, and errors.Is/As",
+    "title": "Error Handling and Wrapping in Go",
     "summary": "Build an error contract that adds useful context while keeping stable categories and typed details inspectable with errors.Is and errors.As.",
     "thumbnail": "/images/go-error-handling-wrapping-thumbnail.webp",
     "topics": [
@@ -3220,7 +3220,7 @@
       }
     ],
     "readingTimeMin": 4,
-    "searchText": "go error handling wrapping sentinel errors and errors is as build an error contract that adds useful context while keeping stable categories and typed details inspectable with errors is and errors as go error handling clean coding",
+    "searchText": "error handling and wrapping in go build an error contract that adds useful context while keeping stable categories and typed details inspectable with errors is and errors as go error handling clean coding",
     "updatedDate": "2026-11-30",
     "publishedDate": "2026-11-24",
     "category": {
@@ -3232,7 +3232,7 @@
   },
   {
     "id": "go-database-sql-transactions",
-    "title": "Go Database Access: database/sql, Transactions, and Safe Queries",
+    "title": "Database Access and Transactions in Go",
     "summary": "Build a practical Go data-access layer with a managed database/sql pool, parameterized queries, context deadlines, and transactions that keep related writes consistent.",
     "thumbnail": "/images/go-database-sql-transactions-thumbnail.webp",
     "topics": [
@@ -3253,7 +3253,7 @@
       }
     ],
     "readingTimeMin": 5,
-    "searchText": "go database access database sql transactions and safe queries build a practical go data access layer with a managed database sql pool parameterized queries context deadlines and transactions that keep related writes consistent go database security",
+    "searchText": "database access and transactions in go build a practical go data access layer with a managed database sql pool parameterized queries context deadlines and transactions that keep related writes consistent go database security",
     "updatedDate": "2026-11-30",
     "publishedDate": "2026-11-24",
     "category": {
@@ -3265,7 +3265,7 @@
   },
   {
     "id": "kubernetes-pod-debugging-events-logs-ephemeral-containers",
-    "title": "Debugging Kubernetes Pods with Events, Logs, and Ephemeral Containers",
+    "title": "Debugging Kubernetes Pods",
     "summary": "Triage Kubernetes Pods with status, Events, current and previous logs, then use a permission-aware ephemeral container when a distroless image has no shell.",
     "thumbnail": "/images/kubernetes-pod-debugging-events-logs-ephemeral-containers-thumbnail.webp",
     "topics": [
@@ -3295,7 +3295,7 @@
       "icon": "code"
     },
     "readingTimeMin": 5,
-    "searchText": "debugging kubernetes pods with events logs and ephemeral containers triage kubernetes pods with status events current and previous logs then use a permission aware ephemeral container when a distroless image has no shell kubernetes monitoring containerization"
+    "searchText": "debugging kubernetes pods triage kubernetes pods with status events current and previous logs then use a permission aware ephemeral container when a distroless image has no shell kubernetes monitoring containerization"
   },
   {
     "id": "kubernetes-vpa-pod-resource-recommendations-update-modes",
@@ -3391,7 +3391,7 @@
   },
   {
     "id": "kubernetes-service-dns-ingress-gateway-api",
-    "title": "Routing Traffic in Kubernetes: Services, DNS, Ingress, and Gateway API",
+    "title": "Routing Traffic in Kubernetes",
     "summary": "Build a namespace-scoped ClusterIP Service, resolve it through Kubernetes DNS, then route HTTP traffic with an Ingress controller or Gateway API.",
     "thumbnail": "/images/kubernetes-service-dns-ingress-gateway-api-thumbnail.webp",
     "topics": [
@@ -3416,11 +3416,11 @@
       "icon": "code"
     },
     "readingTimeMin": 6,
-    "searchText": "routing traffic in kubernetes services dns ingress and gateway api build a namespace scoped clusterip service resolve it through kubernetes dns then route http traffic with an ingress controller or gateway api kubernetes kubernetes networking"
+    "searchText": "routing traffic in kubernetes build a namespace scoped clusterip service resolve it through kubernetes dns then route http traffic with an ingress controller or gateway api kubernetes kubernetes networking"
   },
   {
     "id": "helm-chart-structure-templates-values-schema",
-    "title": "Helm Chart Anatomy: Templates, Values, and Schema Validation",
+    "title": "Building and Validating Helm Charts",
     "summary": "Build a small Helm chart from its metadata, values, helpers, and templates, then validate configuration and inspect the rendered Kubernetes resources.",
     "thumbnail": "/images/helm-chart-structure-templates-values-schema-thumbnail.webp",
     "topics": [
@@ -3449,12 +3449,12 @@
       "color": "blue",
       "icon": "code"
     },
-    "readingTimeMin": 4,
-    "searchText": "helm chart anatomy templates values and schema validation build a small helm chart from its metadata values helpers and templates then validate configuration and inspect the rendered kubernetes resources kubernetes helm containerization"
+    "readingTimeMin": 5,
+    "searchText": "building and validating helm charts build a small helm chart from its metadata values helpers and templates then validate configuration and inspect the rendered kubernetes resources kubernetes helm containerization"
   },
   {
     "id": "terraform-modules-inputs-outputs-validation",
-    "title": "Terraform Modules: Inputs, Outputs, and Validation",
+    "title": "Building and Validating Terraform Modules",
     "summary": "Build a provider-free Terraform child module with typed inputs, validation, and outputs, then call it from a root module and verify its contract safely.",
     "thumbnail": "/images/terraform-modules-inputs-outputs-validation-thumbnail.webp",
     "topics": [
@@ -3479,7 +3479,7 @@
       "icon": "code"
     },
     "readingTimeMin": 4,
-    "searchText": "terraform modules inputs outputs and validation build a provider free terraform child module with typed inputs validation and outputs then call it from a root module and verify its contract safely terraform infrastructure as code"
+    "searchText": "building and validating terraform modules build a provider free terraform child module with typed inputs validation and outputs then call it from a root module and verify its contract safely terraform infrastructure as code"
   },
   {
     "id": "go-modules-dependency-management",
@@ -3549,7 +3549,7 @@
   },
   {
     "id": "kubernetes-deployment-rolling-updates-rollback",
-    "title": "Kubernetes Deployment Updates: RollingUpdate, maxSurge, and Rollback",
+    "title": "Managing Kubernetes Deployment Rollouts",
     "summary": "Configure a safe Kubernetes Deployment rollout, understand maxSurge and maxUnavailable, inspect revisions, pause or resume changes, and roll back a bad release.",
     "thumbnail": "/images/kubernetes-deployment-rolling-updates-rollback-thumbnail.webp",
     "topics": [
@@ -3574,7 +3574,7 @@
       "icon": "code"
     },
     "readingTimeMin": 4,
-    "searchText": "kubernetes deployment updates rollingupdate maxsurge and rollback configure a safe kubernetes deployment rollout understand maxsurge and maxunavailable inspect revisions pause or resume changes and roll back a bad release kubernetes containerization"
+    "searchText": "managing kubernetes deployment rollouts configure a safe kubernetes deployment rollout understand maxsurge and maxunavailable inspect revisions pause or resume changes and roll back a bad release kubernetes containerization"
   },
   {
     "id": "spring-boot-grpc",
@@ -3586,6 +3586,11 @@
         "id": "java",
         "name": "Java",
         "color": "red"
+      },
+      {
+        "id": "kotlin",
+        "name": "Kotlin",
+        "color": "purple"
       },
       {
         "id": "spring-boot",
@@ -3609,7 +3614,7 @@
       }
     ],
     "readingTimeMin": 7,
-    "searchText": "spring boot grpc learn how to build a secured grpc api with spring boot using protobuf contracts jwt authentication validation jpa and in process testing java spring boot grpc security validation",
+    "searchText": "spring boot grpc learn how to build a secured grpc api with spring boot using protobuf contracts jwt authentication validation jpa and in process testing java kotlin spring boot grpc security validation",
     "updatedDate": "2026-08-04",
     "publishedDate": "2026-08-04",
     "source": "blog",
@@ -3642,7 +3647,7 @@
         "color": "blue"
       }
     ],
-    "readingTimeMin": 4,
+    "readingTimeMin": 3,
     "searchText": "captain tsubasa 2 world fighters a detailed breakdown of captain tsubasa 2 world fighters from bandai namco s official page and community tracking covering platforms gameplay scale known details and open questions before launch captain tsubasa anime game sports game",
     "updatedDate": "2026-02-28",
     "publishedDate": "2026-02-27",
@@ -3657,7 +3662,7 @@
   {
     "id": "captain-tsubasa-rise-of-new-champions",
     "title": "Captain Tsubasa: Rise of New Champions",
-    "summary": "Before World Fighters arrives, Rise of New Champions remains the clearest snapshot of Captain Tsubasa’s modern console identity: fast, theatrical, and built around pure anime football spectacle.",
+    "summary": "Explore the gameplay, editions, DLC, and community resources for Captain Tsubasa: Rise of New Champions.",
     "thumbnail": "/images/captain-tsubasa-rise-of-new-champions-thumbnail.webp",
     "topics": [
       {
@@ -3677,7 +3682,7 @@
       }
     ],
     "readingTimeMin": 4,
-    "searchText": "captain tsubasa rise of new champions before world fighters arrives rise of new champions remains the clearest snapshot of captain tsubasa s modern console identity fast theatrical and built around pure anime football spectacle captain tsubasa anime game sports game",
+    "searchText": "captain tsubasa rise of new champions explore the gameplay editions dlc and community resources for captain tsubasa rise of new champions captain tsubasa anime game sports game",
     "updatedDate": "2026-02-27",
     "publishedDate": "2026-02-26",
     "source": "blog",
@@ -3768,7 +3773,7 @@
         "color": "pink"
       }
     ],
-    "readingTimeMin": 6,
+    "readingTimeMin": 7,
     "searchText": "spring boot graphql jwe authentication learn how to secure your spring boot graphql apis with stateless encrypted jwts jwe while persisting user identities and roles in a jpa backed database java kotlin spring boot security jwt jwe graphql",
     "updatedDate": "2025-05-18",
     "publishedDate": "2025-05-17",
@@ -3821,7 +3826,7 @@
         "color": "blue"
       }
     ],
-    "readingTimeMin": 4,
+    "readingTimeMin": 6,
     "searchText": "spring boot jwe authentication with jpa learn how to use stateless encrypted jwts jwe to secure your spring boot apis while persisting user identities and roles in a jpa backed database java kotlin spring boot security jwt jwe jpa",
     "updatedDate": "2025-05-12",
     "publishedDate": "2025-05-11",
@@ -3874,7 +3879,7 @@
         "color": "red"
       }
     ],
-    "readingTimeMin": 3,
+    "readingTimeMin": 5,
     "searchText": "spring boot ldap and jwe authentication learn how to use ldap authentication with jwe encrypted jwts to secure your spring boot apis with both external directory integration and token confidentiality java kotlin spring boot security jwt jwe ldap",
     "updatedDate": "2025-05-11",
     "publishedDate": "2025-05-10",
@@ -3922,7 +3927,7 @@
         "color": "orange"
       }
     ],
-    "readingTimeMin": 3,
+    "readingTimeMin": 4,
     "searchText": "spring boot jwe authentication learn how to use jwe to encrypt your jwts and secure your spring boot apis for confidentiality and integrity java kotlin spring boot security jwt jwe",
     "updatedDate": "2025-05-04",
     "publishedDate": "2025-05-03",
@@ -4109,7 +4114,7 @@
   {
     "id": "spring-boot-jpa-auditing",
     "title": "Spring Boot JPA Auditing",
-    "summary": "Learn how to automatically track created and modified fields in your Spring Boot applications using JPA Auditing.",
+    "summary": "Learn how to automatically capture created/modified timestamps and users with JPA Auditing in Spring Boot applications.",
     "thumbnail": "/images/spring-boot-jpa-auditing-thumbnail.webp",
     "topics": [
       {
@@ -4144,7 +4149,7 @@
       }
     ],
     "readingTimeMin": 3,
-    "searchText": "spring boot jpa auditing learn how to automatically track created and modified fields in your spring boot applications using jpa auditing java kotlin spring boot spring data jpa auditing",
+    "searchText": "spring boot jpa auditing learn how to automatically capture created modified timestamps and users with jpa auditing in spring boot applications java kotlin spring boot spring data jpa auditing",
     "updatedDate": "2025-04-11",
     "publishedDate": "2025-04-10",
     "category": {
@@ -4769,7 +4774,7 @@
   {
     "id": "spring-boot-devtools",
     "title": "Spring Boot DevTools",
-    "summary": "Learn how to utilize Spring Boot DevTools for rapid development. Includes live reload, caching, and debugging tips.",
+    "summary": "Configure Spring Boot DevTools for live reload, cache settings, restart exclusions, and debugging.",
     "thumbnail": "/images/spring-boot-devtools-thumbnail.webp",
     "topics": [
       {
@@ -4794,7 +4799,7 @@
       }
     ],
     "readingTimeMin": 3,
-    "searchText": "spring boot devtools learn how to utilize spring boot devtools for rapid development includes live reload caching and debugging tips java kotlin spring boot dev tools",
+    "searchText": "spring boot devtools configure spring boot devtools for live reload cache settings restart exclusions and debugging java kotlin spring boot dev tools",
     "updatedDate": "2024-12-20",
     "publishedDate": "2024-12-19",
     "category": {
@@ -4926,7 +4931,7 @@
   {
     "id": "object-relational-mapping",
     "title": "Object-Relational Mapping",
-    "summary": "Learn how to set up an ORM-based application with Spring Boot using Java, Kotlin, and Go (Gin). Includes PostgreSQL integration and basic CRUD operations.",
+    "summary": "Build ORM-backed CRUD APIs with PostgreSQL using Spring Boot in Java and Kotlin or Gin in Go.",
     "thumbnail": "/images/orm-thumbnail.webp",
     "topics": [
       {
@@ -4961,7 +4966,7 @@
       }
     ],
     "readingTimeMin": 3,
-    "searchText": "object relational mapping learn how to set up an orm based application with spring boot using java kotlin and go gin includes postgresql integration and basic crud operations java kotlin go spring boot gin orm",
+    "searchText": "object relational mapping build orm backed crud apis with postgresql using spring boot in java and kotlin or gin in go java kotlin go spring boot gin orm",
     "updatedDate": "2024-12-17",
     "publishedDate": "2024-12-16",
     "category": {
@@ -5036,18 +5041,18 @@
         "color": "purple"
       },
       {
-        "id": "graphql",
-        "name": "GraphQL",
-        "color": "pink"
-      },
-      {
         "id": "spring-boot",
         "name": "Spring Boot",
         "color": "green"
+      },
+      {
+        "id": "graphql",
+        "name": "GraphQL",
+        "color": "pink"
       }
     ],
     "readingTimeMin": 3,
-    "searchText": "building apis with spring for graphql learn how to build graphql apis using spring for graphql with java and kotlin includes schema creation query handling and integration java kotlin graphql spring boot",
+    "searchText": "building apis with spring for graphql learn how to build graphql apis using spring for graphql with java and kotlin includes schema creation query handling and integration java kotlin spring boot graphql",
     "updatedDate": "2024-12-16",
     "publishedDate": "2024-12-15",
     "category": {
@@ -5060,7 +5065,7 @@
   {
     "id": "golang-gin-first-application",
     "title": "Gin - First Application",
-    "summary": "A beginner-friendly guide to creating your first Golang Gin application from scratch. Learn the basics and start your journey with Gin.",
+    "summary": "Create a Go project with Gin, implement a JSON endpoint, and run the application locally.",
     "thumbnail": "/images/golang-gin-first-app-thumbnail.webp",
     "topics": [
       {
@@ -5080,7 +5085,7 @@
       }
     ],
     "readingTimeMin": 3,
-    "searchText": "gin first application a beginner friendly guide to creating your first golang gin application from scratch learn the basics and start your journey with gin go gin beginner guide",
+    "searchText": "gin first application create a go project with gin implement a json endpoint and run the application locally go gin beginner guide",
     "updatedDate": "2024-12-15",
     "publishedDate": "2024-12-14",
     "category": {
@@ -5131,7 +5136,7 @@
   {
     "id": "spring-boot-first-application",
     "title": "Spring Boot - First Application",
-    "summary": "A beginner-friendly guide to creating your first Spring Boot application from scratch. Learn the basics and start your journey with Spring Boot.",
+    "summary": "Create a Spring Boot project, implement a first endpoint, and run the application locally.",
     "thumbnail": "/images/spring-boot-first-app-thumbnail.webp",
     "topics": [
       {
@@ -5156,7 +5161,7 @@
       }
     ],
     "readingTimeMin": 3,
-    "searchText": "spring boot first application a beginner friendly guide to creating your first spring boot application from scratch learn the basics and start your journey with spring boot java kotlin spring boot beginner guide",
+    "searchText": "spring boot first application create a spring boot project implement a first endpoint and run the application locally java kotlin spring boot beginner guide",
     "updatedDate": "2024-12-11",
     "publishedDate": "2024-12-10",
     "category": {

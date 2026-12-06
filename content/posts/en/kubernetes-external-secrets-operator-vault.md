@@ -31,9 +31,11 @@ The design follows the [ESO Vault provider](https://external-secrets.io/latest/p
 
 - A Kubernetes cluster, `kubectl`, and permission to create a namespace and namespaced resources.
 - External Secrets Operator installed with its CRDs, following the [official installation guide](https://external-secrets.io/latest/introduction/getting-started/).
+- The ESO controller must be allowed to create a `serviceaccounts/token` for `payments/eso-vault-reader`. If broad token-creation permission is disabled, delegate it to the controller for that ServiceAccount as described in [ESO's security guidance](https://external-secrets.io/latest/guides/security-best-practices/).
 - A reachable Vault endpoint with the KV v2 engine enabled at the `secret/` mount.
 - Vault's Kubernetes auth method enabled and configured for this cluster: Vault must reach the Kubernetes API, trust its CA, and have a TokenReview identity authorized to review service-account tokens. Keep the reviewer credential in Vault's deployment configuration, not in this repository.
 - A Vault CLI session authorized to create a narrowly scoped policy and auth role. Use non-production test data for this walkthrough.
+- An unused `payments` namespace and unused Vault policy `payments-read`, auth role `payments-reader`, and KV path `secret/payments/api`. The commands write to those Vault names and can overwrite existing data or configuration.
 
 ## 🛠️ Step 1: Create the Workload Identity
 
@@ -163,7 +165,7 @@ kubectl describe secret api-credentials -n payments
 
 The `ExternalSecret` should become ready and the target Secret should list `username` and `password` data keys. `describe secret` shows key names and sizes, not values. Avoid printing or logging credential values while testing.
 
-## 🔄 Step 5: Verify Rotation and Application Reload
+## 🧪 Step 5: Verify Secret Rotation
 
 Change the test value in Vault, then wait for the configured refresh interval and the next ESO reconciliation:
 
@@ -177,11 +179,25 @@ kubectl describe externalsecret payments-api -n payments
 
 After a successful refresh, ESO updates the Kubernetes Secret. That does not guarantee the process has adopted the new value. A container reading a Secret as an environment variable needs a restart; a Secret volume is updated eventually, but the application must reread the file. A `subPath` mount does not receive Secret volume updates. Use a controlled rollout or an established reload mechanism, and coordinate the interval with your credential rotation window.
 
-## 🧭 Step 6: Diagnose Reconciliation Failures
+To verify this dummy value without printing it, compare the encoded Secret field with the expected test value after reconciliation:
+
+```sh
+ENCODED_PASSWORD=$(kubectl get secret api-credentials -n payments -o jsonpath='{.data.password}')
+test "$ENCODED_PASSWORD" = "$(printf %s 'rotated-test-value' | base64 | tr -d '\n')" && echo 'Rotation verified'
+unset ENCODED_PASSWORD
+```
+
+Run this only with the sample value, not real credentials. If it does not print `Rotation verified`, wait for reconciliation and check the `ExternalSecret` condition and refresh time. This verifies the Kubernetes Secret, not application reload; no application is deployed in this lab.
+
+## 🧪 Step 6: Diagnose Reconciliation Failures
 
 Start with `kubectl describe secretstore` and `kubectl describe externalsecret`; inspect condition messages and namespace events before changing permissions. A Vault connection error usually points to DNS, network policy, endpoint URL, or TLS CA trust. An authentication error calls for checking the auth mount path, role name, bound ServiceAccount and namespace, token audience, and Vault's TokenReview configuration.
 
-If authentication succeeds but the read is denied, compare the Vault policy path with the KV mount and confirm that KV v2 uses `secret/data/payments/api` in the policy. If ESO reports a missing property, check the spelling of `remoteRef.property` and the source record's field names. A target that appears stale may simply be waiting for `refreshInterval`; also check that the target Secret is not immutable. Do not solve any of these failures by granting `list` or wildcard access unless the application genuinely requires it.
+If token creation is denied, check the ESO controller's scoped `serviceaccounts/token` permission. If authentication succeeds but the read is denied, compare the Vault policy path with the KV mount and confirm that KV v2 uses `secret/data/payments/api` in the policy. If ESO reports a missing property, check the spelling of `remoteRef.property` and the source record's field names. A target that appears stale may simply be waiting for `refreshInterval`; also check that the target Secret is not immutable. Do not solve any of these failures by granting `list` or wildcard access unless the application genuinely requires it.
+
+When finished, delete the dedicated `payments` namespace only if it contains no other resources. This removes its `ExternalSecret` and owned Secret, but does not remove the Vault test record, role, or policy. Remove those separately under your Vault cleanup procedure after confirming they are not shared.
+
+---
 
 ## 🏁 Conclusion
 

@@ -1,5 +1,5 @@
 ---
-title: 'Reliable Spring Kafka Consumers: Retries, Dead-Letter Topics, and Idempotency'
+title: 'Reliable Message Processing with Spring Kafka'
 publishedDate: '2026-12-05'
 category:
   id: programming

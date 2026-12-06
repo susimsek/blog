@@ -1,5 +1,5 @@
 ---
-title: 'Java Classes and Objects: Constructors, Records, and Composition'
+title: 'Model a Shopping Cart with Java Classes and Records'
 publishedDate: '2026-12-06'
 category:
   id: programming

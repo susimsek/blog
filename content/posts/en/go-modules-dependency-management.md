@@ -32,7 +32,7 @@ The practical goal is not to freeze every transitive package by hand. It is to m
 
 ## 📋 Prerequisites
 
-- A Go toolchain installed and available as `go` in your terminal. The module's `go` directive and its dependencies determine which toolchain versions can use it.
+- Go 1.21 or later, installed using the [official installation guide](https://go.dev/doc/install) and available as `go` in your terminal. Check with `go version`. The module's `go` directive and its dependencies determine which toolchain versions can use it.
 - A terminal in a project directory and Git for reviewing changes.
 - Network access to a Go module proxy or the dependency's source repository for the initial download.
 
@@ -71,14 +71,21 @@ From the module root, add the known release and run the program:
 
 ```bash
 go get rsc.io/quote@v1.5.2
+go mod tidy
 go run .
 ```
 
 `go get` updates module requirements and downloads code as needed; it is not a command for installing a standalone executable. Using an explicit version makes the requested change clear in a review. The official [dependency-management guide](https://go.dev/doc/modules/managing-dependencies) covers adding a dependency and requesting a specific version.
 
+`go mod tidy` reconciles the requirements with the imports, including marking `rsc.io/quote` as a direct dependency. The program prints:
+
+```text
+Don't communicate by sharing memory, share memory by communicating.
+```
+
 ## 🛠️ Step 3: Read `go.mod` and `go.sum` as a pair
 
-After adding the package, inspect the files Go created or changed. A `go.mod` file will contain entries along these lines; the exact `go` directive and any indirect requirements depend on the toolchain and resolved graph:
+After adding the package, inspect the files Go created or changed. The following is an excerpt of `go.mod`, not a complete file; the exact `go` directive and indirect requirements depend on the toolchain and resolved graph:
 
 ```go filename="go.mod"
 module example.com/acme/ledger
@@ -111,7 +118,7 @@ For modules at major version 2 or later, the major version is part of the module
 
 ## 🛠️ Step 5: Use replacements only for a deliberate reason
 
-A `replace` directive can point a required module at a local checkout or a fork while keeping the original import path in source code. For local development, a directive might look like this:
+A `replace` directive can point a required module at a local checkout or a fork while keeping the original import path in source code. The following illustrative fragment is separate from the `ledger` example; it assumes an existing requirement on `example.com/acme/shared`:
 
 ```go filename="go.mod"
 replace example.com/acme/shared => ../shared
@@ -137,14 +144,20 @@ go build ./...
 
 Expected result: `tidy` may update files on its first run, but a second run with the same toolchain should leave no unexplained changes. Verification, tests, vetting, and building should all finish successfully before the dependency update is merged.
 
-For projects that need a checked-in dependency copy, run `go mod vendor`, review the generated `vendor/` tree and `vendor/modules.txt`, and commit them together with the module-file changes. CI can then validate that mode explicitly:
+For projects that need a checked-in dependency copy, generate and review the `vendor/` tree and `vendor/modules.txt`:
+
+```bash
+go mod vendor
+```
+
+Commit them together with the module-file changes. CI can then validate that mode explicitly:
 
 ```bash
 go test -mod=vendor ./...
 go build -mod=vendor ./...
 ```
 
-Vendoring is optional. Use one dependency source consistently in local development and CI, and regenerate the vendor tree after dependency changes rather than editing its contents by hand.
+Vendoring is optional. With a `go` directive of 1.14 or newer and a consistent `vendor/modules.txt`, Go may select vendor mode automatically; the explicit flag makes the CI choice clear. Regenerate the vendor tree after dependency changes rather than editing its contents by hand.
 
 ---
 

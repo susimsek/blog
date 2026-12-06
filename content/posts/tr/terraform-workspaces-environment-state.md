@@ -107,7 +107,11 @@ Production planı, staging kaynağının zaten yönetildiğini bildirmek yerine 
 
 ## 🛠️ Adım 4: Yanlış Hedefe Komut Gönderilmesini Önleyin
 
-Dağıtım komutundan önce seçili workspace’i pipeline’ın veya operatörün hedeflediği ortamla karşılaştırın. Bu kabuk kontrolü, seçim beklenenden farklıysa plan çalıştırılmadan durur:
+Adım 3 sonunda `production` seçili kaldı. Bu örnek için önce `staging` workspace'ine dönün, ardından seçimi hedeflenen ortamla karşılaştırın. Kontrol, seçim beklenenden farklıysa plan çalıştırılmadan durur:
+
+```bash
+terraform workspace select staging
+```
 
 ```bash
 expected_workspace=staging

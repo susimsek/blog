@@ -129,11 +129,11 @@ terraform test
 
 `terraform fmt -check` exits non-zero when files need formatting; it does not rewrite them. `terraform validate` checks syntax, references, and types, but it does not contact remote services or confirm that a deployment will succeed. `terraform test` runs the assertions, including the mocked plan above.
 
-For a module whose plan needs provider credentials or reads remote data, add a separate plan job with short-lived credentials and a reviewed variable set:
+For a module whose plan needs provider credentials or reads remote data, add a separate plan job with short-lived credentials and a reviewed variable set. Replace the sample with a valid, globally unique bucket name; the test-only variable above does not supply a value to this separate plan:
 
 ```sh
 terraform init -input=false
-terraform plan -input=false -out=tfplan
+terraform plan -input=false -var='bucket_name=replace-with-a-unique-bucket-name' -out=tfplan
 ```
 
 Treat this as a credentialed environment check, not a unit test. A plan can read from a provider and may expose sensitive values in logs or saved plan artifacts, so restrict access and retention. Do not make untrusted pull-request code inherit deployment credentials.

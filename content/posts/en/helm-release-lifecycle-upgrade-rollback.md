@@ -1,5 +1,5 @@
 ---
-title: 'Helm Release Lifecycle: Install, Upgrade, Rollback, and History'
+title: 'Managing the Helm Release Lifecycle'
 publishedDate: '2026-11-25'
 category:
   id: programming

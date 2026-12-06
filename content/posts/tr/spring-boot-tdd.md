@@ -34,8 +34,6 @@ Test Odaklı Geliştirme (TDD), iş mantığını uygulamadan önce testler yaza
 
 ## 🌟 Neden Spring Boot ile TDD?
 
-Bu bölümde Neden Spring Boot ile TDD? konusunu netleştirip uygulamada kullanacağınız temel noktaları özetliyoruz.
-
 - Hataları Erken Yakala: Geliştirme aşamasında problemleri fark et.
 - Temiz Tasarım: Modüler ve test edilebilir kod yapısı zorunlu olur.
 - Güvenle Refactor Et: Testler değişikliklerde güven sağlar.
@@ -185,4 +183,4 @@ Test geçtikten sonra kodu güvenle refactor edebilirsin. TDD döngüsü şöyle
 
 ## 🏁 Sonuç
 
-Artık Test Odaklı Geliştirme için üretim odaklı bir Spring Boot temeliniz var. Sonraki adımda ayarları kendi domainine uyarlayıp test ve gözlemlenebilirlik katmanını ekleyerek gerçek trafik altında doğrulayın.
+Örnekte önce test yazılıyor, ardından servis uygulanıp testler çalıştırılıyor. Sonraki davranışı eklerken de önce testini yazarak aynı döngüyü sürdürebilirsiniz.

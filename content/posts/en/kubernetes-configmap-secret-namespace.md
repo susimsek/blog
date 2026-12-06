@@ -1,5 +1,5 @@
 ---
-title: 'Configuration with ConfigMaps, Secrets, and Namespaces'
+title: 'Configuring Kubernetes Workloads'
 publishedDate: '2026-11-25'
 category:
   id: programming
@@ -31,6 +31,7 @@ You will create a `demo` Namespace, store regular settings in a ConfigMap, and c
 - `kubectl` installed and configured to reach that cluster.
 - A terminal with `mktemp`, `chmod`, and `read` available.
 - A non-production token for the Secret exercise; do not use a real credential in a shared or demonstration cluster.
+- An unused `demo` namespace. If it already exists, choose another name throughout the example rather than changing or deleting someone else's resources.
 
 ## 🛠️ Step 1: Create a Namespace
 
@@ -199,6 +200,12 @@ These Kubernetes references describe the resource scope, data delivery, and Secr
 - [Secret good practices](https://kubernetes.io/docs/concepts/security/secrets-good-practices/)
 - [Encrypting Secret data at rest](https://kubernetes.io/docs/tasks/administer-cluster/encrypt-data/)
 - [RBAC authorization](https://kubernetes.io/docs/reference/access-authn-authz/rbac/)
+
+When finished, remove the namespace only if you created it for this exercise. This also deletes the sample Deployment, ConfigMap, and Secret:
+
+```bash
+kubectl delete namespace demo
+```
 
 ---
 

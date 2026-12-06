@@ -267,6 +267,8 @@ Yenilenme testi ilk iki isteği kabul etmeli, üçüncüyü yarım saniye beklem
 
 Bellek içi map’in iki bilinçli sınırı vardır. İlk olarak her anahtar süresiz saklanır; çok sayıda kaynak adresi gören herkese açık bir endpoint belleği sınırsız büyütebilir. Boşta kalan kayıtlar için süre sonu ve azami boyut ekleyin ya da sınırlı kapasiteli bir cache kullanın. İkinci olarak her süreç kendi kovalarını tutar; birden fazla replica etkin kotayı çarpar ve durumu paylaşmaz. Küresel kota için ortak bir depolama veya gateway seviyesinde limiter gerekir. Tek mutex tüm kova güncellemelerini de sıraya alır; bu basit tasarımı parçalamadan önce ölçüm yapın veya bakımı yapılan bir limiter kullanın.
 
+---
+
 ## 🏁 Sonuç
 
 Middleware artık açık bir politikayı uygular: anahtar başına burst kapasitesi, sürekli token yenilenmesi, eşzamanlı isteklere karşı güvenli tüketim ve retry ipucuyla standart `429` yanıtı. Üretime geçmeden önce sıradaki adım istemci durumunu sınırlayıp süresi dolan kayıtları temizlemek, ardından kimlik ve kota denetiminin güvenilir bir gateway’de mi yoksa ortak dağıtık bir depoda mı tutulacağını belirlemektir.

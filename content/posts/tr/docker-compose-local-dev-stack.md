@@ -1,5 +1,5 @@
 ---
-title: 'Yerel Geliştirme için Docker Compose: Uygulama, PostgreSQL ve Redis'
+title: 'Docker Compose ile Yerel Geliştirme Ortamı'
 publishedDate: '2026-12-05'
 category:
   id: programming
@@ -191,7 +191,6 @@ services:
       - '127.0.0.1:3000:3000'
     volumes:
       - ./src:/app/src
-      - /app/node_modules
     depends_on:
       db:
         condition: service_healthy
@@ -231,7 +230,7 @@ PostgreSQL sağlık kontrolündeki çift dolar işaretleri, değişkenlerin Comp
 
 İki veritabanının portları ana makineye açılmaz. Böylece kazara erişim riski ve bilgisayardaki başka servislerle port çakışması azalır. Uygulama portu yalnızca `127.0.0.1` adresine bağlanır; bilgisayarınızdan erişilir ama ağdaki başka makinelerden erişilemez. Redis imajının [resmi rehberi](https://hub.docker.com/_/redis), parolasız Redis sunucusunu güvenilir ortam dışına açmama uyarısı yapar.
 
-Bağlamaların görevleri farklıdır: `./src:/app/src` ana makinedeki düzenlemeleri uygulama konteynerine yansıtır; anonim `/app/node_modules` birimi ise ana makinedeki bağımlılıkların imajda kurulu Linux bağımlılıklarını gölgelemesini önler. `postgres_data` ve `redis_data`, Compose konteynerleri değiştirip yeniden oluştursa da servis verilerini saklar. Kaynak kodu düzenlemek imajı yeniden kurmayı gerektirmez; bağımlılık manifestini değiştirmek gerektirir.
+`./src:/app/src` bağlaması ana makinedeki düzenlemeleri uygulama konteynerine yansıtır ve imajdaki `/app/node_modules` dizinini gölgelemez. `postgres_data` ve `redis_data`, Compose konteynerleri değiştirip yeniden oluştursa da servis verilerini saklar. Kaynak kodu düzenlemek imajı yeniden kurmayı gerektirmez; bağımlılık manifestini değiştirmek gerektirir.
 
 ## 🧪 Adım 5: Yapılandırmayı Doğrulayıp Sistemi Başlatın
 

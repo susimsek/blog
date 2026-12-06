@@ -28,7 +28,7 @@ const ALLOWED_TOPIC_COLORS = new Set([
 
 const ALLOWED_TAB_ICONS = new Set(['java', 'kotlin', 'go', 'maven', 'gradle', 'javascript', 'typescript']);
 
-const ALLOWED_HEADING_EMOJIS = new Set(['🌟', '📋', '🛠️', '🧪', '▶️', '🏁']);
+const ALLOWED_HEADING_EMOJIS = new Set(['🌟', '📋', '🛠️', '🧪', '▶️', '🎬', '🏁']);
 
 const readJson = async filePath => {
   const raw = await fs.readFile(filePath, 'utf8');
@@ -128,6 +128,7 @@ const main = async () => {
 
     const seen = new Set();
     for (const post of posts) {
+      const isMedium = post?.source === 'medium';
       if (!post?.id || typeof post.id !== 'string') {
         fail(errors, `${postsFile}: post is missing a string id`);
         continue;
@@ -151,9 +152,9 @@ const main = async () => {
           warn(warnings, `${postsFile}: ${post.id} summary is quite short (<80 chars)`);
       }
 
-      if (post.thumbnail == null || typeof post.thumbnail !== 'string') {
+      if (!isMedium && (post.thumbnail == null || typeof post.thumbnail !== 'string')) {
         fail(errors, `${postsFile}: ${post.id} missing thumbnail`);
-      } else {
+      } else if (!isMedium || (typeof post.thumbnail === 'string' && post.thumbnail.startsWith('/images/'))) {
         if (!post.thumbnail.startsWith('/images/'))
           warn(warnings, `${postsFile}: ${post.id} thumbnail should start with /images/: ${post.thumbnail}`);
         if (!post.thumbnail.endsWith('.webp'))
@@ -191,8 +192,8 @@ const main = async () => {
       }
 
       const mdPath = path.join(ROOT, 'content', 'posts', locale, `${post.id}.md`);
-      if (!(await exists(mdPath))) fail(errors, `${postsFile}: ${post.id} markdown missing: ${mdPath}`);
-      if (await exists(mdPath)) {
+      if (!isMedium && !(await exists(mdPath))) fail(errors, `${postsFile}: ${post.id} markdown missing: ${mdPath}`);
+      if (!isMedium && (await exists(mdPath))) {
         const md = await fs.readFile(mdPath, 'utf8');
         const iconMatches = md.matchAll(/\[icon=([^\]]+)\]/g);
         for (const match of iconMatches) {
@@ -298,7 +299,7 @@ const main = async () => {
           continue;
         }
         const canonical = topicById.get(topic.id);
-        if (!canonical) {
+        if (!canonical && !isMedium) {
           fail(errors, `${postsFile}: ${post.id} topic id not in ${topicsFile}: ${topic.id}`);
           continue;
         }
@@ -307,13 +308,13 @@ const main = async () => {
           fail(errors, `${postsFile}: ${post.id} topic ${topic.id} has invalid color: ${topic.color}`);
         }
 
-        if (topic.name && canonical.name && topic.name !== canonical.name) {
+        if (!isMedium && topic.name && canonical.name && topic.name !== canonical.name) {
           warn(
             warnings,
             `${postsFile}: ${post.id} topic name differs for ${topic.id} ("${topic.name}" vs "${canonical.name}")`,
           );
         }
-        if (topic.color && canonical.color && topic.color !== canonical.color) {
+        if (!isMedium && topic.color && canonical.color && topic.color !== canonical.color) {
           warn(
             warnings,
             `${postsFile}: ${post.id} topic color differs for ${topic.id} ("${topic.color}" vs "${canonical.color}")`,

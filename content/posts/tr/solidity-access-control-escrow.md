@@ -193,7 +193,11 @@ contract SimpleEscrowTest is Test {
         SimpleEscrow failing = new SimpleEscrow(payable(address(rejector)), AMOUNT);
         vm.prank(buyer);
         failing.deposit{value: AMOUNT}();
-        vm.expectRevert(SimpleEscrow.EtherTransferFailed.selector);
+        vm.expectRevert(
+            abi.encodeWithSelector(
+                SimpleEscrow.EtherTransferFailed.selector, address(rejector), AMOUNT
+            )
+        );
         vm.prank(buyer);
         failing.release();
         assertEq(uint256(failing.state()), uint256(SimpleEscrow.State.Funded));
@@ -202,7 +206,7 @@ contract SimpleEscrowTest is Test {
 }
 ```
 
-Testler başarılı ödemeyi, yetkisiz çağıranı, iki taraflı iade akışını ve ETH’yi reddeden alıcıyı kapsar. Yanlış yatırma tutarı, tekrar çağrı ve iade isteğini iptal etme durumlarını da ekleyin; her testte revert’i ve durumun değişmediğini doğrulayın.
+Testler başarılı ödemeyi, yetkisiz çağıranı, iki taraflı iade akışını ve ETH’yi reddeden alıcıyı kapsar. Ödeme testi, alıcı ve tutar dahil özel hata verisinin tamamını eşleştirir; yalnızca selector kodlanmış parametrelerle eşleşmez. Yanlış yatırma tutarı, tekrar çağrı ve iade isteğini iptal etme durumlarını da ekleyin; her testte revert’i ve durumun değişmediğini doğrulayın.
 
 Foundry her testten önce `setUp` fonksiyonunu çalıştırır. `vm.deal` test hesabına bakiye verir; `vm.prank` ise tek bir sözleşme çağrısı için `msg.sender` değerini değiştirir. Assertion’lar hem alıcı bakiyesini hem enum durumunu denetler: yalnızca transfer, ödemenin bir kez yapıldığını; yalnızca durum değişikliği de tutarın alıcıya ulaştığını kanıtlamaz.
 

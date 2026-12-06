@@ -7,7 +7,7 @@ category:
   color: blue
   icon: code
 updatedDate: '2024-12-20'
-summary: 'Learn how to utilize Spring Boot DevTools for rapid development. Includes live reload, caching, and debugging tips.'
+summary: 'Configure Spring Boot DevTools for live reload, cache settings, restart exclusions, and debugging.'
 thumbnail: '/images/spring-boot-devtools-thumbnail.webp'
 readingTime: '2 min read'
 topics:
@@ -33,7 +33,7 @@ Spring Boot DevTools is a must-have tool for developers looking to speed up thei
 
 Spring Boot DevTools provides features such as:
 
-- Live Reload: Automatically reloads the application on code changes.
+- Automatic Restart: Restarts the application when compiled classpath files change.
 - Enhanced Caching: Disables template caching for faster iteration.
 - Debugging Tools: Improves development-time debugging experience.
 
@@ -77,7 +77,7 @@ Spring Boot DevTools requires minimal configuration but offers some customizatio
 
 ### Enable Live Reload
 
-Live reload is enabled by default when using DevTools with supported IDEs like IntelliJ IDEA or Eclipse.
+The LiveReload server is enabled by default; browser refresh requires a LiveReload browser extension. Code changes must be compiled so that the classpath changes before DevTools restarts the application.
 
 ### Disable Caching
 
@@ -100,22 +100,7 @@ spring.devtools.restart.exclude=static/**,public/**
 
 ## 🛠️ Step 3: Debugging Enhancements
 
-Spring Boot DevTools improves debugging by:
-
-- Automatic Restart: Restarts the application context when code changes are detected.
-- Remote Debugging: Provides the ability to debug applications running on remote servers.
-
-To enable remote debugging:
-
-```properties filename="application.properties"
-spring.devtools.remote.secret=mysecretkey
-```
-
-Use the following command to connect:
-
-```bash
-java -jar myapp.jar -Dspring.devtools.remote.secret=mysecretkey
-```
+Use your IDE's debugger to set breakpoints in the locally running application. DevTools remote support is a separate feature, not a remote debugger, and should never be enabled in production. For its client and security requirements, see the [Spring Boot DevTools documentation](https://docs.spring.io/spring-boot/reference/using/devtools.html#using.devtools.remote).
 
 ---
 
@@ -127,7 +112,7 @@ Run the application using the following command:
 ./mvnw spring-boot:run
 ```
 
-Make changes to your code, and observe live reload and application context restarts.
+Change a class and rebuild the project in your IDE; observe the application context restart. Static assets and templates can trigger browser reload without restarting the application.
 
 ---
 
@@ -135,9 +120,9 @@ Make changes to your code, and observe live reload and application context resta
 
 You can test Spring Boot DevTools features as follows:
 
-- Live Reload: Make a change in your controller or template and save the file. The application should reload automatically.
+- Automatic Restart: Change a controller and rebuild the project. The application should restart.
 - Template Updates: Update a `.html` file and verify the changes without restarting the server.
-- Debugging: Add breakpoints in your IDE and test remote debugging with `DevTools` enabled.
+- Debugging: Run the application in your IDE's debug mode and verify a local breakpoint.
 
 ---
 

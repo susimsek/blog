@@ -37,8 +37,6 @@ In this post, you’ll learn:
 
 ## 🌟 Why `@ConfigurationProperties`?
 
-In this section, we clarify Why `@ConfigurationProperties`? and summarize the key points you will apply in implementation.
-
 - ✅ Type-safe access to config (IDE autocomplete, refactoring-safe)
 - ✅ Group and document related settings under a single prefix
 - ✅ Validate misconfigurations early (fail fast on startup)
@@ -46,8 +44,6 @@ In this section, we clarify Why `@ConfigurationProperties`? and summarize the ke
 ---
 
 ## 📋 Prerequisites
-
-In this section, we clarify Prerequisites and summarize the key points you will apply in implementation.
 
 - Java 17+
 - Spring Boot 3.x
@@ -265,7 +261,7 @@ Example:
 - `application.yml` (defaults)
 - `application-prod.yml` (production overrides)
 
-```yaml filename="config.yml"
+```yaml filename="application-prod.yml"
 # application-prod.yml
 app:
   security:
@@ -279,8 +275,6 @@ When multiple profiles are active, profile files are applied with a “last wins
 ---
 
 ## 🌟 Tips
-
-In this section, we clarify Tips and summarize the key points you will apply in implementation.
 
 - Prefer `@ConfigurationProperties` over scattered `@Value` for anything non-trivial.
 - Keep a single `AppProperties` root per bounded domain (`security`, `mail`, `storage`, etc.).

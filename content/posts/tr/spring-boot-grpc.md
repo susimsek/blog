@@ -3872,13 +3872,17 @@ Sunucuyu Maven Wrapper ile başlatın:
 
 ```bash
 ./mvnw spring-boot:run
+```
 
+Sunucuyu çalışır durumda bırakın ve aşağıdaki komutlar için ikinci bir terminal kullanın:
+
+```bash
 grpcurl -plaintext localhost:9090 list
 
 TOKEN=$(grpcurl -plaintext \
   -d '{"username":"admin","password":"admin"}' \
   localhost:9090 \
-  AuthService/Login | jq -r '.access_token')
+  AuthService/Login | jq -er '.access_token // empty')
 
 grpcurl -plaintext \
   -rpc-header "authorization: Bearer ${TOKEN}" \
@@ -3890,7 +3894,7 @@ grpcurl -plaintext \
 Beklenen davranış:
 
 - `grpcurl ... list` çıktısında `AuthService`, `TodoService`, `grpc.health.v1.Health` ve reflection servisleri görünmelidir.
-- `AuthService/Login`, `access_token`, `token_type` ve `expires_in` alanlarını döndürmelidir.
+- `AuthService/Login`, gösterilen `grpcurl` çıktısında `access_token`, `token_type` ve `expires_in` JSON alanlarını döndürmelidir.
 - `TodoService/ListTodos`, yalnızca geçerli bearer token ve doğru yetkiyle çalışmalıdır.
 - Hatalı payload’lar, yapılandırılmış alan ihlalleriyle birlikte `InvalidArgument` dönmelidir.
 
@@ -3915,11 +3919,11 @@ grpcurl -plaintext \
 
 Beklenen yanıt:
 
-```json filename="config.json"
+```json
 {
-  "accessToken": "<jwt-token>",
-  "tokenType": "Bearer",
-  "expiresIn": "3600"
+  "access_token": "<jwt-token>",
+  "token_type": "Bearer",
+  "expires_in": "3600"
 }
 ```
 

@@ -183,6 +183,8 @@ Resource server açık anahtarları issuer’ın JWK Set’inden alır. Sağlay�
 
 Özel JSON API sözleşmeniz için açık bir gereksinim olmadıkça Spring Security’nin genel bearer hata yanıtlarını koruyun. Eksik veya geçersiz kimlik bilgileri `401`, geçerli kimliği olup izni olmayan kullanıcı `403` almalıdır; bu ayrım [RFC 6750](https://www.rfc-editor.org/rfc/rfc6750) içinde tanımlanır. Decoder hatalarını, issuer metadata’sını, ham token’ları veya hassas claim’leri istemciye ya da loglara dökmeyin. Bunun yerine istek korelasyon kimliğini ve hassas olmayan hata kategorisini kaydedin.
 
+---
+
 ## 🏁 Sonuç
 
 Bu resource server, OAuth scope değerlerini rota ve metot yetkilerine dönüştürmeden önce issuer, imza, zaman alanları ve API audience bilgisini doğrular. Üretim için sonraki sağlamlaştırma adımı olarak gerçek kimlik sağlayıcı yapılandırmanızla entegrasyon testleri çalıştırın ve imzalama anahtarını dağıtıma almadan önce örtüşmeli anahtar rotasyonunu prova edin.

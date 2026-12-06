@@ -1,11 +1,11 @@
 ---
-title: 'Next.js 16 Cache Components: use cache, cacheLife ve cacheTag'
+title: 'Next.js 16 Cache Components ile Önbellekleme'
 publishedDate: '2026-12-05'
 category:
   id: programming
   name: Programlama
 updatedDate: '2026-12-05'
-summary: 'Next.js 16 makale sayfasında ortak veriyi use cache ile önbelleğe alın; cacheLife ile tazelik süresini seçin, aramayı istek dışında tutun ve etikete göre yenileyin.'
+summary: 'Next.js 16 makale sayfasında ortak veriyi önbelleğe alın, tazelik süresini yönetin, aramayı isteğe özgü tutun ve etikete göre yenileyin.'
 thumbnail: '/images/nextjs-16-cache-components-thumbnail.webp'
 readingTime: '7 min read'
 topics:
@@ -177,6 +177,8 @@ Bu ayrım, filtreleme ucuz olduğu ve aynı sekiz kayıtla çalıştığı için
 
 `app/actions.ts` dosyasını oluşturun. Editoryal bir güncelleme veya operatörün yenileme isteği sonrasında ortak girdiyi eski olarak işaretlemek için Server Action kullanabilirsiniz. Bu demo herkese açık örnek API’yi değiştirmez; yalnızca geçersiz kılma sinyalini gösterir. Gerçek uygulamada bu çağrıyı kaynak veriyi başarıyla yazdıktan sonra yapın.
 
+Bu action yerel gösterim için bilerek kimlik doğrulaması içermez: çağırabilen herkes ortak önbelleği tekrar tekrar geçersiz kılabilir. Dağıtımdan önce action içinde operatörün kimliğini ve yetkisini doğrulayın, uygun bir hız sınırı uygulayın. Düğmeyi gizlemek tek başına action'ı korumaz.
+
 ```typescript filename="actions.ts"
 'use server';
 
@@ -200,7 +202,7 @@ pnpm build
 pnpm start
 ```
 
-Beklenen: build tamamlanır, sunucu yerel adresini yazar ve `/` sayfasında en fazla sekiz makale başlığıyla bir anlık görüntü zamanı görünür. `/?q=next` adresinde arama yapın; liste başlığında “next” geçen kayıtlarla daralırken anlık görüntü zamanı aynı kalmalıdır. Bu, sorgunun ayrı bir uzak istek oluşturmak yerine önbellekli ortak sonucu filtrelediğini gösterir.
+Beklenen: build tamamlanır, sunucu yerel adresini yazar ve `/` sayfasında en fazla sekiz makale başlığıyla bir anlık görüntü zamanı görünür. Başlıklardan birindeki sözcüğü arayın; arada kayıt yeniden doğrulanmamışsa liste daralırken anlık görüntü zamanı aynı kalmalıdır. Tek başına zaman damgası kaynak istek sayısını kanıtlamaz; önbellekli fonksiyonun çalışmasını aşağıdaki sunucu loguyla gözlemleyin.
 
 “Önbellekli veriyi yenile” düğmesine basın. Eylem `sample-blog-posts` etiketini eski olarak işaretler. `'max'` ile stale-while-revalidate kullanıldığından, yenileme arka planda sürerken ilk render eski zamanı gösterebilir. Yenileme tamamlandıktan sonra sayfayı tekrar ziyaret edin; zamanın ilerlemesi beklenir. Uzak kaynak değişmemişse makale başlıkları aynı kalabilir. Başarılı geçersiz kılma, önbellekli fonksiyonun yeniden çalışmaya uygun hâle gelmesidir; kaynak veriyi değiştirmez.
 

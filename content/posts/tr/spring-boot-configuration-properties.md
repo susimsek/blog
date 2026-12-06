@@ -37,8 +37,6 @@ Bu yazıda şunları öğreneceksin:
 
 ## 🌟 Neden `@ConfigurationProperties`?
 
-Bu bölümde Neden `@ConfigurationProperties`? konusunu netleştirip uygulamada kullanacağınız temel noktaları özetliyoruz.
-
 - ✅ Tip-güvenli config erişimi (IDE autocomplete, refactor dostu)
 - ✅ İlgili ayarları tek bir prefix altında toplama
 - ✅ Hatalı config’i erken yakalama (uygulama açılışında)
@@ -46,8 +44,6 @@ Bu bölümde Neden `@ConfigurationProperties`? konusunu netleştirip uygulamada 
 ---
 
 ## 📋 Gereksinimler
-
-Bu bölümde Gereksinimler konusunu netleştirip uygulamada kullanacağınız temel noktaları özetliyoruz.
 
 - Java 17+
 - Spring Boot 3.x
@@ -265,7 +261,7 @@ Spring Boot önce `application.yml`’ı okur, sonra aktif profile’a göre ove
 - `application.yml` (varsayılanlar)
 - `application-prod.yml` (prod override)
 
-```yaml filename="config.yml"
+```yaml filename="application-prod.yml"
 # application-prod.yml
 app:
   security:
@@ -279,8 +275,6 @@ Birden fazla profile aktifse “son yazan kazanır” mantığı geçerlidir (so
 ---
 
 ## 🌟 İpuçları
-
-Bu bölümde İpuçları konusunu netleştirip uygulamada kullanacağınız temel noktaları özetliyoruz.
 
 - Non-trivial ayarlarda `@Value` yerine `@ConfigurationProperties` kullan.
 - `security`, `mail`, `storage` gibi alanlara göre ayrı root’lar tanımla.

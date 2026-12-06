@@ -1,5 +1,5 @@
 ---
-title: 'Helm Chart Testleri: CI’da helm lint, helm template ve helm test'
+title: 'CI ile Helm Chart Testleri'
 publishedDate: '2026-11-24'
 category:
   id: programming
@@ -214,6 +214,8 @@ steps:
 ```
 
 Lint, render veya manifest kontrollerinden biri başarısız olursa adım da başarısız olmalıdır. Kurulum ve `helm test` komutlarını geçici bir kümeyi kullanan ayrı entegrasyon işine koyun; ardından her durumda çalışacak bir temizlik adımında release’i kaldırın. Uzun ömürlü küme kimlik bilgilerini güvenilmeyen pull request işlerinde kullanmayın. Render edilmiş manifest diff’i incelemeye yardımcı olabilir, ancak yerel render küme DNS’ini veya uygulama davranışını doğrulayamadığı için test Job’unun yerini tutmaz.
+
+---
 
 ## 🏁 Sonuç
 

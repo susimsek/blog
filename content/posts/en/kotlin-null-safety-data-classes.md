@@ -116,7 +116,7 @@ fun parseProfiles(responses: List<ApiUserResponse>): Map<Long, UserProfile> =
         .associateBy { it.id }
 ```
 
-`mapNotNull` keeps only responses that produced a profile. `associateBy` then builds a lookup keyed by the validated ID, so a lookup such as `profiles[42L]` is itself nullable: the requested ID might not exist. Kotlin's [collection operations](https://kotlinlang.org/docs/collection-operations.html) make these transformations explicit without mutating the input list.
+`mapNotNull` keeps only responses that produced a profile. `associateBy` then builds a lookup keyed by the validated ID, so a lookup such as `profiles[42L]` is itself nullable: the requested ID might not exist. When IDs repeat, `associateBy` silently keeps the last profile; reject duplicates explicitly if replacing an earlier response is not acceptable. Kotlin's [collection operations](https://kotlinlang.org/docs/collection-operations.html) make these transformations explicit without mutating the input list.
 
 Both models are `data class`es. Kotlin generates value-based `equals`, `hashCode`, `toString`, destructuring functions, and `copy` from primary-constructor properties, as described in the [data class documentation](https://kotlinlang.org/docs/data-classes.html). For example, `profile.copy(displayName = "Mina S.")` creates a changed profile while leaving the original profile intact. This is a shallow copy, so a mutable object held by a property would still be shared; the example uses read-only `List` values and does not mutate them.
 

@@ -31,11 +31,17 @@ The page stays a Server Component while a small button owns its click state. You
 - Basic React component and TypeScript familiarity.
 - A catalog API with a `/products` endpoint. The API URL and token are supplied through server environment variables.
 
-The example expects each product to have an `id`, `name`, and `price`. Add runtime response validation before relying on a remote API in production.
+The endpoint must return an array containing string `id`, `name`, and `supplier` fields and a numeric `price`, for example:
+
+```json
+[{ "id": "p-1", "name": "Backpack", "price": 49.5, "supplier": "Example Co" }]
+```
+
+Use non-sensitive supplier data: it will be sent to the browser. Add runtime response validation before relying on a remote API in production.
 
 ## 🛠️ Step 1: Fetch Catalog Data on the Server
 
-Create the product page without a `use client` directive. The token is read only in this server module, and the API response is checked before it is rendered.
+Create `app/products/page.tsx` without a `use client` directive; put the two component files from the next steps in the same directory. Set `CATALOG_API_URL` to the API origin and `CATALOG_API_TOKEN` to a server-only token in `.env.local`, without a `NEXT_PUBLIC_` prefix. The page checks the HTTP status, but does not validate the JSON shape.
 
 ```tsx filename="page.tsx"
 import { AddToCartButton } from './add-to-cart-button';
@@ -114,7 +120,7 @@ export function AddToCartButton({ productId }: { productId: string }) {
 }
 ```
 
-The directive marks the boundary for this module and its imports. Keep it off shared layouts and data-access modules unless those files themselves need browser behavior; a broad client boundary can pull unnecessary code into the browser bundle.
+The directive marks the boundary for this module and its imports. This button only toggles local display state; it does not persist or update a real cart. Keep the directive off shared layouts and data-access modules unless those files themselves need browser behavior; a broad client boundary can pull unnecessary code into the browser bundle.
 
 ## 🛠️ Step 3: Pass Server-Rendered UI as Children
 
@@ -139,7 +145,7 @@ export function ExpandablePanel({ children }: { children: ReactNode }) {
 }
 ```
 
-Because the Server Component passes rendered JSX instead of importing a server-only module into `ExpandablePanel`, the supplier content can still be produced on the server. Props that cross from a Server Component into a Client Component should otherwise be serializable.
+Because the Server Component passes rendered JSX instead of importing a server-only module into `ExpandablePanel`, the supplier content can still be produced on the server. It is nevertheless sent to the browser as part of the React Server Component payload, even while the panel is closed. Do not put secrets or unauthorized data in these children. Props that cross from a Server Component into a Client Component should otherwise be serializable.
 
 ## 🧪 Step 4: Verify the Boundary
 
@@ -150,7 +156,7 @@ Start the development server with `CATALOG_API_URL` and `CATALOG_API_TOKEN` set 
 - Selecting `Show supplier` should reveal the server-provided supplier text.
 - The API token must not appear in the browser's downloaded JavaScript or network response.
 
-If the API returns invalid JSON or a request fails, the page should fail through its route error boundary rather than silently displaying malformed product data.
+If the request fails or the JSON cannot be parsed, the error reaches the nearest error boundary. Valid JSON with an incorrect shape is not reliably rejected by this example; add runtime validation and a route-level error boundary before relying on that behavior.
 
 ---
 

@@ -37,8 +37,6 @@ Spring Boot provides multiple ways to containerize applications efficiently usin
 
 ## 🌟 Why Use Docker for Spring Boot?
 
-In this section, we clarify Why Use Docker for Spring Boot? and summarize the key points you will apply in implementation.
-
 - Portable Deployment: Run applications consistently across environments.
 - Scalability: Easily scale and manage containerized applications.
 - Lightweight and Efficient: Optimize resource utilization with minimal overhead.
@@ -89,41 +87,14 @@ Gradle:
 
 ```groovy filename="build.gradle"
 plugins {
+    id 'java'
     id 'org.springframework.boot' version '3.2.0'
+    id 'io.spring.dependency-management' version '1.1.4'
     id 'com.google.cloud.tools.jib' version '3.3.2'
 }
 
 dependencies {
     implementation 'org.springframework.boot:spring-boot-starter-web'
-}
-```
-
-To enable Docker support, add the Spring Boot Maven Plugin and Jib Plugin to your build tool.
-
-Maven:
-
-```xml filename="pom.xml"
-<build>
-    <plugins>
-        <plugin>
-            <groupId>org.springframework.boot</groupId>
-            <artifactId>spring-boot-maven-plugin</artifactId>
-        </plugin>
-        <plugin>
-            <groupId>com.google.cloud.tools</groupId>
-            <artifactId>jib-maven-plugin</artifactId>
-            <version>3.3.2</version>
-        </plugin>
-    </plugins>
-</build>
-```
-
-Gradle:
-
-```groovy filename="build.gradle"
-plugins {
-    id 'org.springframework.boot' version '3.2.0'
-    id 'com.google.cloud.tools.jib' version '3.3.2'
 }
 ```
 
@@ -188,18 +159,16 @@ fun main(args: Array<String>) {
 
 ## ▶️ Step 3: Build and Run a Docker Image
 
-In this section, we clarify Step 3: Build and Run a Docker Image and summarize the key points you will apply in implementation.
-
 ### Option 1: Using Buildpacks
 
 Spring Boot provides built-in support for creating Docker images without a `Dockerfile` using Buildpacks.
 
 ```bash
-mvn spring-boot:build-image
+mvn spring-boot:build-image -Dspring-boot.build-image.imageName=myproject:0.0.1-SNAPSHOT
 ```
 
 ```bash
-gradle bootBuildImage
+gradle bootBuildImage --imageName=myproject:0.0.1-SNAPSHOT
 ```
 
 Run the container:
@@ -215,11 +184,11 @@ docker run --rm -p 8080:8080 myproject:0.0.1-SNAPSHOT
 Jib allows building optimized container images without a Docker daemon.
 
 ```bash
-mvn jib:dockerBuild
+mvn jib:dockerBuild -Djib.to.image=myproject:0.0.1-SNAPSHOT
 ```
 
 ```bash
-gradle jibDockerBuild
+gradle jibDockerBuild -Djib.to.image=myproject:0.0.1-SNAPSHOT
 ```
 
 Run the Jib-built container:
@@ -248,4 +217,4 @@ Hello from Spring Boot running in Docker!
 
 ## 🏁 Conclusion
 
-You now have a practical Spring Boot Docker Integration implementation with a clear, production-friendly Spring Boot structure. As a next step, adapt configuration and tests to your own domain, then validate behavior under realistic traffic and failure scenarios.
+The article builds a container image for a small Spring Boot application using Docker, Buildpacks, or Jib. Run the resulting image and check the application endpoint.

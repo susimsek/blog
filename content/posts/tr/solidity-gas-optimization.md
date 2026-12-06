@@ -1,5 +1,5 @@
 ---
-title: 'Solidity Gas Optimizasyonu: Storage, Calldata ve Custom Error'
+title: 'Foundry ile Solidity Gas Optimizasyonu'
 publishedDate: '2026-12-05'
 category:
   id: programming
@@ -134,7 +134,7 @@ Custom error’lar genellikle açıklayıcı string’lerden daha kompakt revert
 
 ## 🧪 Adım 5: State Değişikliklerini ve Revert Verisini Test Edin
 
-`test/GasAwareVault.t.sol` dosyasını bu odaklı testlerle değiştirin. Testler başarılı bir yatırma ve kısmi çekmeyi, fazla çekimdeki tam custom error verisini ve hem bakiyesi olan hem boş adresler için toplu okuma sonucunu kontrol eder.
+`test/GasAwareVault.t.sol` dosyasını bu odaklı testlerle oluşturun. Testler başarılı bir yatırma ve kısmi çekmeyi, fazla çekimdeki tam custom error verisini ve hem bakiyesi olan hem boş adresler için toplu okuma sonucunu kontrol eder.
 
 ```solidity filename="GasAwareVault.t.sol"
 // SPDX-License-Identifier: MIT
@@ -197,7 +197,7 @@ Proje dizininde build’i, testleri ve gas raporunu çalıştırın:
 
 ```bash filename="validation.sh"
 forge build
-forge test --gas-report
+forge test --match-contract GasAwareVaultTest --gas-report
 ```
 
 Build başarıyla bitmelidir. Forge üç testin geçtiğini göstermeli; error testi `InsufficientBalance(1 ether, 2 ether)` verisini doğrulamalı, toplu sorgu testi ise `1 ether` ve `0` döndürmelidir. Gas raporu bu compiler yapılandırmasındaki fonksiyon ölçümlerini kaydeder. Bu seçenek için Foundry’nin [test başvurusuna](https://www.getfoundry.sh/forge/reference/test) bakın.

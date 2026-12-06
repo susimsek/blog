@@ -28,7 +28,7 @@ topics:
     color: 'orange'
   - id: 'containerization'
     name: 'Containerization'
-    color: 'pink'
+    color: 'orange'
 ---
 
 Spring Boot seamlessly integrates with Kubernetes to provide scalable, containerized applications. This guide explores how to deploy and manage Spring Boot applications in a Kubernetes cluster.
@@ -36,8 +36,6 @@ Spring Boot seamlessly integrates with Kubernetes to provide scalable, container
 ---
 
 ## 🌟 Why Use Kubernetes for Spring Boot?
-
-In this section, we clarify Why Use Kubernetes for Spring Boot? and summarize the key points you will apply in implementation.
 
 - Scalability: Automatically scale applications based on traffic.
 - Self-Healing: Kubernetes restarts failed containers automatically.
@@ -148,7 +146,14 @@ fun main(args: Array<String>) {
 
 ## 🛠️ Step 3: Create Kubernetes Deployment and Service
 
-Create a deployment.yaml file:
+Build the image from this application and load it into a running single-node Minikube cluster:
+
+```bash
+./mvnw spring-boot:build-image -Dspring-boot.build-image.imageName=myproject:0.0.1-SNAPSHOT
+minikube image load myproject:0.0.1-SNAPSHOT
+```
+
+For another cluster, push the image to a registry accessible from every node and replace the image name below. Then create a deployment.yaml file:
 
 ```yaml filename="deployment.yaml"
 apiVersion: apps/v1
@@ -168,6 +173,7 @@ spec:
       containers:
         - name: spring-boot-app
           image: myproject:0.0.1-SNAPSHOT
+          imagePullPolicy: IfNotPresent
           ports:
             - containerPort: 8080
 ```
@@ -180,7 +186,7 @@ kind: Service
 metadata:
   name: spring-boot-service
 spec:
-  type: LoadBalancer
+  type: ClusterIP
   selector:
     app: spring-boot-app
   ports:
@@ -200,16 +206,17 @@ kubectl apply -f service.yaml
 
 ## ▶️ Running the Application
 
-Once deployed, retrieve the service URL:
+Wait for the deployment and forward the service port in a terminal:
 
 ```bash
-kubectl get services
+kubectl rollout status deployment/spring-boot-app
+kubectl port-forward service/spring-boot-service 8080:80
 ```
 
-Test the endpoint:
+Leave the forwarding command running and test the endpoint in another terminal:
 
 ```bash
-curl -X GET http://your-service-ip/hello
+curl -X GET http://localhost:8080/hello
 ```
 
 Expected Output:
@@ -222,4 +229,4 @@ Hello from Spring Boot running in Kubernetes!
 
 ## 🏁 Conclusion
 
-You now have a practical Spring Boot Kubernetes Integration implementation with a clear, production-friendly Spring Boot structure. As a next step, adapt configuration and tests to your own domain, then validate behavior under realistic traffic and failure scenarios.
+The example packages a Spring Boot service for Kubernetes and exposes it with a Deployment and Service. Inspect the deployed resources after applying the manifests.

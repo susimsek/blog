@@ -46,19 +46,21 @@ terraform workspace show
 terraform state list
 ```
 
-Review the output against the environment you intend to migrate. Then write a protected backup outside the repository. State can contain secrets, so do not print the backup into a ticket or commit it.
+Review the output against the environment you intend to migrate. Pause all other writers for every workspace being migrated before taking backups, and keep them paused until migration and verification finish. Then write a protected backup outside the repository. State can contain secrets, so do not print the backup into a ticket or commit it.
 
 `terraform state pull` backs up only the currently selected workspace. If this configuration has several workspaces, repeat the backup for each one and keep a record of the workspace name; `terraform init -migrate-state` can prompt to migrate multiple workspace states.
 
 ```sh
 umask 077
 backup="$HOME/terraform-state-backup-$(date +%Y%m%d%H%M%S).json"
-terraform state pull > "$backup"
-test -s "$backup"
-printf 'State backup saved to %s\n' "$backup"
+if terraform state pull > "$backup" && jq -e '(.version | type == "number") and (.lineage | type == "string")' "$backup" > /dev/null; then
+  printf 'State backup saved to %s\n' "$backup"
+else
+  printf 'State backup failed; stop the migration.\n' >&2
+fi
 ```
 
-The final command prints the path only; it does not expose state contents. Keep this file in an access-controlled location for the migration window, and remove it according to your organization's retention policy after the remote copy and recovery process have been verified. Terraform documents the state commands in its [CLI reference](https://developer.hashicorp.com/terraform/cli/commands/state).
+The success message prints the path only; it does not expose state contents. Stop if the pull or JSON check fails, and verify the backup and recovery procedure before proceeding. The check establishes only that the JSON has the expected metadata fields, not that recovery will succeed. Keep this file in an access-controlled location for the migration window, and remove it according to your organization's retention policy after the remote copy and recovery process have been verified. Terraform documents the state commands in its [CLI reference](https://developer.hashicorp.com/terraform/cli/commands/state).
 
 ## 🛠️ Step 2: Prepare the S3 Backend
 
@@ -79,9 +81,9 @@ aws s3api put-public-access-block \
 aws sts get-caller-identity
 ```
 
-The identity command should return the AWS account and principal that will access state. Confirm the bucket's encryption, lifecycle, and audit settings separately; the exact policy depends on the account's controls. Grant only the required state-object actions and lock-object actions. Do not grant broad bucket administration to routine Terraform users.
+The identity command should return the AWS account and principal that will access state. Confirm the bucket's encryption, lifecycle, and audit settings separately; the exact policy depends on the account's controls. Grant the required bucket listing, state-object, and lock-object permissions, including workspace paths where applicable, as described in the S3 backend documentation. Do not grant broad bucket administration to routine Terraform users.
 
-Add the backend declaration to the root module. This example uses native S3 lock files, which require Terraform 1.10 or later. The bucket and key are identifiers, not credentials.
+Add the backend declaration to the root module, replacing any existing backend block and reconciling the version constraint with any existing `required_version`. This example uses native S3 lock files, which require Terraform 1.10 or later. Replace the example bucket, key, and region with the intended destination; they are identifiers, not credentials.
 
 ```hcl
 terraform {
@@ -97,7 +99,7 @@ terraform {
 }
 ```
 
-Backend blocks do not support normal Terraform input variables. Keep environment-specific values in reviewed backend configuration or separate root modules, and provide credentials through the AWS credential chain. The S3 backend's `use_lockfile` setting is opt-in. DynamoDB-based S3 locking is deprecated in current documentation; do not introduce it as the default for a new setup.
+Backend blocks do not support normal Terraform input variables. Keep environment-specific values in reviewed backend configuration or separate root modules, and provide credentials through the AWS credential chain. The default workspace uses the configured `key`; other workspaces use `env:/<workspace>/<key>` by default, so account for those paths in permissions and migration checks. The S3 backend's `use_lockfile` setting is opt-in. DynamoDB-based S3 locking is deprecated in current documentation; do not introduce it as the default for a new setup.
 
 ## 🛠️ Step 3: Migrate State to the Remote Backend
 

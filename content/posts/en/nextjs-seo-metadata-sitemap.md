@@ -1,5 +1,5 @@
 ---
-title: 'SEO in Next.js: Metadata, Open Graph, Sitemap, and Robots.txt'
+title: 'SEO for Static Next.js Sites'
 publishedDate: '2026-12-05'
 category:
   id: programming
@@ -33,6 +33,7 @@ Next.js provides a typed Metadata API and special App Router file conventions. W
 - Next.js 16.4.5 or a compatible Next.js 16 App Router project, TypeScript, and Node.js 26.13 or newer.
 - A root-domain production URL, such as `https://www.example.com`, and a static export configured with `output: 'export'`.
 - A `src/app` directory and permission to add build-time data under `src/lib`.
+- An existing public homepage at `src/app/page.tsx`, since the sitemap includes `/`.
 - A public 1200 × 630 share image at `public/images/site-share.png`, plus any route-specific images referenced below.
 
 The filenames below are basenames. Place them at `src/app/layout.tsx`, `src/lib/seo-pages.ts`, `src/app/guides/[slug]/page.tsx`, `src/app/sitemap.ts`, and `src/app/robots.ts` respectively. The examples assume the export directory is `build`, as in this repository; a default Next.js project commonly uses `out` instead.
@@ -41,8 +42,9 @@ The filenames below are basenames. Place them at `src/app/layout.tsx`, `src/lib/
 
 Export a `Metadata` object from a Server Component layout or page. Start with a title template, a clear default description, and the canonical production origin in `metadataBase`. Next.js uses that base to resolve relative metadata URLs. Do not set the canonical URL to `/` in the root layout: child pages could inherit a homepage canonical. Give each route its own canonical URL in the next step. These exports are Server Component APIs, so do not add `'use client'` to the layout. See the [Metadata API reference](https://nextjs.org/docs/app/api-reference/functions/generate-metadata).
 
-```typescript filename="layout.tsx"
+```tsx filename="layout.tsx"
 import type { Metadata } from 'next';
+import type { ReactNode } from 'react';
 
 export const metadata: Metadata = {
   metadataBase: new URL('https://www.example.com'),
@@ -66,6 +68,14 @@ export const metadata: Metadata = {
     images: ['/images/site-share.png'],
   },
 };
+
+export default function RootLayout({ children }: { children: ReactNode }) {
+  return (
+    <html lang="en">
+      <body>{children}</body>
+    </html>
+  );
+}
 ```
 
 Replace the example hostname and descriptions with your own. The build must use the public production origin; if previews use another domain, inject a validated origin at build time. Keep descriptions page-specific. The site-wide description is only a fallback.

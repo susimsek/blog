@@ -180,13 +180,20 @@ export async function POST(request: Request) {
 }
 ```
 
-Place it at `app/api/revalidate/posts/route.ts`. `revalidateTag` runs only on the server and its second argument is required in the current API; the single-argument form is deprecated. The `'max'` profile marks tagged data stale and uses stale-while-revalidate, so the triggering request may receive the previous value while a fresh value is generated. `revalidatePath` targets one route. In a Route Handler it marks that path for revalidation on its next visit; it does not immediately render the route. Use the tag for shared data used on multiple pages, the path for a specific route, or both when both scopes need refreshing. See [`revalidateTag`](https://nextjs.org/docs/app/api-reference/functions/revalidateTag) and [`revalidatePath`](https://nextjs.org/docs/app/api-reference/functions/revalidatePath).
+Place it at `app/api/revalidate/posts/route.ts`. `revalidateTag` runs only on the server and its second argument is required in the current API; the single-argument form is deprecated. The `'max'` profile marks tagged data stale and uses stale-while-revalidate. The webhook only marks the entry; a subsequent read may receive the previous value while a fresh value is generated. `revalidatePath` targets one route. In a Route Handler it marks that path for revalidation on its next visit; it does not immediately render the route. Use the tag for shared data used on multiple pages, the path for a specific route, or both when both scopes need refreshing. See [`revalidateTag`](https://nextjs.org/docs/app/api-reference/functions/revalidateTag) and [`revalidatePath`](https://nextjs.org/docs/app/api-reference/functions/revalidatePath).
 
 The shared secret must be long, random, stored only in the server environment, and rotated if exposed. Configure the CMS to send it in the `Authorization` header over HTTPS. Do not put it in a URL, log it, or accept a caller-provided tag/path without strict allow-listing.
 
 ## 🧪 Step 6: Verify Freshness and Invalidation
 
-Start the application in a Node.js deployment-compatible environment and prime the page once. Then change a post in the CMS and send its webhook request:
+Replace the example CMS URL and token with working values, then start the production server in one terminal:
+
+```bash
+pnpm build
+pnpm start
+```
+
+Open `/posts` to prime the cache, change a post in the CMS, and send the webhook from another terminal. Source only a trusted `.env.local` file: the shell executes its contents.
 
 ```bash
 set -a

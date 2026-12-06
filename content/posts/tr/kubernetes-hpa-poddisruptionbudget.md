@@ -23,13 +23,14 @@ CPU tabanlı otomatik ölçekleme ile kesinti koruması farklı sorunları çöz
 
 ## 🌟 Neler Kuracaksınız
 
-Deployment iki pod ile başlar ve HorizontalPodAutoscaler (HPA) için kullanım oranı tabanı sağlayan CPU isteklerini tanımlar. `autoscaling/v2` kullanan HPA, Deployment'ı iki ile sekiz replika arasında ölçekleyebilir; ardından `policy/v1` PodDisruptionBudget (PDB), gönüllü bir tahliye sırasında seçili podlardan en fazla birinin kullanılamamasına izin verir. Bu ayarlar birbirini tamamlar ancak hiçbiri kapasite ayırmaz veya uygulamayı kesintilere karşı bağışık hâle getirmez.
+Deployment iki pod ile başlar ve HorizontalPodAutoscaler (HPA) için kullanım oranı tabanı sağlayan CPU isteklerini tanımlar. `autoscaling/v2` kullanan HPA, Deployment'ı iki ile sekiz replika arasında ölçekleyebilir; `policy/v1` PodDisruptionBudget (PDB) ise zaten kullanılamayan pod sayısını dikkate alarak gönüllü tahliyeleri sınırlar. Bu ayarlar birbirini tamamlar ancak hiçbiri kapasite ayırmaz veya uygulamayı kesintilere karşı bağışık hâle getirmez.
 
 ## 📋 Gereksinimler
 
 - Geçerli `kubectl` bağlamı olan ve geçerli namespace içinde Deployment, Service, HPA, PDB ve pod oluşturabilen bir Kubernetes kümesi.
 - İş yükünün ölçeklenmesi için yeterli CPU ve bellek kapasitesi; rolling update sırasında geçici bir ek pod için de yer.
 - Gerçek eviction davranışını denemek için geçici, çok node'lu bir küme ve güvenle drain edebileceğiniz bir node. Aşağıdaki kuru çalıştırma node'u boşaltmayı gerektirmez.
+- İsteğe bağlı drain kontrolleri için node'ları ve pod'larını inceleme, node'u cordon ve drain etme izni.
 - `metrics.k8s.io` API'sini sağlayan çalışan bir Kaynak Metrikleri API'si. Bunu genellikle Metrics Server sağlar. HPA, metrikler olmadan CPU kullanım oranını hesaplayamaz. API'nin ve işlevinin ayrıntıları için [kaynak metrikleri hattı belgesine](https://kubernetes.io/docs/tasks/debug/debug-cluster/resource-metrics-pipeline/) bakın. Kurulum ve yapılandırma küme sağlayıcısına bağlıdır.
 - `kubectl` komutlarını çalıştırabileceğiniz bir terminal. Manifestleri uygulamadan önce bağlamı doğrulayın:
 
@@ -169,7 +170,7 @@ Beklenen sonuç: hedefin üzerindeki sürekli CPU kullanımı, istenen ve çalı
 
 ## 🛠️ Adım 5: PodDisruptionBudget Ekleyin
 
-Bu PDB yalnızca örnek Deployment'ın podlarını seçer. `maxUnavailable: 1`, gönüllü bir tahliye nedeniyle seçili podlardan en fazla birinin aynı anda kullanılamamasına izin verir. İki replikalık alt sınırda kabul edilen tahliye sırasında bir sağlıklı pod kalabilir; bu, isteklerin her zaman başarılı olacağı anlamına gelmez.
+Bu PDB yalnızca örnek Deployment'ın podlarını seçer. `maxUnavailable: 1`, bütçe aşılmadığında gönüllü tahliyeye izin verir; hangi nedenle olursa olsun zaten kullanılamayan pod'lar kalan hakkı azaltır. İki replikalık alt sınırda kabul edilen tahliye sırasında bir sağlıklı pod kalabilir; bu, isteklerin her zaman başarılı olacağı anlamına gelmez.
 
 ```bash
 kubectl apply -f - <<'EOF'
@@ -203,9 +204,10 @@ kubectl describe pdb hpa-demo-pdb
 
 Beklenen sonuç: kümede ek surge pod'u ve yeni podları zamanlayacak kapasite varsa ve readiness denetimleri başarılı olursa rollout tamamlanır ve istenen replikalar kullanılabilir duruma gelir. Güncelleme sırasında PDB'nin izin verdiği kesinti sayısı kısa süreliğine düşebilir. HPA ölçeklemesi, PDB politikası, readiness ve Deployment rollout ayarları ayrı denetimlerdir; uygulamanın kullanılabilirlik gereksinimleri için hepsini yapılandırın.
 
-Düğümü değiştirmeden veya pod silmeden tahliye yolunu incelemek için bir test kümesinde sunucu taraflı kuru çalıştırma yapabilirsiniz:
+Drain kontrolünden önce bir controller tarafından yönetilmeyen yük üretici Pod'u durdurun; seçilen node üzerindeyse drain işlemi aksi hâlde devam etmeyi reddedebilir. Düğümü değiştirmeden veya iş yükü pod'larını silmeden tahliye yolunu incelemek için bir test kümesinde sunucu taraflı kuru çalıştırma yapabilirsiniz:
 
 ```bash
+kubectl delete pod load-generator --ignore-not-found
 NODE=$(kubectl get pod -l app=hpa-demo -o jsonpath='{.items[0].spec.nodeName}')
 kubectl drain "$NODE" --ignore-daemonsets --dry-run=server
 ```

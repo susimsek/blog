@@ -1,5 +1,5 @@
 ---
-title: 'Güvenilir Spring Kafka Consumer’ları: Retry, Dead Letter Topic ve Idempotency'
+title: 'Spring Kafka ile Güvenilir Mesaj İşleme'
 publishedDate: '2026-12-05'
 category:
   id: programming

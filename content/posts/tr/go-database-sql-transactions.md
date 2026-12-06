@@ -1,5 +1,5 @@
 ---
-title: 'Go’da Veritabanı Erişimi: database/sql, Transaction ve Güvenli Sorgular'
+title: 'Go’da Veritabanı Erişimi ve Transaction Yönetimi'
 publishedDate: '2026-11-24'
 category:
   id: programming

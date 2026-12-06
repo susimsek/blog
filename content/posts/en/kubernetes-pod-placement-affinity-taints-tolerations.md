@@ -1,5 +1,5 @@
 ---
-title: 'Pod Placement in Kubernetes: Node Affinity, Taints, and Tolerations'
+title: 'Control Pod Placement in Kubernetes'
 publishedDate: '2026-11-27'
 updatedDate: '2026-11-29'
 category:

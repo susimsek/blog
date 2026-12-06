@@ -1,5 +1,5 @@
 ---
-title: 'Java Collections Rehberi: List, Set ve Map ile Envanter Oluşturma'
+title: 'Java Collections ile Envanter Oluşturma'
 publishedDate: '2026-12-06'
 category:
   id: programming

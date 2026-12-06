@@ -54,7 +54,7 @@ Auth.js documents the setup command, provider variables, and callback route in i
 
 ## 🛠️ Step 2: Configure Auth.js and the Session Identity
 
-Place `auth.ts` at the project root, or alongside `app` inside `src` if the project uses a `src` directory. With no adapter configured, the example explicitly uses Auth.js’s encrypted JWT session strategy. The callback copies the provider’s stable account ID into the session so server code can use it as the identity key.
+Place `auth.ts` at the project root, or alongside `app` inside `src` if the project uses a `src` directory. With no adapter configured, the example explicitly uses Auth.js’s encrypted JWT session strategy. On GitHub sign-in, the callback copies the provider account ID into the token; later requests copy that validated value into the session for server-side identity checks.
 
 ```typescript filename="auth.ts"
 import NextAuth from 'next-auth';
@@ -65,12 +65,17 @@ export const { auth, handlers, signIn, signOut } = NextAuth({
   pages: { signIn: '/login' },
   session: { strategy: 'jwt' },
   callbacks: {
-    jwt({ token, user }) {
-      if (user?.id) token.id = user.id;
+    jwt({ token, account }) {
+      if (account) {
+        token.id =
+          account.provider === 'github' && /^\d+$/.test(account.providerAccountId)
+            ? account.providerAccountId
+            : undefined;
+      }
       return token;
     },
     session({ session, token }) {
-      if (session.user && typeof token.id === 'string') {
+      if (session.user && typeof token.id === 'string' && /^\d+$/.test(token.id)) {
         session.user.id = token.id;
       }
       return session;
@@ -86,7 +91,7 @@ import type { DefaultSession } from 'next-auth';
 
 declare module 'next-auth' {
   interface Session {
-    user: { id: string } & DefaultSession['user'];
+    user: { id?: string } & DefaultSession['user'];
   }
 }
 
@@ -107,7 +112,7 @@ export const { GET, POST } = handlers;
 
 Save this as `app/api/auth/[...nextauth]/route.ts`.
 
-Auth.js’s [session strategy reference](https://authjs.dev/concepts/session-strategies) describes the encrypted, `HttpOnly` JWT cookie used by this setup. Its [session extension guide](https://authjs.dev/guides/extending-the-session) shows the ID callback pattern. Keep provider access tokens and other secrets out of the session fields you expose to application code.
+Auth.js’s [session strategy reference](https://authjs.dev/concepts/session-strategies) describes the encrypted, `HttpOnly` JWT cookie used by this setup. Its [session extension guide](https://authjs.dev/guides/extending-the-session) shows the callback pattern. Do not substitute `user.id` for `account.providerAccountId`: without an adapter, Auth.js can generate its own user ID instead of the GitHub ID. The ID is optional in the session type because the callback may not have a valid GitHub ID; the checks below reject such sessions. Existing sessions created with the old ID need a fresh sign-in. If another provider is added, use provider-qualified identities rather than assuming all IDs belong to GitHub. Keep provider access tokens and other secrets out of the session fields you expose to application code.
 
 ## 🛠️ Step 3: Add a GitHub Sign-In Page
 

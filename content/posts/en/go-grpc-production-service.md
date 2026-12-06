@@ -1,5 +1,5 @@
 ---
-title: 'Build a Production-Ready gRPC Service in Go: Protobuf, Deadlines, Interceptors, and Health Checks'
+title: 'Go gRPC Service: Deadlines, Logging and Health Checks'
 publishedDate: '2026-11-30'
 category:
   id: programming

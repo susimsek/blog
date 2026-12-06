@@ -33,6 +33,7 @@ The recommendation includes `target`, `lowerBound`, `upperBound`, and `uncappedT
 - VPA installed in the cluster, including its recommender, updater, admission controller, and the `verticalpodautoscalers.autoscaling.k8s.io` CRD. Installation is cluster-specific; follow the [upstream installation guide](https://github.com/kubernetes/autoscaler/blob/master/vertical-pod-autoscaler/docs/installation.md).
 - A working Resource Metrics API, commonly provided by Metrics Server. The sample uses an `ubuntu-slim` image from the Kubernetes registry and a shell command available in that image.
 - Enough spare CPU and memory for two sample pods. Verify the target context before proceeding:
+- An unused `vpa-lab` namespace; cleanup deletes the whole namespace.
 
 ```bash
 kubectl config current-context
@@ -47,7 +48,7 @@ Use a test cluster rather than a production namespace: `Recreate` can evict pods
 Create a two-replica Deployment with intentionally modest requests and a CPU workload. The sample does not expose a network service; the loop produces enough activity for the recommender to collect observations. The PodDisruptionBudget leaves one replica available during a voluntary eviction, but it does not make the application highly available by itself.
 
 ```bash
-kubectl create namespace vpa-lab --dry-run=client -o yaml | kubectl apply -f -
+kubectl create namespace vpa-lab
 
 kubectl apply -n vpa-lab -f - <<'EOF'
 apiVersion: apps/v1
@@ -113,7 +114,7 @@ spec:
     kind: Deployment
     name: vpa-demo
   updatePolicy:
-    updateMode: Off
+    updateMode: "Off"
   resourcePolicy:
     containerPolicies:
       - containerName: "*"
@@ -134,7 +135,7 @@ Give the recommender time to collect usage; the upstream example notes that an i
 
 ## ▶️ Step 3: Apply Recommendations Only to New Pods
 
-Change the policy to `Initial`. The admission controller can now set recommended requests when new pods are admitted, but the updater does not rewrite existing pods in this mode. Delete the sample pods to let their Deployment recreate them through admission:
+Change the policy to `Initial`. The admission controller can now set recommended requests when new pods are admitted, but the updater does not rewrite existing pods in this mode. In this disposable lab, delete both sample pods to let their Deployment recreate them through admission. Direct deletion bypasses the PDB and causes a temporary outage; do not use this procedure for an availability-sensitive workload.
 
 ```bash
 kubectl patch vpa vpa-demo -n vpa-lab --type=merge \
@@ -160,6 +161,8 @@ kubectl get pods -n vpa-lab -l app=vpa-demo --watch
 An eviction is not guaranteed immediately: the recommendation must differ enough, and the updater's safety checks must allow the change. Stop the watch with Ctrl-C. Avoid setting `Auto`; current upstream VPA documentation marks it deprecated and defines it as equivalent to `Recreate`. Prefer an explicit mode so the disruption behavior is visible in configuration.
 
 Current VPA releases also document `InPlaceOrRecreate`, which attempts an in-place resize and can fall back to recreation, and `InPlace`, which does not evict when an in-place resize is infeasible. Their availability depends on VPA release, feature gates, and Kubernetes support; consult the upstream [in-place update notes](https://github.com/kubernetes/autoscaler/blob/master/vertical-pod-autoscaler/docs/features.md#in-place-updates-inplaceorrecreate) before selecting one. If an HPA scales on CPU utilization, avoid having VPA simultaneously change the CPU requests that form that utilization denominator; the [VPA FAQ](https://github.com/kubernetes/autoscaler/blob/master/vertical-pod-autoscaler/docs/faq.md#how-can-i-configure-vpa-to-manage-only-specific-resources) describes resource-specific policies for this case.
+
+---
 
 ## 🏁 Conclusion
 

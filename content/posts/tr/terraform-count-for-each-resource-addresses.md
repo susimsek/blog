@@ -83,7 +83,7 @@ terraform_data.member[0]
 terraform_data.member[1]
 ```
 
-`members` listesinin başına bir ad ekleyin: `api` 0’dan 1’e, `worker` ise 1’den 2’ye taşınır. Terraform kavramsal adları değil indeksleri izler. Sağlayıcı güncelleme kurallarına bağlı olarak plan, yalnızca yer değiştiren nesneleri güncelleyebilir veya yeniden oluşturabilir. Ortadaki bir öğeyi silmek de sonraki indeksleri kaydırır.
+`members` listesinin başına bir ad eklendiğini düşünün: `api` 0’dan 1’e, `worker` ise 1’den 2’ye taşınır. Terraform kavramsal adları değil indeksleri izler. Sağlayıcı güncelleme kurallarına bağlı olarak plan, yalnızca yer değiştiren nesneleri güncelleyebilir veya yeniden oluşturabilir. Ortadaki bir öğeyi silmek de sonraki indeksleri kaydırır. Aşağıdaki geçiş için özgün listeyi ve state’i değiştirmeyin; eşlemeler `api` için 0, `worker` için 1 indeksini varsayar.
 
 Bu davranış, kimliği sayısı olan ve birbirinin yerine geçebilen örneklerde uygundur; örneğin eşdeğer replikalarda. Ayrı adlandırılmış ortamlar, hesaplar, bucket’lar veya servisler için kırılgandır.
 
@@ -109,11 +109,11 @@ moved {
 }
 ```
 
-`members` değerleri artık anahtardır; adresler `terraform_data.member["api"]` ve `terraform_data.member["worker"]` olur. Küme değerleri benzersiz olmalıdır; anahtardan ayrı örnek değerleri gerekiyorsa map kullanın. Terraform anahtarları plan sırasında bilmelidir. Yeni oluşturulan uzak kaynaklardan dönen değerleri anahtar yapmayın ve planlarda ya da state’te göründükleri için sır kullanmayın.
+`members` değerleri artık anahtardır; adresler `terraform_data.member["api"]` ve `terraform_data.member["worker"]` olur. `toset` tekrar eden değerleri sessizce kaldırır ve sıralamayı kaybettirir. Özgün listede tekrar varsa farklı indeksli örneklerin tümü aynı küme anahtarına eşlenemez; benzersiz, kararlı map anahtarları seçin ve her örnek için ayrı bir taşıma tanımını gözden geçirin. Anahtardan ayrı örnek değerleri gerekiyorsa map kullanın. Terraform anahtarları plan sırasında bilmelidir. Yeni oluşturulan uzak kaynaklardan dönen değerleri anahtar yapmayın ve planlarda ya da state’te göründükleri için sır kullanmayın.
 
 Moved blokları, Terraform’a nesnenin değil adresin değiştiğini bildirir; değiştirme talep etmez. `from` ve `to` ifadeler değil sabit adreslerdir, bu nedenle her eski örnek için bir taşıma tanımı ekleyin. HashiCorp’un [modül refactor rehberi](https://developer.hashicorp.com/terraform/language/modules/develop/refactoring) bu blokların nesneleri nasıl koruduğunu açıklar. Başka çalışma alanları veya modül kullanıcıları da geçiş yapacaksa blokları yapılandırmada tutun.
 
-## 🔍 Adım 4: Refactor’u İnceleyin ve Uygulayın
+## 🧪 Adım 4: Refactor’u İnceleyin ve Uygulayın
 
 Uygulamadan önce biçimlendirin ve geçişi inceleyin:
 
@@ -134,9 +134,9 @@ terraform plan
 
 State listesi iki tırnaklı anahtarı göstermeli, ikinci plan ise değişiklik olmadığını bildirmelidir. `terraform destroy` yerel laboratuvarı temizler. Bilinmeyen veya üretim geçişlerinde `-auto-approve` kullanmayın; planları değişiklik kontrol sürecinize göre kaydedip inceleyin.
 
-## 🧰 Adım 5: Bilinçli Bir Alternatif Olarak state mv Kullanın
+## 🛠️ Adım 5: Bilinçli Bir Alternatif Olarak state mv Kullanın
 
-Tek seferlik bir geçişte `moved` bloğu gönderilemiyorsa Terraform’un `state mv` CLI komutunu kullanın. Uzak nesneleri değiştirmez, yalnızca state adreslerini günceller. Backend prosedürünüze göre yedek alın, eşzamanlı çalışma alanı değişikliklerini önleyin, hedef `for_each` örneklerini yapılandırın ve adresleri tek tek taşıyın:
+Bu yöntem, 3. ve 4. adımların geçişinden veya `terraform destroy` sonrasından devam etmez; onlara alternatiftir. 2. adımda oluşturulan indeksli state ile başlayın. Tek seferlik bir geçişte `moved` bloğu gönderilemiyorsa Terraform’un `state mv` CLI komutunu kullanın. Uzak nesneleri değiştirmez, yalnızca state adreslerini günceller. Backend prosedürünüze göre yedek alın, eşzamanlı çalışma alanı değişikliklerini önleyin, kaynağı 3. adımdaki `for_each` yapılandırmasıyla `moved` bloklarını eklemeden değiştirin ve adresleri tek tek taşıyın:
 
 ```bash
 terraform state mv 'terraform_data.member[0]' 'terraform_data.member["api"]'
@@ -146,6 +146,8 @@ terraform plan
 ```
 
 Tırnaklar köşeli parantezleri ve iç çift tırnakları kabuktan korur. Son listede anahtarlı adresler görünmeli, plan ise nesneleri yeniden oluşturmamalıdır. Bir geçiş için commit edilmiş `moved` bloklarını veya elle state taşımasını seçin, ikisini birden değil. [`terraform state mv` başvurusu](https://developer.hashicorp.com/terraform/cli/commands/state/mv), özellikle ortak çalışma alanlarında kaynak ve hedef yapılandırmalarının eşgüdümünü vurgular.
+
+---
 
 ## 🏁 Sonuç
 

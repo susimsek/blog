@@ -1,5 +1,5 @@
 ---
-title: 'Go Concurrency: Goroutines, Channels, and Cancellation'
+title: 'Go Concurrency with Goroutines and Channels'
 publishedDate: '2026-11-25'
 category:
   id: programming

@@ -7,7 +7,7 @@ category:
   color: red
   icon: gamepad
 updatedDate: '2026-02-27'
-summary: 'World Fighters gelmeden önce Rise of New Champions, Captain Tsubasa’nın modern konsol kimliğini en net gösteren oyun olarak öne çıkıyor: hızlı, gösterişli ve bütünüyle anime futbolu ruhuna yaslanan bir yapım.'
+summary: 'Captain Tsubasa: Rise of New Champions oyununun oynanışını, sürümlerini, DLC içeriklerini ve topluluk kaynaklarını inceleyin.'
 thumbnail: '/images/captain-tsubasa-rise-of-new-champions-thumbnail.webp'
 readingTime: '5 dk okuma'
 topics:

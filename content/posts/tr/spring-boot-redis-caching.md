@@ -34,8 +34,6 @@ Redis, genellikle önbellekleme, mesajlaşma ve gerçek zamanlı veri yönetimi 
 
 ## 🌟 Neden Redis Kullanmalıyız?
 
-Bu bölümde Neden Redis Kullanmalıyız? konusunu netleştirip uygulamada kullanacağınız temel noktaları özetliyoruz.
-
 - Yüksek Performans: Redis, okuma ve yazma işlemleri için son derece düşük gecikme süreleri sağlar.
 - Esnek Veri Yapıları: String, hash, liste, set ve daha fazlasını destekler.
 - Ölçüklenebilirlik: Dağıtık önbellekleme ve gerçek zamanlı analitik için idealdir.
@@ -51,16 +49,25 @@ Bu bölümde Neden Redis Kullanmalıyız? konusunu netleştirip uygulamada kulla
 - 📦 Maven veya Gradle yüklenmiş
 - 🄤 Bir Java IDE (IntelliJ IDEA, Eclipse gibi)
 - 🔠 Redis Sunucusu, lokal olarak yüklenmiş veya ağa erişilebilir
+- Bağımlılık yönetimi yapılandırılmış Spring Boot 3.x projesi; Kotlin için Kotlin Spring eklentisi yapılandırılmış bir proje.
 
 ---
 
 ## 🛠️ Adım 1: Bağımlılıkları Ekleyin
 
-Redis'i Spring Boot projenize entegre etmek için aşağıdaki bağımlıkları ekleyin:
+Bu bağımlılıkları Spring Boot 3.x projenize ekleyin. Web starter controller ve gömülü sunucuyu, cache ve Redis starter'ları ise önbellekleme ile Redis bağlantısını sağlar. Java örneği açık bir constructor kullanır; Lombok gerekmez.
 
 - Maven:
 
 ```xml filename="pom.xml"
+<dependency>
+  <groupId>org.springframework.boot</groupId>
+  <artifactId>spring-boot-starter-web</artifactId>
+</dependency>
+<dependency>
+  <groupId>org.springframework.boot</groupId>
+  <artifactId>spring-boot-starter-cache</artifactId>
+</dependency>
 <dependency>
   <groupId>org.springframework.boot</groupId>
   <artifactId>spring-boot-starter-data-redis</artifactId>
@@ -70,6 +77,8 @@ Redis'i Spring Boot projenize entegre etmek için aşağıdaki bağımlıkları 
 - Gradle:
 
 ```groovy filename="build.gradle"
+implementation 'org.springframework.boot:spring-boot-starter-web'
+implementation 'org.springframework.boot:spring-boot-starter-cache'
 implementation 'org.springframework.boot:spring-boot-starter-data-redis'
 ```
 
@@ -81,19 +90,21 @@ Redis bağlantısını `application.properties` veya `application.yml` dosyanız
 
 ### Örnek Yapılandırma:
 
-Aşağıdaki örnek, Örnek Yapılandırma için pratik bir bağlam sunar ve doğrudan uygulanabilir.
+Redis bağlantı ayarlarını uygulama yapılandırmasına ekleyin.
 
 ```properties filename="application.properties"
-spring.redis.host=localhost
-spring.redis.port=6379
+spring.data.redis.host=localhost
+spring.data.redis.port=6379
 ```
 
-Parola doğrulama veya SSL gibi ileri düzey kurulumlar için şunları ekleyin:
+Parola doğrulaması ve TLS için yapılandırılmış bir Redis sunucusunda, parolayı kaynak koda yazmak yerine şu ayarları ekleyin:
 
 ```properties filename="application.properties"
-spring.redis.password=sifre
-spring.redis.ssl=true
+spring.data.redis.password=${REDIS_PASSWORD}
+spring.data.redis.ssl.enabled=true
 ```
+
+`REDIS_PASSWORD` değişkenini uygulama ortamında tanımlayın ve JVM'in sunucu sertifikasına güvenmesini sağlayın. TLS veya kimlik doğrulaması olmayan yerel Redis sunucusunda yalnızca yukarıdaki host ve port ayarlarını kullanın.
 
 ---
 
@@ -144,7 +155,7 @@ fun main(args: Array<String>) {
 
 ### Servis Katmanında Önbellekleme Örneği
 
-Aşağıdaki örnek, Servis Katmanında Önbellekleme Örneği için pratik bir bağlam sunar ve doğrudan uygulanabilir.
+Servis metodunu önbelleğe alarak aynı anahtarla yapılan çağrılarda sonucu yeniden kullanın.
 
 :::tabs
 @tab Java [icon=java]
@@ -224,15 +235,17 @@ Bu, zaman aşımını 10 dakika (600.000 milisaniye) olarak ayarlar.
 package com.example.redis.controller;
 
 import com.example.redis.service.UserService;
-import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
 @RequestMapping("/users")
-@RequiredArgsConstructor
 public class UserController {
 
   private final UserService userService;
+
+  public UserController(UserService userService) {
+    this.userService = userService;
+  }
 
   @GetMapping("/{id}")
   public String getUser(@PathVariable String id) {
@@ -283,8 +296,10 @@ API’yı cURL veya Postman kullanarak test edebilirsiniz:
 curl -X GET http://localhost:8080/users/1
 ```
 
+Yanıt `User with ID: 1` olur. İlk çağrı yaklaşık üç saniye sürmeli; hemen yinelenen çağrı önbellekteki değeri kullandığı için daha hızlı olmalıdır. Yerel Redis sunucusunda `redis-cli TTL 'users::1'` ilk çağrıdan sonra 600 saniyeye yakın pozitif bir sayı döndürmelidir. Bu süreler yerel gösterim içindir, performans garantisi değildir.
+
 ---
 
 ## 🏁 Sonuç
 
-Artık Redis Önbellekleme için üretim odaklı bir Spring Boot temeliniz var. Sonraki adımda ayarları kendi domainine uyarlayıp test ve gözlemlenebilirlik katmanını ekleyerek gerçek trafik altında doğrulayın.
+Servis, Spring'in cache soyutlamasını Redis ile kullanıyor ve önbelleğe alınan veriler için TTL tanımlıyor. Endpoint'i tekrar çağırarak cache davranışını gözlemleyin.

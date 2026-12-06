@@ -58,7 +58,7 @@ metadata:
 spec:
   hard:
     pods: '10'
-    requests.cpu: '2'
+    requests.cpu: '1'
     requests.memory: 2Gi
     limits.cpu: '4'
     limits.memory: 4Gi
@@ -71,7 +71,7 @@ kubectl apply -f namespace-budget.yaml
 kubectl describe resourcequota workload-budget -n quota-lab
 ```
 
-Beklenen sonuç: quota oluşturulur ve 10 Pod, 2 CPU çekirdeği ve 2 GiB istek belleği; ayrıca 4 CPU çekirdeği ve 4 GiB limit belleği gösterir. Henüz iş yükü oluşturulmadığı için mevcut kullanım sıfır olmalıdır.
+Beklenen sonuç: quota oluşturulur ve 10 Pod, 1 CPU çekirdeği ve 2 GiB istek belleği; ayrıca 4 CPU çekirdeği ve 4 GiB limit belleği gösterir. Henüz iş yükü oluşturulmadığı için mevcut kullanım sıfır olmalıdır.
 
 ## 🛠️ Adım 2: Container Varsayılanlarını ve Sınırlarını Belirleyin
 
@@ -150,7 +150,7 @@ Beklenen sonuç: iki Pod da `Ready` olur. Quota, toplam `200m` CPU ve `256Mi` is
 
 ## 🧪 Adım 4: Kota Reddini Gözlemleyin
 
-Aşağıdaki Pod 3 CPU çekirdeği ister. Bu değer namespace’in toplam `requests.cpu` kotası olan 2’yi aştığı için Kubernetes isteği kısmen karşılamak yerine Pod admission’ını reddetmelidir.
+Aşağıdaki Pod, container başına üst sınırı aşmadan 1 CPU çekirdeği ister. Mevcut iki Pod'un toplam 200m isteğiyle birlikte bu değer namespace'in 1 çekirdek olan `requests.cpu` kotasını aşar. Kubernetes isteği kısmen karşılamak yerine Pod admission'ını reddetmelidir.
 
 ```yaml filename="over-budget-pod.yaml"
 apiVersion: v1
@@ -164,10 +164,10 @@ spec:
       image: registry.k8s.io/pause:3.10
       resources:
         requests:
-          cpu: '3'
+          cpu: '1'
           memory: 128Mi
         limits:
-          cpu: '3'
+          cpu: '1'
           memory: 256Mi
 ```
 

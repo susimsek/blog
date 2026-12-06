@@ -28,13 +28,15 @@ Streaming lets the server send ready parts of a response before slower sections 
 
 - Node.js and a Next.js 16 App Router project running with a server runtime.
 - Basic TypeScript, async function, and React component familiarity.
-- A reviews API endpoint available as `REVIEWS_API_URL`.
+- A reviews API endpoint available as `REVIEWS_API_URL`, returning a JSON array with string `id`, `author`, and `body` fields.
 
 The example requests fresh reviews for each server render. Add authentication and response validation if the real API requires them.
 
 ## 🛠️ Step 1: Put the Slow Request Inside Its Own Component
 
 Create an async Server Component for reviews. It owns the request, so the page can place a boundary around precisely the part that may take longer.
+
+For example, place `reviews.tsx`, `page.tsx`, and `loading.tsx` together under `app/product/`; the route is then `/product`.
 
 ```tsx filename="reviews.tsx"
 type Review = {
@@ -60,7 +62,7 @@ export async function Reviews() {
     <ul>
       {reviews.map(review => (
         <li key={review.id}>
-          <h2>{review.author}</h2>
+          <h3>{review.author}</h3>
           <p>{review.body}</p>
         </li>
       ))}
@@ -117,14 +119,14 @@ Place `loading.tsx` beside the route's `page.tsx`. Keep fallback dimensions and 
 
 ## 🧪 Step 4: Observe the Two Rendering States
 
-Set `REVIEWS_API_URL` on the server and run the application with `next dev`. Use a test endpoint that delays its response briefly, then open the route.
+Set `REVIEWS_API_URL` on the server and run the application with `pnpm dev`. Use a test endpoint that delays its response briefly, then open `/product`.
 
 - The product heading and summary should appear before the reviews response completes.
 - `Loading reviews...` should occupy the reviews section while the request is pending.
 - The fallback should be replaced with the returned author names and review text.
 - If the request fails, the route's nearest error boundary should handle the error; Suspense is for pending work, not error handling.
 
-Run `next build` with the intended deployment configuration as well. A static export cannot stream request-time server data; use a supported server deployment for this pattern.
+Run `pnpm build` with the intended deployment configuration as well. A static export cannot stream request-time server data; use a supported server deployment for this pattern. Test the deployed path too: reverse proxies, hosts, or browsers can buffer responses, so a fallback visible locally is not proof of incremental delivery in production.
 
 ---
 

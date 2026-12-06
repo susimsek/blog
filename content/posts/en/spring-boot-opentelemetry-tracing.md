@@ -40,7 +40,7 @@ The demo runs two instances of one application, each with a different role and s
 
 ## 🛠️ Step 1: Add Spring Boot and OpenTelemetry Dependencies
 
-Use the Spring Boot parent to manage dependency versions. The `spring-boot-starter-opentelemetry` starter wires Spring's tracing support to OpenTelemetry and OTLP; `spring-boot-starter-webmvc` supplies the servlet-based HTTP endpoints. The Spring Boot [4.2.0 release notes](https://spring.io/blog/2026/11/19/spring-boot-4-2-0-available-now) and [tracing guide](https://docs.spring.io/spring-boot/reference/actuator/tracing.html) document this supported setup.
+Use the Spring Boot parent to manage dependency versions. The `spring-boot-starter-opentelemetry` starter wires Spring's tracing support to OpenTelemetry and OTLP; `spring-boot-starter-webmvc` supplies the servlet-based HTTP endpoints. The separate `spring-boot-starter-restclient` supplies the auto-configured `RestClient.Builder` used by checkout. The Spring Boot [4.2.0 release notes](https://spring.io/blog/2026/11/19/spring-boot-4-2-0-available-now) and [tracing guide](https://docs.spring.io/spring-boot/reference/actuator/tracing.html) document this setup.
 
 ```xml filename="pom.xml"
 <project xmlns="http://maven.apache.org/POM/4.0.0"
@@ -66,6 +66,10 @@ Use the Spring Boot parent to manage dependency versions. The `spring-boot-start
     </dependency>
     <dependency>
       <groupId>org.springframework.boot</groupId>
+      <artifactId>spring-boot-starter-restclient</artifactId>
+    </dependency>
+    <dependency>
+      <groupId>org.springframework.boot</groupId>
       <artifactId>spring-boot-starter-opentelemetry</artifactId>
     </dependency>
   </dependencies>
@@ -82,7 +86,7 @@ Use the Spring Boot parent to manage dependency versions. The `spring-boot-start
 
 ## 🛠️ Step 2: Create Two Service Roles
 
-Both instances use the same executable. `APP_ROLE` determines which controller is registered, while the checkout role calls the inventory URL. This keeps the tutorial small without pretending that two different spans in one process prove distributed propagation.
+Both instances use the same executable. `APP_ROLE` determines which controller is registered, while the checkout role calls the inventory URL. This keeps the tutorial small without pretending that two different spans in one process prove distributed propagation. Place the four Java files in `src/main/java/dev/example/tracing/` and the configuration from Step 3 in `src/main/resources/application.yaml`.
 
 ```java filename="TraceDemoApplication.java"
 package dev.example.tracing;
@@ -188,6 +192,10 @@ server:
 inventory:
   base-url: ${INVENTORY_BASE_URL:http://localhost:8081}
 management:
+  otlp:
+    metrics:
+      export:
+        enabled: false
   tracing:
     sampling:
       probability: 1.0
@@ -200,7 +208,7 @@ management:
           endpoint: ${OTEL_EXPORTER_OTLP_TRACES_ENDPOINT:http://localhost:4318/v1/traces}
 ```
 
-A sampling probability of `1.0` makes every request visible while validating the demo; it is not a production default. Spring Boot's tracing guide documents the sampling property, and its [OpenTelemetry environment-variable mapping](https://docs.spring.io/spring-boot/reference/actuator/observability.html#actuator.micrometer-observation.opentelemetry) explains how OTLP endpoints map to Boot properties. Keep trace and service naming consistent across replicas of the same service, but different between distinct services.
+A sampling probability of `1.0` makes every request visible while validating the demo; it is not a production default. The demo disables the separate OTLP metrics exporter because this Jaeger setup is used only for traces; this does not disable trace export. Spring Boot's tracing guide documents the sampling property, and its [OpenTelemetry environment-variable mapping](https://docs.spring.io/spring-boot/reference/actuator/observability.html#actuator.micrometer-observation.opentelemetry) explains how OTLP endpoints map to Boot properties. Keep trace and service naming consistent across replicas of the same service, but different between distinct services.
 
 ## ▶️ Step 4: Start Jaeger and the Applications
 

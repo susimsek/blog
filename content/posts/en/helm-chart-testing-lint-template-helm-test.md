@@ -1,5 +1,5 @@
 ---
-title: 'Helm Chart Testing: helm lint, helm template, and helm test in CI'
+title: 'Testing Helm Charts in CI'
 publishedDate: '2026-11-24'
 category:
   id: programming
@@ -214,6 +214,8 @@ steps:
 ```
 
 The step should fail immediately if linting, rendering, or a manifest assertion fails. Put the install and `helm test` commands in a separate integration job that targets an ephemeral cluster, then uninstall the release in an always-run cleanup step. Do not put long-lived cluster credentials in an untrusted pull-request job. A rendered-manifest diff can add review context, but it is not a substitute for the test Job because local rendering cannot verify cluster DNS or application behavior.
+
+---
 
 ## 🏁 Conclusion
 

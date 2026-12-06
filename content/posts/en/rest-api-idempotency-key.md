@@ -72,7 +72,8 @@ INSERT INTO api_idempotency (
     principal_id, operation, idempotency_key, request_hash, expires_at
 )
 VALUES ($1, 'create-payment', $2, $3, $4)
-ON CONFLICT DO NOTHING;
+ON CONFLICT DO NOTHING
+RETURNING idempotency_key;
 
 SELECT request_hash, response_status, response_body
 FROM api_idempotency
@@ -85,6 +86,8 @@ FOR UPDATE;
 -- Store its response on this same row before COMMIT.
 COMMIT;
 ```
+
+The application must record whether `INSERT ... RETURNING` returned a row: one row means this transaction claimed the key; no row means it encountered a conflict. The subsequent `SELECT` is a separate statement so, under read committed, it can see the other transaction's newly committed row. If cleanup deletes that row before the select acquires its lock, roll back and retry the transaction instead of treating the missing row as a completed result.
 
 If this transaction inserted the row, create the payment and update response_status and response_body before committing. If the row already existed, compare its request hash: return the stored response when it matches, or return `422 Unprocessable Content` when the same key is reused with a different payload. On any failure before commit, roll back both the key reservation and the business write. The [IETF Idempotency-Key Internet-Draft](https://datatracker.ietf.org/doc/html/draft-ietf-httpapi-idempotency-key-header) describes key uniqueness, expiry, and error scenarios; as of this article's publication date, it is an Internet-Draft rather than a published RFC.
 

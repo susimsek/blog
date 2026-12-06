@@ -1,5 +1,5 @@
 ---
-title: 'TypeScript Temelleri: Union Type, Narrowing ve Generics'
+title: 'TypeScript’te Tip Güvenliği Temelleri'
 publishedDate: '2026-12-05'
 category:
   id: programming

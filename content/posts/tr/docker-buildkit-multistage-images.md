@@ -58,13 +58,13 @@ COPY go.mod go.sum ./
 RUN --mount=type=cache,target=/go/pkg/mod go mod download
 
 COPY . .
-RUN --mount=type=cache,target=/root/.cache/go-build \\
-    CGO_ENABLED=0 GOOS=linux go build -trimpath \\
+RUN --mount=type=cache,target=/root/.cache/go-build \
+    CGO_ENABLED=0 GOOS=linux go build -trimpath \
       -ldflags="-s -w" -o /out/app ./cmd/server
 
 FROM alpine:3.22 AS runtime
-RUN apk add --no-cache ca-certificates \\
-    && addgroup -S app \\
+RUN apk add --no-cache ca-certificates \
+    && addgroup -S app \
     && adduser -S -G app app
 COPY --from=build --chown=app:app /out/app /usr/local/bin/app
 USER app
@@ -90,7 +90,7 @@ Yapılandırılmış kullanıcıyı inceleyin ve son aşamada Go derleyicisinin 
 
 ```bash
 docker image inspect --format='{{.Config.User}}' demo-api:local
-docker run --rm --entrypoint /bin/sh demo-api:local \\
+docker run --rm --entrypoint /bin/sh demo-api:local \
   -c 'if command -v go >/dev/null; then exit 1; else echo "Go toolchain absent"; fi'
 ```
 
@@ -101,8 +101,8 @@ docker run --rm --entrypoint /bin/sh demo-api:local \\
 Servisi başlatın ve varsa sağlık endpoint’ini çağırın. Uygulama yayınlanan porttan yanıt vermeli; çalışma imajı ise derleyici ve kaynak ağacından bağımsız kalmalıdır.
 
 ```bash
-docker run --rm --name demo-api \\
-  --publish 127.0.0.1:8080:8080 \\
+docker run --rm --name demo-api \
+  --publish 127.0.0.1:8080:8080 \
   demo-api:local
 ```
 

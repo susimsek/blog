@@ -17,12 +17,12 @@ topics:
   - id: 'kotlin'
     name: 'Kotlin'
     color: 'purple'
-  - id: 'graphql'
-    name: 'GraphQL'
-    color: 'pink'
   - id: 'spring-boot'
     name: 'Spring Boot'
     color: 'green'
+  - id: 'graphql'
+    name: 'GraphQL'
+    color: 'pink'
 ---
 
 Spring for GraphQL simplifies the development of GraphQL APIs by integrating with Spring Boot. This guide demonstrates how to create a GraphQL API using Java and Kotlin, with examples for schema definition, query handling, and dependency injection.
@@ -296,4 +296,4 @@ query {
 
 ## 🏁 Conclusion
 
-You now have a practical Building APIs with Spring for GraphQL implementation with a clear, production-friendly Spring Boot structure. As a next step, adapt configuration and tests to your own domain, then validate behavior under realistic traffic and failure scenarios.
+The schema defines the GraphQL API, while the controller and service provide its data. Use the sample queries to check the responses against the schema.

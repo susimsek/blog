@@ -47,14 +47,14 @@ Doğrulama katmanını uygulamadan önce şunların hazır olduğundan emin olun
 
 - Spring Boot örnekleri için Java 17+
 - Gin örnekleri için Go 1.21+
-- Çalışan bir Spring Boot veya Gin başlangıç projesi
+- Java veya Kotlin örneği için bir Spring Boot başlangıç projesi
 - DTO, JSON payload ve HTTP durum kodları hakkında temel bilgi
+
+Spring örnekleri için Spring Web içeren bir proje kullanın; Java örneği ayrıca annotation processing etkinleştirilmiş Lombok gerektirir. Spring Initializr'da ikisini seçin veya mevcut projenize ekleyin.
 
 ---
 
 ## 🧪 Adım 1: Doğrulama Bağımlılıklarını Ekleyin
-
-Bu bölümde Adım 1: Doğrulama Bağımlılıklarını Ekleyin konusunu netleştirip uygulamada kullanacağınız temel noktaları özetliyoruz.
 
 ### Spring Boot Projeleri için:
 
@@ -77,14 +77,14 @@ implementation 'org.springframework.boot:spring-boot-starter-validation'
 
 ### Gin Framework (Go) için:
 
-Aşağıdaki örnek, Gin Framework (Go) için için pratik bir bağlam sunar ve doğrudan uygulanabilir.
+Gin örneği için bir modül ve aşağıda kullanılan dizinleri oluşturun. Modül yolu örnektir; değiştirirseniz import yollarını da güncelleyin. Bu bağımlılık sürümleri Go 1.21'i destekler.
 
 ```bash
-# Gin frameworkünü yükleyin
-go get -u github.com/gin-gonic/gin
-
-# Doğrulama paketi ekleyin
-go get -u github.com/go-playground/validator/v10
+mkdir todo-validation
+cd todo-validation
+go mod init example.com/todo-validation
+mkdir controller dto
+go get github.com/gin-gonic/gin@v1.10.0 github.com/go-playground/validator/v10@v10.22.1
 ```
 
 ---
@@ -133,7 +133,9 @@ data class TodoRequest(
 
 @tab Go [icon=go]
 
-```go filename="app.go"
+Bu bloğu Go modülünün içinde `dto/todo.go` olarak kaydedin:
+
+```go filename="dto/todo.go"
 package dto
 
 import (
@@ -141,8 +143,8 @@ import (
 )
 
 type TodoRequest struct {
-    Title     string `validate:"required,min=3,max=50"`
-    Completed bool   `validate:""`
+    Title     string `json:"title" validate:"required,min=3,max=50"`
+    Completed bool   `json:"completed"`
 }
 
 var validate = validator.New()
@@ -203,13 +205,16 @@ class TodoController {
 
 @tab Go [icon=go]
 
-```go filename="app.go"
+Bu bloğu `controller/todo.go` olarak kaydedin:
+
+```go filename="controller/todo.go"
 package controller
 
 import (
-    "dto"
-    "github.com/gin-gonic/gin"
     "net/http"
+
+    "example.com/todo-validation/dto"
+    "github.com/gin-gonic/gin"
 )
 
 func CreateTodoHandler(c *gin.Context) {
@@ -245,6 +250,7 @@ package com.example.demo.exception;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.ExceptionHandler;
+import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 
@@ -255,6 +261,7 @@ import java.util.Map;
 public class GlobalExceptionHandler {
 
     @ExceptionHandler(MethodArgumentNotValidException.class)
+    @ResponseStatus(HttpStatus.BAD_REQUEST)
     public Map<String, String> handleValidationExceptions(MethodArgumentNotValidException ex) {
         Map<String, String> errors = new HashMap<>();
         ex.getBindingResult().getFieldErrors().forEach(error -> errors.put(error.getField(), error.getDefaultMessage()));
@@ -270,6 +277,7 @@ package com.example.demo.exception
 
 import org.springframework.http.HttpStatus
 import org.springframework.web.bind.annotation.ExceptionHandler
+import org.springframework.web.bind.annotation.ResponseStatus
 import org.springframework.web.bind.annotation.RestControllerAdvice
 import org.springframework.web.bind.MethodArgumentNotValidException
 
@@ -277,6 +285,7 @@ import org.springframework.web.bind.MethodArgumentNotValidException
 class GlobalExceptionHandler {
 
     @ExceptionHandler(MethodArgumentNotValidException::class)
+    @ResponseStatus(HttpStatus.BAD_REQUEST)
     fun handleValidationExceptions(ex: MethodArgumentNotValidException): Map<String, String> {
         return ex.bindingResult.fieldErrors.associate { it.field to it.defaultMessage.orEmpty() }
     }
@@ -285,24 +294,7 @@ class GlobalExceptionHandler {
 
 @tab Go [icon=go]
 
-```go filename="app.go"
-package middleware
-
-import (
-    "github.com/gin-gonic/gin"
-    "net/http"
-)
-
-func ErrorHandler() gin.HandlerFunc {
-    return func(c *gin.Context) {
-        c.Next()
-
-        if len(c.Errors) > 0 {
-            c.JSON(http.StatusBadRequest, gin.H{"errors": c.Errors.JSON()})
-        }
-    }
-}
-```
+Yukarıdaki Gin handler, bozuk JSON veya doğrulama hatalarında doğrudan HTTP 400 döndürür; ayrı bir hata yönetimi middleware'ine ihtiyaç duymaz.
 
 :::
 
@@ -310,13 +302,13 @@ func ErrorHandler() gin.HandlerFunc {
 
 main.go Örneği
 
-Gin uygulaması için `main.go` dosyasının bir örneği:
+Bu bloğu Go modülünün köküne `main.go` olarak kaydedin:
 
 ```go filename="main.go"
 package main
 
 import (
-	"controller"
+	"example.com/todo-validation/controller"
 	"github.com/gin-gonic/gin"
 )
 
@@ -333,14 +325,16 @@ func main() {
 
 ## ▶️ Adım 5: Uygulamayı Çalıştırın
 
-Bu bölümde Adım 5: Uygulamayı Çalıştırın konusunu netleştirip uygulamada kullanacağınız temel noktaları özetliyoruz.
-
-Spring Boot (Java/Kotlin):
-Spring Boot uygulamasını terminal veya IDE’nizden çalıştırın:
+Spring Boot (Java/Kotlin): Uygulamayı IDE'nizden veya kullandığınız derleme aracının wrapper'ı ile çalıştırın. Maven için:
 
 ```bash
-./mvnw spring-boot:run # Maven projeleri için
-./gradlew bootRun       # Gradle projeleri için
+./mvnw spring-boot:run
+```
+
+Gradle için:
+
+```bash
+./gradlew bootRun
 ```
 
 API adresi: `http://localhost:8080/api/todos`
@@ -364,15 +358,9 @@ API’yı test etmek için cURL komutları:
 - Yeni Bir Görev Ekleme:
 
 ```bash
-curl -X POST http://localhost:8080/api/todos \
+curl -i -X POST http://localhost:8080/api/todos \
 -H "Content-Type: application/json" \
 -d '{"title": "Yeni Görev", "completed": false}'
-```
-
-- Tüm Görevleri Getirme:
-
-```bash
-curl -X GET http://localhost:8080/api/todos
 ```
 
 - Doğrulama Hatalarını Test Etme:
@@ -380,13 +368,15 @@ curl -X GET http://localhost:8080/api/todos
 Geçersiz bir istek gönderin:
 
 ```bash
-curl -X POST http://localhost:8080/api/todos \
+curl -i -X POST http://localhost:8080/api/todos \
 -H "Content-Type: application/json" \
 -d '{"title": ""}'
 ```
+
+Geçerli istek HTTP 200, geçersiz istek HTTP 400 döndürür. Bu örnekler yalnızca POST uygular; görevleri saklamaz veya listelemez.
 
 ---
 
 ## 🏁 Sonuç
 
-Artık REST API’lerde Girdi Doğrulama için üretim odaklı bir Spring Boot temeliniz var. Sonraki adımda ayarları kendi domainine uyarlayıp test ve gözlemlenebilirlik katmanını ekleyerek gerçek trafik altında doğrulayın.
+Örnekler, gelen Todo verilerini doğrulayıp geçersiz isteklerde hata döndürüyor. Yanıtları karşılaştırmak için curl isteklerini geçerli ve geçersiz değerlerle deneyin.

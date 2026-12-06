@@ -31,8 +31,6 @@ Spring Boot, `@Scheduled` anotasyonu ile arka planda çalışan görevleri kolay
 
 ## 🌟 Neden Spring Boot @Scheduled Kullanmalıyız?
 
-Bu bölümde Neden Spring Boot @Scheduled Kullanmalıyız? konusunu netleştirip uygulamada kullanacağınız temel noktaları özetliyoruz.
-
 - Görevleri Otomatikleştirin: İşlemleri belirli aralıklarla çalıştırın.
 - Kaynakları Verimli Kullanın: Ana iş parçacıklarını bloklamadan görevleri planlayın.
 - Farklı Zamanlama Seçenekleri: Sabit oranlı, sabit gecikmeli veya cron tabanlı zamanlamalar.
@@ -52,7 +50,7 @@ Bu bölümde Neden Spring Boot @Scheduled Kullanmalıyız? konusunu netleştirip
 
 ## 🛠️ Adım 1: Bağımlılıkları Ekleyin
 
-Cron desteğini etkinleştirmek için `spring-boot-starter-web` bağımlılığını `pom.xml` veya `build.gradle` dosyanıza ekleyin.
+Bu örnekte uygulamayı gömülü bir web sunucusuyla açık tutmak için `pom.xml` veya `build.gradle` dosyanıza `spring-boot-starter-web` ekleyin.
 
 Maven:
 
@@ -69,7 +67,7 @@ Gradle:
 implementation 'org.springframework.boot:spring-boot-starter-web'
 ```
 
-> Neden `spring-boot-starter-web`? > `@Scheduled` anotasyonu çalışırken Spring Context gerektirir. `spring-boot-starter-web` eklenerek uygulama yaşam döngüsünün doğru şekilde yönetilmesi sağlanır.
+> Zamanlama için web sunucusu zorunlu değildir; web dışı bir uygulamada uygun yaşam döngüsüyle `spring-boot-starter` kullanılabilir.
 
 ---
 
@@ -185,8 +183,6 @@ Planlanmış görev her 5 saniyede bir çalıştırılacaktır.
 
 ## 🧪 Planlanmış Görevi Test Etme
 
-Bu bölümde Planlanmış Görevi Test Etme konusunu netleştirip uygulamada kullanacağınız temel noktaları özetliyoruz.
-
 ### Beklenen Konsol Çıktısı:
 
 Kendi log çıktınızı bu örnekle karşılaştırarak davranışın doğru çalıştığını hızlıca teyit edin.
@@ -201,4 +197,4 @@ Planlanmış görev çalıştırıldı: 12:00:11
 
 ## 🏁 Sonuç
 
-Artık Spring Boot Planlanmış Görevler için üretim odaklı bir Spring Boot temeliniz var. Sonraki adımda ayarları kendi domainine uyarlayıp test ve gözlemlenebilirlik katmanını ekleyerek gerçek trafik altında doğrulayın.
+`@Scheduled` örneği, görevleri yapılandırılan aralıklarla çalıştırıyor. Uygulamayı açık bırakıp konsol çıktısını beklenen zamanlamayla karşılaştırın.

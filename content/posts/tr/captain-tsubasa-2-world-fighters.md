@@ -22,7 +22,7 @@ topics:
     color: 'blue'
 ---
 
-Captain Tsubasa serisine yeni ve büyük ölçekli bir oyun geliyor; ilk resmi tanıtım da beklentinin üzerinde bir kapsam hedeflendiğini gösteriyor. `Captain Tsubasa 2: World Fighters`, güçlü anime kimliği ve geniş oynanabilir kadrosuyla yüksek tempolu bir arcade futbol deneyimi olarak sunuluyor.
+`Captain Tsubasa 2: World Fighters`, geniş oynanabilir kadroya sahip bir arcade futbol oyunu olarak duyuruldu. Bu yazı Şubat 2026 duyurusundaki bilgileri korur; [Bandai Namco daha sonra oyunun Kuzey Amerika ve Avrupa'da 28 Ağustos 2026'da çıktığını duyurdu](https://www.bandainamcoent.com/news/captain-tsubasa-2-world-fighters-launches-today-bringing-super-action-soccer-back-to-the-pitch). Çıkış tarihleri bölgeye göre değişebilir.
 
 Bu yazıda, Bandai Namco’nun resmi sayfasındaki doğrulanmış bilgileri erken dönem varsayımlardan ayırıyor; topluluk takibini ise ikincil bir referans olarak kullanarak çıkış öncesi netleşmesi gereken noktaları özetliyorum.
 
@@ -32,7 +32,7 @@ Bu yazıda, Bandai Namco’nun resmi sayfasındaki doğrulanmış bilgileri erke
 
 Bu duyuruyu önemli kılan şey yalnızca bir devam oyunu olması değil; resmi tanıtımın daha geniş platform dağılımı, daha büyük karakter havuzu ve daha sinematik bir maç sunumu hedeflediğini göstermesi.
 
-- Resmi sayfada `2026` çıkış penceresi yer alıyor
+- İlk duyuruda `2026` çıkış penceresi yer alıyordu
 - Konsol + PC (`Steam`) platform dağılımı var
 - Tanıtım dili ölçeği vurguluyor: takım sayısı, karakter sayısı, sinematik sahneler
 - Oynanış açıklamaları sadece kadro güncellemesi değil, sistemsel geliştirme de işaret ediyor
@@ -41,7 +41,7 @@ Bu duyuruyu önemli kılan şey yalnızca bir devam oyunu olması değil; resmi 
 
 ## 📋 Gereksinimler
 
-Bu inceleme, `Captain Tsubasa` evrenine aşina olup şu an hangi bilgilerin gerçekten doğrulandığını hızlı ve net biçimde görmek isteyen okurlar için hazırlandı.
+Bu inceleme, `Captain Tsubasa` evrenine ve Şubat 2026 duyurusu sırasında mevcut bilgilere ilgi duyan okurlar için hazırlandı.
 
 - Anime futbol / arcade spor oyunu yapısına temel aşinalık
 - Çıkış platformu planlaması ilgisi (`PS5`, `Xbox Series X|S`, `Switch`, `PC`)
@@ -51,7 +51,7 @@ Bu inceleme, `Captain Tsubasa` evrenine aşina olup şu an hangi bilgilerin ger�
 
 ## 🛠️ Resmi Bilgiler
 
-Temel bilgiler için başlangıç noktası Bandai Namco’nun resmi oyun sayfası olmalı. Çıkış penceresi, platformlar ve yayımlayıcı tarafındaki metadata için bu aşamada en güvenilir kaynak burası.
+Aşağıdaki tarihsel bilgiler için başlangıç noktası [5 Şubat 2026 tarihli ilk duyuru](https://en.bandainamcoent.eu/captain-tsubasa/news/captain-tsubasa-2-world-fighters-launching-2026). Sonraki güncellemeler için güncel oyun sayfasına bakın.
 
 Kaynaklar:
 
@@ -59,7 +59,7 @@ Kaynaklar:
 - [Captain Tsubasa Fandom Wiki sayfası](https://captaintsubasa.fandom.com/wiki/Captain_Tsubasa_2:_World_Fighters)
 - [Duyuru Fragmanı (YouTube)](https://youtu.be/oXf50MRXfM8)
 
-Resmi sayfada görünen doğrulanmış bilgiler:
+O dönemde resmi sayfada listelenen bilgiler:
 
 - Oyun adı: `CAPTAIN TSUBASA 2: WORLD FIGHTERS`
 - Çıkış penceresi: `2026`
@@ -68,13 +68,13 @@ Resmi sayfada görünen doğrulanmış bilgiler:
 - Özellik etiketi: `Single-player`
 - Platformlar: `PlayStation 5`, `Xbox Series X|S`, `Steam`, `Nintendo Switch`
 
-Aynı sayfa ayrıca wishlist/mağaza yönlendirmeleri, medya içerikleri ve `5 Şubat 2026` tarihli duyuru haber kartını da içeriyor.
+İlk duyuru `5 Şubat 2026` tarihini taşıyor.
 
 ---
 
 ## 🛠️ Oynanış Vaatleri
 
-Detaylı oynanış analizi henüz yayınlanmamış olsa da resmi sayfadaki metinler oyunun nasıl bir deneyim hedeflediğini anlamak için yeterli ipucu veriyor.
+İlk duyuru, hedeflenen oyuncu deneyimini şöyle özetliyordu:
 
 Resmi genel bakış bölümünde öne çıkanlar:
 
@@ -84,7 +84,7 @@ Resmi genel bakış bölümünde öne çıkanlar:
 
 Özellik bölümünde ek olarak:
 
-- Saha içi hareketleri öne çıkaran `150+` kesit/sahne
+- Sahada `150`'den fazla animasyonlu özel hareket
 - Pas, dripling, müdahale ve blok aksiyonlarında yeni süper hareketler
 - Süper şutlar ve bloklar için kaleci-vuruşçu karşılaşmasını öne çıkaran yeni sistem
 
@@ -94,7 +94,7 @@ Bu tablo, oyunun anime gösterişini korurken özellikle şut-kurtarış anları
 
 ## 🛠️ Topluluk Kaynakları
 
-Fandom sayfası hızlı güncellenen iyi bir takip noktası, ancak resmi açıklamalar gelmeden satın alma veya çıkış planı için tek başına yeterli kaynak olarak görülmemeli.
+Fandom sayfası ikincil bir takip kaynağıdır; önemli bilgileri resmi sayfa ve mağazalar üzerinden doğrulayın.
 
 `26 Şubat 2026` itibarıyla Fandom sayfası güncellemeleri takip etmek için faydalı olsa da bazı alanlar hâlâ gelişim aşamasında görünüyor:
 
@@ -106,18 +106,18 @@ Yeni duyurulan oyunlar için bu durum normaldir. Doğru yaklaşım, topluluk say
 
 ---
 
-## 🧪 Kritik Belirsizlikler
+## 🧪 Duyuru Sırasındaki Belirsizlikler
 
-Duyuru sayfaları önce pazarlama çerçevesini netleştirir; satın alma kararını etkileyen detaylar ise çoğu zaman daha sonra gelir. Bu nedenle aşağıdaki başlıkları takip etmek önemli:
+Şubat 2026 duyurusunda satın alma kararını etkileyen şu konular henüz açıktı. Çıkış tarihi ve sürümler daha sonra duyuruldu; diğer ayrıntılar için güncel mağaza sayfalarına bakın.
 
-- Net çıkış tarihi (resmi sayfada şu an sadece `2026` var)
+- Net çıkış tarihi (duyuruda yalnızca `2026` vardı)
 - Tam mod listesi (`single-player` etiketi var, çevrimiçi/yerel modlar açıkça doğrulanmalı)
 - Platform bazlı fiyat ve sürüm detayları
 - `Switch` ile `PS5/Xbox Series X|S/PC` arasında performans hedefleri
 - Mikro ödeme/mağaza yapısı (resmi sayfada ESRB tarafında `In-Game Purchases` ibaresi görünüyor)
 - Bölgesel çıkış ve dil desteği detayları
 
-Resmi sayfa ayrıca ABD derecelendirme bağlamı için `Mild Violence` ve `Mild Language` gibi ESRB tanımlarını da gösteriyor.
+Resmi sayfada ayrıca ABD derecelendirme bağlamında `Mild Violence` ve `Mild Language` gibi ESRB tanımları yer alıyordu.
 
 ---
 
@@ -130,7 +130,7 @@ Her güncellemenin peşinden koşmadan sağlıklı takip yapmak için şu sıra 
 3. Fandom/topluluk sayfası (kadro, takım, hikâye derleme takibi)
 4. Mağaza sayfaları (`Steam` ve konsol mağazaları) fiyat/sürüm/sistem bilgileri
 
-Çıkışta satın almayı düşünüyorsan oyunu tercih ettiğin platformda wishlist’e ekle ve her yeni fragman/duyuru sonrasında resmi sayfayı yeniden kontrol et.
+Satın almadan önce bölgeniz ve platformunuz için güncel mağaza sayfasını kontrol edin.
 
 ---
 
@@ -160,7 +160,7 @@ Bu medya bölümünü iki parçaya ayırdım: önce resmi fragmanı hızlıca iz
 
 ### Galeri
 
-Bu galeride oyunun görsel tarzını, karakter sunumunu ve maç içi efektlerini çıkış öncesinde hızlıca inceleyebilir; tanıtımın genel tonunu daha net hissedebilirsiniz.
+Bu galeri, ilk tanıtım dönemindeki görsel tarzı, karakter sunumunu ve maç içi efektleri gösteriyor.
 
 Kaynak galeri: [Captain Tsubasa Fandom Wiki sayfası](https://captaintsubasa.fandom.com/wiki/Captain_Tsubasa_2:_World_Fighters)
 
@@ -211,4 +211,4 @@ Kaynak galeri: [Captain Tsubasa Fandom Wiki sayfası](https://captaintsubasa.fan
 
 ## 🏁 Sonuç
 
-Mevcut tanıtım materyallerine göre `Captain Tsubasa 2: World Fighters`, geniş platform desteği, büyük karakter havuzu ve daha sinematik arcade futbol odağıyla serinin ölçeğini belirgin biçimde büyütmeyi hedefliyor. En doğru sonraki adım, resmi Bandai Namco sayfasını takip ederek net çıkış tarihi ve tam mod listesini doğrulayıp platform kararını buna göre vermek olacaktır.
+İlk tanıtım, `Captain Tsubasa 2: World Fighters` oyununu geniş kadrolu ve sinematik bir arcade futbol deneyimi olarak sunuyordu. Oyun daha sonra çıktı; sürümler, modlar ve erişilebilirlik için güncel resmi ve bölgesel mağaza sayfalarını kontrol edin.
