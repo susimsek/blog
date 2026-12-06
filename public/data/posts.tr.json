@@ -1,5 +1,860 @@
 [
   {
+    "id": "java-collections-inventory-list-set-map",
+    "title": "Java Collections Rehberi: List, Set ve Map ile Envanter Oluşturma",
+    "summary": "Küçük bir Java envanteri kurarken sıralı List, benzersiz değerler için Set ve anahtarla erişim sağlayan Map yapılarını nerede kullanacağınızı öğrenin.",
+    "thumbnail": "/images/java-collections-inventory-list-set-map-thumbnail.webp",
+    "topics": [
+      {
+        "id": "java",
+        "name": "Java",
+        "color": "red"
+      },
+      {
+        "id": "beginner-guide",
+        "name": "Başlangıç Rehberi",
+        "color": "pink"
+      }
+    ],
+    "publishedDate": "2026-12-06",
+    "updatedDate": "2026-12-06",
+    "source": "blog",
+    "category": {
+      "id": "programming",
+      "name": "Programlama",
+      "color": "blue",
+      "icon": "code"
+    },
+    "readingTimeMin": 3,
+    "searchText": "java collections rehberi list set ve map ile envanter olusturma kucuk bir java envanteri kurarken sirali list benzersiz degerler icin set ve anahtarla erisim saglayan map yapilarini nerede kullanacaginizi ogrenin java baslangic rehberi"
+  },
+  {
+    "id": "java-classes-records-composition",
+    "title": "Java’da Sınıflar ve Nesneler: Constructor, Record ve Composition",
+    "summary": "Java class ve record türleriyle küçük bir alışveriş sepeti modelleyin; constructor ve composition kullanarak geçersiz verinin modele girmesini önleyin.",
+    "thumbnail": "/images/java-classes-records-composition-thumbnail.webp",
+    "topics": [
+      {
+        "id": "java",
+        "name": "Java",
+        "color": "red"
+      }
+    ],
+    "publishedDate": "2026-12-06",
+    "updatedDate": "2026-12-06",
+    "source": "blog",
+    "category": {
+      "id": "programming",
+      "name": "Programlama",
+      "color": "blue",
+      "icon": "code"
+    },
+    "readingTimeMin": 3,
+    "searchText": "java da siniflar ve nesneler constructor record ve composition java class ve record turleriyle kucuk bir alisveris sepeti modelleyin constructor ve composition kullanarak gecersiz verinin modele girmesini onleyin java"
+  },
+  {
+    "id": "java-exception-handling-resources",
+    "title": "Java’da Hata Yönetimi: Özel Exception ve try-with-resources",
+    "summary": "Checked özel exception ve try-with-resources ile envanter satırlarını içe aktarın; hatalı girdiyi dosya erişim sorunlarından ayırın.",
+    "thumbnail": "/images/java-exception-handling-resources-thumbnail.webp",
+    "topics": [
+      {
+        "id": "java",
+        "name": "Java",
+        "color": "red"
+      }
+    ],
+    "publishedDate": "2026-12-06",
+    "updatedDate": "2026-12-06",
+    "source": "blog",
+    "category": {
+      "id": "programming",
+      "name": "Programlama",
+      "color": "blue",
+      "icon": "code"
+    },
+    "readingTimeMin": 3,
+    "searchText": "java da hata yonetimi ozel exception ve try with resources checked ozel exception ve try with resources ile envanter satirlarini ice aktarin hatali girdiyi dosya erisim sorunlarindan ayirin java"
+  },
+  {
+    "id": "kotlin-sealed-class-state-management",
+    "title": "Kotlin Sealed Class ve when ile Güvenli Durum Yönetimi",
+    "summary": "Yükleniyor, başarılı ve başarısız durumları Kotlin sealed yapısıyla modelleyin; tüm durumları exhaustive when ifadesiyle ele alın.",
+    "thumbnail": "/images/kotlin-sealed-class-state-management-thumbnail.webp",
+    "topics": [
+      {
+        "id": "kotlin",
+        "name": "Kotlin",
+        "color": "purple"
+      }
+    ],
+    "publishedDate": "2026-12-06",
+    "updatedDate": "2026-12-06",
+    "source": "blog",
+    "category": {
+      "id": "programming",
+      "name": "Programlama",
+      "color": "blue",
+      "icon": "code"
+    },
+    "readingTimeMin": 3,
+    "searchText": "kotlin sealed class ve when ile guvenli durum yonetimi yukleniyor basarili ve basarisiz durumlari kotlin sealed yapisiyla modelleyin tum durumlari exhaustive when ifadesiyle ele alin kotlin"
+  },
+  {
+    "id": "kotlin-extension-scope-functions",
+    "title": "Kotlin Extension ve Scope Function’ları: let, apply, also, run",
+    "summary": "Nullable girdiyi Kotlin extension ile normalleştirin; let, apply, also ve run fonksiyonlarını alıcı ve dönüş davranışlarına göre kullanın.",
+    "thumbnail": "/images/kotlin-extension-scope-functions-thumbnail.webp",
+    "topics": [
+      {
+        "id": "kotlin",
+        "name": "Kotlin",
+        "color": "purple"
+      }
+    ],
+    "publishedDate": "2026-12-06",
+    "updatedDate": "2026-12-06",
+    "source": "blog",
+    "category": {
+      "id": "programming",
+      "name": "Programlama",
+      "color": "blue",
+      "icon": "code"
+    },
+    "readingTimeMin": 3,
+    "searchText": "kotlin extension ve scope function lari let apply also run nullable girdiyi kotlin extension ile normallestirin let apply also ve run fonksiyonlarini alici ve donus davranislarina gore kullanin kotlin"
+  },
+  {
+    "id": "go-context-timeouts-cancellation",
+    "title": "Go’da context.Context: Timeout ve İptal Edilebilir İşlemler",
+    "summary": "Go servislerinde istek zaman aşımını katmanlar arasında taşıyın, alt HTTP çağrılarını iptal edin ve timeout davranışını sızıntı oluşturmadan test edin.",
+    "thumbnail": "/images/go-context-timeouts-cancellation-thumbnail.webp",
+    "topics": [
+      {
+        "id": "go",
+        "name": "Go",
+        "color": "brown"
+      }
+    ],
+    "publishedDate": "2026-12-06",
+    "updatedDate": "2026-12-06",
+    "source": "blog",
+    "category": {
+      "id": "programming",
+      "name": "Programlama",
+      "color": "blue",
+      "icon": "code"
+    },
+    "readingTimeMin": 3,
+    "searchText": "go da context context timeout ve iptal edilebilir islemler go servislerinde istek zaman asimini katmanlar arasinda tasiyin alt http cagrilarini iptal edin ve timeout davranisini sizinti olusturmadan test edin go"
+  },
+  {
+    "id": "go-http-middleware-request-id-logging",
+    "title": "Go HTTP Middleware: Request ID, Logging ve Panic Recovery",
+    "summary": "Doğrulanmış request ID, yapılandırılmış erişim logu ve güvenli panic recovery için net/http middleware’lerini birleştirin; 500 yanıtını test edin.",
+    "thumbnail": "/images/go-http-middleware-request-id-logging-thumbnail.webp",
+    "topics": [
+      {
+        "id": "go",
+        "name": "Go",
+        "color": "brown"
+      },
+      {
+        "id": "rest-api",
+        "name": "REST API",
+        "color": "blue"
+      }
+    ],
+    "publishedDate": "2026-12-06",
+    "updatedDate": "2026-12-06",
+    "source": "blog",
+    "category": {
+      "id": "programming",
+      "name": "Programlama",
+      "color": "blue",
+      "icon": "code"
+    },
+    "readingTimeMin": 3,
+    "searchText": "go http middleware request id logging ve panic recovery dogrulanmis request id yapilandirilmis erisim logu ve guvenli panic recovery icin net http middleware lerini birlestirin 500 yanitini test edin go rest api"
+  },
+  {
+    "id": "go-cli-flags-subcommands-config",
+    "title": "Go ile Komut Satırı Uygulaması: Flag’ler, Alt Komutlar ve Yapılandırma",
+    "summary": "Alt komutlara özel flag’ler, doğrulanan JSON yapılandırması, ortam değişkeni ve öngörülebilir öncelik sırasıyla küçük bir Go sunucu CLI’ı oluşturun.",
+    "thumbnail": "/images/go-cli-flags-subcommands-config-thumbnail.webp",
+    "topics": [
+      {
+        "id": "go",
+        "name": "Go",
+        "color": "brown"
+      }
+    ],
+    "publishedDate": "2026-12-06",
+    "updatedDate": "2026-12-06",
+    "source": "blog",
+    "category": {
+      "id": "programming",
+      "name": "Programlama",
+      "color": "blue",
+      "icon": "code"
+    },
+    "readingTimeMin": 3,
+    "searchText": "go ile komut satiri uygulamasi flag ler alt komutlar ve yapilandirma alt komutlara ozel flag ler dogrulanan json yapilandirmasi ortam degiskeni ve ongorulebilir oncelik sirasiyla kucuk bir go sunucu cli i olusturun go"
+  },
+  {
+    "id": "spring-boot-transactional-management",
+    "title": "Spring Boot’ta Transaction Yönetimi: @Transactional Ne Zaman ve Nasıl Kullanılır?",
+    "summary": "Spring transaction sınırını iş operasyonunun çevresinde tanımlayın, rollback ve read-only davranışını anlayın, iki repository kullanan para transferini test edin.",
+    "thumbnail": "/images/spring-boot-transactional-management-thumbnail.webp",
+    "topics": [
+      {
+        "id": "spring-boot",
+        "name": "Spring Boot",
+        "color": "green"
+      },
+      {
+        "id": "database",
+        "name": "Veritabanı",
+        "color": "cyan"
+      }
+    ],
+    "publishedDate": "2026-12-06",
+    "updatedDate": "2026-12-06",
+    "source": "blog",
+    "category": {
+      "id": "programming",
+      "name": "Programlama",
+      "color": "blue",
+      "icon": "code"
+    },
+    "readingTimeMin": 3,
+    "searchText": "spring boot ta transaction yonetimi transactional ne zaman ve nasil kullanilir spring transaction sinirini is operasyonunun cevresinde tanimlayin rollback ve read only davranisini anlayin iki repository kullanan para transferini test edin spring boot veritabani"
+  },
+  {
+    "id": "spring-data-jpa-entity-relationships",
+    "title": "Spring Data JPA İlişkileri: OneToMany, ManyToOne ve Cascade Seçimi",
+    "summary": "JPA ile sipariş ve kalemlerini eşleyin, çift yönlü ilişkinin iki tarafını senkron tutun; cascade ve orphan removal kararlarını güvenle verin.",
+    "thumbnail": "/images/spring-data-jpa-entity-relationships-thumbnail.webp",
+    "topics": [
+      {
+        "id": "spring-boot",
+        "name": "Spring Boot",
+        "color": "green"
+      },
+      {
+        "id": "jpa",
+        "name": "JPA",
+        "color": "blue"
+      }
+    ],
+    "publishedDate": "2026-12-06",
+    "updatedDate": "2026-12-06",
+    "source": "blog",
+    "category": {
+      "id": "programming",
+      "name": "Programlama",
+      "color": "blue",
+      "icon": "code"
+    },
+    "readingTimeMin": 3,
+    "searchText": "spring data jpa iliskileri onetomany manytoone ve cascade secimi jpa ile siparis ve kalemlerini esleyin cift yonlu iliskinin iki tarafini senkron tutun cascade ve orphan removal kararlarini guvenle verin spring boot jpa"
+  },
+  {
+    "id": "spring-boot-problem-details-error-handling",
+    "title": "Spring Boot’ta Problem Details ile Hata Yönetimi",
+    "summary": "Spring Boot REST API’sinde RFC 9457 Problem Details ile tutarlı hatalar döndürün, alan hatalarını güvenli HTTP yanıtlarına eşleyin ve curl ile doğrulayın.",
+    "thumbnail": "/images/spring-boot-problem-details-error-handling-thumbnail.webp",
+    "topics": [
+      {
+        "id": "spring-boot",
+        "name": "Spring Boot",
+        "color": "green"
+      },
+      {
+        "id": "rest-api",
+        "name": "REST API",
+        "color": "blue"
+      }
+    ],
+    "publishedDate": "2026-12-06",
+    "updatedDate": "2026-12-06",
+    "source": "blog",
+    "category": {
+      "id": "programming",
+      "name": "Programlama",
+      "color": "blue",
+      "icon": "code"
+    },
+    "readingTimeMin": 3,
+    "searchText": "spring boot ta problem details ile hata yonetimi spring boot rest api sinde rfc 9457 problem details ile tutarli hatalar dondurun alan hatalarini guvenli http yanitlarina esleyin ve curl ile dogrulayin spring boot rest api"
+  },
+  {
+    "id": "spring-security-method-authorization",
+    "title": "Spring Security ile Metot Düzeyinde Yetkilendirme",
+    "summary": "@PreAuthorize ile Spring servis işlemlerini koruyun, rol yetkilerini ve proxy davranışını anlayın, izin verilen ve reddedilen çağrıları test edin.",
+    "thumbnail": "/images/spring-security-method-authorization-thumbnail.webp",
+    "topics": [
+      {
+        "id": "spring-boot",
+        "name": "Spring Boot",
+        "color": "green"
+      },
+      {
+        "id": "security",
+        "name": "Güvenlik",
+        "color": "yellow"
+      }
+    ],
+    "publishedDate": "2026-12-06",
+    "updatedDate": "2026-12-06",
+    "source": "blog",
+    "category": {
+      "id": "programming",
+      "name": "Programlama",
+      "color": "blue",
+      "icon": "code"
+    },
+    "readingTimeMin": 3,
+    "searchText": "spring security ile metot duzeyinde yetkilendirme preauthorize ile spring servis islemlerini koruyun rol yetkilerini ve proxy davranisini anlayin izin verilen ve reddedilen cagrilari test edin spring boot guvenlik"
+  },
+  {
+    "id": "spring-boot-caffeine-local-cache",
+    "title": "Spring Boot’ta Caffeine ile Yerel Önbellekleme",
+    "summary": "Spring Boot’a sınırlandırılmış Caffeine önbelleği ekleyin, erişime göre süre sonu belirleyin, servis okumalarını önbelleğe alıp güncelleme sonrasında girdileri silin.",
+    "thumbnail": "/images/spring-boot-caffeine-local-cache-thumbnail.webp",
+    "topics": [
+      {
+        "id": "spring-boot",
+        "name": "Spring Boot",
+        "color": "green"
+      },
+      {
+        "id": "caching",
+        "name": "Önbellekleme",
+        "color": "brown"
+      }
+    ],
+    "publishedDate": "2026-12-06",
+    "updatedDate": "2026-12-06",
+    "source": "blog",
+    "category": {
+      "id": "programming",
+      "name": "Programlama",
+      "color": "blue",
+      "icon": "code"
+    },
+    "readingTimeMin": 3,
+    "searchText": "spring boot ta caffeine ile yerel onbellekleme spring boot a sinirlandirilmis caffeine onbellegi ekleyin erisime gore sure sonu belirleyin servis okumalarini onbellege alip guncelleme sonrasinda girdileri silin spring boot onbellekleme"
+  },
+  {
+    "id": "docker-networking-bridge-port-mapping-dns",
+    "title": "Docker Ağ İletişimi: Bridge, Port Eşleme ve Container DNS",
+    "summary": "Container’ları kullanıcı tanımlı bridge ağına bağlayın, container adıyla servis çözümleyin ve yalnızca ana makineye ulaşması gereken portları yayınlayın.",
+    "thumbnail": "/images/docker-networking-bridge-port-mapping-dns-thumbnail.webp",
+    "topics": [
+      {
+        "id": "docker",
+        "name": "Docker",
+        "color": "blue"
+      },
+      {
+        "id": "containerization",
+        "name": "Konteynerizasyon",
+        "color": "orange"
+      }
+    ],
+    "publishedDate": "2026-12-06",
+    "updatedDate": "2026-12-06",
+    "source": "blog",
+    "category": {
+      "id": "programming",
+      "name": "Programlama",
+      "color": "blue",
+      "icon": "code"
+    },
+    "readingTimeMin": 3,
+    "searchText": "docker ag iletisimi bridge port esleme ve container dns container lari kullanici tanimli bridge agina baglayin container adiyla servis cozumleyin ve yalnizca ana makineye ulasmasi gereken portlari yayinlayin docker konteynerizasyon"
+  },
+  {
+    "id": "docker-buildkit-multistage-images",
+    "title": "BuildKit ile Çok Aşamalı Dockerfile: Küçük ve Tekrarlanabilir İmajlar",
+    "summary": "Go servisini BuildKit cache mount ile derleyin, yalnızca ikili dosyayı root olmayan çalışma imajına kopyalayın ve build araçlarının dışarıda kaldığını doğrulayın.",
+    "thumbnail": "/images/docker-buildkit-multistage-images-thumbnail.webp",
+    "topics": [
+      {
+        "id": "docker",
+        "name": "Docker",
+        "color": "blue"
+      },
+      {
+        "id": "containerization",
+        "name": "Konteynerizasyon",
+        "color": "orange"
+      }
+    ],
+    "publishedDate": "2026-12-06",
+    "updatedDate": "2026-12-06",
+    "source": "blog",
+    "category": {
+      "id": "programming",
+      "name": "Programlama",
+      "color": "blue",
+      "icon": "code"
+    },
+    "readingTimeMin": 3,
+    "searchText": "buildkit ile cok asamali dockerfile kucuk ve tekrarlanabilir imajlar go servisini buildkit cache mount ile derleyin yalnizca ikili dosyayi root olmayan calisma imajina kopyalayin ve build araclarinin disarida kaldigini dogrulayin docker konteynerizasyon"
+  },
+  {
+    "id": "kubernetes-resourcequota-limitrange",
+    "title": "Kubernetes ResourceQuota ve LimitRange ile Namespace Kaynaklarını Sınırlama",
+    "summary": "ResourceQuota ile namespace genelinde kaynak bütçesi, LimitRange ile container varsayılanları belirleyin; kabul edilen ve reddedilen iş yüklerini güvenle test edin.",
+    "thumbnail": "/images/kubernetes-resourcequota-limitrange-thumbnail.webp",
+    "topics": [
+      {
+        "id": "kubernetes",
+        "name": "Kubernetes",
+        "color": "blue"
+      },
+      {
+        "id": "containerization",
+        "name": "Konteynerizasyon",
+        "color": "orange"
+      }
+    ],
+    "publishedDate": "2026-12-06",
+    "updatedDate": "2026-12-06",
+    "source": "blog",
+    "category": {
+      "id": "programming",
+      "name": "Programlama",
+      "color": "blue",
+      "icon": "code"
+    },
+    "readingTimeMin": 3,
+    "searchText": "kubernetes resourcequota ve limitrange ile namespace kaynaklarini sinirlama resourcequota ile namespace genelinde kaynak butcesi limitrange ile container varsayilanlari belirleyin kabul edilen ve reddedilen is yuklerini guvenle test edin kubernetes konteynerizasyon"
+  },
+  {
+    "id": "kubernetes-init-containers-sidecars",
+    "title": "Kubernetes Init Container ve Sidecar Kullanımı: Pod Başlangıç Akışı",
+    "summary": "Normal init container’ların uygulama başlangıcını nasıl beklettiğini ve restart edilebilir sidecar’ların Pod kaynaklarını paylaşarak uygulamayla nasıl çalıştığını görün.",
+    "thumbnail": "/images/kubernetes-init-containers-sidecars-thumbnail.webp",
+    "topics": [
+      {
+        "id": "kubernetes",
+        "name": "Kubernetes",
+        "color": "blue"
+      },
+      {
+        "id": "containerization",
+        "name": "Konteynerizasyon",
+        "color": "orange"
+      },
+      {
+        "id": "reliability",
+        "name": "Güvenilirlik",
+        "color": "green"
+      }
+    ],
+    "publishedDate": "2026-12-06",
+    "updatedDate": "2026-12-06",
+    "source": "blog",
+    "category": {
+      "id": "programming",
+      "name": "Programlama",
+      "color": "blue",
+      "icon": "code"
+    },
+    "readingTimeMin": 3,
+    "searchText": "kubernetes init container ve sidecar kullanimi pod baslangic akisi normal init container larin uygulama baslangicini nasil beklettigini ve restart edilebilir sidecar larin pod kaynaklarini paylasarak uygulamayla nasil calistigini gorun kubernetes konteynerizasyon guvenilirlik"
+  },
+  {
+    "id": "argo-rollouts-canary-blue-green",
+    "title": "Argo Rollouts ile Kubernetes’te Canary ve Blue-Green Yayın",
+    "summary": "Argo Rollouts ile canary ve blue-green örnekleri kurun, promotion öncesi duraklatın, preview sürümünü inceleyin ve replica ağırlığının ne zaman trafik yönlendirmeye ihtiyaç duyduğunu anlayın.",
+    "thumbnail": "/images/argo-rollouts-canary-blue-green-thumbnail.webp",
+    "topics": [
+      {
+        "id": "kubernetes",
+        "name": "Kubernetes",
+        "color": "blue"
+      },
+      {
+        "id": "argocd",
+        "name": "Argo CD",
+        "color": "orange"
+      },
+      {
+        "id": "gitops",
+        "name": "GitOps",
+        "color": "purple"
+      }
+    ],
+    "publishedDate": "2026-12-06",
+    "updatedDate": "2026-12-06",
+    "source": "blog",
+    "category": {
+      "id": "programming",
+      "name": "Programlama",
+      "color": "blue",
+      "icon": "code"
+    },
+    "readingTimeMin": 3,
+    "searchText": "argo rollouts ile kubernetes te canary ve blue green yayin argo rollouts ile canary ve blue green ornekleri kurun promotion oncesi duraklatin preview surumunu inceleyin ve replica agirliginin ne zaman trafik yonlendirmeye ihtiyac duydugunu anlayin kubernetes argo cd gitops"
+  },
+  {
+    "id": "terraform-import-existing-resources",
+    "title": "Terraform Import Blocks ile Mevcut Kaynakları State’e Alma",
+    "summary": "Mevcut bir AWS S3 bucket’ını Terraform’da tanımlayıp import block ile state’e alın, planı inceleyin ve istemeden altyapı değişikliği yapmaktan kaçının.",
+    "thumbnail": "/images/terraform-import-existing-resources-thumbnail.webp",
+    "topics": [
+      {
+        "id": "terraform",
+        "name": "Terraform",
+        "color": "green"
+      },
+      {
+        "id": "infrastructure-as-code",
+        "name": "Kod Olarak Altyapı",
+        "color": "brown"
+      },
+      {
+        "id": "testing",
+        "name": "Test",
+        "color": "orange"
+      }
+    ],
+    "publishedDate": "2026-12-06",
+    "updatedDate": "2026-12-06",
+    "source": "blog",
+    "category": {
+      "id": "programming",
+      "name": "Programlama",
+      "color": "blue",
+      "icon": "code"
+    },
+    "readingTimeMin": 3,
+    "searchText": "terraform import blocks ile mevcut kaynaklari state e alma mevcut bir aws s3 bucket ini terraform da tanimlayip import block ile state e alin plani inceleyin ve istemeden altyapi degisikligi yapmaktan kacinin terraform kod olarak altyapi test"
+  },
+  {
+    "id": "terraform-provider-alias-multiple-accounts",
+    "title": "Terraform Provider Alias ile Birden Fazla Hesap ve Bölgeyi Yönetme",
+    "summary": "Farklı AWS hesapları ve bölgeleri için provider alias yapılandırın, hedef role geçin ve salt okunur Terraform data source’larıyla kimlikleri doğrulayın.",
+    "thumbnail": "/images/terraform-provider-alias-multiple-accounts-thumbnail.webp",
+    "topics": [
+      {
+        "id": "terraform",
+        "name": "Terraform",
+        "color": "green"
+      },
+      {
+        "id": "infrastructure-as-code",
+        "name": "Kod Olarak Altyapı",
+        "color": "brown"
+      },
+      {
+        "id": "security",
+        "name": "Güvenlik",
+        "color": "yellow"
+      }
+    ],
+    "publishedDate": "2026-12-06",
+    "updatedDate": "2026-12-06",
+    "source": "blog",
+    "category": {
+      "id": "programming",
+      "name": "Programlama",
+      "color": "blue",
+      "icon": "code"
+    },
+    "readingTimeMin": 3,
+    "searchText": "terraform provider alias ile birden fazla hesap ve bolgeyi yonetme farkli aws hesaplari ve bolgeleri icin provider alias yapilandirin hedef role gecin ve salt okunur terraform data source lariyla kimlikleri dogrulayin terraform kod olarak altyapi guvenlik"
+  },
+  {
+    "id": "nextjs-server-client-components-boundaries",
+    "title": "Next.js Server ve Client Components: Doğru Sınırı Seçmek",
+    "summary": "Küçük bir etkileşimli kontrol içeren sunucu tarafında işlenen ürün listesi oluşturun, sunucuda üretilen içeriği client component içinden geçirin ve gizli bilgileri tarayıcı paketinden uzak tutun.",
+    "thumbnail": "/images/nextjs-server-client-components-boundaries-thumbnail.webp",
+    "topics": [
+      {
+        "id": "nextjs",
+        "name": "Next.js",
+        "color": "red"
+      },
+      {
+        "id": "react",
+        "name": "React",
+        "color": "cyan"
+      }
+    ],
+    "publishedDate": "2026-12-06",
+    "updatedDate": "2026-12-06",
+    "source": "blog",
+    "category": {
+      "id": "programming",
+      "name": "Programlama",
+      "color": "blue",
+      "icon": "code"
+    },
+    "readingTimeMin": 3,
+    "searchText": "next js server ve client components dogru siniri secmek kucuk bir etkilesimli kontrol iceren sunucu tarafinda islenen urun listesi olusturun sunucuda uretilen icerigi client component icinden gecirin ve gizli bilgileri tarayici paketinden uzak tutun next js react"
+  },
+  {
+    "id": "nextjs-streaming-suspense",
+    "title": "Next.js’te Suspense ile Streaming: Sayfayı Parça Parça Oluşturma",
+    "summary": "Yavaş yüklenen yorumları bir Suspense sınırının arkasına alarak ürün sayfasını kullanılabilir tutun; bekleme arayüzünü ve sonradan gelen içeriği doğrulayın.",
+    "thumbnail": "/images/nextjs-streaming-suspense-thumbnail.webp",
+    "topics": [
+      {
+        "id": "nextjs",
+        "name": "Next.js",
+        "color": "red"
+      },
+      {
+        "id": "react",
+        "name": "React",
+        "color": "cyan"
+      }
+    ],
+    "publishedDate": "2026-12-06",
+    "updatedDate": "2026-12-06",
+    "source": "blog",
+    "category": {
+      "id": "programming",
+      "name": "Programlama",
+      "color": "blue",
+      "icon": "code"
+    },
+    "readingTimeMin": 3,
+    "searchText": "next js te suspense ile streaming sayfayi parca parca olusturma yavas yuklenen yorumlari bir suspense sinirinin arkasina alarak urun sayfasini kullanilabilir tutun bekleme arayuzunu ve sonradan gelen icerigi dogrulayin next js react"
+  },
+  {
+    "id": "nextjs-parallel-intercepting-routes-modal",
+    "title": "Next.js Parallel ve Intercepting Routes ile Modal Navigasyonu",
+    "summary": "Galeri navigasyonunda modal olarak açılan, doğrudan ziyaretlerde tam sayfa çalışan ve route durumuyla düzgün kapanan paylaşılabilir bir fotoğraf detayı oluşturun.",
+    "thumbnail": "/images/nextjs-parallel-intercepting-routes-modal-thumbnail.webp",
+    "topics": [
+      {
+        "id": "nextjs",
+        "name": "Next.js",
+        "color": "red"
+      }
+    ],
+    "publishedDate": "2026-12-06",
+    "updatedDate": "2026-12-06",
+    "source": "blog",
+    "category": {
+      "id": "programming",
+      "name": "Programlama",
+      "color": "blue",
+      "icon": "code"
+    },
+    "readingTimeMin": 3,
+    "searchText": "next js parallel ve intercepting routes ile modal navigasyonu galeri navigasyonunda modal olarak acilan dogrudan ziyaretlerde tam sayfa calisan ve route durumuyla duzgun kapanan paylasilabilir bir fotograf detayi olusturun next js"
+  },
+  {
+    "id": "solidity-chainlink-data-feeds",
+    "title": "Solidity ile Chainlink Data Feed Verisini Güvenli Okuma",
+    "summary": "Pozitif yanıtı ve güncelliği denetleyen, feed ondalık hassasiyetini okuyan ve ağ adreslerini sabitlemeyen bir Solidity fiyat okuyucusu oluşturup test edin.",
+    "thumbnail": "/images/solidity-chainlink-data-feeds-thumbnail.webp",
+    "topics": [
+      {
+        "id": "solidity",
+        "name": "Solidity",
+        "color": "purple"
+      },
+      {
+        "id": "ethereum",
+        "name": "Ethereum",
+        "color": "red"
+      }
+    ],
+    "publishedDate": "2026-12-06",
+    "updatedDate": "2026-12-06",
+    "source": "blog",
+    "category": {
+      "id": "programming",
+      "name": "Programlama",
+      "color": "blue",
+      "icon": "code"
+    },
+    "readingTimeMin": 3,
+    "searchText": "solidity ile chainlink data feed verisini guvenli okuma pozitif yaniti ve guncelligi denetleyen feed ondalik hassasiyetini okuyan ve ag adreslerini sabitlemeyen bir solidity fiyat okuyucusu olusturup test edin solidity ethereum"
+  },
+  {
+    "id": "solidity-eip712-typed-signatures",
+    "title": "Solidity EIP-712 İmzaları: Typed Data ve Doğrulama",
+    "summary": "EIP-712 domain, OpenZeppelin ECDSA doğrulaması, son kullanma zamanı ve tekrarı engelleyen kullanıcı nonce değeriyle Solidity’de typed message doğrulayın.",
+    "thumbnail": "/images/solidity-eip712-typed-signatures-thumbnail.webp",
+    "topics": [
+      {
+        "id": "solidity",
+        "name": "Solidity",
+        "color": "purple"
+      },
+      {
+        "id": "ethereum",
+        "name": "Ethereum",
+        "color": "red"
+      }
+    ],
+    "publishedDate": "2026-12-06",
+    "updatedDate": "2026-12-06",
+    "source": "blog",
+    "category": {
+      "id": "programming",
+      "name": "Programlama",
+      "color": "blue",
+      "icon": "code"
+    },
+    "readingTimeMin": 3,
+    "searchText": "solidity eip 712 imzalari typed data ve dogrulama eip 712 domain openzeppelin ecdsa dogrulamasi son kullanma zamani ve tekrari engelleyen kullanici nonce degeriyle solidity de typed message dogrulayin solidity ethereum"
+  },
+  {
+    "id": "foundry-solidity-fuzz-invariant-testing",
+    "title": "Foundry ile Solidity Fuzz ve Invariant Testleri Yazma",
+    "summary": "Girdi sınırlarını Forge fuzz testleriyle deneyin; ardından üretilen yatırma ve çekme dizilerinde kasanın muhasebesini ve ödeme gücünü doğrulayın.",
+    "thumbnail": "/images/foundry-solidity-fuzz-invariant-testing-thumbnail.webp",
+    "topics": [
+      {
+        "id": "solidity",
+        "name": "Solidity",
+        "color": "purple"
+      },
+      {
+        "id": "foundry",
+        "name": "Foundry",
+        "color": "cyan"
+      },
+      {
+        "id": "testing",
+        "name": "Test",
+        "color": "orange"
+      }
+    ],
+    "publishedDate": "2026-12-06",
+    "updatedDate": "2026-12-06",
+    "source": "blog",
+    "category": {
+      "id": "programming",
+      "name": "Programlama",
+      "color": "blue",
+      "icon": "code"
+    },
+    "readingTimeMin": 3,
+    "searchText": "foundry ile solidity fuzz ve invariant testleri yazma girdi sinirlarini forge fuzz testleriyle deneyin ardindan uretilen yatirma ve cekme dizilerinde kasanin muhasebesini ve odeme gucunu dogrulayin solidity foundry test"
+  },
+  {
+    "id": "graphql-cursor-pagination",
+    "title": "GraphQL Cursor Pagination: Büyük Listeleri Verimli Sayfalama",
+    "summary": "Kararlı cursor değerleri, keyset SQL, sınırlı sayfa boyutları ve açık hasNextPage sonucu içeren bir GraphQL connection tasarlayın.",
+    "thumbnail": "/images/graphql-cursor-pagination-thumbnail.webp",
+    "topics": [
+      {
+        "id": "graphql",
+        "name": "GraphQL",
+        "color": "pink"
+      }
+    ],
+    "publishedDate": "2026-12-06",
+    "updatedDate": "2026-12-06",
+    "source": "blog",
+    "category": {
+      "id": "programming",
+      "name": "Programlama",
+      "color": "blue",
+      "icon": "code"
+    },
+    "readingTimeMin": 3,
+    "searchText": "graphql cursor pagination buyuk listeleri verimli sayfalama kararli cursor degerleri keyset sql sinirli sayfa boyutlari ve acik hasnextpage sonucu iceren bir graphql connection tasarlayin graphql"
+  },
+  {
+    "id": "kafka-consumer-groups-offsets",
+    "title": "Kafka Consumer Group ve Offset’leri: Mesajların Nasıl Paylaşıldığını Anlamak",
+    "summary": "Yerel Kafka topic’i oluşturun, kayıtları bir group ile tüketin, commit edilmiş offset ve lag değerlerini inceleyip reset işlemini önce önizleyin.",
+    "thumbnail": "/images/kafka-consumer-groups-offsets-thumbnail.webp",
+    "topics": [
+      {
+        "id": "kafka",
+        "name": "Kafka",
+        "color": "orange"
+      },
+      {
+        "id": "messaging",
+        "name": "Mesajlaşma",
+        "color": "brown"
+      }
+    ],
+    "publishedDate": "2026-12-06",
+    "updatedDate": "2026-12-06",
+    "source": "blog",
+    "category": {
+      "id": "programming",
+      "name": "Programlama",
+      "color": "blue",
+      "icon": "code"
+    },
+    "readingTimeMin": 3,
+    "searchText": "kafka consumer group ve offset leri mesajlarin nasil paylasildigini anlamak yerel kafka topic i olusturun kayitlari bir group ile tuketin commit edilmis offset ve lag degerlerini inceleyip reset islemini once onizleyin kafka mesajlasma"
+  },
+  {
+    "id": "redis-streams-consumer-groups",
+    "title": "Redis Streams ve Consumer Group’larla Basit İş Kuyruğu Kurmak",
+    "summary": "Redis Stream’e işler yazın, bir group ile tüketip tamamlananları onaylayın ve çöken worker’ın pending bıraktığı kayıtları geri alın.",
+    "thumbnail": "/images/redis-streams-consumer-groups-thumbnail.webp",
+    "topics": [
+      {
+        "id": "redis",
+        "name": "Redis",
+        "color": "orange"
+      },
+      {
+        "id": "messaging",
+        "name": "Mesajlaşma",
+        "color": "brown"
+      }
+    ],
+    "publishedDate": "2026-12-06",
+    "updatedDate": "2026-12-06",
+    "source": "blog",
+    "category": {
+      "id": "programming",
+      "name": "Programlama",
+      "color": "blue",
+      "icon": "code"
+    },
+    "readingTimeMin": 3,
+    "searchText": "redis streams ve consumer group larla basit is kuyrugu kurmak redis stream e isler yazin bir group ile tuketip tamamlananlari onaylayin ve coken worker in pending biraktigi kayitlari geri alin redis mesajlasma"
+  },
+  {
+    "id": "rest-api-idempotency-key",
+    "title": "REST API’de Idempotency Key: Tekrarlanan İstekleri Güvenle Yönetmek",
+    "summary": "Payment benzeri bir POST isteğini kapsamlı key, istek parmak izi, atomik veritabanı transaction’ı ve tekrar döndürülebilir yanıtla güvenli hâle getirin.",
+    "thumbnail": "/images/rest-api-idempotency-key-thumbnail.webp",
+    "topics": [
+      {
+        "id": "rest-api",
+        "name": "REST API",
+        "color": "blue"
+      },
+      {
+        "id": "reliability",
+        "name": "Güvenilirlik",
+        "color": "green"
+      }
+    ],
+    "publishedDate": "2026-12-06",
+    "updatedDate": "2026-12-06",
+    "source": "blog",
+    "category": {
+      "id": "programming",
+      "name": "Programlama",
+      "color": "blue",
+      "icon": "code"
+    },
+    "readingTimeMin": 3,
+    "searchText": "rest api de idempotency key tekrarlanan istekleri guvenle yonetmek payment benzeri bir post istegini kapsamli key istek parmak izi atomik veritabani transaction i ve tekrar dondurulebilir yanitla guvenli hale getirin rest api guvenilirlik"
+  },
+  {
     "id": "go-slices-maps-structs",
     "title": "Go’da Slice, Map ve Struct’lar",
     "summary": "Go dizileri, slice ve map türlerinin farklarını öğrenin; ardından struct kullanarak map başlatma ve kararlı çıktı içeren küçük bir rehber hazırlayın.",
