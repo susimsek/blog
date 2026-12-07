@@ -8,16 +8,11 @@ import { useTranslation } from 'react-i18next';
 import Breadcrumb from 'react-bootstrap/Breadcrumb';
 import Link from '@/components/common/Link';
 import { buildLocalizedAbsoluteUrl, toAbsoluteSiteUrl } from '@/lib/metadata';
-import type { Localized } from '@/i18n/settings';
 import type { TopicPageData } from '@/lib/localizedPageData';
-import { useLocalizedContent } from '@/i18n/useLocalizedContent';
 import { useLocale } from '@/i18n/useLocale';
 
-type TopicPageProps = { contentByLocale: Localized<TopicPageData> };
-
-export default function TopicPage({ contentByLocale }: Readonly<TopicPageProps>) {
+export default function TopicPage({ topic, posts, layoutPosts, topics, preFooterTopTopics }: Readonly<TopicPageData>) {
   const { t } = useTranslation(['topic', 'common']);
-  const { topic, posts, layoutPosts, topics, preFooterTopTopics } = useLocalizedContent(contentByLocale);
   const locale = useLocale();
   if (!topic) return null;
   const siteRootUrl = toAbsoluteSiteUrl('/');

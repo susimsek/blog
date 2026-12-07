@@ -9,8 +9,8 @@ const getAllTopicIdsMock = jest.fn(async () => [
   { params: { id: 'games', locale: 'tr' } },
 ]);
 const getTopicDataMock = jest.fn(async (_locale: string, _id: string) => ({ id: 'games', name: 'Games' }));
-const getLocalizedTopicPageDataMock = jest.fn(async (_id: string) => ({
-  en: { topic: { id: 'games', name: 'Games' } },
+const getTopicPageDataMock = jest.fn(async (_locale: string, _id: string) => ({
+  topic: { id: 'games', name: 'Games' },
 }));
 const getServerTranslatorMock = jest.fn(async (_locale: string, _namespaces: string[]) => ({
   t: (key: string) => key,
@@ -25,7 +25,7 @@ jest.mock('@/lib/posts', () => ({
   getTopicData: (locale: string, id: string) => getTopicDataMock(locale, id),
 }));
 jest.mock('@/lib/localizedPageData', () => ({
-  getLocalizedTopicPageData: (id: string) => getLocalizedTopicPageDataMock(id),
+  getTopicPageData: (locale: string, id: string) => getTopicPageDataMock(locale, id),
 }));
 jest.mock('@/i18n/server', () => ({
   getServerTranslator: (locale: string, ns: string[]) => getServerTranslatorMock(locale, ns),
@@ -62,7 +62,7 @@ describe('default topic route', () => {
     });
     render(element);
 
-    expect(getLocalizedTopicPageDataMock).toHaveBeenCalledWith('games');
+    expect(getTopicPageDataMock).toHaveBeenCalledWith('en', 'games');
     expect(screen.getByTestId('topic-page')).toBeInTheDocument();
   });
 
@@ -71,7 +71,7 @@ describe('default topic route', () => {
     await expect(
       generateMetadata({ params: Promise.resolve({ id: 'missing' }), searchParams: Promise.resolve({}) }),
     ).resolves.toEqual({ title: 'Not Found' });
-    getLocalizedTopicPageDataMock.mockResolvedValueOnce({ en: { topic: null } } as never);
+    getTopicPageDataMock.mockResolvedValueOnce({ topic: null } as never);
     await expect(
       TopicRoute({ params: Promise.resolve({ id: 'missing' }), searchParams: Promise.resolve({}) }),
     ).rejects.toThrow('NOT_FOUND');

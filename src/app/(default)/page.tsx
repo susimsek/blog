@@ -4,7 +4,7 @@ import RouteI18nProvider from '@/i18n/RouteI18nProvider';
 import { getServerTranslator, loadLocaleResources } from '@/i18n/server';
 import { buildPageMetadata } from '@/lib/metadata';
 import { defaultLocale } from '@/i18n/settings';
-import { getLocalizedHomePageData } from '@/lib/localizedPageData';
+import { getHomePageData } from '@/lib/localizedPageData';
 
 export async function generateMetadata(): Promise<Metadata> {
   const locale = defaultLocale;
@@ -20,12 +20,12 @@ export async function generateMetadata(): Promise<Metadata> {
 
 export default async function HomeRoute() {
   const locale = defaultLocale;
-  const contentByLocale = await getLocalizedHomePageData();
+  const pageData = await getHomePageData(locale);
   const resources = await loadLocaleResources(locale, ['home']);
 
   return (
     <RouteI18nProvider locale={locale} resources={resources}>
-      <HomePage contentByLocale={contentByLocale} />
+      <HomePage {...pageData} />
     </RouteI18nProvider>
   );
 }

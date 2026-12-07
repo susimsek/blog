@@ -12,7 +12,6 @@ import SchulteTablePage from '@/views/SchulteTablePage';
 import StroopTestPage from '@/views/StroopTestPage';
 import TopicPage from '@/views/TopicPage';
 import VisualMemoryPage from '@/views/VisualMemoryPage';
-import type { Localized } from '@/i18n/settings';
 import type {
   CategoryPageData,
   LayoutPageData,
@@ -117,7 +116,7 @@ const summary = (id: string): PostSummary => ({
   topics: [topic],
 });
 const layoutData: LayoutPageData = { layoutPosts, topics: [topic], preFooterTopTopics: [topic] };
-const localized = <T,>(en: T, tr: T = en): Localized<T> => ({ en, tr });
+const localized = <T,>(en: T, tr: T = en) => ({ en, tr });
 const layoutContent = localized(layoutData);
 const postList = [summary('post-1')];
 const categoryData: CategoryPageData = {
@@ -156,31 +155,14 @@ describe('localized page views', () => {
     );
   });
 
-  it('selects the matching locale payload for home and list views', () => {
-    render(
-      <HomePage
-        contentByLocale={localized(
-          { posts: [summary('english')], topics: [topic] },
-          { posts: [summary('turkish')], topics: [topic] },
-        )}
-      />,
-    );
+  it('renders the route-specific payload for home and list views', () => {
+    render(<HomePage posts={[summary('english')]} topics={[topic]} />);
     expect(mockPostList).toHaveBeenLastCalledWith(expect.objectContaining({ posts: [summary('english')] }));
     expect(document.querySelector('script[type="application/ld+json"]')).toHaveTextContent('"@type":"WebSite"');
 
     mockI18n.resolvedLanguage = 'tr';
     mockUseParams.mockReturnValue({ locale: 'tr' });
-    render(
-      <HomePage
-        contentByLocale={localized(
-          { posts: [summary('english')], topics: [topic] },
-          {
-            posts: [summary('turkish')],
-            topics: [topic],
-          },
-        )}
-      />,
-    );
+    render(<HomePage posts={[summary('turkish')]} topics={[topic]} />);
     expect(mockPostList).toHaveBeenLastCalledWith(expect.objectContaining({ posts: [summary('turkish')] }));
   });
 
@@ -188,22 +170,22 @@ describe('localized page views', () => {
     render(<MediumPage contentByLocale={localized(mediumData)} />);
     expect(mockPostList).toHaveBeenLastCalledWith(expect.objectContaining({ posts: postList }));
 
-    render(<SearchPage contentByLocale={localized(searchData)} />);
+    render(<SearchPage {...searchData} />);
     expect(screen.getByText('search.subtitle')).toBeInTheDocument();
     expect(mockPostList).toHaveBeenLastCalledWith(expect.objectContaining({ posts: postList, showLikes: true }));
   });
 
   it('renders category and topic breadcrumbs and structured data', () => {
-    render(<CategoryPage contentByLocale={localized(categoryData)} />);
+    render(<CategoryPage {...categoryData} />);
     expect(screen.getByText('Category Frontend')).toBeInTheDocument();
 
-    render(<TopicPage contentByLocale={localized(topicData)} />);
+    render(<TopicPage {...topicData} />);
     expect(screen.getByText('Topic React')).toBeInTheDocument();
     expect(document.querySelectorAll('script[type="application/ld+json"]')).toHaveLength(4);
   });
 
   it('resolves selected post content and related links', () => {
-    render(<PostPage contentByLocale={localized(postData)} />);
+    render(<PostPage pageData={postData} />);
 
     expect(screen.getByTestId('post-detail')).toBeInTheDocument();
     expect(mockPostDetail).toHaveBeenCalledWith(

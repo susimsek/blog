@@ -8,16 +8,17 @@ import { useTranslation } from 'react-i18next';
 import Breadcrumb from 'react-bootstrap/Breadcrumb';
 import Link from '@/components/common/Link';
 import { buildLocalizedAbsoluteUrl, toAbsoluteSiteUrl } from '@/lib/metadata';
-import type { Localized } from '@/i18n/settings';
 import type { CategoryPageData } from '@/lib/localizedPageData';
-import { useLocalizedContent } from '@/i18n/useLocalizedContent';
 import { useLocale } from '@/i18n/useLocale';
 
-type CategoryPageProps = { contentByLocale: Localized<CategoryPageData> };
-
-export default function CategoryPage({ contentByLocale }: Readonly<CategoryPageProps>) {
+export default function CategoryPage({
+  category,
+  posts,
+  layoutPosts,
+  topics,
+  preFooterTopTopics,
+}: Readonly<CategoryPageData>) {
   const { t } = useTranslation(['category', 'common']);
-  const { category, posts, layoutPosts, topics, preFooterTopTopics } = useLocalizedContent(contentByLocale);
   const locale = useLocale();
   if (!category) return null;
   const siteRootUrl = toAbsoluteSiteUrl('/');

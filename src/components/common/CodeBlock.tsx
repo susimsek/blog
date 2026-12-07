@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import Button from 'react-bootstrap/Button';
 import OverlayTrigger from 'react-bootstrap/OverlayTrigger';
 import Tooltip from 'react-bootstrap/Tooltip';
@@ -22,13 +22,12 @@ type PrismLightStaticApi = {
 type SyntaxTheme = Record<string, React.CSSProperties>;
 type SyntaxAssets = {
   SyntaxHighlighter: SyntaxHighlighterComponent;
-  themes: {
-    dark: SyntaxTheme;
-    light: SyntaxTheme;
-    oceanic: SyntaxTheme;
-    forest: SyntaxTheme;
-  };
+  style: SyntaxTheme;
+  language: string | null;
+  theme: Theme;
 };
+type SyntaxThemeModule = { default: SyntaxTheme };
+type SyntaxLanguageModule = { default?: unknown };
 
 const LIGHT_CODE_COLORS: Record<string, string> = {
   '#90a4ae': '#374151',
@@ -48,102 +47,93 @@ const withReadableCodeColors = (theme: SyntaxTheme, colorOverrides: Record<strin
     }),
   ) as SyntaxTheme;
 
-let syntaxAssetsPromise: Promise<SyntaxAssets> | null = null;
+const languageLoaders: Record<string, () => Promise<SyntaxLanguageModule>> = {
+  bash: () => import('react-syntax-highlighter/dist/cjs/languages/prism/bash'),
+  csv: () => import('react-syntax-highlighter/dist/cjs/languages/prism/csv'),
+  go: () => import('react-syntax-highlighter/dist/cjs/languages/prism/go'),
+  graphql: () => import('react-syntax-highlighter/dist/cjs/languages/prism/graphql'),
+  groovy: () => import('react-syntax-highlighter/dist/cjs/languages/prism/groovy'),
+  hcl: () => import('react-syntax-highlighter/dist/cjs/languages/prism/hcl'),
+  java: () => import('react-syntax-highlighter/dist/cjs/languages/prism/java'),
+  json: () => import('react-syntax-highlighter/dist/cjs/languages/prism/json'),
+  kotlin: () => import('react-syntax-highlighter/dist/cjs/languages/prism/kotlin'),
+  properties: () => import('react-syntax-highlighter/dist/cjs/languages/prism/properties'),
+  protobuf: () => import('react-syntax-highlighter/dist/cjs/languages/prism/protobuf'),
+  solidity: () => import('react-syntax-highlighter/dist/cjs/languages/prism/solidity'),
+  sql: () => import('react-syntax-highlighter/dist/cjs/languages/prism/sql'),
+  toml: () => import('react-syntax-highlighter/dist/cjs/languages/prism/toml'),
+  typescript: () => import('react-syntax-highlighter/dist/cjs/languages/prism/typescript'),
+  tsx: () => import('react-syntax-highlighter/dist/cjs/languages/prism/tsx'),
+  xml: () => import('react-syntax-highlighter/dist/cjs/languages/prism/xml-doc'),
+  yaml: () => import('react-syntax-highlighter/dist/cjs/languages/prism/yaml'),
+};
+
+const themeLoaders: Record<Theme, () => Promise<SyntaxThemeModule>> = {
+  dark: () => import('react-syntax-highlighter/dist/cjs/styles/prism/material-dark'),
+  light: () => import('react-syntax-highlighter/dist/cjs/styles/prism/material-light'),
+  oceanic: () => import('react-syntax-highlighter/dist/cjs/styles/prism/material-oceanic'),
+  forest: () => import('react-syntax-highlighter/dist/cjs/styles/prism/gruvbox-dark'),
+};
+
+let syntaxHighlighterPromise: Promise<SyntaxHighlighterComponent> | null = null;
+let prismLightApi: PrismLightStaticApi | null = null;
+const languagePromises = new Map<string, Promise<void>>();
+const themePromises = new Map<Theme, Promise<SyntaxTheme>>();
 const registeredLanguages = new Set<string>();
 
-const loadSyntaxAssets = async (): Promise<SyntaxAssets> => {
-  syntaxAssetsPromise ??= Promise.all([
-    import('react-syntax-highlighter/dist/cjs/prism-light'),
-    import('react-syntax-highlighter/dist/cjs/styles/prism/material-dark'),
-    import('react-syntax-highlighter/dist/cjs/styles/prism/material-oceanic'),
-    import('react-syntax-highlighter/dist/cjs/styles/prism/gruvbox-dark'),
-    import('react-syntax-highlighter/dist/cjs/styles/prism/material-light'),
-    import('react-syntax-highlighter/dist/cjs/languages/prism/bash'),
-    import('react-syntax-highlighter/dist/cjs/languages/prism/csv'),
-    import('react-syntax-highlighter/dist/cjs/languages/prism/go'),
-    import('react-syntax-highlighter/dist/cjs/languages/prism/graphql'),
-    import('react-syntax-highlighter/dist/cjs/languages/prism/groovy'),
-    import('react-syntax-highlighter/dist/cjs/languages/prism/hcl'),
-    import('react-syntax-highlighter/dist/cjs/languages/prism/java'),
-    import('react-syntax-highlighter/dist/cjs/languages/prism/json'),
-    import('react-syntax-highlighter/dist/cjs/languages/prism/kotlin'),
-    import('react-syntax-highlighter/dist/cjs/languages/prism/properties'),
-    import('react-syntax-highlighter/dist/cjs/languages/prism/protobuf'),
-    import('react-syntax-highlighter/dist/cjs/languages/prism/solidity'),
-    import('react-syntax-highlighter/dist/cjs/languages/prism/sql'),
-    import('react-syntax-highlighter/dist/cjs/languages/prism/toml'),
-    import('react-syntax-highlighter/dist/cjs/languages/prism/typescript'),
-    import('react-syntax-highlighter/dist/cjs/languages/prism/tsx'),
-    import('react-syntax-highlighter/dist/cjs/languages/prism/xml-doc'),
-    import('react-syntax-highlighter/dist/cjs/languages/prism/yaml'),
-  ]).then(
-    ([
-      prismLightLib,
-      darkStyle,
-      oceanicStyle,
-      forestStyle,
-      lightStyle,
-      bashLang,
-      csvLang,
-      goLang,
-      graphqlLang,
-      groovyLang,
-      hclLang,
-      javaLang,
-      jsonLang,
-      kotlinLang,
-      propertiesLang,
-      protobufLang,
-      solidityLang,
-      sqlLang,
-      tomlLang,
-      typescriptLang,
-      tsxLang,
-      xmlLang,
-      yamlLang,
-    ]) => {
-      const SyntaxHighlighter = prismLightLib.default as unknown as SyntaxHighlighterComponent;
-      const prismLightApi = prismLightLib.default as unknown as PrismLightStaticApi;
-      const registerLanguage = (name: string, languageModule: unknown) => {
-        if (registeredLanguages.has(name) || !prismLightApi.registerLanguage) {
-          return;
-        }
-        prismLightApi.registerLanguage(name, (languageModule as { default?: unknown }).default ?? languageModule);
-        registeredLanguages.add(name);
-      };
+const loadSyntaxHighlighter = (): Promise<SyntaxHighlighterComponent> => {
+  syntaxHighlighterPromise ??= import('react-syntax-highlighter/dist/cjs/prism-light').then(module => {
+    prismLightApi = module.default as unknown as PrismLightStaticApi;
+    return module.default as unknown as SyntaxHighlighterComponent;
+  });
+  return syntaxHighlighterPromise;
+};
 
-      registerLanguage('bash', bashLang);
-      registerLanguage('csv', csvLang);
-      registerLanguage('go', goLang);
-      registerLanguage('graphql', graphqlLang);
-      registerLanguage('groovy', groovyLang);
-      registerLanguage('hcl', hclLang);
-      registerLanguage('java', javaLang);
-      registerLanguage('json', jsonLang);
-      registerLanguage('kotlin', kotlinLang);
-      registerLanguage('properties', propertiesLang);
-      registerLanguage('protobuf', protobufLang);
-      registerLanguage('solidity', solidityLang);
-      registerLanguage('sql', sqlLang);
-      registerLanguage('toml', tomlLang);
-      registerLanguage('typescript', typescriptLang);
-      registerLanguage('tsx', tsxLang);
-      registerLanguage('xml', xmlLang);
-      registerLanguage('yaml', yamlLang);
+const loadSyntaxLanguage = (language: string | null): Promise<void> => {
+  if (!language || !languageLoaders[language]) return Promise.resolve();
 
-      return {
-        SyntaxHighlighter,
-        themes: {
-          dark: withReadableCodeColors(darkStyle.default, { '#616161': '#adb9bf' }),
-          light: withReadableCodeColors(lightStyle.default, LIGHT_CODE_COLORS),
-          oceanic: withReadableCodeColors(oceanicStyle.default, { '#546e7a': '#a9c1cb' }),
-          forest: forestStyle.default,
-        },
-      };
-    },
-  );
+  let languagePromise = languagePromises.get(language);
+  if (!languagePromise) {
+    languagePromise = languageLoaders[language]().then(languageModule => {
+      if (!registeredLanguages.has(language) && prismLightApi?.registerLanguage) {
+        prismLightApi.registerLanguage(language, languageModule.default ?? languageModule);
+        registeredLanguages.add(language);
+      }
+    });
+    languagePromises.set(language, languagePromise);
+  }
 
-  return syntaxAssetsPromise;
+  return languagePromise;
+};
+
+const loadSyntaxTheme = (theme: Theme): Promise<SyntaxTheme> => {
+  let themePromise = themePromises.get(theme);
+  if (!themePromise) {
+    themePromise = themeLoaders[theme]().then(themeModule => {
+      switch (theme) {
+        case 'dark':
+          return withReadableCodeColors(themeModule.default, { '#616161': '#adb9bf' });
+        case 'light':
+          return withReadableCodeColors(themeModule.default, LIGHT_CODE_COLORS);
+        case 'oceanic':
+          return withReadableCodeColors(themeModule.default, { '#546e7a': '#a9c1cb' });
+        default:
+          return themeModule.default;
+      }
+    });
+    themePromises.set(theme, themePromise);
+  }
+
+  return themePromise;
+};
+
+const loadSyntaxAssets = async (language: string | null, theme: Theme): Promise<SyntaxAssets> => {
+  const [SyntaxHighlighter, syntaxTheme] = await Promise.all([
+    loadSyntaxHighlighter(),
+    loadSyntaxTheme(theme),
+    loadSyntaxLanguage(language),
+  ]);
+  return { SyntaxHighlighter, style: syntaxTheme, language, theme };
 };
 
 const LANGUAGE_ALIASES: Record<string, string> = {
@@ -283,18 +273,7 @@ export const toCodeText = (node: React.ReactNode): string => {
   return '';
 };
 
-export const getSyntaxTheme = (theme: Theme, themes: SyntaxAssets['themes']): SyntaxTheme => {
-  switch (theme) {
-    case 'dark':
-      return themes.dark;
-    case 'oceanic':
-      return themes.oceanic;
-    case 'forest':
-      return themes.forest;
-    default:
-      return themes.light;
-  }
-};
+export const getSyntaxTheme = (theme: Theme, themes: Record<Theme, SyntaxTheme>): SyntaxTheme => themes[theme];
 
 const renderFallbackCodeBlock = (className: string | undefined, codeText: string) => (
   <pre className={className}>
@@ -315,6 +294,7 @@ const CodeBlock: React.FC<Readonly<CodeBlockProps>> = ({
   const [isCopied, setIsCopied] = useState(false);
   const [showLineNumbers, setShowLineNumbers] = useState(false);
   const [syntaxAssets, setSyntaxAssets] = useState<SyntaxAssets | null>(null);
+  const containerRef = useRef<HTMLDivElement | null>(null);
   const match = /language-(\w+)/.exec(className ?? '');
   const hasLanguage = Boolean(match);
   const language = match?.[1];
@@ -330,21 +310,46 @@ const CodeBlock: React.FC<Readonly<CodeBlockProps>> = ({
       return;
     }
 
+    const element = containerRef.current;
+    if (!element) return;
+
     let isMounted = true;
-    void loadSyntaxAssets()
-      .then(assets => {
-        if (isMounted) {
-          setSyntaxAssets(assets);
+    let observer: IntersectionObserver | null = null;
+    const loadAssets = () => {
+      void loadSyntaxAssets(resolvedLanguage, theme)
+        .then(assets => {
+          if (isMounted) {
+            setSyntaxAssets(assets);
+          }
+        })
+        .catch(error => {
+          console.error('Unable to load syntax highlighting assets', error);
+        });
+    };
+
+    if (typeof IntersectionObserver === 'undefined') {
+      loadAssets();
+      return () => {
+        isMounted = false;
+      };
+    }
+
+    observer = new IntersectionObserver(
+      ([entry]) => {
+        if (entry?.isIntersecting) {
+          observer?.disconnect();
+          loadAssets();
         }
-      })
-      .catch(error => {
-        console.error('Unable to load syntax highlighting assets', error);
-      });
+      },
+      { rootMargin: '320px 0px' },
+    );
+    observer.observe(element);
 
     return () => {
       isMounted = false;
+      observer?.disconnect();
     };
-  }, [inline, hasLanguage]);
+  }, [hasLanguage, inline, resolvedLanguage, theme]);
 
   const copyToClipboard = async () => {
     const clipboard = navigator.clipboard;
@@ -377,15 +382,16 @@ const CodeBlock: React.FC<Readonly<CodeBlockProps>> = ({
     );
   }
 
-  const syntaxTheme = syntaxAssets ? getSyntaxTheme(theme, syntaxAssets.themes) : null;
-  const SyntaxHighlighter = syntaxAssets?.SyntaxHighlighter;
+  const currentSyntaxAssets =
+    syntaxAssets?.theme === theme && syntaxAssets.language === resolvedLanguage ? syntaxAssets : null;
+  const SyntaxHighlighter = currentSyntaxAssets?.SyntaxHighlighter;
   const shouldShowLineNumbersTooltip = showLineNumbers
     ? t('common.codeBlock.hideLineNumbers')
     : t('common.codeBlock.showLineNumbers');
   const highlightedContent =
-    SyntaxHighlighter && syntaxTheme ? (
+    SyntaxHighlighter && currentSyntaxAssets ? (
       <SyntaxHighlighter
-        style={syntaxTheme}
+        style={currentSyntaxAssets.style}
         language={resolvedLanguage ?? language}
         PreTag="div"
         showLineNumbers={showLineNumbers}
@@ -399,7 +405,7 @@ const CodeBlock: React.FC<Readonly<CodeBlockProps>> = ({
     );
 
   return (
-    <div className="code-block-container">
+    <div ref={containerRef} className="code-block-container">
       {language || showFileNameBadge ? (
         <div className="code-meta-badges">
           {language && <span className="code-language-badge">{language.toUpperCase()}</span>}
