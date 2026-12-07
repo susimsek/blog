@@ -27,15 +27,13 @@ export type LayoutPageData = {
   preFooterTopTopics: Topic[];
 };
 
+export type HomePageData = { posts: PostSummary[]; topics: Topic[] };
 export type SearchPageData = { posts: PostSummary[]; topics: Topic[] };
 export type MediumPageData = LayoutPageData & { mediumPosts: PostSummary[] };
 export type CategoryPageData = LayoutPageData & { category: Category | null; posts: PostSummary[] };
 export type TopicPageData = LayoutPageData & { topic: Topic | null; posts: PostSummary[] };
 
-const getLayoutPageData = async (locale: Locale): Promise<LayoutPageData> => {
-  const allPosts = await getSortedPostsData(locale);
-  const topics = await getAllTopics(locale);
-
+const buildLayoutPageData = (allPosts: PostSummary[], topics: Topic[]): LayoutPageData => {
   return {
     layoutPosts: getLayoutPosts(allPosts),
     topics,
@@ -43,19 +41,22 @@ const getLayoutPageData = async (locale: Locale): Promise<LayoutPageData> => {
   };
 };
 
+const getLayoutPageData = async (locale: Locale): Promise<LayoutPageData> => {
+  const [allPosts, topics] = await Promise.all([getSortedPostsData(locale), getAllTopics(locale)]);
+  return buildLayoutPageData(allPosts, topics);
+};
+
 export const getLocalizedLayoutPageData = () => forEachLocale(getLayoutPageData);
 
-export const getLocalizedHomePageData = () =>
-  forEachLocale(async locale => ({
-    posts: await getSortedPostsData(locale),
-    topics: await getAllTopics(locale),
-  }));
+export const getHomePageData = async (locale: Locale): Promise<HomePageData> => {
+  const [posts, topics] = await Promise.all([getSortedPostsData(locale), getAllTopics(locale)]);
+  return { posts, topics };
+};
 
-export const getLocalizedSearchPageData = () =>
-  forEachLocale(async locale => ({
-    posts: await getAllPostsData(locale),
-    topics: await getAllTopics(locale),
-  }));
+export const getSearchPageData = async (locale: Locale): Promise<SearchPageData> => {
+  const [posts, topics] = await Promise.all([getAllPostsData(locale), getAllTopics(locale)]);
+  return { posts, topics };
+};
 
 export const getLocalizedMediumPageData = () =>
   forEachLocale(async locale => {
@@ -66,52 +67,34 @@ export const getLocalizedMediumPageData = () =>
     return { ...layout, mediumPosts };
   });
 
-export const getLocalizedCategoryPageData = async (id: string) => {
-  const contentByLocale = await forEachLocale(async locale => {
-    const [layout, category, allPosts] = await Promise.all([
-      getLayoutPageData(locale),
-      getCategoryData(locale, id),
-      getSortedPostsData(locale),
-    ]);
-    return {
-      ...layout,
-      category,
-      posts: allPosts.filter(post => post.category?.id.trim().toLowerCase() === id),
-    };
-  });
-  const fallbackCategory =
-    contentByLocale[defaultLocale].category ?? Object.values(contentByLocale).find(item => item.category)?.category;
-  if (!fallbackCategory) return contentByLocale;
-  return Object.fromEntries(
-    locales.map(locale => [
-      locale,
-      { ...contentByLocale[locale], category: contentByLocale[locale].category ?? fallbackCategory },
-    ]),
-  ) as typeof contentByLocale;
+export const getCategoryPageData = async (locale: Locale, id: string): Promise<CategoryPageData> => {
+  const [allPosts, topics, localizedCategory] = await Promise.all([
+    getSortedPostsData(locale),
+    getAllTopics(locale),
+    getCategoryData(locale, id),
+  ]);
+  const category = localizedCategory ?? (locale === defaultLocale ? null : await getCategoryData(defaultLocale, id));
+
+  return {
+    ...buildLayoutPageData(allPosts, topics),
+    category,
+    posts: allPosts.filter(post => post.category?.id.trim().toLowerCase() === id),
+  };
 };
 
-export const getLocalizedTopicPageData = async (id: string) => {
-  const contentByLocale = await forEachLocale(async locale => {
-    const [layout, topic, allPosts] = await Promise.all([
-      getLayoutPageData(locale),
-      getTopicData(locale, id),
-      getSortedPostsData(locale),
-    ]);
-    return {
-      ...layout,
-      topic,
-      posts: allPosts.filter(post => Array.isArray(post.topics) && post.topics.some(item => item.id === id)),
-    };
-  });
-  const fallbackTopic =
-    contentByLocale[defaultLocale].topic ?? Object.values(contentByLocale).find(item => item.topic)?.topic;
-  if (!fallbackTopic) return contentByLocale;
-  return Object.fromEntries(
-    locales.map(locale => [
-      locale,
-      { ...contentByLocale[locale], topic: contentByLocale[locale].topic ?? fallbackTopic },
-    ]),
-  ) as typeof contentByLocale;
+export const getTopicPageData = async (locale: Locale, id: string): Promise<TopicPageData> => {
+  const [allPosts, topics, localizedTopic] = await Promise.all([
+    getSortedPostsData(locale),
+    getAllTopics(locale),
+    getTopicData(locale, id),
+  ]);
+  const topic = localizedTopic ?? (locale === defaultLocale ? null : await getTopicData(defaultLocale, id));
+
+  return {
+    ...buildLayoutPageData(allPosts, topics),
+    topic,
+    posts: allPosts.filter(post => Array.isArray(post.topics) && post.topics.some(item => item.id === id)),
+  };
 };
 
 export type PostPageData = LayoutPageData & {

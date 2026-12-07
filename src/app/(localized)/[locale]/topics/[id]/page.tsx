@@ -6,7 +6,7 @@ import { getServerTranslator, loadLocaleResources } from '@/i18n/server';
 import { buildNotFoundMetadata, buildPageMetadata } from '@/lib/metadata';
 import { defaultLocale, isSupportedLocale } from '@/i18n/settings';
 import RouteI18nProvider from '@/i18n/RouteI18nProvider';
-import { getLocalizedTopicPageData } from '@/lib/localizedPageData';
+import { getTopicPageData } from '@/lib/localizedPageData';
 
 export async function generateStaticParams() {
   const paths = await getAllTopicIds();
@@ -43,13 +43,14 @@ export async function generateMetadata({ params }: PageProps<'/[locale]/topics/[
 
 export default async function TopicRoute({ params }: Readonly<PageProps<'/[locale]/topics/[id]'>>) {
   const { locale, id } = await params;
-  const contentByLocale = await getLocalizedTopicPageData(id);
-  if (!isSupportedLocale(locale) || !contentByLocale[locale]?.topic) notFound();
+  if (!isSupportedLocale(locale)) notFound();
+  const pageData = await getTopicPageData(locale, id);
+  if (!pageData.topic) notFound();
   const resources = await loadLocaleResources(locale, ['topic']);
 
   return (
     <RouteI18nProvider locale={locale} resources={resources}>
-      <TopicPage contentByLocale={contentByLocale} />
+      <TopicPage {...pageData} />
     </RouteI18nProvider>
   );
 }

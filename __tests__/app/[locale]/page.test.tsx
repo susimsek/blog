@@ -16,7 +16,7 @@ const loadLocaleResourcesMock = jest.fn(async (_locale: string, _ns: string[]) =
 
 const getSortedPostsDataMock = jest.fn(async (_locale: string) => [{ id: 'post-1' }]);
 const getAllTopicsMock = jest.fn(async (_locale: string) => [{ id: 'topic-1' }]);
-const homePageMock = jest.fn((_props: { posts: unknown[]; topics: unknown[]; locale: string }) => (
+const homePageMock = jest.fn((_props: { posts: unknown[]; topics: unknown[] }) => (
   <div data-testid="home-page">home-page</div>
 ));
 
@@ -37,7 +37,7 @@ jest.mock('@/lib/posts', () => ({
 
 jest.mock('@/views/HomePage', () => ({
   __esModule: true,
-  default: (props: { posts: unknown[]; topics: unknown[]; locale: string }) => homePageMock(props),
+  default: (props: { posts: unknown[]; topics: unknown[] }) => homePageMock(props),
 }));
 
 describe('App Route /[locale]', () => {
@@ -70,9 +70,8 @@ describe('App Route /[locale]', () => {
     expect(getAllTopicsMock).toHaveBeenCalledWith('tr');
     expect(loadLocaleResourcesMock).toHaveBeenCalledWith('tr', ['home']);
     expect(homePageMock).toHaveBeenCalledWith({
-      contentByLocale: expect.objectContaining({
-        tr: { posts: [{ id: 'post-1' }], topics: [{ id: 'topic-1' }] },
-      }),
+      posts: [{ id: 'post-1' }],
+      topics: [{ id: 'topic-1' }],
     });
     expect(screen.getByTestId('home-page')).toBeInTheDocument();
   });

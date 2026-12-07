@@ -54,12 +54,14 @@ export async function generateMetadata({ params }: PageProps<'/[locale]/posts/[i
 export default async function PostRoute({ params }: Readonly<PageProps<'/[locale]/posts/[id]'>>) {
   const { locale, id } = await params;
   const contentByLocale = await getLocalizedPostPageData(id);
-  if (!isSupportedLocale(locale) || !contentByLocale[locale]?.post) notFound();
+  if (!isSupportedLocale(locale)) notFound();
+  const pageData = contentByLocale[locale];
+  if (!pageData.post) notFound();
   const resources = await loadLocaleResources(locale, ['post']);
 
   return (
     <RouteI18nProvider locale={locale} resources={resources}>
-      <PostPage contentByLocale={contentByLocale} />
+      <PostPage pageData={pageData} />
     </RouteI18nProvider>
   );
 }

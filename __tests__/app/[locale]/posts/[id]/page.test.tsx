@@ -38,17 +38,9 @@ const getAdjacentPostsMock = jest.fn((_postId: string, _allPosts: unknown[]) => 
   previousPost: { id: '0', title: 'Previous Post' },
   nextPost: { id: '2', title: 'Next Post' },
 }));
-const postPageMock = jest.fn(
-  (_props: {
-    locale: string;
-    post: Record<string, unknown>;
-    relatedPosts: unknown[];
-    previousPost?: unknown;
-    nextPost?: unknown;
-    layoutPosts: unknown[];
-    preFooterTopTopics: unknown[];
-  }) => <div data-testid="post-page">post-page</div>,
-);
+const postPageMock = jest.fn((_props: { pageData: Record<string, unknown> }) => (
+  <div data-testid="post-page">post-page</div>
+));
 
 jest.mock('next/navigation', () => ({
   notFound: () => notFoundMock(),
@@ -70,15 +62,7 @@ jest.mock('@/lib/postFilters', () => ({
 
 jest.mock('@/views/PostPage', () => ({
   __esModule: true,
-  default: (props: {
-    locale: string;
-    post: Record<string, unknown>;
-    relatedPosts: unknown[];
-    previousPost?: unknown;
-    nextPost?: unknown;
-    layoutPosts: unknown[];
-    preFooterTopTopics: unknown[];
-  }) => postPageMock(props),
+  default: (props: { pageData: Record<string, unknown> }) => postPageMock(props),
 }));
 
 jest.mock('@/i18n/RouteI18nProvider', () => ({
@@ -162,23 +146,21 @@ describe('App Route /[locale]/posts/[id]', () => {
     );
     expect(getAdjacentPostsMock).toHaveBeenCalledWith('1', [{ id: '1' }, { id: '2' }]);
     expect(postPageMock).toHaveBeenCalledWith({
-      contentByLocale: expect.objectContaining({
-        tr: expect.objectContaining({
-          post: expect.objectContaining({
-            id: '1',
-            title: 'Post Title',
-            summary: 'Post Summary',
-            topics: [],
-            publishedDate: '2024-01-01',
-            readingTimeMin: 3,
-            thumbnail: null,
-          }),
-          relatedPosts: [{ id: '2' }],
-          previousPost: { id: '0', title: 'Previous Post' },
-          nextPost: { id: '2', title: 'Next Post' },
-          layoutPosts: [{ id: '1' }],
-          preFooterTopTopics: [{ id: 'topic-1' }],
+      pageData: expect.objectContaining({
+        post: expect.objectContaining({
+          id: '1',
+          title: 'Post Title',
+          summary: 'Post Summary',
+          topics: [],
+          publishedDate: '2024-01-01',
+          readingTimeMin: 3,
+          thumbnail: null,
         }),
+        relatedPosts: [{ id: '2' }],
+        previousPost: { id: '0', title: 'Previous Post' },
+        nextPost: { id: '2', title: 'Next Post' },
+        layoutPosts: [{ id: '1' }],
+        preFooterTopTopics: [{ id: 'topic-1' }],
       }),
     });
     expect(screen.getByTestId('post-page')).toBeInTheDocument();

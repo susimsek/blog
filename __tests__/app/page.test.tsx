@@ -2,15 +2,17 @@ import React from 'react';
 import { render, screen } from '@testing-library/react';
 import HomeRoute, { generateMetadata } from '@/app/(default)/page';
 
-const mockGetLocalizedHomePageData = jest.fn(async () => ({
-  en: { posts: [{ id: 'english-post' }], topics: [{ id: 'english-topic' }] },
-  tr: { posts: [{ id: 'turkish-post' }], topics: [{ id: 'turkish-topic' }] },
+const mockGetHomePageData = jest.fn(async (_locale: string) => ({
+  posts: [{ id: 'english-post' }],
+  topics: [{ id: 'english-topic' }],
 }));
 const mockLoadLocaleResources = jest.fn(async (_locale: string, _namespaces: string[]) => ({
   home: { home: { header: { title: 'Home' } } },
 }));
-const mockHomePage = jest.fn((props: { contentByLocale: Record<string, unknown> }) => (
-  <div data-testid="home-page">{Object.keys(props.contentByLocale).join(',')}</div>
+const mockHomePage = jest.fn((props: { posts: unknown[]; topics: unknown[] }) => (
+  <div data-testid="home-page">
+    {props.posts.length},{props.topics.length}
+  </div>
 ));
 
 jest.mock('@/i18n/server', () => ({
@@ -26,7 +28,7 @@ jest.mock('@/i18n/server', () => ({
 }));
 
 jest.mock('@/lib/localizedPageData', () => ({
-  getLocalizedHomePageData: () => mockGetLocalizedHomePageData(),
+  getHomePageData: (locale: string) => mockGetHomePageData(locale),
 }));
 
 jest.mock('@/i18n/RouteI18nProvider', () => ({
@@ -36,7 +38,7 @@ jest.mock('@/i18n/RouteI18nProvider', () => ({
 
 jest.mock('@/views/HomePage', () => ({
   __esModule: true,
-  default: (props: { contentByLocale: Record<string, unknown> }) => mockHomePage(props),
+  default: (props: { posts: unknown[]; topics: unknown[] }) => mockHomePage(props),
 }));
 
 describe('static home route', () => {
@@ -59,13 +61,14 @@ describe('static home route', () => {
     });
   });
 
-  it('renders both locale payloads into the static home page', async () => {
+  it('renders only the default-locale payload into the static home page', async () => {
     render(await HomeRoute());
 
-    expect(mockGetLocalizedHomePageData).toHaveBeenCalledTimes(1);
+    expect(mockGetHomePageData).toHaveBeenCalledWith('en');
     expect(mockHomePage).toHaveBeenCalledWith({
-      contentByLocale: expect.objectContaining({ en: expect.any(Object), tr: expect.any(Object) }),
+      posts: [{ id: 'english-post' }],
+      topics: [{ id: 'english-topic' }],
     });
-    expect(screen.getByTestId('home-page')).toHaveTextContent('en,tr');
+    expect(screen.getByTestId('home-page')).toHaveTextContent('1,1');
   });
 });

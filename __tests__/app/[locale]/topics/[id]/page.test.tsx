@@ -124,15 +124,11 @@ describe('App Route /[locale]/topics/[id]', () => {
     expect(getTopicDataMock).toHaveBeenCalledWith('tr', 'java');
     expect(getSortedPostsDataMock).toHaveBeenCalledWith('tr');
     expect(topicPageMock).toHaveBeenCalledWith({
-      contentByLocale: expect.objectContaining({
-        tr: expect.objectContaining({
-          topic: { id: 'java', name: 'Java' },
-          posts: [{ id: '1', topics: [{ id: 'java' }] }],
-          layoutPosts: [{ id: '1' }],
-          topics: [{ id: 'java', name: 'Java' }],
-          preFooterTopTopics: [{ id: 'java', name: 'Java' }],
-        }),
-      }),
+      topic: { id: 'java', name: 'Java' },
+      posts: [{ id: '1', topics: [{ id: 'java' }] }],
+      layoutPosts: [{ id: '1' }],
+      topics: [{ id: 'java', name: 'Java' }],
+      preFooterTopTopics: [{ id: 'java', name: 'Java' }],
     });
     expect(screen.getByTestId('topic-page')).toBeInTheDocument();
   });

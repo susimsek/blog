@@ -6,7 +6,7 @@ import RouteI18nProvider from '@/i18n/RouteI18nProvider';
 import { defaultLocale } from '@/i18n/settings';
 import { getServerTranslator, loadLocaleResources } from '@/i18n/server';
 import { buildNotFoundMetadata, buildPageMetadata } from '@/lib/metadata';
-import { getLocalizedCategoryPageData } from '@/lib/localizedPageData';
+import { getCategoryPageData } from '@/lib/localizedPageData';
 
 type CategoryRouteParams = { id: string };
 
@@ -40,15 +40,15 @@ export async function generateMetadata({ params }: PageProps<'/categories/[id]'>
 
 export default async function CategoryRoute({ params }: Readonly<PageProps<'/categories/[id]'>>) {
   const { id } = await params;
-  const contentByLocale = await getLocalizedCategoryPageData(id);
-  if (!contentByLocale[defaultLocale].category) {
+  const pageData = await getCategoryPageData(defaultLocale, id);
+  if (!pageData.category) {
     notFound();
   }
   const resources = await loadLocaleResources(defaultLocale, ['category']);
 
   return (
     <RouteI18nProvider locale={defaultLocale} resources={resources}>
-      <CategoryPage contentByLocale={contentByLocale} />
+      <CategoryPage {...pageData} />
     </RouteI18nProvider>
   );
 }

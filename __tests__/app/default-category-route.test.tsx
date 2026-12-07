@@ -9,8 +9,8 @@ const getAllCategoryIdsMock = jest.fn(async () => [
   { params: { id: 'games', locale: 'tr' } },
 ]);
 const getCategoryDataMock = jest.fn(async (_locale: string, _id: string) => ({ id: 'games', name: 'Games' }));
-const getLocalizedCategoryPageDataMock = jest.fn(async (_id: string) => ({
-  en: { category: { id: 'games', name: 'Games' } },
+const getCategoryPageDataMock = jest.fn(async (_locale: string, _id: string) => ({
+  category: { id: 'games', name: 'Games' },
 }));
 const getServerTranslatorMock = jest.fn(async (_locale: string, _namespaces: string[]) => ({
   t: (key: string) => key,
@@ -26,7 +26,7 @@ jest.mock('@/lib/posts', () => ({
   getCategoryData: (locale: string, id: string) => getCategoryDataMock(locale, id),
 }));
 jest.mock('@/lib/localizedPageData', () => ({
-  getLocalizedCategoryPageData: (id: string) => getLocalizedCategoryPageDataMock(id),
+  getCategoryPageData: (locale: string, id: string) => getCategoryPageDataMock(locale, id),
 }));
 jest.mock('@/i18n/server', () => ({
   getServerTranslator: (locale: string, ns: string[]) => getServerTranslatorMock(locale, ns),
@@ -68,7 +68,7 @@ describe('default category route', () => {
     });
     render(element);
 
-    expect(getLocalizedCategoryPageDataMock).toHaveBeenCalledWith('games');
+    expect(getCategoryPageDataMock).toHaveBeenCalledWith('en', 'games');
     expect(loadLocaleResourcesMock).toHaveBeenCalledWith('en', ['category']);
     expect(screen.getByTestId('category-page')).toBeInTheDocument();
   });
@@ -78,7 +78,7 @@ describe('default category route', () => {
     await expect(
       generateMetadata({ params: Promise.resolve({ id: 'missing' }), searchParams: Promise.resolve({}) }),
     ).resolves.toEqual({ title: 'Not Found' });
-    getLocalizedCategoryPageDataMock.mockResolvedValueOnce({ en: { category: null } } as never);
+    getCategoryPageDataMock.mockResolvedValueOnce({ category: null } as never);
     await expect(
       CategoryRoute({ params: Promise.resolve({ id: 'missing' }), searchParams: Promise.resolve({}) }),
     ).rejects.toThrow('NOT_FOUND');

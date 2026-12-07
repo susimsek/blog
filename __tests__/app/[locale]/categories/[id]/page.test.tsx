@@ -97,15 +97,11 @@ describe('App Route /[locale]/categories/[id]', () => {
     render(element);
 
     expect(categoryPageMock).toHaveBeenCalledWith({
-      contentByLocale: expect.objectContaining({
-        tr: expect.objectContaining({
-          category: { id: 'frontend', name: 'Frontend', color: '#fff' },
-          posts: [{ id: 'post-1', category: { id: 'frontend' } }],
-          layoutPosts: [{ id: 'post-1' }],
-          topics: [{ id: 'topic-1' }],
-          preFooterTopTopics: [{ id: 'topic-1' }],
-        }),
-      }),
+      category: { id: 'frontend', name: 'Frontend', color: '#fff' },
+      posts: [{ id: 'post-1', category: { id: 'frontend' } }],
+      layoutPosts: [{ id: 'post-1' }],
+      topics: [{ id: 'topic-1' }],
+      preFooterTopTopics: [{ id: 'topic-1' }],
     });
     expect(screen.getByTestId('category-page')).toBeInTheDocument();
   });

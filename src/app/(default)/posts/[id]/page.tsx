@@ -49,9 +49,10 @@ export async function generateMetadata({ params }: PageProps<'/posts/[id]'>): Pr
 export default async function PostRoute({ params }: Readonly<PageProps<'/posts/[id]'>>) {
   const { id } = await params;
   const contentByLocale = await getLocalizedPostPageData(id);
-  if (!contentByLocale[defaultLocale].post) {
+  const pageData = contentByLocale[defaultLocale];
+  if (!pageData.post) {
     notFound();
   }
 
-  return <PostPage contentByLocale={contentByLocale} />;
+  return <PostPage pageData={pageData} />;
 }

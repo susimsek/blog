@@ -23,7 +23,9 @@ const getLocalizedPostPageDataMock = jest.fn(async (_id: string) => ({
 }));
 const buildPageMetadataMock = jest.fn((metadata: unknown) => metadata);
 const buildNotFoundMetadataMock = jest.fn(() => ({ title: 'Not Found' }));
-const postPageMock = jest.fn(() => <div data-testid="post-page">Post page</div>);
+const postPageMock = jest.fn((_props: { pageData: Record<string, unknown> }) => (
+  <div data-testid="post-page">Post page</div>
+));
 
 jest.mock('next/navigation', () => ({ notFound: () => notFoundMock() }));
 jest.mock('@/lib/posts', () => ({
@@ -37,7 +39,10 @@ jest.mock('@/lib/metadata', () => ({
   buildNotFoundMetadata: () => buildNotFoundMetadataMock(),
   buildPageMetadata: (metadata: unknown) => buildPageMetadataMock(metadata),
 }));
-jest.mock('@/views/PostPage', () => ({ __esModule: true, default: () => postPageMock() }));
+jest.mock('@/views/PostPage', () => ({
+  __esModule: true,
+  default: (props: { pageData: Record<string, unknown> }) => postPageMock(props),
+}));
 
 import PostRoute, { generateMetadata, generateStaticParams } from '@/app/(default)/posts/[id]/page';
 
@@ -97,6 +102,9 @@ describe('default post route', () => {
     render(element);
 
     expect(getLocalizedPostPageDataMock).toHaveBeenCalledWith('post-1');
+    expect(postPageMock).toHaveBeenCalledWith({
+      pageData: expect.objectContaining({ post: { id: 'post-1', title: 'Post title' } }),
+    });
     expect(screen.getByTestId('post-page')).toBeInTheDocument();
   });
 });

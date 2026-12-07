@@ -5,7 +5,7 @@ import { getAllTopicIds, getTopicData } from '@/lib/posts';
 import { defaultLocale } from '@/i18n/settings';
 import { getServerTranslator } from '@/i18n/server';
 import { buildNotFoundMetadata, buildPageMetadata } from '@/lib/metadata';
-import { getLocalizedTopicPageData } from '@/lib/localizedPageData';
+import { getTopicPageData } from '@/lib/localizedPageData';
 
 type TopicRouteParams = { id: string };
 
@@ -39,10 +39,10 @@ export async function generateMetadata({ params }: PageProps<'/topics/[id]'>): P
 
 export default async function TopicRoute({ params }: Readonly<PageProps<'/topics/[id]'>>) {
   const { id } = await params;
-  const contentByLocale = await getLocalizedTopicPageData(id);
-  if (!contentByLocale[defaultLocale].topic) {
+  const pageData = await getTopicPageData(defaultLocale, id);
+  if (!pageData.topic) {
     notFound();
   }
 
-  return <TopicPage contentByLocale={contentByLocale} />;
+  return <TopicPage {...pageData} />;
 }

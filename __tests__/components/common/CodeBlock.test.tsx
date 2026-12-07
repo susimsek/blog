@@ -1,5 +1,5 @@
 import React from 'react';
-import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+import { render, screen, fireEvent, waitFor, act } from '@testing-library/react';
 import CodeBlock from '@/components/common/CodeBlock';
 
 Object.assign(navigator, {
@@ -242,6 +242,58 @@ describe('CodeBlock Component', () => {
     expect(screen.getByRole('code')).toHaveTextContent("const theme = 'forest';");
   });
 
+  it('waits until a code block approaches the viewport before loading syntax assets', async () => {
+    const previousDescriptor = Object.getOwnPropertyDescriptor(process.env, 'NODE_ENV');
+    const previousObserverDescriptor = Object.getOwnPropertyDescriptor(globalThis, 'IntersectionObserver');
+    let intersectionCallback: IntersectionObserverCallback | undefined;
+    const disconnect = jest.fn();
+    const observe = jest.fn();
+
+    Object.defineProperty(process.env, 'NODE_ENV', { value: 'production', configurable: true });
+    Object.defineProperty(globalThis, 'IntersectionObserver', {
+      configurable: true,
+      value: jest.fn((callback: IntersectionObserverCallback) => {
+        intersectionCallback = callback;
+        return { disconnect, observe };
+      }),
+    });
+
+    try {
+      const { container } = render(
+        <CodeBlock theme="light" t={mockTranslation} className="language-go">
+          {'package main\nfunc main() {}'}
+        </CodeBlock>,
+      );
+
+      expect(observe).toHaveBeenCalledWith(container.querySelector('.code-block-container'));
+      expect(container.querySelector('pre.language-go')).toBeInTheDocument();
+
+      act(() => {
+        intersectionCallback?.([{ isIntersecting: false } as IntersectionObserverEntry], {} as IntersectionObserver);
+      });
+      expect(container.querySelector('pre.language-go')).toBeInTheDocument();
+
+      act(() => {
+        intersectionCallback?.([{ isIntersecting: true } as IntersectionObserverEntry], {} as IntersectionObserver);
+      });
+
+      await waitFor(() => expect(container.querySelector('pre.language-go')).not.toBeInTheDocument());
+      expect(disconnect).toHaveBeenCalled();
+    } finally {
+      if (previousDescriptor) {
+        Object.defineProperty(process.env, 'NODE_ENV', previousDescriptor);
+      } else {
+        Object.defineProperty(process.env, 'NODE_ENV', { value: 'test', configurable: true });
+      }
+
+      if (previousObserverDescriptor) {
+        Object.defineProperty(globalThis, 'IntersectionObserver', previousObserverDescriptor);
+      } else {
+        Reflect.deleteProperty(globalThis, 'IntersectionObserver');
+      }
+    }
+  });
+
   it('normalizes complex children before copy and skips empty copy payloads', async () => {
     render(
       <CodeBlock theme="light" t={mockTranslation} className="language-javascript">
@@ -374,11 +426,13 @@ describe('CodeBlock Component', () => {
           {'{{- range .Values.items }}{{ . }}{{- end }}'}
         </CodeBlock>,
       );
-      const templateCode = document.querySelector('code.language-gotemplate') as HTMLElement;
       expect(screen.getByText('GOTEMPLATE')).toBeInTheDocument();
-      expect(templateCode).toHaveTextContent('{{- range .Values.items }}{{ . }}{{- end }}');
-      expect(templateCode.querySelectorAll('span.token')).toHaveLength(0);
-      expect(templateCode.style.color).toBe('rgb(55, 65, 81)');
+      await waitFor(() => {
+        const templateCode = document.querySelector('code.language-gotemplate') as HTMLElement;
+        expect(templateCode).toHaveTextContent('{{- range .Values.items }}{{ . }}{{- end }}');
+        expect(templateCode.querySelectorAll('span.token')).toHaveLength(0);
+        expect(templateCode.style.color).toBe('rgb(55, 65, 81)');
+      });
     } finally {
       if (previousDescriptor) {
         Object.defineProperty(process.env, 'NODE_ENV', previousDescriptor);
