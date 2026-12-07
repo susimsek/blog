@@ -155,8 +155,9 @@ it('counts supplementary characters as four UTF-8 bytes and does not trim FEFF',
 it('shows expired metadata and confirms deletion before updating the list', async () => {
   list.mockResolvedValueOnce([token]);
   remove.mockResolvedValueOnce(true);
-  renderPage('list');
+  const { container } = renderPage('list');
   expect(await screen.findByText('expired')).toBeInTheDocument();
+  expect(container.querySelector('.list-group')).not.toHaveClass('list-group-flush');
   expect(screen.getByText('expiredWarning')).toBeInTheDocument();
   expect(screen.getByRole('link', { name: 'Editor' })).toHaveAttribute('href', '/admin/settings/tokens/detail?id=1');
   expect(screen.getByRole('button', { name: 'delete' })).toHaveClass('btn-danger', 'btn-sm');
@@ -176,6 +177,44 @@ it('shows expired metadata and confirms deletion before updating the list', asyn
   expect(await screen.findByText('empty')).toBeInTheDocument();
 });
 
+it('uses the centered admin loading state and token-list actions', async () => {
+  list.mockReturnValueOnce(new Promise(() => {}));
+  const { container, unmount } = renderPage('list');
+
+  expect(screen.getByRole('status', { name: 'loading' })).toBeInTheDocument();
+  expect(container.querySelector('.admin-account-sessions-loading')).toContainElement(
+    screen.getByRole('status', { name: 'loading' }),
+  );
+  const backLink = screen.getByRole('link', { name: 'back' });
+  expect(backLink).toHaveClass('btn', 'admin-content-back-link');
+  expect(backLink.querySelector('[data-icon="arrow-left"]')).toBeInTheDocument();
+
+  unmount();
+  renderPage('list');
+  const createLink = await screen.findByRole('link', { name: 'create' });
+  expect(createLink).toHaveClass('btn-primary');
+  expect(createLink.querySelector('[data-icon="plus"]')).toBeInTheDocument();
+});
+
+it.each(['create', 'detail'] as const)(
+  'shows required token-name validation after the empty field loses focus in %s mode',
+  async mode => {
+    if (mode === 'detail') list.mockResolvedValueOnce([token]);
+    renderPage(mode, mode === 'detail' ? '1' : undefined);
+    const nameInput = await screen.findByLabelText('name');
+
+    fireEvent.change(nameInput, { target: { value: 'Temporary name' } });
+    fireEvent.change(nameInput, { target: { value: '' } });
+    fireEvent.blur(nameInput);
+
+    expect(nameInput).toHaveAttribute('aria-invalid', 'true');
+    expect(nameInput).toHaveAccessibleDescription('nameRequired');
+    expect(screen.getByText('nameRequired')).toBeVisible();
+    expect(create).not.toHaveBeenCalled();
+    expect(update).not.toHaveBeenCalled();
+  },
+);
+
 it('lists active tokens only when the API response includes revoked tokens', async () => {
   list.mockResolvedValueOnce([token, { ...token, id: 'revoked', name: 'Revoked token', revokedAt: '2021-02-01' }]);
   renderPage('list');
@@ -185,12 +224,13 @@ it('lists active tokens only when the API response includes revoked tokens', asy
   expect(screen.queryByText('revoked')).not.toBeInTheDocument();
 });
 
-it('creates with custom expiry and displays the secret only in memory with a separate MCP URL', async () => {
+it('creates with custom expiry and displays the secret in a theme-aware success panel', async () => {
   create.mockResolvedValueOnce({ token: 'test-secret', metadata: token });
   const writeText = jest.fn().mockResolvedValue(undefined);
   Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText } });
   const { unmount } = renderPage('create');
   await screen.findByLabelText('name');
+  expect(screen.getByLabelText('expiry')).toHaveClass('admin-personal-access-token-expiry-select');
   expect(screen.getByText('readPermission')).toBeInTheDocument();
   fireEvent.change(screen.getByLabelText('name'), { target: { value: ' Editor ' } });
   fireEvent.change(screen.getByLabelText('tokenDescription'), { target: { value: ' Publishing ' } });
@@ -221,11 +261,27 @@ it('creates with custom expiry and displays the secret only in memory with a sep
     expiresInDays: null,
     expiresAt: expectedExpiry,
   });
-  expect(screen.getByText(/\/api\/mcp/)).not.toHaveTextContent('test-secret');
+  expect(screen.queryByText(/\/api\/mcp/)).not.toBeInTheDocument();
   expect(globalThis.location.href).not.toContain('test-secret');
   expect(JSON.stringify(localStorage)).not.toContain('test-secret');
-  fireEvent.click(screen.getByRole('button', { name: 'copy' }));
+  const secretAlert = screen.getByRole('alert');
+  expect(secretAlert).toHaveClass('alert-success', 'admin-personal-access-token-secret-alert');
+  expect(secretAlert).toHaveClass('p-4', 'p-md-5');
+  expect(screen.getByLabelText('secret').closest('.input-group')).toBeInTheDocument();
+  const copyButton = screen.getByRole('button', { name: 'copy' });
+  expect(copyButton).toHaveClass('admin-personal-access-token-copy-button');
+  expect(copyButton).not.toHaveClass('btn-light', 'btn-dark');
+  fireEvent.mouseOver(copyButton);
+  expect(await screen.findByRole('tooltip')).toHaveTextContent('copy');
+  fireEvent.click(copyButton);
   await waitFor(() => expect(writeText).toHaveBeenCalledWith('test-secret'));
+  const copiedButton = await screen.findByRole('button', { name: 'copied' });
+  expect(copiedButton.querySelector('[data-icon="check"]')).toBeInTheDocument();
+  expect(await screen.findByRole('tooltip')).toHaveTextContent('copied');
+  await waitFor(
+    () => expect(screen.getByRole('button', { name: 'copy' }).querySelector('[data-icon="copy"]')).toBeInTheDocument(),
+    { timeout: 2500 },
+  );
   expect(screen.queryByRole('button', { name: 'create' })).not.toBeInTheDocument();
   unmount();
   renderPage('create');
@@ -330,6 +386,10 @@ it('directs expiration changes from edit mode to regeneration without saving met
   list.mockResolvedValueOnce([token]);
   renderPage('detail', '1');
   await screen.findByLabelText('name');
+  expect(screen.getByText('regenerateEntryWarning').closest('.alert')).toHaveClass(
+    'alert-warning',
+    'admin-personal-access-token-warning-alert',
+  );
   expect(screen.getByRole('button', { name: 'regenerate' })).toHaveClass('btn-danger');
   expect(screen.getByRole('link', { name: 'cancel' })).toHaveAttribute('href', '/admin/settings/tokens');
   fireEvent.change(screen.getByLabelText('name'), { target: { value: 'Unsaved' } });
@@ -416,6 +476,10 @@ it('warns before regeneration, allows cancellation, and shows the replacement se
   const { unmount } = renderPage('detail', '1');
   fireEvent.click(await screen.findByRole('button', { name: 'regenerate' }));
   expect(screen.getByText('regenerateWarning')).toBeVisible();
+  expect(screen.getByText('regenerateWarning').closest('.alert')).toHaveClass(
+    'alert-warning',
+    'admin-personal-access-token-warning-alert',
+  );
   expect(screen.queryByLabelText('write')).not.toBeInTheDocument();
   expect(screen.queryByLabelText('name')).not.toBeInTheDocument();
   fireEvent.click(screen.getByRole('button', { name: 'cancel' }));
@@ -429,7 +493,7 @@ it('warns before regeneration, allows cancellation, and shows the replacement se
   expect(regenerate).toHaveBeenCalledWith('1', { noExpiration: true, expiresInDays: null });
   expect(globalThis.location.href).not.toContain('new-secret');
   expect(JSON.stringify(localStorage)).not.toContain('new-secret');
-  expect(screen.getByText(/\/api\/mcp/)).not.toHaveTextContent('new-secret');
+  expect(screen.queryByText(/\/api\/mcp/)).not.toBeInTheDocument();
   fireEvent.click(screen.getByRole('button', { name: 'done' }));
   expect(screen.queryByDisplayValue('new-secret')).not.toBeInTheDocument();
   expect(screen.getByLabelText('write')).toBeChecked();

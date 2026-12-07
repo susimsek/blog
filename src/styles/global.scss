@@ -11059,8 +11059,71 @@ label {
   fill: currentColor;
 }
 
+.admin-personal-access-token-expiry .admin-personal-access-token-expiry-select {
+  appearance: auto;
+  -webkit-appearance: menulist;
+  -moz-appearance: menulist;
+  background-image: none;
+}
+
 .admin-personal-access-token-status-warning {
   color: color-mix(in srgb, var(--text-color) 78%, var(--warning-bg) 22%);
+}
+
+.alert-warning.admin-personal-access-token-warning-alert {
+  --bs-alert-color: var(--text-color);
+  --bs-alert-bg: color-mix(in srgb, var(--warning-bg) 14%, var(--main-bg) 86%);
+  --bs-alert-border-color: color-mix(in srgb, var(--warning-bg) 44%, var(--border-color) 56%);
+  background-color: color-mix(in srgb, var(--warning-bg) 14%, var(--main-bg) 86%);
+  border-color: color-mix(in srgb, var(--warning-bg) 44%, var(--border-color) 56%);
+  color: var(--text-color);
+}
+
+.admin-personal-access-token-warning-icon {
+  color: color-mix(in srgb, var(--text-color) 78%, var(--warning-bg) 22%);
+}
+
+.alert.admin-personal-access-token-secret-alert {
+  --bs-alert-color: var(--text-color);
+  --bs-alert-bg: color-mix(in srgb, var(--success-bg) 14%, var(--main-bg) 86%);
+  --bs-alert-border-color: color-mix(in srgb, var(--success-bg) 44%, var(--border-color) 56%);
+  background-color: color-mix(in srgb, var(--success-bg) 14%, var(--main-bg) 86%);
+  border-color: color-mix(in srgb, var(--success-bg) 44%, var(--border-color) 56%);
+  color: var(--text-color);
+}
+
+.alert.admin-personal-access-token-secret-alert:hover {
+  background-color: color-mix(in srgb, var(--success-bg) 18%, var(--main-bg) 82%);
+  border-color: color-mix(in srgb, var(--success-bg) 50%, var(--border-color) 50%);
+}
+
+.admin-personal-access-token-secret-icon {
+  color: var(--success-text);
+  flex: 0 0 auto;
+}
+
+.admin-personal-access-token-secret-content,
+.admin-personal-access-token-secret-alert .input-group {
+  min-width: 0;
+}
+
+.admin-personal-access-token-secret-input {
+  min-width: 0;
+  color: var(--text-color);
+  background-color: var(--main-bg);
+  border-color: color-mix(in srgb, var(--border-color) 88%, var(--text-color) 12%);
+}
+
+.admin-personal-access-token-copy-button {
+  --bs-btn-color: var(--text-color);
+  --bs-btn-bg: color-mix(in srgb, var(--main-bg) 90%, var(--dropdown-hover-bg) 10%);
+  --bs-btn-border-color: color-mix(in srgb, var(--border-color) 88%, var(--text-color) 12%);
+  --bs-btn-hover-color: var(--text-color);
+  --bs-btn-hover-bg: var(--dropdown-hover-bg);
+  --bs-btn-hover-border-color: color-mix(in srgb, var(--border-color) 70%, var(--text-color) 30%);
+  --bs-btn-active-color: var(--text-color);
+  --bs-btn-active-bg: color-mix(in srgb, var(--dropdown-hover-bg) 72%, var(--main-bg) 28%);
+  --bs-btn-active-border-color: color-mix(in srgb, var(--border-color) 62%, var(--text-color) 38%);
 }
 
 .admin-personal-access-token-delete-modal {

@@ -1,17 +1,26 @@
 'use client';
 
 import React, { useCallback, useEffect, useState } from 'react';
-import { Alert, Badge, Button, Form, Modal, Spinner } from 'react-bootstrap';
+import { Alert, Badge, Button, Form, InputGroup, Modal, OverlayTrigger, Spinner, Tooltip } from 'react-bootstrap';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { faCopy, faRotate, faTrash, faTriangleExclamation } from '@fortawesome/free-solid-svg-icons';
+import {
+  faArrowLeft,
+  faBell,
+  faCheck,
+  faCopy,
+  faPlus,
+  faRotate,
+  faTrash,
+  faTriangleExclamation,
+} from '@fortawesome/free-solid-svg-icons';
 import DatePicker from 'react-datepicker';
 import { format, isValid, parse } from 'date-fns';
 import { enUS } from 'date-fns/locale/en-US';
 import { tr } from 'date-fns/locale/tr';
 import 'react-datepicker/dist/react-datepicker.css';
+import AdminLoadingState from '@/components/admin/AdminLoadingState';
 import Link from '@/components/common/Link';
 import { isAdminSessionError } from '@/lib/admin-api/core';
-import { withBasePath } from '@/lib/basePath';
 import {
   createPersonalAccessToken,
   deletePersonalAccessToken,
@@ -87,16 +96,17 @@ export default function AdminPersonalAccessTokens({
   const [customDate, setCustomDate] = useState<Date | null>(null);
   const [secret, setSecret] = useState('');
   const [copied, setCopied] = useState(false);
-  const [mcpUrl, setMcpUrl] = useState('');
   const [now, setNow] = useState(0);
   const [deleted, setDeleted] = useState(false);
   const [submitted, setSubmitted] = useState(false);
+  const [nameTouched, setNameTouched] = useState(false);
   const [dateTouched, setDateTouched] = useState(false);
   const [rawDateInvalid, setRawDateInvalid] = useState(false);
   const [savedId, setSavedId] = useState<string | null>(null);
   const [regeneratingId, setRegeneratingId] = useState<string | null>(null);
   const nameBytes = new Blob([name.trim()]).size;
   const nameError = !name.trim() ? 'nameRequired' : nameBytes > 100 ? 'nameTooLong' : '';
+  const nameInvalid = (submitted || nameTouched) && !!nameError;
   const normalizedDescription = description.replace(/^\p{White_Space}+|\p{White_Space}+$/gu, '');
   const descriptionTooLong = new Blob([normalizedDescription]).size > DESCRIPTION_BYTE_LIMIT;
   const days = Number(preset);
@@ -135,8 +145,6 @@ export default function AdminPersonalAccessTokens({
 
   useEffect(() => {
     let active = true;
-    const base = process.env.NEXT_PUBLIC_API_BASE_URL?.trim().replace(/\/+$/, '');
-    setMcpUrl(base ? `${base}/api/mcp` : new URL(withBasePath('/api/mcp'), globalThis.location.origin).href);
     const clock = globalThis.setInterval(() => setNow(Date.now()), 60000);
     void listPersonalAccessTokens()
       .then(items => {
@@ -162,6 +170,12 @@ export default function AdminPersonalAccessTokens({
       globalThis.clearInterval(clock);
     };
   }, [mode, tokenId, onSessionExpired, text]);
+
+  useEffect(() => {
+    if (!copied) return;
+    const timeout = globalThis.setTimeout(() => setCopied(false), 1800);
+    return () => globalThis.clearTimeout(timeout);
+  }, [copied]);
 
   async function create(event: React.FormEvent, submittedAt: number) {
     event.preventDefault();
@@ -247,6 +261,7 @@ export default function AdminPersonalAccessTokens({
       setDescription(updated.description ?? '');
       setWrite(updated.scopes.includes('content:write'));
       setSubmitted(false);
+      setNameTouched(false);
       setSavedId(detail.id);
     } catch (reason) {
       if (isAdminSessionError(reason)) onSessionExpired();
@@ -274,6 +289,7 @@ export default function AdminPersonalAccessTokens({
     setCustomDate(null);
     setRawDateInvalid(false);
     setSubmitted(false);
+    setNameTouched(false);
     setDateTouched(false);
     setError('');
     setSavedId(null);
@@ -282,7 +298,13 @@ export default function AdminPersonalAccessTokens({
   return (
     <section aria-labelledby="personal-access-tokens-title">
       <p>
-        <Link href={mode === 'list' ? '/admin/settings/security' : LIST_PATH}>{text('back')}</Link>
+        <Link
+          href={mode === 'list' ? '/admin/settings/security' : LIST_PATH}
+          className="btn btn-sm admin-content-back-link"
+        >
+          <FontAwesomeIcon icon={faArrowLeft} className="me-2" />
+          {text('back')}
+        </Link>
       </p>
       <div className="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
         <h3 className="admin-dashboard-panel-title mb-0" id="personal-access-tokens-title">
@@ -290,6 +312,7 @@ export default function AdminPersonalAccessTokens({
         </h3>
         {mode === 'list' && tokens && tokens.length < LIMIT ? (
           <Link className="btn btn-primary" href={`${LIST_PATH}/new`}>
+            <FontAwesomeIcon icon={faPlus} className="me-2" />
             {text('create')}
           </Link>
         ) : null}
@@ -300,15 +323,21 @@ export default function AdminPersonalAccessTokens({
           {error}
         </Alert>
       ) : null}
-      {!tokens && !error ? <Spinner animation="border" size="sm" aria-label={text('loading')} /> : null}
+      {!tokens && !error ? (
+        <div className="admin-account-sessions-loading">
+          <AdminLoadingState className="admin-loading-stack" ariaLabel={text('loading')} />
+        </div>
+      ) : null}
       {mode !== 'detail' && tokens && tokens.length >= LIMIT && !secret ? (
-        <Alert variant="warning">{text('limit')}</Alert>
+        <Alert variant="warning" className="admin-personal-access-token-warning-alert">
+          {text('limit')}
+        </Alert>
       ) : null}
       {mode === 'list' && tokens ? (
         tokens.length === 0 ? (
-          <p>{text('empty')}</p>
+          <p className="small theme-text-muted mb-0">{text('empty')}</p>
         ) : (
-          <div className="list-group list-group-flush">
+          <div className="list-group">
             {tokens.map(token => {
               const expired = token.expiresAt !== null && Date.parse(token.expiresAt) <= now;
               return (
@@ -391,10 +420,13 @@ export default function AdminPersonalAccessTokens({
             ) : null}
             <Form className="mt-3" noValidate onSubmit={event => void save(event)}>
               <fieldset disabled={busy}>
-                <Alert variant="warning" className="mb-3 px-4 py-3 lh-base">
+                <Alert variant="warning" className="admin-personal-access-token-warning-alert mb-3 px-4 py-3 lh-base">
                   <div className="d-flex flex-column flex-lg-row align-items-lg-center justify-content-between gap-3">
                     <div>
-                      <FontAwesomeIcon icon={faTriangleExclamation} className="me-2" style={{ color: 'inherit' }} />
+                      <FontAwesomeIcon
+                        icon={faTriangleExclamation}
+                        className="me-2 admin-personal-access-token-warning-icon"
+                      />
                       {text(detail.revokedAt ? 'expiryRevoked' : 'regenerateEntryWarning')}
                     </div>
                     {!detail.revokedAt ? (
@@ -413,15 +445,16 @@ export default function AdminPersonalAccessTokens({
                     required
                     maxLength={100}
                     value={name}
-                    isInvalid={submitted && !!nameError}
-                    aria-invalid={submitted && !!nameError}
+                    isInvalid={nameInvalid}
+                    aria-invalid={nameInvalid}
                     aria-describedby="personal-token-edit-name-error"
                     onChange={event => setName(event.target.value)}
+                    onBlur={() => setNameTouched(true)}
                   />
                   <Form.Control.Feedback
                     id="personal-token-edit-name-error"
                     type="invalid"
-                    className={submitted && nameError ? 'd-block' : ''}
+                    className={nameInvalid ? 'd-block' : ''}
                   >
                     {nameError ? text(nameError) : ''}
                   </Form.Control.Feedback>
@@ -522,14 +555,20 @@ export default function AdminPersonalAccessTokens({
               <dd>{detail.lastUsedAt ? formatDate(detail.lastUsedAt) : text('never')}</dd>
             </dl>
             {!detail.expiresAt ? (
-              <Alert variant="warning">
-                <FontAwesomeIcon icon={faTriangleExclamation} className="me-2" style={{ color: 'inherit' }} />
+              <Alert variant="warning" className="admin-personal-access-token-warning-alert">
+                <FontAwesomeIcon
+                  icon={faTriangleExclamation}
+                  className="me-2 admin-personal-access-token-warning-icon"
+                />
                 {text('noExpirationWarning')}
               </Alert>
             ) : null}
             {detail.expiresAt && Date.parse(detail.expiresAt) <= now ? (
-              <Alert variant="warning">
-                <FontAwesomeIcon icon={faTriangleExclamation} className="me-2" style={{ color: 'inherit' }} />
+              <Alert variant="warning" className="admin-personal-access-token-warning-alert">
+                <FontAwesomeIcon
+                  icon={faTriangleExclamation}
+                  className="me-2 admin-personal-access-token-warning-icon"
+                />
                 {text('expiredWarning')}
               </Alert>
             ) : null}
@@ -549,21 +588,53 @@ export default function AdminPersonalAccessTokens({
             </div>
           </div>
         ) : !detail ? (
-          <Alert variant={deleted ? 'success' : 'warning'}>{text(deleted ? 'deleted' : 'notFound')}</Alert>
+          <Alert variant={deleted ? 'success' : 'warning'} className="admin-personal-access-token-warning-alert">
+            {text(deleted ? 'deleted' : 'notFound')}
+          </Alert>
         ) : null
       ) : null}
       {secret ? (
-        <Alert variant="warning">
-          <p>{text('showOnce')}</p>
-          <Form.Label htmlFor="personal-token-secret">{text('secret')}</Form.Label>
-          <Form.Control id="personal-token-secret" readOnly value={secret} />
-          <Button className="mt-2" variant="outline-dark" onClick={() => void copy()}>
-            <FontAwesomeIcon icon={faCopy} className="me-2" />
-            {text(copied ? 'copied' : 'copy')}
-          </Button>
-          <div className="mt-3">
-            <strong>{text('mcpUrl')}</strong>
-            <div className="text-break">{mcpUrl}</div>
+        <Alert variant="success" className="admin-personal-access-token-secret-alert p-4 p-md-5">
+          <div className="d-flex align-items-start gap-3">
+            <FontAwesomeIcon
+              icon={faBell}
+              className="admin-personal-access-token-secret-icon mt-1"
+              aria-hidden="true"
+            />
+            <div className="flex-grow-1 admin-personal-access-token-secret-content">
+              <p className="fw-semibold mb-4" role="status">
+                {text('showOnce')}
+              </p>
+              <Form.Label className="visually-hidden" htmlFor="personal-token-secret">
+                {text('secret')}
+              </Form.Label>
+              <InputGroup>
+                <Form.Control
+                  id="personal-token-secret"
+                  className="font-monospace admin-personal-access-token-secret-input"
+                  readOnly
+                  value={secret}
+                  aria-label={text('secret')}
+                />
+                <OverlayTrigger
+                  placement="top"
+                  trigger={['hover', 'focus']}
+                  overlay={
+                    <Tooltip id="personal-access-token-copy-tooltip">{text(copied ? 'copied' : 'copy')}</Tooltip>
+                  }
+                >
+                  <Button
+                    type="button"
+                    className="admin-personal-access-token-copy-button"
+                    aria-label={text(copied ? 'copied' : 'copy')}
+                    aria-live="polite"
+                    onClick={() => void copy()}
+                  >
+                    <FontAwesomeIcon icon={copied ? faCheck : faCopy} aria-hidden="true" />
+                  </Button>
+                </OverlayTrigger>
+              </InputGroup>
+            </div>
           </div>
           {mode === 'detail' ? (
             <Button
@@ -585,8 +656,11 @@ export default function AdminPersonalAccessTokens({
             {isRegenerating ? (
               <>
                 <h4>{text('regenerate')}</h4>
-                <Alert variant="warning" className="mb-3 px-4 py-3 lh-base">
-                  <FontAwesomeIcon icon={faTriangleExclamation} className="me-2" style={{ color: 'inherit' }} />
+                <Alert variant="warning" className="admin-personal-access-token-warning-alert mb-3 px-4 py-3 lh-base">
+                  <FontAwesomeIcon
+                    icon={faTriangleExclamation}
+                    className="me-2 admin-personal-access-token-warning-icon"
+                  />
                   {text('regenerateWarning')}
                 </Alert>
               </>
@@ -598,15 +672,16 @@ export default function AdminPersonalAccessTokens({
                     required
                     maxLength={100}
                     value={name}
-                    isInvalid={submitted && !!nameError}
-                    aria-invalid={submitted && !!nameError}
+                    isInvalid={nameInvalid}
+                    aria-invalid={nameInvalid}
                     aria-describedby="personal-token-name-error"
                     onChange={event => setName(event.target.value)}
+                    onBlur={() => setNameTouched(true)}
                   />
                   <Form.Control.Feedback
                     id="personal-token-name-error"
                     type="invalid"
-                    className={submitted && nameError ? 'd-block' : ''}
+                    className={nameInvalid ? 'd-block' : ''}
                   >
                     {nameError ? text(nameError) : ''}
                   </Form.Control.Feedback>
@@ -644,7 +719,11 @@ export default function AdminPersonalAccessTokens({
                 controlId="personal-token-expiry"
               >
                 <Form.Label>{text('expiry')}</Form.Label>
-                <Form.Select value={preset} onChange={event => setPreset(event.target.value)}>
+                <Form.Select
+                  className="admin-personal-access-token-expiry-select"
+                  value={preset}
+                  onChange={event => setPreset(event.target.value)}
+                >
                   {[7, 30, 60, 90].map(value => (
                     <option key={value} value={value}>
                       {value} {text('days')} ({presetExpiryDate(value)})
@@ -719,8 +798,11 @@ export default function AdminPersonalAccessTokens({
               ) : null}
             </div>
             {preset === 'never' ? (
-              <Alert variant="warning">
-                <FontAwesomeIcon icon={faTriangleExclamation} className="me-2" style={{ color: 'inherit' }} />
+              <Alert variant="warning" className="admin-personal-access-token-warning-alert">
+                <FontAwesomeIcon
+                  icon={faTriangleExclamation}
+                  className="me-2 admin-personal-access-token-warning-icon"
+                />
                 {text('noExpirationWarning')}
               </Alert>
             ) : null}
@@ -762,6 +844,7 @@ export default function AdminPersonalAccessTokens({
                     setRegeneratingId(null);
                     setError('');
                     setSubmitted(false);
+                    setNameTouched(false);
                   }}
                 >
                   {text('cancel')}
