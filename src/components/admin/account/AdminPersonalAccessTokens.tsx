@@ -73,6 +73,60 @@ type Props = {
   onSessionExpired: () => void;
 };
 
+function TokenScopes({
+  idPrefix,
+  write,
+  onWriteChange,
+  text,
+}: Readonly<{
+  idPrefix: string;
+  write: boolean;
+  onWriteChange: (value: boolean) => void;
+  text: (key: string) => string;
+}>) {
+  return (
+    <fieldset className="mb-4">
+      <legend className="h5 mb-2">{text('permissions')}</legend>
+      <p className="theme-text-muted mb-3">{text('permissionHelp')}</p>
+      <div className="list-group">
+        <div className="list-group-item py-3">
+          <div className="row g-2 align-items-center">
+            <div className="col-md-5">
+              <Form.Check
+                id={`${idPrefix}-read`}
+                label="content:read"
+                checked
+                disabled
+                aria-describedby={`${idPrefix}-read-description`}
+              />
+            </div>
+            <div id={`${idPrefix}-read-description`} className="col-md-7 theme-text-muted">
+              {text('readPermission')}
+            </div>
+          </div>
+        </div>
+        <div className="list-group-item py-3">
+          <div className="row g-2 align-items-center">
+            <div className="col-md-5">
+              <Form.Check
+                id={`${idPrefix}-write`}
+                label="content:write"
+                aria-label={text('write')}
+                aria-describedby={`${idPrefix}-write-description`}
+                checked={write}
+                onChange={event => onWriteChange(event.target.checked)}
+              />
+            </div>
+            <div id={`${idPrefix}-write-description`} className="col-md-7 theme-text-muted">
+              {text('write')}
+            </div>
+          </div>
+        </div>
+      </div>
+    </fieldset>
+  );
+}
+
 export default function AdminPersonalAccessTokens({
   t,
   formatDate,
@@ -513,17 +567,7 @@ export default function AdminPersonalAccessTokens({
                     )}
                   </div>
                 </div>
-                <div className="mb-3">
-                  <h4 className="h5">{text('permissions')}</h4>
-                  <p className="theme-text-muted">{text('permissionHelp')}</p>
-                  <p>{text('readPermission')}</p>
-                  <Form.Check
-                    id="personal-token-edit-write"
-                    label={text('write')}
-                    checked={write}
-                    onChange={event => setWrite(event.target.checked)}
-                  />
-                </div>
+                <TokenScopes idPrefix="personal-token-edit" write={write} onWriteChange={setWrite} text={text} />
                 <div className="d-flex flex-wrap gap-2">
                   <Button type="submit" variant="primary" disabled={busy || !hasChanges}>
                     {busy ? (
@@ -812,17 +856,7 @@ export default function AdminPersonalAccessTokens({
               </p>
             ) : null}
             {!isRegenerating ? (
-              <div className="mb-3">
-                <h4 className="h5">{text('permissions')}</h4>
-                <p className="theme-text-muted">{text('permissionHelp')}</p>
-                <p>{text('readPermission')}</p>
-                <Form.Check
-                  id="personal-token-write"
-                  label={text('write')}
-                  checked={write}
-                  onChange={event => setWrite(event.target.checked)}
-                />
-              </div>
+              <TokenScopes idPrefix="personal-token" write={write} onWriteChange={setWrite} text={text} />
             ) : null}
             <div className="d-flex flex-wrap gap-2">
               <Button type="submit" variant={isRegenerating ? 'danger' : 'primary'} disabled={busy}>

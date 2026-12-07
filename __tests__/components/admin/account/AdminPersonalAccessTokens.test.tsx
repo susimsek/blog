@@ -232,6 +232,15 @@ it('creates with custom expiry and displays the secret in a theme-aware success 
   await screen.findByLabelText('name');
   expect(screen.getByLabelText('expiry')).toHaveClass('admin-personal-access-token-expiry-select');
   expect(screen.getByText('readPermission')).toBeInTheDocument();
+  const createScopes = screen.getByRole('group', { name: 'permissions' });
+  expect(within(createScopes).getByRole('checkbox', { name: 'content:read' })).toBeChecked();
+  expect(within(createScopes).getByRole('checkbox', { name: 'content:read' })).toBeDisabled();
+  expect(within(createScopes).getByRole('checkbox', { name: 'content:read' })).toHaveAccessibleDescription(
+    'readPermission',
+  );
+  expect(within(createScopes).getByText('content:write')).toBeInTheDocument();
+  expect(within(createScopes).getByRole('checkbox', { name: 'write' })).not.toBeChecked();
+  expect(createScopes.querySelectorAll('.list-group-item')).toHaveLength(2);
   fireEvent.change(screen.getByLabelText('name'), { target: { value: ' Editor ' } });
   fireEvent.change(screen.getByLabelText('tokenDescription'), { target: { value: ' Publishing ' } });
   fireEvent.change(screen.getByLabelText('expiry'), { target: { value: 'custom' } });
@@ -367,6 +376,10 @@ it('edits name, description, and write permission without redisplaying the secre
   expect(screen.queryByLabelText('expiresAt')).not.toBeInTheDocument();
   expect(screen.getByText(/expiryDatePrefix 2021-01-01/)).toBeInTheDocument();
   expect(screen.getByRole('button', { name: 'expiryRegenerateLink' })).toBeInTheDocument();
+  const editScopes = screen.getByRole('group', { name: 'permissions' });
+  expect(within(editScopes).getByRole('checkbox', { name: 'content:read' })).toBeDisabled();
+  expect(within(editScopes).getByText('content:write')).toBeInTheDocument();
+  expect(editScopes.querySelectorAll('.list-group-item')).toHaveLength(2);
   expect(screen.getByLabelText('write')).toBeChecked();
   expect(screen.queryByLabelText('secret')).not.toBeInTheDocument();
   fireEvent.change(screen.getByLabelText('name'), { target: { value: ' Updated ' } });
