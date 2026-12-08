@@ -150,11 +150,15 @@ curl --fail -sS http://localhost:8083/connectors/orders-connector/status
   &#x3C;dependencies>
     &#x3C;dependency>
       &#x3C;groupId>org.springframework.boot&#x3C;/groupId>
-      &#x3C;artifactId>spring-boot-starter&#x3C;/artifactId>
+      &#x3C;artifactId>spring-boot-starter-web&#x3C;/artifactId>
     &#x3C;/dependency>
     &#x3C;dependency>
       &#x3C;groupId>org.springframework.kafka&#x3C;/groupId>
       &#x3C;artifactId>spring-kafka&#x3C;/artifactId>
+    &#x3C;/dependency>
+    &#x3C;dependency>
+      &#x3C;groupId>org.springframework.boot&#x3C;/groupId>
+      &#x3C;artifactId>spring-boot-starter-json&#x3C;/artifactId>
     &#x3C;/dependency>
   &#x3C;/dependencies>
   &#x3C;build>
@@ -170,35 +174,87 @@ curl --fail -sS http://localhost:8083/connectors/orders-connector/status
 <p>Create <code>src/main/java/example/CdcApplication.java</code>:</p>
 <pre><code class="language-java">package example;
 
-import org.apache.kafka.clients.consumer.ConsumerRecord;
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
-import org.springframework.kafka.annotation.KafkaListener;
 
 @SpringBootApplication
 public class CdcApplication {
     public static void main(String[] args) {
         SpringApplication.run(CdcApplication.class, args);
     }
-
-    @KafkaListener(topics = "shop.public.orders", groupId = "orders-demo")
-    public void onChange(ConsumerRecord&#x3C;String, String> record) {
-        System.out.printf("key=%s value=%s%n", record.key(), record.value());
-    }
 }
 </code></pre>
-<p>Create <code>src/main/resources/application.properties</code>:</p>
-<pre><code class="language-properties">spring.kafka.bootstrap-servers=kafka:9092
-spring.kafka.consumer.auto-offset-reset=earliest
-spring.kafka.consumer.key-deserializer=org.apache.kafka.common.serialization.StringDeserializer
-spring.kafka.consumer.value-deserializer=org.apache.kafka.common.serialization.StringDeserializer
+<p>Create the listener in <code>src/main/java/example/listener/OrderChangeListener.java</code>:</p>
+<pre><code class="language-java">package example.listener;
+
+import example.model.OrderChange;
+import org.apache.kafka.clients.consumer.ConsumerRecord;
+import org.springframework.kafka.annotation.KafkaListener;
+import org.springframework.stereotype.Component;
+
+@Component
+public class OrderChangeListener {
+    @KafkaListener(topics = "shop.public.orders", groupId = "orders-demo")
+    public void onChange(ConsumerRecord&#x3C;String, OrderChange> record) {
+        OrderChange change = record.value();
+        if (change == null) {
+            System.out.printf("key=%s tombstone%n", record.key());
+            return;
+        }
+        System.out.printf("key=%s op=%s before=%s after=%s%n",
+                record.key(), change.op(), change.before(), change.after());
+    }
+
+}
 </code></pre>
+<p>Create the model files in <code>src/main/java/example/model</code>:</p>
+<pre><code class="language-java">package example.model;
+
+import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
+
+@JsonIgnoreProperties(ignoreUnknown = true)
+public record Order(Integer id, String status) {}
+</code></pre>
+<pre><code class="language-java">package example.model;
+
+import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
+
+@JsonIgnoreProperties(ignoreUnknown = true)
+public record OrderChange(Order before, Order after, Operation op) {}
+</code></pre>
+<pre><code class="language-java">package example.model;
+
+import com.fasterxml.jackson.annotation.JsonProperty;
+
+public enum Operation {
+    @JsonProperty("r") READ,
+    @JsonProperty("c") CREATE,
+    @JsonProperty("u") UPDATE,
+    @JsonProperty("d") DELETE,
+    @JsonProperty("t") TRUNCATE,
+    @JsonProperty("m") MESSAGE
+}
+</code></pre>
+<p>Create <code>src/main/resources/application.yml</code>:</p>
+<pre><code class="language-yaml">spring:
+  kafka:
+    bootstrap-servers: kafka:9092
+    consumer:
+      auto-offset-reset: earliest
+      key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+      value-deserializer: org.springframework.kafka.support.serializer.JsonDeserializer
+      properties:
+        spring.json.value.default.type: example.model.OrderChange
+        spring.json.use.type.headers: false
+        spring.json.trusted.packages: example.model
+</code></pre>
+<p>Spring Kafka's JSON deserializer maps the Debezium envelope to <code>OrderChange</code>; <code>Order</code> models this table's columns. <code>Operation</code> maps Debezium's wire codes to readable enum constants, including truncate and message events. An unknown code fails deserialization instead of being silently accepted; plan error handling and schema evolution for production. The key remains JSON text, and unknown envelope fields such as <code>source</code> are ignored. These models are specific to the emitted schema, not universal Debezium models. See <a href="https://debezium.io/documentation/reference/3.3/connectors/postgresql.html">Debezium's event fields</a> and <a href="https://docs.spring.io/spring-kafka/reference/kafka/serdes.html">Spring Kafka JSON serialization</a>.</p>
 <p>Run the consumer in a second terminal, from the demo directory:</p>
 <pre><code class="language-bash">docker run --rm --network "${CDC_PROJECT}_default" \
   -v "$PWD:/app" -w /app maven:3.9-eclipse-temurin-17 \
   mvn spring-boot:run
 </code></pre>
-<p>After dependencies download and the listener joins the group, expect a JSON record with <code>"op":"r"</code> and <code>"after":{"id":1,"status":"NEW"}</code>. <code>r</code> is the snapshot read. JSON field order and additional fields can differ. <code>earliest</code> applies only when the group has no valid committed offset; restarting the same group does not necessarily replay the snapshot. A fresh group or an intentional offset reset can replay retained records.</p>
+<p>After dependencies download and the listener joins the group, expect <code>op=READ</code> and <code>after=Order[id=1, status=NEW]</code>. <code>READ</code> represents a snapshot read. <code>earliest</code> applies only when the group has no valid committed offset; restarting the same group does not necessarily replay the snapshot. A fresh group or an intentional offset reset can replay retained records.</p>
 <h2>🧪 Step 5: Observe Updates and Deletes</h2>
 <p>In the first terminal, run:</p>
 <pre><code class="language-bash">docker compose -p "$CDC_PROJECT" exec -T postgres psql -U postgres -d appdb &#x3C;&#x3C;'SQL'
@@ -206,8 +262,8 @@ UPDATE public.orders SET status = 'PAID' WHERE id = 1;
 DELETE FROM public.orders WHERE id = 1;
 SQL
 </code></pre>
-<p>The consumer should print an update with <code>"op":"u"</code> and a delete with <code>"op":"d"</code>, followed by a separate record with the same key and a null value. That null is a Kafka tombstone, not an empty JSON object. The listener accepts <code>ConsumerRecord</code> directly so it can inspect both key and null value; see <a href="https://docs.spring.io/spring-kafka/reference/kafka/tombstones.html">Spring Kafka's tombstone documentation</a>. PostgreSQL's default replica identity normally supplies only the key in the delete's <code>before</code> image; configure and evaluate <code>REPLICA IDENTITY FULL</code> if your use case requires other old column values.</p>
-<p>For a new row, <code>INSERT INTO public.orders VALUES (2, 'NEW');</code> produces an <code>op</code> of <code>c</code>. A rollback does not produce a committed row change for the consumer. The demo prints raw records; a real consumer should parse and validate the envelope, handle schema changes and nulls, and apply its business logic explicitly.</p>
+<p>The consumer should print an update with <code>op=UPDATE</code> and a delete with <code>op=DELETE</code>, followed by a separate <code>tombstone</code> record with the same key. The listener accepts <code>ConsumerRecord</code> directly so it can inspect both key and null value; see <a href="https://docs.spring.io/spring-kafka/reference/kafka/tombstones.html">Spring Kafka's tombstone documentation</a>. PostgreSQL's default replica identity normally supplies only the key in the delete's <code>before</code> image; configure and evaluate <code>REPLICA IDENTITY FULL</code> if your use case requires other old column values.</p>
+<p>For a new row, <code>INSERT INTO public.orders VALUES (2, 'NEW');</code> produces <code>op=CREATE</code>. A rollback does not produce a committed row change for the consumer. A real consumer should validate events, handle deserialization errors and schema changes, and apply its business logic explicitly.</p>
 <h2>🛠️ Step 6: Understand Recovery and Clean Up</h2>
 <p>CDC is not automatically exactly-once business processing. A connector or consumer can replay records after failures or offset resets; snapshots can also emit existing rows again when deliberately reinitialized. Make downstream effects idempotent and plan offset management, retention, and recovery before relying on this stream. Kafka preserves order within a partition, not across all partitions.</p>
 <p>A PostgreSQL replication slot retains WAL needed by the connector. If the connector stops or falls behind, retained WAL can fill the database disk; monitor slot lag, disk usage, connector health, and Kafka consumer lag. Removing a slot can discard the position needed for recovery, so follow an explicit resnapshot and recovery plan. See <a href="https://www.postgresql.org/docs/16/warm-standby.html#STREAMING-REPLICATION-SLOTS">PostgreSQL's replication slot documentation</a>.</p>

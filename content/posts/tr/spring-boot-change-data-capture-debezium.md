@@ -171,11 +171,15 @@ Demo dizininde `pom.xml` dosyasını oluşturun:
   <dependencies>
     <dependency>
       <groupId>org.springframework.boot</groupId>
-      <artifactId>spring-boot-starter</artifactId>
+      <artifactId>spring-boot-starter-web</artifactId>
     </dependency>
     <dependency>
       <groupId>org.springframework.kafka</groupId>
       <artifactId>spring-kafka</artifactId>
+    </dependency>
+    <dependency>
+      <groupId>org.springframework.boot</groupId>
+      <artifactId>spring-boot-starter-json</artifactId>
     </dependency>
   </dependencies>
   <build>
@@ -194,32 +198,95 @@ Demo dizininde `pom.xml` dosyasını oluşturun:
 ```java filename="CdcApplication.java"
 package example;
 
-import org.apache.kafka.clients.consumer.ConsumerRecord;
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
-import org.springframework.kafka.annotation.KafkaListener;
 
 @SpringBootApplication
 public class CdcApplication {
     public static void main(String[] args) {
         SpringApplication.run(CdcApplication.class, args);
     }
-
-    @KafkaListener(topics = "shop.public.orders", groupId = "orders-demo")
-    public void onChange(ConsumerRecord<String, String> record) {
-        System.out.printf("key=%s value=%s%n", record.key(), record.value());
-    }
 }
 ```
 
-`src/main/resources/application.properties` dosyasını oluşturun:
+Listener için `src/main/java/example/listener/OrderChangeListener.java` dosyasını oluşturun:
 
-```properties filename="application.properties"
-spring.kafka.bootstrap-servers=kafka:9092
-spring.kafka.consumer.auto-offset-reset=earliest
-spring.kafka.consumer.key-deserializer=org.apache.kafka.common.serialization.StringDeserializer
-spring.kafka.consumer.value-deserializer=org.apache.kafka.common.serialization.StringDeserializer
+```java filename="OrderChangeListener.java"
+package example.listener;
+
+import example.model.OrderChange;
+import org.apache.kafka.clients.consumer.ConsumerRecord;
+import org.springframework.kafka.annotation.KafkaListener;
+import org.springframework.stereotype.Component;
+
+@Component
+public class OrderChangeListener {
+    @KafkaListener(topics = "shop.public.orders", groupId = "orders-demo")
+    public void onChange(ConsumerRecord<String, OrderChange> record) {
+        OrderChange change = record.value();
+        if (change == null) {
+            System.out.printf("key=%s tombstone%n", record.key());
+            return;
+        }
+        System.out.printf("key=%s op=%s before=%s after=%s%n",
+                record.key(), change.op(), change.before(), change.after());
+    }
+
+}
 ```
+
+Model dosyalarını `src/main/java/example/model` altında oluşturun:
+
+```java filename="Order.java"
+package example.model;
+
+import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
+
+@JsonIgnoreProperties(ignoreUnknown = true)
+public record Order(Integer id, String status) {}
+```
+
+```java filename="OrderChange.java"
+package example.model;
+
+import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
+
+@JsonIgnoreProperties(ignoreUnknown = true)
+public record OrderChange(Order before, Order after, Operation op) {}
+```
+
+```java filename="Operation.java"
+package example.model;
+
+import com.fasterxml.jackson.annotation.JsonProperty;
+
+public enum Operation {
+    @JsonProperty("r") READ,
+    @JsonProperty("c") CREATE,
+    @JsonProperty("u") UPDATE,
+    @JsonProperty("d") DELETE,
+    @JsonProperty("t") TRUNCATE,
+    @JsonProperty("m") MESSAGE
+}
+```
+
+`src/main/resources/application.yml` dosyasını oluşturun:
+
+```yaml filename="application.yml"
+spring:
+  kafka:
+    bootstrap-servers: kafka:9092
+    consumer:
+      auto-offset-reset: earliest
+      key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+      value-deserializer: org.springframework.kafka.support.serializer.JsonDeserializer
+      properties:
+        spring.json.value.default.type: example.model.OrderChange
+        spring.json.use.type.headers: false
+        spring.json.trusted.packages: example.model
+```
+
+Spring Kafka'nın JSON deserializer'ı Debezium zarfını `OrderChange` modeline dönüştürür; `Order` ise bu tablonun sütunlarını temsil eder. `Operation`, truncate ve message dahil Debezium işlem kodlarını okunabilir enum değerlerine eşler. Bilinmeyen bir kod sessizce kabul edilmez, deserialization hatası oluşur; üretimde hata yönetimini ve şema değişikliklerini planlayın. Key JSON metni olarak kalır; `source` gibi kullanılmayan zarf alanları yok sayılır. Bu modeller evrensel Debezium modelleri değil, üretilen şemaya özgüdür. Bkz. [Debezium olay alanları](https://debezium.io/documentation/reference/3.3/connectors/postgresql.html) ve [Spring Kafka JSON serileştirme belgeleri](https://docs.spring.io/spring-kafka/reference/kafka/serdes.html).
 
 İkinci bir terminalde, demo dizininden consumer'ı çalıştırın:
 
@@ -229,7 +296,7 @@ docker run --rm --network "${CDC_PROJECT}_default" \
   mvn spring-boot:run
 ```
 
-Bağımlılıklar indirildikten ve listener gruba katıldıktan sonra `"op":"r"` ve `"after":{"id":1,"status":"NEW"}` içeren bir JSON kaydı görmelisiniz. `r`, snapshot okumasını belirtir. JSON alanlarının sırası ve ek alanlar farklı olabilir. `earliest` yalnızca grubun geçerli bir commit edilmiş offset'i olmadığında uygulanır; aynı grubun yeniden başlatılması snapshot'ın mutlaka tekrar okunmasını sağlamaz. Yeni bir grup veya bilinçli bir offset sıfırlaması, saklanan kayıtları yeniden okuyabilir.
+Bağımlılıklar indirildikten ve listener gruba katıldıktan sonra `op=READ` ve `after=Order[id=1, status=NEW]` görmelisiniz. `READ`, snapshot okumasını belirtir. `earliest` yalnızca grubun geçerli bir commit edilmiş offset'i olmadığında uygulanır; aynı grubun yeniden başlatılması snapshot'ın mutlaka tekrar okunmasını sağlamaz. Yeni bir grup veya bilinçli bir offset sıfırlaması, saklanan kayıtları yeniden okuyabilir.
 
 ## 🧪 Adım 5: Güncellemeleri ve Silme İşlemlerini Gözlemleyin
 
@@ -242,9 +309,9 @@ DELETE FROM public.orders WHERE id = 1;
 SQL
 ```
 
-Consumer, `"op":"u"` içeren bir güncelleme ve `"op":"d"` içeren bir silme kaydı, ardından aynı key ve null değer taşıyan ayrı bir kayıt yazdırmalıdır. Bu null, boş bir JSON nesnesi değil, bir Kafka tombstone kaydıdır. Listener hem key'i hem de null değeri inceleyebilmek için doğrudan `ConsumerRecord` kabul eder; bkz. [Spring Kafka tombstone belgeleri](https://docs.spring.io/spring-kafka/reference/kafka/tombstones.html). PostgreSQL'in varsayılan replica identity ayarı, silme işleminin `before` görüntüsünde normalde yalnızca key'i sağlar; kullanım senaryonuz diğer eski sütun değerlerini gerektiriyorsa `REPLICA IDENTITY FULL` yapılandırmasını değerlendirin ve uygulayın.
+Consumer, `op=UPDATE` içeren bir güncelleme ve `op=DELETE` içeren bir silme kaydı, ardından aynı key ile ayrı bir `tombstone` kaydı yazdırmalıdır. Listener hem key'i hem de null değeri inceleyebilmek için doğrudan `ConsumerRecord` kabul eder; bkz. [Spring Kafka tombstone belgeleri](https://docs.spring.io/spring-kafka/reference/kafka/tombstones.html). PostgreSQL'in varsayılan replica identity ayarı, silme işleminin `before` görüntüsünde normalde yalnızca key'i sağlar; kullanım senaryonuz diğer eski sütun değerlerini gerektiriyorsa `REPLICA IDENTITY FULL` yapılandırmasını değerlendirin ve uygulayın.
 
-Yeni bir satır için `INSERT INTO public.orders VALUES (2, 'NEW');` komutu `op` değeri `c` olan bir kayıt üretir. Rollback, consumer için commit edilmiş bir satır değişikliği üretmez. Demo ham kayıtları yazdırır; gerçek bir consumer zarfı ayrıştırıp doğrulamalı, şema değişikliklerini ve null değerleri ele almalı ve iş mantığını açıkça uygulamalıdır.
+Yeni bir satır için `INSERT INTO public.orders VALUES (2, 'NEW');` komutu `op=CREATE` olan bir kayıt üretir. Rollback, consumer için commit edilmiş bir satır değişikliği üretmez. Gerçek bir consumer olayları doğrulamalı, deserialization hatalarını ve şema değişikliklerini ele almalı ve iş mantığını açıkça uygulamalıdır.
 
 ## 🛠️ Adım 6: Kurtarmayı Anlayın ve Temizlik Yapın
 

@@ -150,11 +150,15 @@ curl --fail -sS http://localhost:8083/connectors/orders-connector/status
   &#x3C;dependencies>
     &#x3C;dependency>
       &#x3C;groupId>org.springframework.boot&#x3C;/groupId>
-      &#x3C;artifactId>spring-boot-starter&#x3C;/artifactId>
+      &#x3C;artifactId>spring-boot-starter-web&#x3C;/artifactId>
     &#x3C;/dependency>
     &#x3C;dependency>
       &#x3C;groupId>org.springframework.kafka&#x3C;/groupId>
       &#x3C;artifactId>spring-kafka&#x3C;/artifactId>
+    &#x3C;/dependency>
+    &#x3C;dependency>
+      &#x3C;groupId>org.springframework.boot&#x3C;/groupId>
+      &#x3C;artifactId>spring-boot-starter-json&#x3C;/artifactId>
     &#x3C;/dependency>
   &#x3C;/dependencies>
   &#x3C;build>
@@ -170,35 +174,87 @@ curl --fail -sS http://localhost:8083/connectors/orders-connector/status
 <p><code>src/main/java/example/CdcApplication.java</code> dosyasını oluşturun:</p>
 <pre><code class="language-java">package example;
 
-import org.apache.kafka.clients.consumer.ConsumerRecord;
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
-import org.springframework.kafka.annotation.KafkaListener;
 
 @SpringBootApplication
 public class CdcApplication {
     public static void main(String[] args) {
         SpringApplication.run(CdcApplication.class, args);
     }
-
-    @KafkaListener(topics = "shop.public.orders", groupId = "orders-demo")
-    public void onChange(ConsumerRecord&#x3C;String, String> record) {
-        System.out.printf("key=%s value=%s%n", record.key(), record.value());
-    }
 }
 </code></pre>
-<p><code>src/main/resources/application.properties</code> dosyasını oluşturun:</p>
-<pre><code class="language-properties">spring.kafka.bootstrap-servers=kafka:9092
-spring.kafka.consumer.auto-offset-reset=earliest
-spring.kafka.consumer.key-deserializer=org.apache.kafka.common.serialization.StringDeserializer
-spring.kafka.consumer.value-deserializer=org.apache.kafka.common.serialization.StringDeserializer
+<p>Listener için <code>src/main/java/example/listener/OrderChangeListener.java</code> dosyasını oluşturun:</p>
+<pre><code class="language-java">package example.listener;
+
+import example.model.OrderChange;
+import org.apache.kafka.clients.consumer.ConsumerRecord;
+import org.springframework.kafka.annotation.KafkaListener;
+import org.springframework.stereotype.Component;
+
+@Component
+public class OrderChangeListener {
+    @KafkaListener(topics = "shop.public.orders", groupId = "orders-demo")
+    public void onChange(ConsumerRecord&#x3C;String, OrderChange> record) {
+        OrderChange change = record.value();
+        if (change == null) {
+            System.out.printf("key=%s tombstone%n", record.key());
+            return;
+        }
+        System.out.printf("key=%s op=%s before=%s after=%s%n",
+                record.key(), change.op(), change.before(), change.after());
+    }
+
+}
 </code></pre>
+<p>Model dosyalarını <code>src/main/java/example/model</code> altında oluşturun:</p>
+<pre><code class="language-java">package example.model;
+
+import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
+
+@JsonIgnoreProperties(ignoreUnknown = true)
+public record Order(Integer id, String status) {}
+</code></pre>
+<pre><code class="language-java">package example.model;
+
+import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
+
+@JsonIgnoreProperties(ignoreUnknown = true)
+public record OrderChange(Order before, Order after, Operation op) {}
+</code></pre>
+<pre><code class="language-java">package example.model;
+
+import com.fasterxml.jackson.annotation.JsonProperty;
+
+public enum Operation {
+    @JsonProperty("r") READ,
+    @JsonProperty("c") CREATE,
+    @JsonProperty("u") UPDATE,
+    @JsonProperty("d") DELETE,
+    @JsonProperty("t") TRUNCATE,
+    @JsonProperty("m") MESSAGE
+}
+</code></pre>
+<p><code>src/main/resources/application.yml</code> dosyasını oluşturun:</p>
+<pre><code class="language-yaml">spring:
+  kafka:
+    bootstrap-servers: kafka:9092
+    consumer:
+      auto-offset-reset: earliest
+      key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+      value-deserializer: org.springframework.kafka.support.serializer.JsonDeserializer
+      properties:
+        spring.json.value.default.type: example.model.OrderChange
+        spring.json.use.type.headers: false
+        spring.json.trusted.packages: example.model
+</code></pre>
+<p>Spring Kafka'nın JSON deserializer'ı Debezium zarfını <code>OrderChange</code> modeline dönüştürür; <code>Order</code> ise bu tablonun sütunlarını temsil eder. <code>Operation</code>, truncate ve message dahil Debezium işlem kodlarını okunabilir enum değerlerine eşler. Bilinmeyen bir kod sessizce kabul edilmez, deserialization hatası oluşur; üretimde hata yönetimini ve şema değişikliklerini planlayın. Key JSON metni olarak kalır; <code>source</code> gibi kullanılmayan zarf alanları yok sayılır. Bu modeller evrensel Debezium modelleri değil, üretilen şemaya özgüdür. Bkz. <a href="https://debezium.io/documentation/reference/3.3/connectors/postgresql.html">Debezium olay alanları</a> ve <a href="https://docs.spring.io/spring-kafka/reference/kafka/serdes.html">Spring Kafka JSON serileştirme belgeleri</a>.</p>
 <p>İkinci bir terminalde, demo dizininden consumer'ı çalıştırın:</p>
 <pre><code class="language-bash">docker run --rm --network "${CDC_PROJECT}_default" \
   -v "$PWD:/app" -w /app maven:3.9-eclipse-temurin-17 \
   mvn spring-boot:run
 </code></pre>
-<p>Bağımlılıklar indirildikten ve listener gruba katıldıktan sonra <code>"op":"r"</code> ve <code>"after":{"id":1,"status":"NEW"}</code> içeren bir JSON kaydı görmelisiniz. <code>r</code>, snapshot okumasını belirtir. JSON alanlarının sırası ve ek alanlar farklı olabilir. <code>earliest</code> yalnızca grubun geçerli bir commit edilmiş offset'i olmadığında uygulanır; aynı grubun yeniden başlatılması snapshot'ın mutlaka tekrar okunmasını sağlamaz. Yeni bir grup veya bilinçli bir offset sıfırlaması, saklanan kayıtları yeniden okuyabilir.</p>
+<p>Bağımlılıklar indirildikten ve listener gruba katıldıktan sonra <code>op=READ</code> ve <code>after=Order[id=1, status=NEW]</code> görmelisiniz. <code>READ</code>, snapshot okumasını belirtir. <code>earliest</code> yalnızca grubun geçerli bir commit edilmiş offset'i olmadığında uygulanır; aynı grubun yeniden başlatılması snapshot'ın mutlaka tekrar okunmasını sağlamaz. Yeni bir grup veya bilinçli bir offset sıfırlaması, saklanan kayıtları yeniden okuyabilir.</p>
 <h2>🧪 Adım 5: Güncellemeleri ve Silme İşlemlerini Gözlemleyin</h2>
 <p>İlk terminalde şu komutu çalıştırın:</p>
 <pre><code class="language-bash">docker compose -p "$CDC_PROJECT" exec -T postgres psql -U postgres -d appdb &#x3C;&#x3C;'SQL'
@@ -206,8 +262,8 @@ UPDATE public.orders SET status = 'PAID' WHERE id = 1;
 DELETE FROM public.orders WHERE id = 1;
 SQL
 </code></pre>
-<p>Consumer, <code>"op":"u"</code> içeren bir güncelleme ve <code>"op":"d"</code> içeren bir silme kaydı, ardından aynı key ve null değer taşıyan ayrı bir kayıt yazdırmalıdır. Bu null, boş bir JSON nesnesi değil, bir Kafka tombstone kaydıdır. Listener hem key'i hem de null değeri inceleyebilmek için doğrudan <code>ConsumerRecord</code> kabul eder; bkz. <a href="https://docs.spring.io/spring-kafka/reference/kafka/tombstones.html">Spring Kafka tombstone belgeleri</a>. PostgreSQL'in varsayılan replica identity ayarı, silme işleminin <code>before</code> görüntüsünde normalde yalnızca key'i sağlar; kullanım senaryonuz diğer eski sütun değerlerini gerektiriyorsa <code>REPLICA IDENTITY FULL</code> yapılandırmasını değerlendirin ve uygulayın.</p>
-<p>Yeni bir satır için <code>INSERT INTO public.orders VALUES (2, 'NEW');</code> komutu <code>op</code> değeri <code>c</code> olan bir kayıt üretir. Rollback, consumer için commit edilmiş bir satır değişikliği üretmez. Demo ham kayıtları yazdırır; gerçek bir consumer zarfı ayrıştırıp doğrulamalı, şema değişikliklerini ve null değerleri ele almalı ve iş mantığını açıkça uygulamalıdır.</p>
+<p>Consumer, <code>op=UPDATE</code> içeren bir güncelleme ve <code>op=DELETE</code> içeren bir silme kaydı, ardından aynı key ile ayrı bir <code>tombstone</code> kaydı yazdırmalıdır. Listener hem key'i hem de null değeri inceleyebilmek için doğrudan <code>ConsumerRecord</code> kabul eder; bkz. <a href="https://docs.spring.io/spring-kafka/reference/kafka/tombstones.html">Spring Kafka tombstone belgeleri</a>. PostgreSQL'in varsayılan replica identity ayarı, silme işleminin <code>before</code> görüntüsünde normalde yalnızca key'i sağlar; kullanım senaryonuz diğer eski sütun değerlerini gerektiriyorsa <code>REPLICA IDENTITY FULL</code> yapılandırmasını değerlendirin ve uygulayın.</p>
+<p>Yeni bir satır için <code>INSERT INTO public.orders VALUES (2, 'NEW');</code> komutu <code>op=CREATE</code> olan bir kayıt üretir. Rollback, consumer için commit edilmiş bir satır değişikliği üretmez. Gerçek bir consumer olayları doğrulamalı, deserialization hatalarını ve şema değişikliklerini ele almalı ve iş mantığını açıkça uygulamalıdır.</p>
 <h2>🛠️ Adım 6: Kurtarmayı Anlayın ve Temizlik Yapın</h2>
 <p>CDC, iş işlemlerinin otomatik olarak exactly-once işlenmesini sağlamaz. Bir connector veya consumer, hatalardan ya da offset sıfırlamalarından sonra kayıtları yeniden işleyebilir; snapshot'lar da bilinçli olarak yeniden başlatıldıklarında mevcut satırları tekrar üretebilir. Bu akışa güvenmeden önce sonraki işlemlerin etkilerini idempotent hale getirin; offset yönetimini, saklama süresini ve kurtarmayı planlayın. Kafka sıralamayı tüm partition'lar arasında değil, bir partition içinde korur.</p>
 <p>Bir PostgreSQL replication slot, connector'ın ihtiyaç duyduğu WAL verisini tutar. Connector durursa veya geride kalırsa tutulan WAL verisi veritabanı diskini doldurabilir; slot gecikmesini, disk kullanımını, connector sağlığını ve Kafka consumer gecikmesini izleyin. Bir slot'un kaldırılması kurtarma için gereken konumu kaybettirebilir; bu nedenle açık bir yeniden snapshot alma ve kurtarma planı izleyin. Bkz. <a href="https://www.postgresql.org/docs/16/warm-standby.html#STREAMING-REPLICATION-SLOTS">PostgreSQL replication slot belgeleri</a>.</p>
