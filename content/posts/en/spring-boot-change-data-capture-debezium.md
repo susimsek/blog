@@ -177,10 +177,6 @@ Create `pom.xml` in the demo directory:
       <groupId>org.springframework.kafka</groupId>
       <artifactId>spring-kafka</artifactId>
     </dependency>
-    <dependency>
-      <groupId>org.springframework.boot</groupId>
-      <artifactId>spring-boot-starter-json</artifactId>
-    </dependency>
   </dependencies>
   <build>
     <plugins>

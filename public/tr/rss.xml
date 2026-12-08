@@ -156,10 +156,6 @@ curl --fail -sS http://localhost:8083/connectors/orders-connector/status
       &#x3C;groupId>org.springframework.kafka&#x3C;/groupId>
       &#x3C;artifactId>spring-kafka&#x3C;/artifactId>
     &#x3C;/dependency>
-    &#x3C;dependency>
-      &#x3C;groupId>org.springframework.boot&#x3C;/groupId>
-      &#x3C;artifactId>spring-boot-starter-json&#x3C;/artifactId>
-    &#x3C;/dependency>
   &#x3C;/dependencies>
   &#x3C;build>
     &#x3C;plugins>
