@@ -2,8 +2,10 @@ package blogmcp
 
 import (
 	"context"
+	"encoding/json"
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"sync/atomic"
 	"testing"
 
@@ -63,6 +65,12 @@ func TestToolPermissionsThroughMCPClient(t *testing.T) {
 			found := make(map[string]bool)
 			for _, tool := range result.Tools {
 				found[tool.Name] = true
+				if tool.Name == "update_article_content" || tool.Name == "update_article_metadata" {
+					schema, err := json.Marshal(tool.InputSchema)
+					if err != nil || strings.Contains(string(schema), "expectedEditVersion") {
+						t.Errorf("unexpected edit version in %s schema: %s (%v)", tool.Name, schema, err)
+					}
+				}
 			}
 			for _, name := range []string{"list_posts", "get_post", "list_article_revisions", "prepare_publication", "list_topics", "list_categories", "article_idea_context"} {
 				if !found[name] {

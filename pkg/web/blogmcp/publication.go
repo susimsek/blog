@@ -24,7 +24,6 @@ type PublicationPlan struct {
 	ID           string                  `json:"id"`
 	Locales      []PublicationLocalePlan `json:"locales"`
 	SourceHashes map[string]string       `json:"sourceHashes"`
-	EditVersions map[string]string       `json:"editVersions"`
 	Limitations  []string                `json:"limitations"`
 }
 
@@ -69,9 +68,9 @@ func PreparePublication(snapshot fs.FS, en, tr domain.AdminContentPostRecord) (*
 	if en.CategoryID != tr.CategoryID || !slices.Equal(en.TopicIDs, tr.TopicIDs) || en.PublishedDate != tr.PublishedDate || en.UpdatedDate != tr.UpdatedDate || en.Thumbnail != tr.Thumbnail {
 		return nil, errors.New("locale category, ordered topics, dates and thumbnail must match")
 	}
-	plan := &PublicationPlan{ID: en.ID, SourceHashes: map[string]string{}, EditVersions: map[string]string{"en": en.EditVersion, "tr": tr.EditVersion}, Limitations: []string{
+	plan := &PublicationPlan{ID: en.ID, SourceHashes: map[string]string{}, Limitations: []string{
 		"Review and apply manually against the same trusted snapshot; hashes do not guard against changes after review.",
-		"Re-read both articles and compare editVersions before applying; reads are not a single database snapshot.",
+		"Re-read both articles before applying; reads are not a single database snapshot.",
 		"Insert each index entry into its locale index, preserve publishedDate descending order, then run the repository metadata sync to calculate readingTimeMin and searchText.",
 		"Thumbnail presence, dimensions and visual quality are not checked; supply and review the 1200x630 WebP separately.",
 		"Editorial quality, translation equivalence, links, code examples, content checks and build are not validated. Run the repository content checker and verification gates before deployment.",

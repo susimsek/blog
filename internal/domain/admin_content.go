@@ -33,7 +33,6 @@ type AdminContentTaxonomyFilter struct {
 }
 
 type AdminContentPostRecord struct {
-	EditVersion      string
 	Locale           string
 	ID               string
 	Title            string
@@ -91,18 +90,17 @@ type AdminContentCategoryListResult struct {
 }
 
 type AdminContentPostMetadataInput struct {
-	ExpectedEditVersion *string
-	Locale              string
-	ID                  string
-	Title               *string
-	Summary             *string
-	Thumbnail           *string
-	PublishedDate       *string
-	UpdatedDate         *string
-	Status              *string
-	ScheduledAt         *time.Time
-	CategoryID          string
-	TopicIDs            []string
+	Locale        string
+	ID            string
+	Title         *string
+	Summary       *string
+	Thumbnail     *string
+	PublishedDate *string
+	UpdatedDate   *string
+	Status        *string
+	ScheduledAt   *time.Time
+	CategoryID    string
+	TopicIDs      []string
 }
 
 type AdminContentPostMetadataFields struct {
@@ -126,10 +124,9 @@ type AdminContentPostMetadataUpdate struct {
 }
 
 type AdminContentPostContentInput struct {
-	ExpectedEditVersion *string
-	Locale              string
-	ID                  string
-	Content             string
+	Locale  string
+	ID      string
+	Content string
 }
 
 type AdminContentPostRevisionStamp struct {

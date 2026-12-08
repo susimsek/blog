@@ -39,20 +39,18 @@ type draftInput struct {
 	Content string `json:"content" jsonschema:"Markdown article body"`
 }
 type updateInput struct {
-	Locale              string `json:"locale" jsonschema:"Locale: en or tr"`
-	ID                  string `json:"id" jsonschema:"Post identifier"`
-	Content             string `json:"content" jsonschema:"Complete replacement Markdown article body"`
-	ExpectedEditVersion string `json:"expectedEditVersion" jsonschema:"EditVersion from the latest get_post response"`
+	Locale  string `json:"locale" jsonschema:"Locale: en or tr"`
+	ID      string `json:"id" jsonschema:"Post identifier"`
+	Content string `json:"content" jsonschema:"Complete replacement Markdown article body"`
 }
 type metadataInput struct {
-	Locale              string   `json:"locale" jsonschema:"Locale: en or tr"`
-	ID                  string   `json:"id" jsonschema:"Post identifier"`
-	Title               *string  `json:"title,omitempty" jsonschema:"Replacement title, if changing"`
-	Summary             *string  `json:"summary,omitempty" jsonschema:"Replacement summary, if changing"`
-	Thumbnail           *string  `json:"thumbnail,omitempty" jsonschema:"Replacement thumbnail path, if changing"`
-	CategoryID          string   `json:"categoryId" jsonschema:"Current or replacement category ID"`
-	TopicIDs            []string `json:"topicIds" jsonschema:"Complete list of topic IDs"`
-	ExpectedEditVersion string   `json:"expectedEditVersion" jsonschema:"EditVersion from the latest get_post response"`
+	Locale     string   `json:"locale" jsonschema:"Locale: en or tr"`
+	ID         string   `json:"id" jsonschema:"Post identifier"`
+	Title      *string  `json:"title,omitempty" jsonschema:"Replacement title, if changing"`
+	Summary    *string  `json:"summary,omitempty" jsonschema:"Replacement summary, if changing"`
+	Thumbnail  *string  `json:"thumbnail,omitempty" jsonschema:"Replacement thumbnail path, if changing"`
+	CategoryID string   `json:"categoryId" jsonschema:"Current or replacement category ID"`
+	TopicIDs   []string `json:"topicIds" jsonschema:"Complete list of topic IDs"`
 }
 type ideaInput struct {
 	Locale string `json:"locale" jsonschema:"Locale: en or tr"`
@@ -154,11 +152,11 @@ func newServer(user *domain.AdminUser, canWrite bool) *mcp.Server {
 			return nil, result, err
 		})
 		mcp.AddTool(server, &mcp.Tool{Name: "update_article_content", Description: "Replace the complete Markdown body of an existing blog article. A revision is saved."}, func(ctx context.Context, _ *mcp.CallToolRequest, input updateInput) (*mcp.CallToolResult, any, error) {
-			result, err := service.UpdateAdminContentPostContent(ctx, user, domain.AdminContentPostContentInput{Locale: input.Locale, ID: input.ID, Content: input.Content, ExpectedEditVersion: &input.ExpectedEditVersion})
+			result, err := service.UpdateAdminContentPostContent(ctx, user, domain.AdminContentPostContentInput{Locale: input.Locale, ID: input.ID, Content: input.Content})
 			return nil, result, err
 		})
 		mcp.AddTool(server, &mcp.Tool{Name: "update_article_metadata", Description: "Update article metadata. Supply the complete current or desired category and topic IDs. Publishing is not supported by this tool."}, func(ctx context.Context, _ *mcp.CallToolRequest, input metadataInput) (*mcp.CallToolResult, any, error) {
-			result, err := service.UpdateAdminContentPostMetadata(ctx, user, domain.AdminContentPostMetadataInput{Locale: input.Locale, ID: input.ID, Title: input.Title, Summary: input.Summary, Thumbnail: input.Thumbnail, CategoryID: input.CategoryID, TopicIDs: input.TopicIDs, ExpectedEditVersion: &input.ExpectedEditVersion})
+			result, err := service.UpdateAdminContentPostMetadata(ctx, user, domain.AdminContentPostMetadataInput{Locale: input.Locale, ID: input.ID, Title: input.Title, Summary: input.Summary, Thumbnail: input.Thumbnail, CategoryID: input.CategoryID, TopicIDs: input.TopicIDs})
 			return nil, result, err
 		})
 	}

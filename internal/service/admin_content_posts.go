@@ -82,13 +82,6 @@ func UpdateAdminContentPostMetadata( // NOSONAR
 	adminUser *domain.AdminUser,
 	input domain.AdminContentPostMetadataInput,
 ) (*domain.AdminContentPostRecord, error) {
-	if input.ExpectedEditVersion != nil {
-		expected := *input.ExpectedEditVersion
-		input.ExpectedEditVersion = nil
-		return runGuardedAdminPostEdit(ctx, adminUser, input.Locale, input.ID, expected, func(tx context.Context) (*domain.AdminContentPostRecord, error) {
-			return UpdateAdminContentPostMetadata(tx, adminUser, input)
-		})
-	}
 	if adminUser == nil || strings.TrimSpace(adminUser.ID) == "" {
 		return nil, apperrors.Unauthorized(adminContentAuthRequired)
 	}
@@ -195,10 +188,6 @@ func UpdateAdminContentPostMetadata( // NOSONAR
 	); err != nil {
 		return nil, err
 	}
-	if isGuardedAdminPostEdit(ctx) {
-		return updated, nil
-	}
-
 	return populateAdminContentPostAnalytics(ctx, updated), nil
 }
 
@@ -276,13 +265,6 @@ func UpdateAdminContentPostContent(
 	adminUser *domain.AdminUser,
 	input domain.AdminContentPostContentInput,
 ) (*domain.AdminContentPostRecord, error) {
-	if input.ExpectedEditVersion != nil {
-		expected := *input.ExpectedEditVersion
-		input.ExpectedEditVersion = nil
-		return runGuardedAdminPostEdit(ctx, adminUser, input.Locale, input.ID, expected, func(tx context.Context) (*domain.AdminContentPostRecord, error) {
-			return UpdateAdminContentPostContent(tx, adminUser, input)
-		})
-	}
 	if adminUser == nil || strings.TrimSpace(adminUser.ID) == "" {
 		return nil, apperrors.Unauthorized(adminContentAuthRequired)
 	}
@@ -353,10 +335,6 @@ func UpdateAdminContentPostContent(
 	); err != nil {
 		return nil, err
 	}
-	if isGuardedAdminPostEdit(ctx) {
-		return updated, nil
-	}
-
 	return populateAdminContentPostAnalytics(ctx, updated), nil
 }
 

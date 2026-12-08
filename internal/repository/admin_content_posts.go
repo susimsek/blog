@@ -2,8 +2,6 @@ package repository
 
 import (
 	"context"
-	"crypto/sha256"
-	"encoding/hex"
 	"errors"
 	"fmt"
 	"strings"
@@ -177,8 +175,6 @@ func (*adminContentMongoRepository) FindPostByLocaleAndID(
 		return nil, err
 	}
 	mapped := mapAdminContentPostDocument(doc)
-	digest := sha256.Sum256(raw)
-	mapped.EditVersion = hex.EncodeToString(digest[:])
 	return &mapped, nil
 }
 
@@ -375,9 +371,6 @@ func (*adminContentMongoRepository) UpdatePostMetadata(
 		"scheduledAt":   zeroTimeToNil(fields.ScheduledAt),
 		"updatedAt":     resolvedNow,
 	}
-	if isGuardedPostEdit(ctx) {
-		setFields["editNonce"] = bson.NewObjectID().Hex()
-	}
 	if revisionStamp != nil && revisionStamp.Number > 0 {
 		setFields["revisionCount"] = revisionStamp.Number
 	}
@@ -454,9 +447,6 @@ func (*adminContentMongoRepository) UpdatePostContent(
 		"contentMode":      "admin",
 		"contentUpdatedAt": resolvedNow,
 		"updatedAt":        resolvedNow,
-	}
-	if isGuardedPostEdit(ctx) {
-		setFields["editNonce"] = bson.NewObjectID().Hex()
 	}
 	if revisionStamp != nil && revisionStamp.Number > 0 {
 		setFields["revisionCount"] = revisionStamp.Number
