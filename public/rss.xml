@@ -8,9 +8,9 @@
     <docs>https://www.rssboard.org/rss-specification</docs>
     <generator><![CDATA[Şuayb's Blog RSS Generator]]></generator>
     <ttl>60</ttl>
-    <pubDate>Sat, 05 Dec 2026 00:00:00 GMT</pubDate>
-    <lastBuildDate>Sun, 06 Dec 2026 00:00:00 GMT</lastBuildDate>
-    <atom:updated>2026-12-06T00:00:00.000Z</atom:updated>
+    <pubDate>Tue, 08 Dec 2026 00:00:00 GMT</pubDate>
+    <lastBuildDate>Tue, 08 Dec 2026 00:00:00 GMT</lastBuildDate>
+    <atom:updated>2026-12-08T00:00:00.000Z</atom:updated>
     <language>en-US</language>
     <copyright><![CDATA[© 2026 Şuayb Şimşek. All rights reserved.]]></copyright>
     <image>
@@ -19,6 +19,210 @@
       <link>https://suaybsimsek.com</link>
     </image>
     <atom:link rel="self" type="application/rss+xml" href="https://suaybsimsek.com/rss.xml" />
+    <item>
+      <title><![CDATA[Spring Boot Change Data Capture with Debezium]]></title>
+      <link>https://suaybsimsek.com/posts/spring-boot-change-data-capture-debezium</link>
+      <description><![CDATA[Capture PostgreSQL changes with Debezium, publish them to Kafka, and inspect snapshots, updates, and deletes in a Spring Boot consumer.]]></description>
+      <pubDate>Tue, 08 Dec 2026 00:00:00 GMT</pubDate>
+      <atom:updated>2026-12-08T00:00:00.000Z</atom:updated>
+      <guid isPermaLink="true">https://suaybsimsek.com/posts/spring-boot-change-data-capture-debezium</guid>
+      <content:encoded><![CDATA[<p>Applications often need to react when another service changes a database row. Change data capture (CDC) reads committed database changes from the database log, avoiding a polling loop or an additional write to Kafka in the request path. This tutorial sends PostgreSQL changes through Debezium and Kafka Connect to a Spring Boot consumer.</p>
+<h2>🌟 What You Will Build</h2>
+<p>You will create an <code>orders</code> table, register a PostgreSQL connector, and print its change events from a Kafka listener. The example keeps Debezium's event envelope so you can see the operation and row images rather than treating every record as an order. It demonstrates transport, not a complete order-processing system.</p>
+<h2>📋 Prerequisites</h2>
+<ul>
+<li>Docker Engine and Docker Compose, with permission to pull images from Docker Hub and Quay.</li>
+<li>Network access to Maven Central or a configured Maven mirror for dependencies.</li>
+<li><code>curl</code> and a shell. The demo uses containers for PostgreSQL, Kafka, Connect, Maven, and Java.</li>
+<li>Ports <code>5432</code>, <code>8083</code>, and <code>9092</code> available on the host.</li>
+<li>Basic knowledge of PostgreSQL, Kafka, and Java.</li>
+</ul>
+<p>This is an isolated local demo. It uses plaintext traffic, a PostgreSQL superuser, a sample password, a single broker, and an unauthenticated Connect API. Do not expose these ports to an untrusted network or use these settings in production. The complete stack was not run for this article because Docker was unavailable in the authoring environment.</p>
+<h2>🛠️ Step 1: Start PostgreSQL, Kafka, and Connect</h2>
+<p>Create a new empty directory. Select a unique Compose project name that is not already in use: a separate directory alone does not isolate projects. Set the same name in both terminals used below and check <code>docker compose ls --all</code> before starting or cleaning up. Replace the example with your own unique lowercase name:</p>
+<pre><code class="language-bash">export CDC_PROJECT=cdc-demo-replace-with-unique-name
+docker compose ls --all
+</code></pre>
+<p>In that directory, create <code>compose.yaml</code>:</p>
+<pre><code class="language-yaml">services:
+  kafka:
+    image: quay.io/debezium/kafka:3.3
+    ports:
+      - '127.0.0.1:9092:9092'
+    environment:
+      CLUSTER_ID: oh-sxaDRTcyAr6pFRbXyzA
+      NODE_ID: 1
+      NODE_ROLE: combined
+      KAFKA_CONTROLLER_QUORUM_VOTERS: 1@kafka:9093
+      KAFKA_LISTENERS: PLAINTEXT://kafka:9092,CONTROLLER://kafka:9093
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka:9092
+  postgres:
+    image: postgres:16
+    command: ['postgres', '-c', 'wal_level=logical']
+    ports:
+      - '127.0.0.1:5432:5432'
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: appdb
+  connect:
+    image: quay.io/debezium/connect:3.3
+    ports:
+      - '127.0.0.1:8083:8083'
+    depends_on:
+      - kafka
+      - postgres
+    environment:
+      BOOTSTRAP_SERVERS: kafka:9092
+      GROUP_ID: cdc-connect
+      CONFIG_STORAGE_TOPIC: cdc_connect_configs
+      OFFSET_STORAGE_TOPIC: cdc_connect_offsets
+      STATUS_STORAGE_TOPIC: cdc_connect_statuses
+</code></pre>
+<p>This Kafka listener advertises <code>kafka:9092</code>, a name available inside the Compose network, not from the host. The Spring application will join that network too. The broker configuration follows the <a href="https://github.com/debezium/debezium-examples/blob/main/tutorial/docker-compose-postgres.yaml">Debezium PostgreSQL example</a>.</p>
+<pre><code class="language-bash">docker compose -p "$CDC_PROJECT" up -d
+curl --fail http://localhost:8083/connectors
+</code></pre>
+<p>Connect can take a little time to start. Retry the <code>curl</code> command until it returns an empty JSON array. Check <code>docker compose -p "$CDC_PROJECT" logs connect kafka postgres</code> if it does not become ready.</p>
+<h2>🛠️ Step 2: Create the Source Table and Topic</h2>
+<p>Create a table with a primary key and one row before registering the connector. The row lets you observe the initial snapshot.</p>
+<pre><code class="language-bash">docker compose -p "$CDC_PROJECT" exec -T postgres psql -U postgres -d appdb &#x3C;&#x3C;'SQL'
+CREATE TABLE public.orders (
+  id bigint PRIMARY KEY,
+  status text NOT NULL
+);
+INSERT INTO public.orders (id, status) VALUES (1, 'NEW');
+SQL
+
+docker compose -p "$CDC_PROJECT" exec kafka /kafka/bin/kafka-topics.sh \
+  --bootstrap-server kafka:9092 --create \
+  --topic shop.public.orders --partitions 1 --replication-factor 1
+</code></pre>
+<p>The SQL commands should report <code>CREATE TABLE</code> and <code>INSERT 0 1</code>; the Kafka command should report a created topic. Using one partition keeps this demonstration simple, but does not provide broker redundancy.</p>
+<h2>🛠️ Step 3: Register the Connector</h2>
+<p>Create <code>connector.json</code> in the demo directory:</p>
+<pre><code class="language-json">{
+  "name": "orders-connector",
+  "config": {
+    "connector.class": "io.debezium.connector.postgresql.PostgresConnector",
+    "database.hostname": "postgres",
+    "database.port": "5432",
+    "database.user": "postgres",
+    "database.password": "postgres",
+    "database.dbname": "appdb",
+    "topic.prefix": "shop",
+    "table.include.list": "public.orders",
+    "plugin.name": "pgoutput",
+    "slot.name": "orders_cdc_slot",
+    "publication.name": "orders_cdc_publication",
+    "publication.autocreate.mode": "filtered",
+    "snapshot.mode": "initial",
+    "key.converter": "org.apache.kafka.connect.json.JsonConverter",
+    "key.converter.schemas.enable": "false",
+    "value.converter": "org.apache.kafka.connect.json.JsonConverter",
+    "value.converter.schemas.enable": "false"
+  }
+}
+</code></pre>
+<p><code>pgoutput</code> is PostgreSQL's logical decoding output plugin. The connector takes an initial snapshot, then streams changes using a replication slot and publication. The table filter limits this connector to <code>public.orders</code>; the default topic name is <code>shop.public.orders</code>. Disabling JSON schemas here removes the Connect schema wrapper, not Debezium's <code>before</code>, <code>after</code>, and <code>op</code> envelope. See the <a href="https://debezium.io/documentation/reference/3.3/connectors/postgresql.html">PostgreSQL connector documentation</a> for configuration, privileges, and snapshot behavior.</p>
+<pre><code class="language-bash">curl --fail -sS -X POST http://localhost:8083/connectors \
+  -H 'Content-Type: application/json' --data @connector.json
+
+curl --fail -sS http://localhost:8083/connectors/orders-connector/status
+</code></pre>
+<p>The first request creates the connector. In the status response, check that both the connector and its task are <code>RUNNING</code>; retry while startup completes. If a task is <code>FAILED</code>, inspect its reported trace and the Connect logs before continuing. A successful registration response alone does not prove that the task is running.</p>
+<h2>🛠️ Step 4: Create the Spring Boot Consumer</h2>
+<p>Create <code>pom.xml</code> in the demo directory:</p>
+<pre><code class="language-xml">&#x3C;project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+  &#x3C;modelVersion>4.0.0&#x3C;/modelVersion>
+  &#x3C;parent>
+    &#x3C;groupId>org.springframework.boot&#x3C;/groupId>
+    &#x3C;artifactId>spring-boot-starter-parent&#x3C;/artifactId>
+    &#x3C;version>3.5.7&#x3C;/version>
+    &#x3C;relativePath/>
+  &#x3C;/parent>
+  &#x3C;groupId>example&#x3C;/groupId>
+  &#x3C;artifactId>cdc-consumer&#x3C;/artifactId>
+  &#x3C;version>1.0.0&#x3C;/version>
+  &#x3C;properties>&#x3C;java.version>17&#x3C;/java.version>&#x3C;/properties>
+  &#x3C;dependencies>
+    &#x3C;dependency>
+      &#x3C;groupId>org.springframework.boot&#x3C;/groupId>
+      &#x3C;artifactId>spring-boot-starter&#x3C;/artifactId>
+    &#x3C;/dependency>
+    &#x3C;dependency>
+      &#x3C;groupId>org.springframework.kafka&#x3C;/groupId>
+      &#x3C;artifactId>spring-kafka&#x3C;/artifactId>
+    &#x3C;/dependency>
+  &#x3C;/dependencies>
+  &#x3C;build>
+    &#x3C;plugins>
+      &#x3C;plugin>
+        &#x3C;groupId>org.springframework.boot&#x3C;/groupId>
+        &#x3C;artifactId>spring-boot-maven-plugin&#x3C;/artifactId>
+      &#x3C;/plugin>
+    &#x3C;/plugins>
+  &#x3C;/build>
+&#x3C;/project>
+</code></pre>
+<p>Create <code>src/main/java/example/CdcApplication.java</code>:</p>
+<pre><code class="language-java">package example;
+
+import org.apache.kafka.clients.consumer.ConsumerRecord;
+import org.springframework.boot.SpringApplication;
+import org.springframework.boot.autoconfigure.SpringBootApplication;
+import org.springframework.kafka.annotation.KafkaListener;
+
+@SpringBootApplication
+public class CdcApplication {
+    public static void main(String[] args) {
+        SpringApplication.run(CdcApplication.class, args);
+    }
+
+    @KafkaListener(topics = "shop.public.orders", groupId = "orders-demo")
+    public void onChange(ConsumerRecord&#x3C;String, String> record) {
+        System.out.printf("key=%s value=%s%n", record.key(), record.value());
+    }
+}
+</code></pre>
+<p>Create <code>src/main/resources/application.properties</code>:</p>
+<pre><code class="language-properties">spring.kafka.bootstrap-servers=kafka:9092
+spring.kafka.consumer.auto-offset-reset=earliest
+spring.kafka.consumer.key-deserializer=org.apache.kafka.common.serialization.StringDeserializer
+spring.kafka.consumer.value-deserializer=org.apache.kafka.common.serialization.StringDeserializer
+</code></pre>
+<p>Run the consumer in a second terminal, from the demo directory:</p>
+<pre><code class="language-bash">docker run --rm --network "${CDC_PROJECT}_default" \
+  -v "$PWD:/app" -w /app maven:3.9-eclipse-temurin-17 \
+  mvn spring-boot:run
+</code></pre>
+<p>After dependencies download and the listener joins the group, expect a JSON record with <code>"op":"r"</code> and <code>"after":{"id":1,"status":"NEW"}</code>. <code>r</code> is the snapshot read. JSON field order and additional fields can differ. <code>earliest</code> applies only when the group has no valid committed offset; restarting the same group does not necessarily replay the snapshot. A fresh group or an intentional offset reset can replay retained records.</p>
+<h2>🧪 Step 5: Observe Updates and Deletes</h2>
+<p>In the first terminal, run:</p>
+<pre><code class="language-bash">docker compose -p "$CDC_PROJECT" exec -T postgres psql -U postgres -d appdb &#x3C;&#x3C;'SQL'
+UPDATE public.orders SET status = 'PAID' WHERE id = 1;
+DELETE FROM public.orders WHERE id = 1;
+SQL
+</code></pre>
+<p>The consumer should print an update with <code>"op":"u"</code> and a delete with <code>"op":"d"</code>, followed by a separate record with the same key and a null value. That null is a Kafka tombstone, not an empty JSON object. The listener accepts <code>ConsumerRecord</code> directly so it can inspect both key and null value; see <a href="https://docs.spring.io/spring-kafka/reference/kafka/tombstones.html">Spring Kafka's tombstone documentation</a>. PostgreSQL's default replica identity normally supplies only the key in the delete's <code>before</code> image; configure and evaluate <code>REPLICA IDENTITY FULL</code> if your use case requires other old column values.</p>
+<p>For a new row, <code>INSERT INTO public.orders VALUES (2, 'NEW');</code> produces an <code>op</code> of <code>c</code>. A rollback does not produce a committed row change for the consumer. The demo prints raw records; a real consumer should parse and validate the envelope, handle schema changes and nulls, and apply its business logic explicitly.</p>
+<h2>🛠️ Step 6: Understand Recovery and Clean Up</h2>
+<p>CDC is not automatically exactly-once business processing. A connector or consumer can replay records after failures or offset resets; snapshots can also emit existing rows again when deliberately reinitialized. Make downstream effects idempotent and plan offset management, retention, and recovery before relying on this stream. Kafka preserves order within a partition, not across all partitions.</p>
+<p>A PostgreSQL replication slot retains WAL needed by the connector. If the connector stops or falls behind, retained WAL can fill the database disk; monitor slot lag, disk usage, connector health, and Kafka consumer lag. Removing a slot can discard the position needed for recovery, so follow an explicit resnapshot and recovery plan. See <a href="https://www.postgresql.org/docs/16/warm-standby.html#STREAMING-REPLICATION-SLOTS">PostgreSQL's replication slot documentation</a>.</p>
+<p>For production, use a dedicated least-privilege replication account and appropriately scoped publication, encrypt and authenticate connections, restrict the Connect API, protect secrets, and plan broker replication and persistent storage. CDC events may contain sensitive row data; set access controls and retention accordingly.</p>
+<p>Stop the consumer with <code>Ctrl+C</code>, then remove the demo containers and their data:</p>
+<pre><code class="language-bash">docker compose -p "$CDC_PROJECT" down -v
+</code></pre>
+<p>This destroys the demo database, connector state, and Kafka data. Do not run it against a project containing data you need to keep.</p>
+<hr>
+<h2>🏁 Conclusion</h2>
+<p>You have a local path from PostgreSQL's logical replication log to a Spring Kafka listener, including snapshot, update, delete, and tombstone records. Before using the pattern for business effects, test recovery and replay with persistent infrastructure and an idempotent consumer.</p>]]></content:encoded>
+      <category><![CDATA[Spring Boot]]></category>
+      <category><![CDATA[Kafka]]></category>
+      <media:thumbnail url="https://suaybsimsek.com/images/spring-boot-change-data-capture-debezium-thumbnail.webp" />
+    </item>
     <item>
       <title><![CDATA[Real-Time Notifications with WebSocket in Spring Boot]]></title>
       <link>https://suaybsimsek.com/posts/spring-boot-websocket-live-notifications</link>

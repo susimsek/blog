@@ -1,5 +1,34 @@
 [
   {
+    "id": "spring-boot-change-data-capture-debezium",
+    "title": "Spring Boot ile Debezium Change Data Capture",
+    "publishedDate": "2026-12-08",
+    "updatedDate": "2026-12-08",
+    "category": {
+      "id": "programming",
+      "name": "Programlama",
+      "color": "blue",
+      "icon": "code"
+    },
+    "summary": "PostgreSQL değişikliklerini Debezium ile yakalayın, Kafka'ya aktarın ve Spring Boot consumer ile snapshot, güncelleme ve silme olaylarını inceleyin.",
+    "thumbnail": "/images/spring-boot-change-data-capture-debezium-thumbnail.webp",
+    "topics": [
+      {
+        "id": "spring-boot",
+        "name": "Spring Boot",
+        "color": "green"
+      },
+      {
+        "id": "kafka",
+        "name": "Kafka",
+        "color": "orange"
+      }
+    ],
+    "readingTimeMin": 4,
+    "source": "blog",
+    "searchText": "spring boot ile debezium change data capture postgresql degisikliklerini debezium ile yakalayin kafka ya aktarin ve spring boot consumer ile snapshot guncelleme ve silme olaylarini inceleyin spring boot kafka"
+  },
+  {
     "id": "spring-boot-websocket-live-notifications",
     "title": "Spring Boot’ta WebSocket ile Gerçek Zamanlı Bildirimler",
     "publishedDate": "2026-12-05",

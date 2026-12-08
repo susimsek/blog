@@ -1,5 +1,7 @@
 # Technology Marks
 
+- Debezium: [official icon](https://debezium.io/assets/images/color_debezium_64px.png), from the Debezium website. The Debezium mark remains subject to its owner's terms.
+
 These PNG assets come from Dashboard Icons and are composited into relevant post thumbnails by `make-thumbnail.mjs`.
 
 - Kubernetes: [Dashboard Icons Kubernetes page](https://dashboardicons.com/icons/kubernetes), [PNG asset](https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/png/kubernetes.png)

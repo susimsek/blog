@@ -1,5 +1,34 @@
 [
   {
+    "id": "spring-boot-change-data-capture-debezium",
+    "title": "Spring Boot Change Data Capture with Debezium",
+    "publishedDate": "2026-12-08",
+    "updatedDate": "2026-12-08",
+    "category": {
+      "id": "programming",
+      "name": "Programming",
+      "color": "blue",
+      "icon": "code"
+    },
+    "summary": "Capture PostgreSQL changes with Debezium, publish them to Kafka, and inspect snapshots, updates, and deletes in a Spring Boot consumer.",
+    "thumbnail": "/images/spring-boot-change-data-capture-debezium-thumbnail.webp",
+    "topics": [
+      {
+        "id": "spring-boot",
+        "name": "Spring Boot",
+        "color": "green"
+      },
+      {
+        "id": "kafka",
+        "name": "Kafka",
+        "color": "orange"
+      }
+    ],
+    "readingTimeMin": 4,
+    "source": "blog",
+    "searchText": "spring boot change data capture with debezium capture postgresql changes with debezium publish them to kafka and inspect snapshots updates and deletes in a spring boot consumer spring boot kafka"
+  },
+  {
     "id": "spring-boot-websocket-live-notifications",
     "title": "Real-Time Notifications with WebSocket in Spring Boot",
     "publishedDate": "2026-12-05",
