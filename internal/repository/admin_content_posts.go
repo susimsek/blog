@@ -2,6 +2,8 @@ package repository
 
 import (
 	"context"
+	"crypto/sha256"
+	"encoding/hex"
 	"errors"
 	"fmt"
 	"strings"
@@ -155,36 +157,14 @@ func (*adminContentMongoRepository) FindPostByLocaleAndID(
 		return nil, fmt.Errorf(adminContentRepositoryUnavailableFormat, ErrAdminContentRepositoryUnavailable, err)
 	}
 
-	var doc adminContentPostDocument
+	var raw bson.Raw
 	err = postsCollection.FindOne(
 		ctx,
 		bson.M{
 			"locale": strings.TrimSpace(strings.ToLower(locale)),
 			"id":     strings.TrimSpace(strings.ToLower(postID)),
 		},
-		options.FindOne().SetProjection(bson.M{
-			"locale":           1,
-			"id":               1,
-			"title":            1,
-			"summary":          1,
-			"content":          1,
-			"contentMode":      1,
-			"thumbnail":        1,
-			"source":           1,
-			"publishedDate":    1,
-			"updatedDate":      1,
-			"category":         1,
-			"topics":           1,
-			"topicIds":         1,
-			"readingTimeMin":   1,
-			"status":           1,
-			"scheduledAt":      1,
-			"contentUpdatedAt": 1,
-			"revisionCount":    1,
-			"latestRevisionAt": 1,
-			"updatedAt":        1,
-		}),
-	).Decode(&doc)
+	).Decode(&raw)
 	if errors.Is(err, mongo.ErrNoDocuments) {
 		return nil, nil
 	}
@@ -192,7 +172,13 @@ func (*adminContentMongoRepository) FindPostByLocaleAndID(
 		return nil, err
 	}
 
+	var doc adminContentPostDocument
+	if err := bson.Unmarshal(raw, &doc); err != nil {
+		return nil, err
+	}
 	mapped := mapAdminContentPostDocument(doc)
+	digest := sha256.Sum256(raw)
+	mapped.EditVersion = hex.EncodeToString(digest[:])
 	return &mapped, nil
 }
 
@@ -389,6 +375,9 @@ func (*adminContentMongoRepository) UpdatePostMetadata(
 		"scheduledAt":   zeroTimeToNil(fields.ScheduledAt),
 		"updatedAt":     resolvedNow,
 	}
+	if isGuardedPostEdit(ctx) {
+		setFields["editNonce"] = bson.NewObjectID().Hex()
+	}
 	if revisionStamp != nil && revisionStamp.Number > 0 {
 		setFields["revisionCount"] = revisionStamp.Number
 	}
@@ -465,6 +454,9 @@ func (*adminContentMongoRepository) UpdatePostContent(
 		"contentMode":      "admin",
 		"contentUpdatedAt": resolvedNow,
 		"updatedAt":        resolvedNow,
+	}
+	if isGuardedPostEdit(ctx) {
+		setFields["editNonce"] = bson.NewObjectID().Hex()
 	}
 	if revisionStamp != nil && revisionStamp.Number > 0 {
 		setFields["revisionCount"] = revisionStamp.Number

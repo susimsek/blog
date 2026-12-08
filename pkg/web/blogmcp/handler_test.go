@@ -56,11 +56,15 @@ func TestToolPermissionsThroughMCPClient(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
+			templates, err := clientSession.ListResourceTemplates(ctx, nil)
+			if err != nil || len(templates.ResourceTemplates) != 3 {
+				t.Fatalf("resource templates unavailable: %v", err)
+			}
 			found := make(map[string]bool)
 			for _, tool := range result.Tools {
 				found[tool.Name] = true
 			}
-			for _, name := range []string{"list_posts", "get_post", "list_topics", "list_categories", "article_idea_context"} {
+			for _, name := range []string{"list_posts", "get_post", "list_article_revisions", "prepare_publication", "list_topics", "list_categories", "article_idea_context"} {
 				if !found[name] {
 					t.Errorf("missing %s", name)
 				}

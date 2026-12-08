@@ -39,6 +39,13 @@ var (
 func NewAdminAuditLogRepository() AdminAuditLogRepository { return &adminAuditLogMongoRepository{} }
 
 func (*adminAuditLogMongoRepository) Create(ctx context.Context, record domain.AdminAuditLogRecord) error {
+	if isGuardedPostEdit(ctx) {
+		collection, err := getPostCollection(adminAuditLogCollectionName)
+		if err != nil {
+			return fmt.Errorf(adminAuditLogRepositoryErrorFormat, ErrAdminAuditLogRepositoryUnavailable, err)
+		}
+		return createAdminAuditLog(ctx, collection, record)
+	}
 	collection, err := getAdminAuditLogCollection()
 	if err != nil {
 		return fmt.Errorf(adminAuditLogRepositoryErrorFormat, ErrAdminAuditLogRepositoryUnavailable, err)
