@@ -32,7 +32,9 @@ Bir worker’a label ekleyecek, required ve preferred node affinity davranışla
 - Kümeden `registry.k8s.io/pause:3.10` imajına ağ erişimi.
 - Bash uyumlu bir terminal. Aşağıda tanımlanan shell değişkenlerini aynı terminal oturumunda kullanın.
 
+:::warning
 Node label veya taint komutlarını paylaşılan ya da üretim kümesinde çalıştırmayın. Pod’lar geçici bir namespace içinde olsa da bu alıştırma düğüm seviyesinde değişiklik yapar.
+:::
 
 ## 🛠️ Adım 1: Worker Seçin ve İzole Bir Namespace Oluşturun
 

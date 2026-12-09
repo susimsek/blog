@@ -368,3 +368,10 @@ unless a file or asset provides a separate license or permission notice.
 - Admin panel runs at `/admin`; admin mutations go through `/api/admin/graphql` and require `X-CSRF-Token` (except login/refresh operations).
 - When adding UI copy, update both locale files (`en` and `tr`).
 - When adding posts, keep locale markdown and JSON indexes in sync.
+
+### Article Markdown
+
+- Highlight code lines with fence metadata, for example ` ```java {2,5-7} `. Code copied by readers excludes the metadata.
+- Use `:::note`, `:::tip`, `:::info`, `:::warning`, or `:::danger` containers for callouts; close each with `:::`. GitHub-style `> [!WARNING]` callouts are also supported.
+- Use Docusaurus-style declarative `<Tabs>` and `<TabItem>` for tabbed blocks, with literal `groupId`, `defaultValue`, `queryString`, `lazy`, `className`, `value`, and `label` attributes. A `values` array of literal `{label, value}` objects can define tab order and labels. Give related blocks the same `groupId` to remember matching selections in the browser. Arbitrary MDX expressions and imports are not executed.
+- Use a `mermaid` code fence for diagrams. Mermaid loads only when a diagram is present; invalid diagrams fall back to source text.

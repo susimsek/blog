@@ -19,7 +19,11 @@ Dosya uç noktaları, içerik kadar güvenilmeyen girdileri de ele almalıdır. 
 
 ## 🌟 Neler Geliştireceksiniz
 
-`POST /files` boş olmayan bir dosyayı kabul eder ve üretilen kimliği döndürür. `GET /files/{id}` saklanan içeriği ek olarak indirir. Örnek özel bir yerel dizin kullanır; kimlik doğrulama veya kalıcı üst veri içermez.
+`POST /files` boş olmayan bir dosyayı kabul eder ve üretilen kimliği döndürür. `GET /files/{id}` saklanan içeriği ek olarak indirir.
+
+:::warning
+Örnek özel bir yerel dizin kullanır; ancak kimlik doğrulama veya kalıcı üst veri içermez. Kimliği bilen herkes ilgili dosyayı indirebilir.
+:::
 
 ## 📋 Gereksinimler
 

@@ -25,6 +25,9 @@ topics:
     color: 'blue'
 ---
 
+import Tabs from '@theme/Tabs';
+import TabItem from '@theme/TabItem';
+
 Spring Boot allows developers to easily schedule and execute background tasks using the `@Scheduled` annotation. This is useful for running periodic jobs, automation tasks, and batch processing without manual intervention.
 
 ---
@@ -67,8 +70,9 @@ Gradle:
 implementation 'org.springframework.boot:spring-boot-starter-web'
 ```
 
-> Why `spring-boot-starter-web`?
-> Scheduling itself does not require a web server; a non-web application may use `spring-boot-starter` with an appropriate lifecycle.
+:::tip
+Scheduling itself does not require a web server; a non-web application may use `spring-boot-starter` with an appropriate lifecycle.
+:::
 
 ---
 
@@ -76,8 +80,9 @@ implementation 'org.springframework.boot:spring-boot-starter-web'
 
 To enable scheduling, annotate your main application class with `@EnableScheduling`.
 
-:::tabs
-@tab Java [icon=java]
+<Tabs groupId="language">
+
+<TabItem value="java" label="Java">
 
 ```java filename="ScheduledApplication.java"
 package com.example.scheduled;
@@ -95,7 +100,9 @@ public class ScheduledApplication {
 }
 ```
 
-@tab Kotlin [icon=kotlin]
+</TabItem>
+
+<TabItem value="kotlin" label="Kotlin">
 
 ```kotlin filename="ScheduledApplication.kt"
 package com.example.scheduled
@@ -113,7 +120,9 @@ fun main(args: Array<String>) {
 }
 ```
 
-:::
+</TabItem>
+
+</Tabs>
 
 ---
 
@@ -121,8 +130,9 @@ fun main(args: Array<String>) {
 
 Define a scheduled task using `@Scheduled`.
 
-:::tabs
-@tab Java [icon=java]
+<Tabs groupId="language">
+
+<TabItem value="java" label="Java">
 
 ```java filename="ScheduledTask.java"
 package com.example.scheduled;
@@ -141,7 +151,9 @@ public class ScheduledTask {
 }
 ```
 
-@tab Kotlin [icon=kotlin]
+</TabItem>
+
+<TabItem value="kotlin" label="Kotlin">
 
 ```kotlin filename="ScheduledTask.kt"
 package com.example.scheduled
@@ -160,7 +172,9 @@ class ScheduledTask {
 }
 ```
 
-:::
+</TabItem>
+
+</Tabs>
 
 ---
 

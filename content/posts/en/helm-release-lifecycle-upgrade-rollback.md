@@ -28,6 +28,14 @@ A Helm release is an installed instance of a chart, with its own configuration a
 
 Helm records a revision when a release is installed, upgraded, or rolled back. An upgrade produces a new revision; rollback also creates a new revision that applies the selected older release configuration. It does not erase the newer revision from history.
 
+For a fresh lab with each command succeeding, the sequence is:
+
+```mermaid
+flowchart LR
+  A["Revision 1: Install"] --> B["Revision 2: Upgrade"]
+  B --> C["Revision 3: Rollback to revision 1"]
+```
+
 A release is addressed by its name and namespace. This tutorial uses the dedicated `helm-lifecycle-lab` namespace and the release name `web`, so the commands do not depend on the current namespace in your kubeconfig. Choose a fresh namespace for the lab to make the initial revision predictable.
 
 ## 📋 Prerequisites
@@ -119,7 +127,9 @@ kubectl get deployments --namespace helm-lifecycle-lab
 
 The rollback should complete after the restored resources are ready. The Deployment should return to one desired replica. History should now contain a new revision whose description indicates it was rolled back to revision `1`; Helm records the rollback as a change rather than deleting the revisions created before it. In a real release, replace `1` with the revision you selected from `helm history`. The [`helm rollback` reference](https://helm.sh/docs/helm/helm_rollback/) describes the command and its revision argument.
 
+:::warning
 Rollback restores a prior Helm release configuration by applying the resources represented by that revision. It cannot rewind a database migration, undo an email or payment already sent, reverse external infrastructure changes outside the release, or guarantee compatibility with data written by the newer application. Design migrations to remain compatible across the rollback window, and use application-level recovery for effects Helm does not own.
+:::
 
 ## ▶️ Step 6: Remove Only the Lab Release
 

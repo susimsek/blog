@@ -28,6 +28,9 @@ topics:
     color: 'brown'
 ---
 
+import Tabs from '@theme/Tabs';
+import TabItem from '@theme/TabItem';
+
 OpenAPI, API dokümantasyonu ve test işlemlerini kolaylaştıran etkileşimli bir arayüz ve makine tarafından okunabilir belgeler sağlar. Bu kılavuz, SpringDoc kullanarak OpenAPI'yi Spring Boot uygulamanıza entegre etmenin yollarını gösterecektir.
 
 ---
@@ -92,8 +95,9 @@ springdoc.swagger-ui.path=/swagger-ui.html
 
 REST kontrollerinize ve modellerinize anotasyonlar ekleyerek OpenAPI dokümantasyonunu otomatik olarak oluşturabilirsiniz.
 
-:::tabs
-@tab Java [icon=java]
+<Tabs>
+
+<TabItem value="java" label="Java">
 
 Controller Örneği
 
@@ -104,6 +108,7 @@ import com.example.openapi.model.User;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -124,6 +129,7 @@ public class UserController {
   @ApiResponse(responseCode = "201", description = "Kullanıcı başarıyla oluşturuldu",
     content = @Content(mediaType = "application/json"))
   @PostMapping
+  @ResponseStatus(HttpStatus.CREATED)
   public User createUser(@RequestBody User user) {
     return user;
   }
@@ -150,7 +156,9 @@ public class User {
 }
 ```
 
-@tab Kotlin [icon=kotlin]
+</TabItem>
+
+<TabItem value="kotlin" label="Kotlin">
 
 Controller Örneği
 
@@ -161,6 +169,7 @@ import com.example.openapi.model.User
 import io.swagger.v3.oas.annotations.*
 import io.swagger.v3.oas.annotations.responses.*
 import io.swagger.v3.oas.annotations.media.*
+import org.springframework.http.HttpStatus
 import org.springframework.web.bind.annotation.*
 
 @RestController
@@ -177,6 +186,7 @@ class UserController {
     @ApiResponse(responseCode = "201", description = "Kullanıcı başarıyla oluşturuldu",
                  content = [Content(mediaType = "application/json")])
     @PostMapping
+    @ResponseStatus(HttpStatus.CREATED)
     fun createUser(@RequestBody user: User): User = user
 }
 ```
@@ -193,7 +203,11 @@ data class User(
 )
 ```
 
-:::
+</TabItem>
+
+</Tabs>
+
+Bu controller, dokümantasyon örneği olarak gönderilen kullanıcıyı döndürür; kullanıcıyı kalıcı olarak kaydetmez.
 
 ---
 

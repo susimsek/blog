@@ -263,7 +263,9 @@ export function PhotoModal({ children }: { children: ReactNode }) {
 }
 ```
 
+:::warning
 This is a routing demonstration, not an accessible modal: keyboard focus can still reach the background. It intentionally omits `aria-modal="true"` because the background is not inert. Before using it as a modal, use an accessible dialog implementation that makes the background inert, moves and traps focus, restores focus after close, and supports Escape.
+:::
 
 ## 🧪 Step 5: Check Soft and Direct Navigation
 

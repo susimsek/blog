@@ -55,7 +55,7 @@ Bu konumlar `uint256` veya `bool` değil, string, dizi ve struct gibi referans t
 
 Remix’te `SolidityBasics.sol` dosyası oluşturup aşağıdaki eksiksiz örneği yapıştırın. Sözleşme bir mesaj ve sayaç saklar. Sahip kontrolü yalnızca mesaj güncellemelerini korur; sayaç artırma işlemi bilerek herkese açıktır.
 
-```solidity filename="SolidityBasics.sol"
+```solidity filename="SolidityBasics.sol" {18}
 // SPDX-License-Identifier: MIT
 pragma solidity ^0.8.24;
 

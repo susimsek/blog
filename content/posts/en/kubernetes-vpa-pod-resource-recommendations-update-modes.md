@@ -135,7 +135,9 @@ Give the recommender time to collect usage; the upstream example notes that an i
 
 ## ▶️ Step 3: Apply Recommendations Only to New Pods
 
+:::warning
 Change the policy to `Initial`. The admission controller can now set recommended requests when new pods are admitted, but the updater does not rewrite existing pods in this mode. In this disposable lab, delete both sample pods to let their Deployment recreate them through admission. Direct deletion bypasses the PDB and causes a temporary outage; do not use this procedure for an availability-sensitive workload.
+:::
 
 ```bash
 kubectl patch vpa vpa-demo -n vpa-lab --type=merge \

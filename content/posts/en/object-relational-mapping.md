@@ -31,6 +31,9 @@ topics:
     color: 'orange'
 ---
 
+import Tabs from '@theme/Tabs';
+import TabItem from '@theme/TabItem';
+
 Object-Relational Mapping (ORM) simplifies database operations in modern applications. This guide will show you how to set up ORM with PostgreSQL using Spring Boot and the Gin framework.
 
 ---
@@ -103,7 +106,9 @@ If you haven't already, create your Spring Boot project using [Spring Initializr
 1. Choose Spring Web, Spring Data JPA, PostgreSQL Driver, and Lombok (for Java) as dependencies.
 2. Download the project and import it into your preferred IDE.
 
+:::warning
 Create the `demo` database first and replace the example credentials in the configuration or DSN. Use these settings only for local development; `ddl-auto=update` and disabled TLS are not production migration or security policies. The Kotlin project also needs the Kotlin Spring plugin and Jackson Kotlin module.
+:::
 
 For Go projects:
 
@@ -126,8 +131,9 @@ go get -u gorm.io/gorm
 
 This step combines creating the entity/model, repository, and REST controllers.
 
-:::tabs
-@tab Java [icon=java]
+<Tabs>
+
+<TabItem value="java" label="Java">
 
 Entity
 
@@ -195,7 +201,9 @@ public class UserController {
 }
 ```
 
-@tab Kotlin [icon=kotlin]
+</TabItem>
+
+<TabItem value="kotlin" label="Kotlin">
 
 Entity
 
@@ -251,7 +259,9 @@ class UserController(
 }
 ```
 
-@tab Go [icon=go]
+</TabItem>
+
+<TabItem value="go" label="Go">
 
 Model and Database Connection
 
@@ -327,7 +337,9 @@ func main() {
 }
 ```
 
-:::
+</TabItem>
+
+</Tabs>
 
 ---
 

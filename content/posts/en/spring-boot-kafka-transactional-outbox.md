@@ -28,6 +28,15 @@ Writing an order to a database and publishing its event to Kafka are two separat
 
 The example uses Spring Boot, PostgreSQL, and Kafka. A transaction inserts an order and an outbox row together. A relay claims pending rows, publishes each event with its aggregate ID as the Kafka key, and marks it only after the broker acknowledges it. A consumer records event IDs in an inbox table alongside its own database effect, making redelivery harmless. This is an at-least-once design: it avoids losing committed events, but it does not promise end-to-end exactly-once processing.
 
+```mermaid
+flowchart LR
+  A[Order request] --> B[Order and outbox row in one database transaction]
+  B --> C[Relay claims and publishes event]
+  C --> D[Kafka]
+  D --> E[Consumer]
+  E --> F[Inbox entry and business effect in one database transaction]
+```
+
 ## 📋 Prerequisites
 
 - Java 17 or later and a Spring Boot application with Spring JDBC, Spring Kafka, and PostgreSQL driver dependencies managed by the Spring Boot parent or BOM.

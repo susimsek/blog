@@ -135,7 +135,9 @@ Recommender'ın kullanım toplaması için zaman tanıyın; upstream örneğinde
 
 ## ▶️ Adım 3: Önerileri Yalnızca Yeni Pod'lara Uygulayın
 
+:::warning
 Politikayı `Initial` olarak değiştirin. Admission controller yeni pod kabul edilirken önerilen istekleri ayarlayabilir; ancak bu modda updater mevcut pod'ları yeniden yazmaz. Bu geçici laboratuvarda Deployment'ın pod'ları admission sürecinden yeniden oluşturması için iki örnek pod'u silin. Doğrudan silme PDB'yi atlar ve geçici kesintiye yol açar; bu işlemi kullanılabilirliği önemli bir iş yükünde uygulamayın.
+:::
 
 ```bash
 kubectl patch vpa vpa-demo -n vpa-lab --type=merge \

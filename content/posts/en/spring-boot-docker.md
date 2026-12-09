@@ -31,6 +31,9 @@ topics:
     color: 'pink'
 ---
 
+import Tabs from '@theme/Tabs';
+import TabItem from '@theme/TabItem';
+
 Spring Boot provides multiple ways to containerize applications efficiently using Docker, Buildpacks, and Jib. This guide explores different approaches to building and deploying Spring Boot applications with Docker.
 
 ---
@@ -104,8 +107,9 @@ dependencies {
 
 Define a REST endpoint to deploy inside a Docker container.
 
-:::tabs
-@tab Java [icon=java]
+<Tabs>
+
+<TabItem value="java" label="Java">
 
 ```java filename="DockerApplication.java"
 package com.example.docker;
@@ -130,7 +134,9 @@ public class DockerApplication {
 }
 ```
 
-@tab Kotlin [icon=kotlin]
+</TabItem>
+
+<TabItem value="kotlin" label="Kotlin">
 
 ```kotlin filename="DockerApplication.kt"
 package com.example.docker
@@ -153,7 +159,9 @@ fun main(args: Array<String>) {
 }
 ```
 
-:::
+</TabItem>
+
+</Tabs>
 
 ---
 

@@ -26,7 +26,11 @@ Tarayıcı `/ws` adresine bağlanır, `/topic/notifications` hedefine abone olur
 
 - Java 17 veya üzeri ve Maven 3.6.3 veya üzeri. Örnek Spring Boot `3.5.16` sürümünü sabitler; parent POM başlangıç bağımlılıklarının sürümlerini yönetir. Bkz. [sistem gereksinimleri](https://docs.spring.io/spring-boot/3.5/system-requirements.html).
 - Güncel bir tarayıcı, `curl` ve Maven Central erişimi. `8080` portu boş olmalıdır.
-- `notification-demo` adlı boş bir dizin. Aşağıdaki komutları bu dizinde çalıştırın. Örnek yalnızca yerel arayüze bağlanır ve kimlik doğrulaması içermez; sadece güvenilir bir geliştirme makinesinde kullanın.
+- `notification-demo` adlı boş bir dizin. Aşağıdaki komutları bu dizinde çalıştırın.
+
+:::warning
+Örnek yalnızca yerel arayüze bağlanır ve kimlik doğrulaması içermez; sadece güvenilir bir geliştirme makinesinde kullanın. Herhangi bir yerel süreç yayın yapabilir veya abone olabilir.
+:::
 
 ## 🛠️ Adım 1: Uygulamayı Oluşturun
 

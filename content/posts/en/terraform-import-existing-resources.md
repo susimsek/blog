@@ -41,7 +41,7 @@ Run `terraform version` and verify your AWS identity using the method approved f
 
 Replace the example bucket name with a bucket you own. The resource name is Terraform's address label; the bucket name is the provider object and import identifier.
 
-```hcl filename="main.tf"
+```hcl filename="main.tf" {13-15,17-20}
 terraform {
   required_providers {
     aws = {

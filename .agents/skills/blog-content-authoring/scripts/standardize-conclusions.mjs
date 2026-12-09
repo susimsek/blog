@@ -172,7 +172,9 @@ const isPlainParagraphBlock = blockLines => {
   if (looksLikeList) return false;
   const looksLikeFence = blockLines.some(l => /^(```|~~~)/.test(l.trim()));
   if (looksLikeFence) return false;
-  const looksLikeDirectiveFence = blockLines.some(l => /^:::+/.test(l.trim()) || /^@tab\b/.test(l.trim()));
+  const looksLikeDirectiveFence = blockLines.some(
+    l => /^:::+/.test(l.trim()) || /^<\/?(?:Tabs|TabItem)\b/.test(l.trim()),
+  );
   if (looksLikeDirectiveFence) return false;
   const looksLikeQuote = blockLines.some(l => /^\s*>/.test(l));
   if (looksLikeQuote) return false;

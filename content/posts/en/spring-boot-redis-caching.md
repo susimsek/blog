@@ -28,6 +28,9 @@ topics:
     color: 'brown'
 ---
 
+import Tabs from '@theme/Tabs';
+import TabItem from '@theme/TabItem';
+
 Redis is a powerful in-memory data store often used for caching, messaging, and real-time data management. This guide explains how to integrate Redis into a Spring Boot application using both Java and Kotlin.
 
 ---
@@ -112,8 +115,9 @@ Set `REDIS_PASSWORD` in the application's environment and configure the JVM to t
 
 Add the `@EnableCaching` annotation to your main application class to enable Spring's caching abstraction.
 
-:::tabs
-@tab Java [icon=java]
+<Tabs groupId="language">
+
+<TabItem value="java" label="Java">
 
 ```java filename="RedisApplication.java"
 package com.example.redis;
@@ -131,7 +135,9 @@ public class RedisApplication {
 }
 ```
 
-@tab Kotlin [icon=kotlin]
+</TabItem>
+
+<TabItem value="kotlin" label="Kotlin">
 
 ```kotlin filename="RedisApplication.kt"
 package com.example.redis
@@ -149,14 +155,17 @@ fun main(args: Array<String>) {
 }
 ```
 
-:::
+</TabItem>
+
+</Tabs>
 
 ---
 
 ## 🛠️ Step 4: Service Layer Example with Caching
 
-:::tabs
-@tab Java [icon=java]
+<Tabs groupId="language">
+
+<TabItem value="java" label="Java">
 
 ```java filename="UserService.java"
 package com.example.redis.service;
@@ -183,7 +192,9 @@ public class UserService {
 }
 ```
 
-@tab Kotlin [icon=kotlin]
+</TabItem>
+
+<TabItem value="kotlin" label="Kotlin">
 
 ```kotlin filename="UserService.kt"
 package com.example.redis.service
@@ -206,7 +217,9 @@ class UserService {
 }
 ```
 
-:::
+</TabItem>
+
+</Tabs>
 
 ---
 
@@ -226,8 +239,9 @@ This sets the TTL to 10 minutes (600,000 milliseconds).
 
 Create a REST controller to expose the caching functionality.
 
-:::tabs
-@tab Java [icon=java]
+<Tabs groupId="language">
+
+<TabItem value="java" label="Java">
 
 ```java filename="UserController.java"
 package com.example.redis.controller;
@@ -252,7 +266,9 @@ public class UserController {
 }
 ```
 
-@tab Kotlin [icon=kotlin]
+</TabItem>
+
+<TabItem value="kotlin" label="Kotlin">
 
 ```kotlin filename="UserController.kt"
 package com.example.redis.controller
@@ -270,7 +286,9 @@ class UserController(
 }
 ```
 
-:::
+</TabItem>
+
+</Tabs>
 
 ---
 

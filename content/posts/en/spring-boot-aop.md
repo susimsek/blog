@@ -25,6 +25,9 @@ topics:
     color: 'orange'
 ---
 
+import Tabs from '@theme/Tabs';
+import TabItem from '@theme/TabItem';
+
 Aspect-Oriented Programming (AOP) provides a way to modularize cross-cutting concerns, such as logging, transaction management, and security. This guide demonstrates how to implement AOP in Spring Boot with examples in Java and Kotlin.
 
 ---
@@ -77,8 +80,9 @@ Create a simple service to demonstrate AOP.
 
 For Kotlin, use a Spring Initializr project with the `kotlin-spring` compiler plugin so Spring can proxy the service class.
 
-:::tabs
-@tab Java [icon=java]
+<Tabs groupId="language">
+
+<TabItem value="java" label="Java">
 
 Service
 
@@ -100,7 +104,9 @@ public class UserService {
 }
 ```
 
-@tab Kotlin [icon=kotlin]
+</TabItem>
+
+<TabItem value="kotlin" label="Kotlin">
 
 Service
 
@@ -122,7 +128,9 @@ class UserService {
 }
 ```
 
-:::
+</TabItem>
+
+</Tabs>
 
 ---
 
@@ -130,8 +138,9 @@ class UserService {
 
 Define an aspect to log method execution details.
 
-:::tabs
-@tab Java [icon=java]
+<Tabs groupId="language">
+
+<TabItem value="java" label="Java">
 
 Aspect
 
@@ -157,7 +166,9 @@ public class LoggingAspect {
 }
 ```
 
-@tab Kotlin [icon=kotlin]
+</TabItem>
+
+<TabItem value="kotlin" label="Kotlin">
 
 Aspect
 
@@ -182,7 +193,9 @@ class LoggingAspect {
 }
 ```
 
-:::
+</TabItem>
+
+</Tabs>
 
 ---
 
@@ -190,8 +203,9 @@ class LoggingAspect {
 
 Expose the service methods through a REST controller.
 
-:::tabs
-@tab Java [icon=java]
+<Tabs groupId="language">
+
+<TabItem value="java" label="Java">
 
 Controller
 
@@ -226,7 +240,9 @@ public class UserController {
 }
 ```
 
-@tab Kotlin [icon=kotlin]
+</TabItem>
+
+<TabItem value="kotlin" label="Kotlin">
 
 Controller
 
@@ -253,7 +269,9 @@ class UserController(
 }
 ```
 
-:::
+</TabItem>
+
+</Tabs>
 
 ---
 

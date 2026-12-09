@@ -37,7 +37,7 @@ For the test below, use a Spring Boot 4.x application with `spring-boot-starter-
 
 Add method security to a configuration class. The starter still handles the filter chain; the annotation activates method interceptors such as `@PreAuthorize`.
 
-```java filename="MethodSecurityConfig.java"
+```java filename="MethodSecurityConfig.java" {5}
 import org.springframework.context.annotation.Configuration;
 import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 
@@ -172,7 +172,11 @@ Run `./mvnw test` or `./gradlew test` with your project's wrapper. All three tes
 
 ## 🛠️ Step 5: Avoid Proxy Bypasses
 
-Spring applies method authorization through a proxy. A call from one method to another method on the same object (`this.protectedOperation()`) does not cross that proxy, so it can bypass the interceptor. Put separately protected operations on separate Spring beans or call the protected bean through its injected interface. Test the service boundary, not only the controller URL.
+:::warning
+Spring applies method authorization through a proxy. A call from one method to another method on the same object (`this.protectedOperation()`) does not cross that proxy, so it can bypass the interceptor.
+:::
+
+Put separately protected operations on separate Spring beans or call the protected bean through its injected interface. Test the service boundary, not only the controller URL.
 
 ---
 

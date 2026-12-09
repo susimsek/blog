@@ -25,6 +25,9 @@ topics:
     color: 'pink'
 ---
 
+import Tabs from '@theme/Tabs';
+import TabItem from '@theme/TabItem';
+
 Spring Boot, Spring Framework ile üretim için hazır uygulamalar oluşturmayı kolaylaştırır. Bu rehberde, adım adım ilk Spring Boot uygulamanızı oluşturmayı öğreneceksiniz.
 
 ---
@@ -76,10 +79,11 @@ Bu bölümde Bu yazıda ne öğreneceksin? konusunu netleştirip uygulamada kull
 
 Bir "hello" mesajı dönen basit bir endpoint yazalım:
 
-:::tabs  
-@tab Java [icon=java]
+<Tabs>
 
-```java filename="DemoApplication.java"
+<TabItem value="java" label="Java">
+
+```java filename="DemoApplication.java" {15-18}
 package com.example.demo;
 
 import org.springframework.boot.SpringApplication;
@@ -101,9 +105,11 @@ public class DemoApplication {
 }
 ```
 
-@tab Kotlin [icon=kotlin]
+</TabItem>
 
-```kotlin filename="DemoApplication.kt"
+<TabItem value="kotlin" label="Kotlin">
+
+```kotlin filename="DemoApplication.kt" {11-14}
 package com.example.demo
 
 import org.springframework.boot.autoconfigure.SpringBootApplication
@@ -126,7 +132,9 @@ fun main(args: Array<String>) {
 
 ```
 
-:::
+</TabItem>
+
+</Tabs>
 
 ---
 

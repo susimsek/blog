@@ -176,7 +176,9 @@ This split keeps arbitrary search text out of the cache key because filtering is
 
 Create `app/actions.ts`. A Server Action is a useful place to mark the shared entry stale after an editorial update or when an operator requests a refresh. This demo does not mutate the public sample API; it shows the invalidation signal only. In a real app, call it after the source write succeeds, not before.
 
+:::warning
 This action is deliberately unauthenticated for a local demonstration: anyone who can invoke it can repeatedly invalidate the shared cache. Before deployment, authenticate and authorize the operator inside the action, and apply an appropriate rate limit. Hiding the button alone does not protect the action.
+:::
 
 ```typescript filename="actions.ts"
 'use server';

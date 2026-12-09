@@ -124,6 +124,15 @@ The modifiers enforce least privilege at each entry point: only the buyer can de
 
 ## 🛠️ Step 2: Trace the Deposit, Release, and Refund Paths
 
+```mermaid
+stateDiagram-v2
+    AwaitingDeposit --> Funded: buyer deposits
+    Funded --> Released: buyer releases
+    Funded --> RefundRequested: buyer requests refund
+    RefundRequested --> Funded: buyer cancels request
+    RefundRequested --> Refunded: seller approves refund
+```
+
 Deploy from the intended buyer account and pass the seller address and exact price. The buyer then calls `deposit` with precisely that value. A smaller or larger payment reverts, and a second deposit is rejected because the state is no longer `AwaitingDeposit`.
 
 Because the constructor captures `msg.sender`, deploying through a factory makes the factory the buyer, not the wallet that requested deployment. If a factory will create escrows, pass the buyer explicitly and authenticate that deployment path instead of assuming the transaction origin is the buyer. `amount` is denominated in wei; a front end should convert display units carefully and show the immutable seller and price before asking for a deposit.

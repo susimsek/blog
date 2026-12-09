@@ -28,6 +28,9 @@ topics:
     color: 'orange'
 ---
 
+import Tabs from '@theme/Tabs';
+import TabItem from '@theme/TabItem';
+
 Spring Boot with Reactive Programming enables developers to build non-blocking, event-driven applications that scale efficiently. By leveraging Spring WebFlux and Project Reactor, developers can handle large amounts of concurrent requests with minimal resource consumption, making it ideal for microservices and real-time applications.
 
 ---
@@ -78,8 +81,9 @@ implementation 'org.springframework.boot:spring-boot-starter-webflux'
 
 Define a non-blocking REST endpoint using `Mono` and `Flux` to handle asynchronous processing.
 
-:::tabs
-@tab Java [icon=java]
+<Tabs>
+
+<TabItem value="java" label="Java">
 
 ```java filename="ReactiveController.java"
 package com.example.reactive;
@@ -109,7 +113,9 @@ public class ReactiveController {
 }
 ```
 
-@tab Kotlin [icon=kotlin]
+</TabItem>
+
+<TabItem value="kotlin" label="Kotlin">
 
 ```kotlin filename="ReactiveController.kt"
 package com.example.reactive
@@ -137,7 +143,9 @@ class ReactiveController {
 }
 ```
 
-:::
+</TabItem>
+
+</Tabs>
 
 ---
 

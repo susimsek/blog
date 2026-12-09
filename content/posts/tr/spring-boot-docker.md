@@ -31,6 +31,9 @@ topics:
     color: 'pink'
 ---
 
+import Tabs from '@theme/Tabs';
+import TabItem from '@theme/TabItem';
+
 Spring Boot, Docker, Buildpacks ve Jib kullanarak uygulamaları verimli bir şekilde konteynerleştirmek için birden fazla yöntem sunar. Bu kılavuz, Spring Boot uygulamalarını Docker kullanarak oluşturma ve dağıtma süreçlerini ele almaktadır.
 
 ---
@@ -104,8 +107,9 @@ dependencies {
 
 Docker konteyneri içinde dağıtılacak bir REST uç noktası tanımlayın.
 
-:::tabs
-@tab Java [icon=java]
+<Tabs>
+
+<TabItem value="java" label="Java">
 
 ```java filename="DockerApplication.java"
 package com.example.docker;
@@ -130,7 +134,9 @@ public class DockerApplication {
 }
 ```
 
-@tab Kotlin [icon=kotlin]
+</TabItem>
+
+<TabItem value="kotlin" label="Kotlin">
 
 ```kotlin filename="DockerApplication.kt"
 package com.example.docker
@@ -153,7 +159,9 @@ fun main(args: Array<String>) {
 }
 ```
 
-:::
+</TabItem>
+
+</Tabs>
 
 ---
 

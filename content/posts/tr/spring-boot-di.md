@@ -25,6 +25,9 @@ topics:
     color: 'orange'
 ---
 
+import Tabs from '@theme/Tabs';
+import TabItem from '@theme/TabItem';
+
 Bağımlılık Enjeksiyonu (Dependency Injection - DI), Spring Boot'un temel konseptlerinden biridir ve daha gevşek bağlılık ve artan test edilebilirlik sağlar. Bu kılavuz, Java ve Kotlin ile Spring Boot'ta DI kullanımını pratik örneklerle açıklar.
 
 ---
@@ -74,8 +77,9 @@ implementation 'org.springframework.boot:spring-boot-starter-web'
 
 Bağımlılık Enjeksiyonu'nu göstermek için basit bir servis tanımlayın.
 
-:::tabs
-@tab Java [icon=java]
+<Tabs groupId="language">
+
+<TabItem value="java" label="Java">
 
 Servis
 
@@ -97,7 +101,9 @@ public class UserService {
 }
 ```
 
-@tab Kotlin [icon=kotlin]
+</TabItem>
+
+<TabItem value="kotlin" label="Kotlin">
 
 Servis
 
@@ -119,7 +125,9 @@ class UserService {
 }
 ```
 
-:::
+</TabItem>
+
+</Tabs>
 
 ---
 
@@ -127,8 +135,9 @@ class UserService {
 
 Servisi diğer bileşenlere enjekte etmek için anotasyonları kullanın.
 
-:::tabs
-@tab Java [icon=java]
+<Tabs groupId="language">
+
+<TabItem value="java" label="Java">
 
 Controller
 
@@ -163,7 +172,9 @@ public class UserController {
 }
 ```
 
-@tab Kotlin [icon=kotlin]
+</TabItem>
+
+<TabItem value="kotlin" label="Kotlin">
 
 Controller
 
@@ -190,7 +201,9 @@ class UserController(
 }
 ```
 
-:::
+</TabItem>
+
+</Tabs>
 
 ---
 

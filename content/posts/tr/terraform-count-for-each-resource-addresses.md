@@ -91,7 +91,7 @@ Bu davranış, kimliği sayısı olan ve birbirinin yerine geçebilen örneklerd
 
 Kaynak bloğunu küme tabanlı `for_each` kullanacak şekilde değiştirin ve mevcut her örnek için birer sabit taşıma tanımı ekleyin:
 
-```hcl
+```hcl {7-15}
 resource "terraform_data" "member" {
   for_each = toset(var.members)
 

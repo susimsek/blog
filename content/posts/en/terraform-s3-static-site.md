@@ -22,7 +22,11 @@ S3 can serve a static site without a web server, while Terraform keeps its infra
 
 ## 🌟 What You Will Build
 
-You will create a dedicated bucket, configure its index and error documents, publish two HTML files, and test the result. The bucket policy allows anyone to read every object in this bucket, so use it only for intentionally public files. This is an HTTP-only learning example, not a secure production architecture.
+You will create a dedicated bucket, configure its index and error documents, publish two HTML files, and test the result.
+
+:::warning
+The bucket policy allows anyone to read every object in this bucket, so use it only for intentionally public files. This is an HTTP-only learning example, not a secure production architecture.
+:::
 
 For HTTPS and a private bucket, use CloudFront with origin access control (OAC) and the S3 REST endpoint, not the website endpoint. That changes website-specific index and error handling and requires additional configuration. See [AWS's secure static website guidance](https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/getting-started-secure-static-website.html).
 

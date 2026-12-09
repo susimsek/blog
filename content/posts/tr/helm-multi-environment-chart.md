@@ -168,7 +168,9 @@ Helm geri alma işlemi geçmişteki revision’ı silmez; geri alma için yeni b
 
 ## 🛠️ Adım 6: Gizli Bilgileri Values Dosyalarına Koymayın
 
+:::warning
 Parola, token, özel anahtar veya başka bir kimlik bilgisini `values-dev.yaml`, `values-prod.yaml` ya da `--set` argümanlarına yazmayın. Values ve render edilmiş manifestler release kayıtlarında tutulabilir, komut geçmişine düşebilir veya inceleme sırasında yazdırılabilir. Kubernetes Secret içindeki Base64 kodlama şifreleme değildir.
+:::
 
 Kimlik bilgilerini yönetilen bir secret store veya şifreleme ve en az ayrıcalıklı RBAC ile korunan bir Kubernetes Secret akışı üzerinden sağlayın. Uygulama bir Secret’a ihtiyaç duyuyorsa chart’ı mevcut Secret’ı referans alacak şekilde uyarlayın ya da secret yönetim controller’ı kullanın; açık metin bilgileri ve çözülmüş secret dosyalarını repoya eklemeyin. Helm release verilerine erişimi de kısıtlayın.
 

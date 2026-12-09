@@ -28,6 +28,9 @@ topics:
     color: 'orange'
 ---
 
+import Tabs from '@theme/Tabs';
+import TabItem from '@theme/TabItem';
+
 Spring Boot ile Reaktif Programlama, geliştiricilere bloklamayan, olay güdümlü ve yüksek ölçeklenebilir uygulamalar oluşturma imkanı sunar. Spring WebFlux ve Project Reactor kullanarak eşzamanlı istekleri düşük kaynak kullanımıyla yönetebilir, mikro hizmetler ve gerçek zamanlı uygulamalar geliştirebilirsiniz.
 
 ---
@@ -78,8 +81,9 @@ implementation 'org.springframework.boot:spring-boot-starter-webflux'
 
 Mono ve Flux kullanarak bloklamayan bir REST endpoint'i tanımlayın.
 
-:::tabs
-@tab Java [icon=java]
+<Tabs>
+
+<TabItem value="java" label="Java">
 
 ```java filename="ReactiveController.java"
 package com.example.reactive;
@@ -109,7 +113,9 @@ public class ReactiveController {
 }
 ```
 
-@tab Kotlin [icon=kotlin]
+</TabItem>
+
+<TabItem value="kotlin" label="Kotlin">
 
 ```kotlin filename="ReactiveController.kt"
 package com.example.reactive
@@ -137,7 +143,9 @@ class ReactiveController {
 }
 ```
 
-:::
+</TabItem>
+
+</Tabs>
 
 ---
 

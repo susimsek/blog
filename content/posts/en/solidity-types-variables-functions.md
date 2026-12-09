@@ -55,7 +55,7 @@ These locations apply to reference types such as strings, arrays, and structs, n
 
 Create `SolidityBasics.sol` in Remix and paste this complete example. It stores a message and a counter. The owner check protects only message updates; incrementing the counter is intentionally permissionless.
 
-```solidity filename="SolidityBasics.sol"
+```solidity filename="SolidityBasics.sol" {18}
 // SPDX-License-Identifier: MIT
 pragma solidity ^0.8.24;
 

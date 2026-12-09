@@ -30,7 +30,9 @@ Schema Registry is a separate Confluent service, not a Kafka broker feature. By 
 - Basic knowledge of Kafka topics, producers, consumers, and JSON. Commands run from a new, empty working directory on the Docker host.
 - Network access to the Docker image registries, Maven Central, and `https://packages.confluent.io/maven/`.
 
+:::warning
 The single-node setup below is disposable and unauthenticated. Its host ports bind to loopback, but the broker and Registry communicate without encryption inside the Docker network. Do not expose this configuration to a shared network or use real customer data.
+:::
 
 ## 🛠️ Step 1: Start Kafka and Schema Registry
 
@@ -299,13 +301,15 @@ In CI, version schema files with the code, query the target subject's policy, ch
 
 For production, use TLS and authentication for both Kafka and Registry, restrict topic and subject permissions, manage credentials outside source control, protect sensitive payloads in logs, and monitor registration failures and Registry availability. Clients cache schemas, but a cache miss or new schema may need Registry access. Preserve schema history and Kafka retention together: deleting schemas needed to decode retained records can break replay. Registry compatibility checks are not broker-side payload validation.
 
+:::warning
+This is destructive for the Compose project's local Kafka and Registry data. Do not run it against a shared deployment.
+:::
+
 When finished, remove this example's containers and their data from the working directory:
 
 ```bash
 docker compose down -v
 ```
-
-This is destructive for the Compose project's local Kafka and Registry data. Do not run it against a shared deployment.
 
 ---
 

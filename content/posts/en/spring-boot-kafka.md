@@ -28,6 +28,9 @@ topics:
     color: 'brown'
 ---
 
+import Tabs from '@theme/Tabs';
+import TabItem from '@theme/TabItem';
+
 Apache Kafka is a distributed event streaming platform that facilitates real-time data processing. This guide demonstrates how to send and consume JSON messages in a Spring Boot application using Kafka.
 
 ---
@@ -99,8 +102,9 @@ spring.kafka.consumer.properties.spring.json.trusted.packages=*
 
 This model defines the message contract shared across producer, consumer, and controller layers.
 
-:::tabs
-@tab Java [icon=java]
+<Tabs groupId="language">
+
+<TabItem value="java" label="Java">
 
 ```java filename="Message.java"
 package com.example.kafka.model;
@@ -118,7 +122,9 @@ public class Message {
 }
 ```
 
-@tab Kotlin [icon=kotlin]
+</TabItem>
+
+<TabItem value="kotlin" label="Kotlin">
 
 ```kotlin filename="Message.kt"
 package com.example.kafka.model
@@ -129,7 +135,9 @@ data class Message(
 )
 ```
 
-:::
+</TabItem>
+
+</Tabs>
 
 ---
 
@@ -139,8 +147,9 @@ data class Message(
 
 This producer example shows how to publish messages consistently to the target topic.
 
-:::tabs
-@tab Java [icon=java]
+<Tabs groupId="language">
+
+<TabItem value="java" label="Java">
 
 ```java filename="KafkaProducer.java"
 package com.example.kafka.producer;
@@ -162,7 +171,9 @@ public class KafkaProducer {
 }
 ```
 
-@tab Kotlin [icon=kotlin]
+</TabItem>
+
+<TabItem value="kotlin" label="Kotlin">
 
 ```kotlin filename="KafkaProducer.kt"
 package com.example.kafka.producer
@@ -180,14 +191,17 @@ class KafkaProducer(private val kafkaTemplate: KafkaTemplate<String, Message>) {
 }
 ```
 
-:::
+</TabItem>
+
+</Tabs>
 
 ### Consumer Example
 
 This consumer example demonstrates how incoming messages are read and processed.
 
-:::tabs
-@tab Java [icon=java]
+<Tabs groupId="language">
+
+<TabItem value="java" label="Java">
 
 ```java filename="KafkaConsumer.java"
 package com.example.kafka.consumer;
@@ -206,7 +220,9 @@ public class KafkaConsumer {
 }
 ```
 
-@tab Kotlin [icon=kotlin]
+</TabItem>
+
+<TabItem value="kotlin" label="Kotlin">
 
 ```kotlin filename="KafkaConsumer.kt"
 package com.example.kafka.consumer
@@ -225,7 +241,9 @@ class KafkaConsumer {
 }
 ```
 
-:::
+</TabItem>
+
+</Tabs>
 
 ---
 
@@ -233,8 +251,9 @@ class KafkaConsumer {
 
 This controller exposes a simple endpoint so you can trigger and verify messaging behavior.
 
-:::tabs
-@tab Java [icon=java]
+<Tabs groupId="language">
+
+<TabItem value="java" label="Java">
 
 ```java filename="KafkaController.java"
 package com.example.kafka.controller;
@@ -259,7 +278,9 @@ public class KafkaController {
 }
 ```
 
-@tab Kotlin [icon=kotlin]
+</TabItem>
+
+<TabItem value="kotlin" label="Kotlin">
 
 ```kotlin filename="KafkaController.kt"
 package com.example.kafka.controller
@@ -280,7 +301,9 @@ class KafkaController(private val kafkaProducer: KafkaProducer) {
 }
 ```
 
-:::
+</TabItem>
+
+</Tabs>
 
 ---
 

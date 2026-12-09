@@ -108,7 +108,9 @@ public class ProductService {
 }
 ```
 
+:::warning
 The first call for an ID loads the repository; a later call can reuse the cached value. With no concurrent requests, the first read after a successful update loads the new value. A concurrent read can load an old value before the update and put it into the cache after eviction, so this example alone does not guarantee consistency under races. If saving fails, the default eviction timing leaves the previous entry in place; choose a concurrency and invalidation policy that matches the application's consistency requirements.
+:::
 
 ## 🧪 Step 5: Verify the Cache Behavior
 

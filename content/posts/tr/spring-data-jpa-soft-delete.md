@@ -197,7 +197,11 @@ Beklenen sonuç bir başarılı test ve `BUILD SUCCESS` çıktısıdır. Girdi, 
 
 ## 🛠️ Adım 4: Operasyonel Sınırları Planlayın
 
-Native SQL ve JDBC, Hibernate'in görünürlük kısıtını atlar. Gereken sorgulara açıkça `deleted = false` koşulu ekleyin, veritabanı erişimini kısıtlayın ve geri yükleme ile kalıcı silmeyi ayrı ayrı yetkilendirin. Soft delete; erişim kontrolü, şifreleme, denetim günlüğü veya yasal silme garantisi değildir. Testteki doğrudan güncelleme örnek amaçlıdır; dışa açılmış bir yönetim endpoint'i değildir.
+:::warning
+Native SQL ve JDBC, Hibernate'in görünürlük kısıtını atlar. Soft delete; erişim kontrolü, şifreleme, denetim günlüğü veya yasal silme garantisi değildir.
+:::
+
+Gereken sorgulara açıkça `deleted = false` koşulu ekleyin, veritabanı erişimini kısıtlayın ve geri yükleme ile kalıcı silmeyi ayrı ayrı yetkilendirin. Testteki doğrudan güncelleme örnek amaçlıdır; dışa açılmış bir yönetim endpoint'i değildir.
 
 Toplu silme, cascade işlemleri, ilişkiler, önbellekler, eşzamanlılık ve diğer veritabanı dialect'leri için ayrı entegrasyon testleri gerekir; her işlemin burada gösterilen tek entity yolunu izlediğini varsaymayın. Canlı ortam geçişinde mevcut satırlara gösterge güvenle eklenip doldurulmalı, saklama ve kalıcı silme politikası belirlenmeli ve geri yüklemeden önce benzersizlik çakışmaları ele alınmalıdır. Silinen satırları da kapsayan bir unique constraint yeniden kullanımı engelleyebilir; kısmi indeksler ve sözdizimi veritabanına özgüdür. Harici güncellemelerde etkilenen persistence context ve önbellekleri temizleyin.
 

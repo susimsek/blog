@@ -24,7 +24,7 @@
         "color": "orange"
       }
     ],
-    "readingTimeMin": 4,
+    "readingTimeMin": 5,
     "source": "blog",
     "searchText": "spring boot change data capture with debezium capture postgresql changes with debezium publish them to kafka and inspect snapshots updates and deletes in a spring boot consumer spring boot kafka"
   },
@@ -5186,7 +5186,7 @@
         "color": "orange"
       }
     ],
-    "readingTimeMin": 7,
+    "readingTimeMin": 6,
     "searchText": "spring boot grpc learn how to build a secured grpc api with spring boot using protobuf contracts jwt authentication validation jpa and in process testing java kotlin spring boot grpc security validation",
     "updatedDate": "2026-08-04",
     "publishedDate": "2026-06-24",
@@ -5346,7 +5346,7 @@
         "color": "pink"
       }
     ],
-    "readingTimeMin": 7,
+    "readingTimeMin": 6,
     "searchText": "spring boot graphql jwe authentication learn how to secure your spring boot graphql apis with stateless encrypted jwts jwe while persisting user identities and roles in a jpa backed database java kotlin spring boot security jwt jwe graphql",
     "updatedDate": "2026-06-20",
     "publishedDate": "2026-06-20",
@@ -5399,7 +5399,7 @@
         "color": "blue"
       }
     ],
-    "readingTimeMin": 6,
+    "readingTimeMin": 5,
     "searchText": "spring boot jwe authentication with jpa learn how to use stateless encrypted jwts jwe to secure your spring boot apis while persisting user identities and roles in a jpa backed database java kotlin spring boot security jwt jwe jpa",
     "updatedDate": "2026-06-19",
     "publishedDate": "2026-06-19",
@@ -5452,7 +5452,7 @@
         "color": "red"
       }
     ],
-    "readingTimeMin": 5,
+    "readingTimeMin": 4,
     "searchText": "spring boot ldap and jwe authentication learn how to use ldap authentication with jwe encrypted jwts to secure your spring boot apis with both external directory integration and token confidentiality java kotlin spring boot security jwt jwe ldap",
     "updatedDate": "2026-06-18",
     "publishedDate": "2026-06-18",

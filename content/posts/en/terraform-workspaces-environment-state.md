@@ -28,7 +28,11 @@ Terraform CLI workspaces let one configuration maintain multiple, separate state
 
 A CLI workspace is a named state instance associated with the current Terraform configuration and backend. A new workspace starts without the state tracked by another workspace, even though both use the same configuration files. Selecting a workspace changes which state Terraform reads and updates; it does not change the configuration directory or automatically choose different cloud credentials.
 
-The `default` workspace exists from the start and cannot be deleted. These CLI workspaces are not the same feature as HCP Terraform workspaces. Most importantly, workspaces in one working directory share a backend and its access controls, so a workspace name is not an environment security boundary. See the [Terraform CLI workspace guide](https://developer.hashicorp.com/terraform/cli/workspaces) for the official use cases and limitations.
+The `default` workspace exists from the start and cannot be deleted. These CLI workspaces are not the same feature as HCP Terraform workspaces. See the [Terraform CLI workspace guide](https://developer.hashicorp.com/terraform/cli/workspaces) for the official use cases and limitations.
+
+:::warning
+Workspaces in one working directory share a backend and its access controls, so a workspace name is not an environment security boundary.
+:::
 
 ## 📋 Prerequisites
 

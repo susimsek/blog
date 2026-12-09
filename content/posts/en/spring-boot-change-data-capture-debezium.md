@@ -30,7 +30,9 @@ You will create an `orders` table, register a PostgreSQL connector, and print it
 - Ports `5432`, `8083`, and `9092` available on the host.
 - Basic knowledge of PostgreSQL, Kafka, and Java.
 
+:::warning
 This is an isolated local demo. It uses plaintext traffic, a PostgreSQL superuser, a sample password, a single broker, and an unauthenticated Connect API. Do not expose these ports to an untrusted network or use these settings in production. The complete stack was not run for this article because Docker was unavailable in the authoring environment.
+:::
 
 ## 🛠️ Step 1: Start PostgreSQL, Kafka, and Connect
 

@@ -27,7 +27,11 @@ Kısa ömürlü access token, çalınan bir kimlik bilgisinin kullanım süresin
 
 Uygulama beş dakikalık imzalı bir JWT ve rastgele, opak bir refresh token üretir. Her refresh token için yalnızca SHA-256 özeti saklanır; rotasyonda token kullanılmış olarak işaretlenir ve yeniden kullanımda ailenin iptal edilebilmesi için kaydı tutulur. Her giriş sabit olarak yedi gün sonra sona eren ayrı bir aile oluşturur. Spring Security, korumalı uç noktada access JWT'yi doğrular.
 
-Bu bir eğitim uygulamasıdır; OAuth yetkilendirme sunucusu veya üretime hazır bir kimlik sistemi değildir. [RFC 9700 bölüm 4.14](https://www.rfc-editor.org/rfc/rfc9700.html#section-4.14), OAuth herkese açık istemcileri için göndericiye bağlı refresh token'ları ve yeniden kullanım tespitli rotasyonu açıklar. Örnek ikinci fikri gösterir; OAuth protokolünü veya tüm gereksinimlerini uygulamaz.
+:::warning
+Bu bir eğitim uygulamasıdır; OAuth yetkilendirme sunucusu veya üretime hazır bir kimlik sistemi değildir. Örnek, OAuth protokolünü veya tüm gereksinimlerini uygulamaz.
+:::
+
+[RFC 9700 bölüm 4.14](https://www.rfc-editor.org/rfc/rfc9700.html#section-4.14), OAuth herkese açık istemcileri için göndericiye bağlı refresh token'ları ve yeniden kullanım tespitli rotasyonu açıklar. Örnek ikinci fikri gösterir.
 
 ## 📋 Gereksinimler
 

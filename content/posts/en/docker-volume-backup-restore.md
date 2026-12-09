@@ -88,7 +88,9 @@ The archive may contain credentials and personal data. Restrict access to the di
 
 ## 🛠️ Step 3: Restore to a Fresh Volume
 
+:::warning
 Only extract archives from a trusted source. A malicious tar file can contain unsafe paths, links, or metadata; listing it alone is not a security review. Never restore over an active volume or assume extraction deletes files absent from the archive. For this exercise, the destination must be the unused name checked in Step 1:
+:::
 
 ```bash
 docker volume create volume-backup-demo-restored

@@ -37,7 +37,7 @@
 <li>Ports <code>5432</code>, <code>8083</code>, and <code>9092</code> available on the host.</li>
 <li>Basic knowledge of PostgreSQL, Kafka, and Java.</li>
 </ul>
-<p>This is an isolated local demo. It uses plaintext traffic, a PostgreSQL superuser, a sample password, a single broker, and an unauthenticated Connect API. Do not expose these ports to an untrusted network or use these settings in production. The complete stack was not run for this article because Docker was unavailable in the authoring environment.</p>
+<blockquote><p><strong>Warning</strong></p><p>This is an isolated local demo. It uses plaintext traffic, a PostgreSQL superuser, a sample password, a single broker, and an unauthenticated Connect API. Do not expose these ports to an untrusted network or use these settings in production. The complete stack was not run for this article because Docker was unavailable in the authoring environment.</p></blockquote>
 <h2>🛠️ Step 1: Start PostgreSQL, Kafka, and Connect</h2>
 <p>Create a new empty directory. Select a unique Compose project name that is not already in use: a separate directory alone does not isolate projects. Set the same name in both terminals used below and check <code>docker compose ls --all</code> before starting or cleaning up. Replace the example with your own unique lowercase name:</p>
 <pre><code class="language-bash">export CDC_PROJECT=cdc-demo-replace-with-unique-name
@@ -289,8 +289,9 @@ SQL
 <ul>
 <li>Java 17 or later and Maven 3.6.3 or later; the example pins Spring Boot <code>3.5.16</code>, whose parent manages the starter versions. See the <a href="https://docs.spring.io/spring-boot/3.5/system-requirements.html">system requirements</a>.</li>
 <li>A modern browser, <code>curl</code>, and access to Maven Central. Port <code>8080</code> must be free.</li>
-<li>An empty directory named <code>notification-demo</code>. Run the commands below inside it. This demo binds to loopback and has no authentication; use it only on a trusted development machine.</li>
+<li>An empty directory named <code>notification-demo</code>. Run the commands below inside it.</li>
 </ul>
+<blockquote><p><strong>Warning</strong></p><p>This demo binds to loopback and has no authentication; use it only on a trusted development machine. Any local process can publish or subscribe.</p></blockquote>
 <h2>🛠️ Step 1: Create the Application</h2>
 <p>Create <code>pom.xml</code> in the project root:</p>
 <pre><code class="language-xml">&#x3C;project xmlns="http://maven.apache.org/POM/4.0.0"
@@ -495,7 +496,7 @@ curl -i -X POST http://localhost:8080/api/notifications \
       <content:encoded><![CDATA[<p>Application events let components communicate without the publisher calling each listener directly. This tutorial builds a local command-line example that publishes an order event and shows what happens when its listener fails.</p>
 <h2>🌟 How Application Events Work</h2>
 <p><code>ApplicationEventPublisher</code> publishes an object to matching Spring-managed listeners. A method annotated with <code>@EventListener</code> receives the event by its parameter type; the payload can be a plain Java record. With the default multicaster, listeners run synchronously on the publishing thread, so their work and unchecked exceptions affect the caller.</p>
-<p>These events stay in the application context: they are not a durable queue, a cross-process message, or an automatic retry mechanism. The <a href="https://docs.spring.io/spring-framework/reference/core/beans/context-introduction.html#context-functionality-events">Spring Framework event documentation</a> explains the programming model and listener options.</p>
+<blockquote><p><strong>Warning</strong></p><p>These events stay in the application context: they are not a durable queue, a cross-process message, or an automatic retry mechanism. The <a href="https://docs.spring.io/spring-framework/reference/core/beans/context-introduction.html#context-functionality-events">Spring Framework event documentation</a> explains the programming model and listener options.</p></blockquote>
 <h2>📋 Prerequisites</h2>
 <ul>
 <li>JDK 17 and Maven 3.6.3 or later; check with <code>java -version</code> and <code>mvn -version</code>.</li>
@@ -777,7 +778,8 @@ class NoteRepositoryTest {
 </code></pre>
 <p>Expected result: one passing test and <code>BUILD SUCCESS</code>. The input is one note titled <code>Keep for review</code>; after deletion, JPA reads return no note but direct SQL sees <code>deleted = true</code>. A missing or already-deleted note produces the demonstrated exception. The restore updates one row; repeating it updates zero rows. In a real service, treat zero as not found or a conflict according to its API contract. <code>flush()</code> writes pending changes and <code>clear()</code> prevents the persistence context from returning stale managed state.</p>
 <h2>🛠️ Step 4: Plan Operational Boundaries</h2>
-<p>Native SQL and JDBC bypass Hibernate's visibility restriction. Apply an explicit <code>deleted = false</code> predicate where needed, restrict database access, and authorize restore and permanent purge separately. Soft deletion is neither access control nor encryption, an audit log, or a guarantee of legal erasure. The test's direct update is illustrative, not an exposed administrative endpoint.</p>
+<blockquote><p><strong>Warning</strong></p><p>Native SQL and JDBC bypass Hibernate's visibility restriction. Soft deletion is neither access control nor encryption, an audit log, or a guarantee of legal erasure.</p></blockquote>
+<p>Apply an explicit <code>deleted = false</code> predicate where needed, restrict database access, and authorize restore and permanent purge separately. The test's direct update is illustrative, not an exposed administrative endpoint.</p>
 <p>Bulk deletes, cascades, relationships, caches, concurrency, and other database dialects need dedicated integration tests; do not assume every operation follows the single-entity path shown here. A production migration must add and backfill the indicator safely for existing rows, define retention and purge policy, and handle uniqueness conflicts before restoring a row. A unique constraint that includes deleted rows can prevent reuse; partial indexes and their syntax are database-specific. Clear or evict affected persistence contexts and caches around out-of-band updates.</p>
 <p>The test transaction rolls back and the in-memory database disappears when the test process ends. To remove the local project, delete the directory you created after leaving it; there are no external resources to clean up.</p>
 <hr>
@@ -2744,7 +2746,7 @@ diff -u /tmp/env-demo-dev.yaml /tmp/env-demo-prod.yaml || true
 </code></pre>
 <p>Expect differences in replicas (<code>1</code> versus <code>3</code>), <code>APP_ENV</code> (<code>dev</code> versus <code>prod</code>), and <code>LOG_LEVEL</code> (<code>debug</code> versus <code>warn</code>). <code>diff</code> returns a nonzero status when files differ; <code>|| true</code> keeps this inspection command from stopping a shell script. Local rendering does not check live cluster state, admission policies, or whether an upgrade will succeed. In CI, render each environment and review the output against the currently deployed revision separately.</p>
 <h2>▶️ Step 4: Inspect, Upgrade, and Roll Back a Release</h2>
-<p>Use only a disposable cluster. Check the context before creating the dedicated namespace. Do not use an existing namespace named <code>helm-env-demo</code> because the cleanup deletes it.</p>
+<blockquote><p><strong>Warning</strong></p><p>Use only a disposable cluster. Check the context before creating the dedicated namespace. Do not use an existing namespace named <code>helm-env-demo</code> because the cleanup deletes it.</p></blockquote>
 <pre><code class="language-bash">kubectl config current-context
 kubectl create namespace helm-env-demo
 helm install demo ./env-demo -n helm-env-demo -f environments/common.yaml -f environments/dev.yaml --wait --timeout 5m
@@ -3760,7 +3762,7 @@ kubectl exec -n dns-demo dns-client -- nslookup web-1.peers.dns-demo.svc.cluster
 <p>This tutorial builds a read-only BFF endpoint with a Next.js Route Handler. It uses a public demo API, so there are no credentials to configure, and makes upstream failures visible without returning internal error details.</p>
 <h2>🌟 Where the Route Handler Runs</h2>
 <p>The request flows from the browser to <code>GET /api/todo</code>, then from the Next.js server to JSONPlaceholder. The handler returns only <code>id</code>, <code>title</code>, and <code>completed</code>. It validates both the query parameter and the upstream response; TypeScript types alone do not validate network data.</p>
-<p>This repository uses <code>output: 'export'</code>. Static export has no request-time Next.js server, so the dynamic handler below cannot be deployed in this blog as-is. Static exports can generate static <code>GET</code> responses at build time, but cannot inspect an incoming request or proxy it at runtime. Run this example in a separate Next.js app with a server-capable deployment, or implement the BFF in a separately deployed backend. The blog's development rewrites do not provide a production BFF.</p>
+<blockquote><p><strong>Warning</strong></p><p>This repository uses <code>output: 'export'</code>. Static export has no request-time Next.js server, so the dynamic handler below cannot be deployed in this blog as-is. Static exports can generate static <code>GET</code> responses at build time, but cannot inspect an incoming request or proxy it at runtime. Run this example in a separate Next.js app with a server-capable deployment, or implement the BFF in a separately deployed backend. The blog's development rewrites do not provide a production BFF.</p></blockquote>
 <h2>📋 Prerequisites</h2>
 <ul>
 <li>Node.js 20.9 or later and npm; the example targets Next.js 16 and TypeScript.</li>
@@ -4036,7 +4038,7 @@ npm run dev
 </ol>
 <p>Stop the development server with <code>Ctrl+C</code>. The demo directory can be deleted when no longer needed.</p>
 <h3>Server boundary</h3>
-<p>Client validation improves feedback but is bypassable. A real endpoint must independently validate and normalize input, enforce authorization and appropriate CSRF protection for its authentication model, and handle rate limiting and errors. Verify email ownership separately if required; never treat this regex as an identity check. Do not log or send personal data unnecessarily, and use HTTPS for real submissions.</p>
+<blockquote><p><strong>Warning</strong></p><p>Client validation improves feedback but is bypassable. A real endpoint must independently validate and normalize input, enforce authorization and appropriate CSRF protection for its authentication model, and handle rate limiting and errors. Verify email ownership separately if required; never treat this regex as an identity check. Do not log or send personal data unnecessarily, and use HTTPS for real submissions.</p></blockquote>
 <hr>
 <h2>🏁 Conclusion</h2>
 <p>The form keeps values in React state, derives field errors in a typed function, and resets both feedback and input together. To connect a real service, add a documented API contract, server-side validation, and explicit pending, failure, and retry behavior.</p>]]></content:encoded>
@@ -4358,7 +4360,7 @@ class MailServiceTest {
 <p>Run the application in the project root:</p>
 <pre><code class="language-bash">mvn spring-boot:run
 </code></pre>
-<p>The process prints <code>SMTP server accepted the message.</code> and exits. Open <a href="http://localhost:8025">http://localhost:8025</a> and inspect the sender, recipient, subject, and body. If the application reports a connection error, check that the container is running and that port <code>1025</code> is free. An authentication or TLS error against a real provider requires checking that provider's settings.</p>
+<p>The process prints <code>SMTP server accepted the message.</code> and exits. Open <a href="http://localhost:8025">http://localhost</a></p><div></div> and inspect the sender, recipient, subject, and body. If the application reports a connection error, check that the container is running and that port <code>1025</code> is free. An authentication or TLS error against a real provider requires checking that provider's settings.<p></p>
 <p>When finished, remove the container and its captured messages:</p>
 <pre><code class="language-bash">docker rm -f spring-mailpit
 </code></pre>
@@ -4399,7 +4401,8 @@ unset DEMO_MAIL_FROM DEMO_MAIL_TO
       <guid isPermaLink="true">https://suaybsimsek.com/posts/spring-boot-file-upload-download</guid>
       <content:encoded><![CDATA[<p>File endpoints must handle untrusted input as well as bytes. This tutorial builds a small local-storage API that accepts a multipart upload and returns it as a download without using the client-provided filename as a path.</p>
 <h2>🌟 What You Will Build</h2>
-<p><code>POST /files</code> accepts one nonempty file and returns a generated ID. <code>GET /files/{id}</code> returns the stored bytes as an attachment. The example uses a private local directory and does not include authentication or persistent metadata.</p>
+<p><code>POST /files</code> accepts one nonempty file and returns a generated ID. <code>GET /files/{id}</code> returns the stored bytes as an attachment.</p>
+<blockquote><p><strong>Warning</strong></p><p>The example uses a private local directory but does not include authentication or persistent metadata. Anyone who knows an ID can download that file.</p></blockquote>
 <h2>📋 Prerequisites</h2>
 <ul>
 <li>Java 17 or later, Maven 3.6.3 or later, and <code>curl</code>.</li>
@@ -4905,7 +4908,8 @@ class ProductSearchApplicationTests {
       <content:encoded><![CDATA[<p>Short-lived access tokens limit the lifetime of a stolen credential, but a client needs a way to obtain a new one without repeatedly asking for a password. A refresh token provides that continuity and creates another credential to protect. This tutorial builds a local demonstration with rotation, reuse detection, and family revocation.</p>
 <h2>🌟 What You Will Build</h2>
 <p>The application issues a five-minute signed JWT and a random opaque refresh token. It stores only the SHA-256 hash of each refresh token, marks it used on rotation, and retains the record so a replay can revoke the whole family. Each login creates a separate family with a fixed seven-day expiry. Spring Security validates the access JWT on a protected endpoint.</p>
-<p>This is a teaching application, not an OAuth authorization server or a production-ready identity system. <a href="https://www.rfc-editor.org/rfc/rfc9700.html#section-4.14">RFC 9700 section 4.14</a> describes sender-constrained refresh tokens and rotation with replay detection for OAuth public clients. The example demonstrates the latter idea but does not implement the OAuth protocol or all of its requirements.</p>
+<blockquote><p><strong>Warning</strong></p><p>This is a teaching application, not an OAuth authorization server or a production-ready identity system. The example does not implement the OAuth protocol or all of its requirements.</p></blockquote>
+<p><a href="https://www.rfc-editor.org/rfc/rfc9700.html#section-4.14">RFC 9700 section 4.14</a> describes sender-constrained refresh tokens and rotation with replay detection for OAuth public clients. The example demonstrates the latter idea.</p>
 <h2>📋 Prerequisites</h2>
 <ul>
 <li>Java 17+, Maven 3.6.3+, <code>curl</code>, <code>jq</code>, and OpenSSL.</li>
@@ -5197,7 +5201,8 @@ unset LOGIN OLD NEW ACCESS ROTATED BASE
       <guid isPermaLink="true">https://suaybsimsek.com/posts/terraform-s3-static-site</guid>
       <content:encoded><![CDATA[<p>S3 can serve a static site without a web server, while Terraform keeps its infrastructure and content uploads reproducible. This lab builds a small public website using the S3 website endpoint and then removes it.</p>
 <h2>🌟 What You Will Build</h2>
-<p>You will create a dedicated bucket, configure its index and error documents, publish two HTML files, and test the result. The bucket policy allows anyone to read every object in this bucket, so use it only for intentionally public files. This is an HTTP-only learning example, not a secure production architecture.</p>
+<p>You will create a dedicated bucket, configure its index and error documents, publish two HTML files, and test the result.</p>
+<blockquote><p><strong>Warning</strong></p><p>The bucket policy allows anyone to read every object in this bucket, so use it only for intentionally public files. This is an HTTP-only learning example, not a secure production architecture.</p></blockquote>
 <p>For HTTPS and a private bucket, use CloudFront with origin access control (OAC) and the S3 REST endpoint, not the website endpoint. That changes website-specific index and error handling and requires additional configuration. See <a href="https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/getting-started-secure-static-website.html">AWS's secure static website guidance</a>.</p>
 <h2>📋 Prerequisites</h2>
 <ul>
@@ -7485,7 +7490,7 @@ kubectl -n pvc-recovery-lab exec source -- tar -C /data -cf - . > pvc-recovery-l
 tar -tf pvc-recovery-lab.tar
 </code></pre>
 <p>The listing should include <code>./marker.txt</code>. Check that the <code>kubectl exec</code> command succeeded before trusting the archive; on failure, remove the partial file and retry. Protect the archive as sensitive data, including in transit and at rest. For real backups, use an approved encrypted, access-controlled destination in a separate failure domain, record retention and recovery objectives, monitor failures, and test the copy. A workstation file can be lost along with the workstation.</p>
-<p>This tar example copies ordinary files from one quiesced filesystem. It does not demonstrate database consistency, raw block volumes, or reliable preservation of every filesystem attribute such as ACLs and extended attributes. Select and test a backup tool suited to your data and storage provider.</p>
+<blockquote><p><strong>Warning</strong></p><p>This tar example copies ordinary files from one quiesced filesystem. It does not demonstrate database consistency, raw block volumes, or reliable preservation of every filesystem attribute such as ACLs and extended attributes. Select and test a backup tool suited to your data and storage provider.</p></blockquote>
 <h2>🧪 Step 4: Restore and Verify</h2>
 <p>Save <code>restore.yaml</code>. Replace <code>REPLACE_STORAGE_CLASS</code> with the same compatible class as the source. A restore creates a new volume; it does not overwrite the original. The snapshot and destination claim must be in the same namespace for this <code>dataSource</code> example.</p>
 <pre><code class="language-yaml">apiVersion: v1
@@ -7875,7 +7880,8 @@ upstreams: []
       <guid isPermaLink="true">https://suaybsimsek.com/posts/terraform-sensitive-variables-secrets</guid>
       <content:encoded><![CDATA[<p>A password hidden in a Terraform plan is not necessarily absent from the files behind it. In this guide, we will use a disposable value to see the difference between redacting CLI output and keeping a value out of Terraform's persisted artifacts.</p>
 <h2>🌟 What Sensitive Means</h2>
-<p>Terraform propagates sensitivity through expressions and redacts sensitive values in normal plan and apply output. It is a display safeguard, not encryption or an access-control boundary. Ordinary sensitive values can still be stored in state and saved plans. The receiving provider or remote service may retain or expose them too.</p>
+<p>Terraform propagates sensitivity through expressions and redacts sensitive values in normal plan and apply output.</p>
+<blockquote><p><strong>Warning</strong></p><p>Sensitivity is a display safeguard, not encryption or an access-control boundary. Ordinary sensitive values can still be stored in state and saved plans. The receiving provider or remote service may retain or expose them too.</p></blockquote>
 <p>We will deliberately store a fake secret in a local resource, check its presence without printing it, and discuss when ephemeral values and provider write-only arguments can reduce persistence. HashiCorp's <a href="https://developer.hashicorp.com/terraform/language/manage-sensitive-data">sensitive data guide</a> describes these distinctions.</p>
 <h2>📋 Prerequisites</h2>
 <ul>
@@ -8033,7 +8039,7 @@ docker run --rm \
 <p>The listing should include <code>./reports/message.txt</code> and <code>./.settings</code>. Using <code>-C /data .</code> includes hidden files and stores paths relative to the volume root. The listing reads the archive; it does not prove that an application can use the restored data. If the archive command fails, discard the incomplete file and investigate before continuing.</p>
 <p>The archive may contain credentials and personal data. Restrict access to the directory and file, encrypt backups in transit and at rest using your organization's approved tools, and keep an independent, access-controlled copy away from the source host. A checksum stored separately can detect accidental corruption; it does not authenticate an archive if an attacker can replace both the archive and checksum.</p>
 <h2>🛠️ Step 3: Restore to a Fresh Volume</h2>
-<p>Only extract archives from a trusted source. A malicious tar file can contain unsafe paths, links, or metadata; listing it alone is not a security review. Never restore over an active volume or assume extraction deletes files absent from the archive. For this exercise, the destination must be the unused name checked in Step 1:</p>
+<blockquote><p><strong>Warning</strong></p><p>Only extract archives from a trusted source. A malicious tar file can contain unsafe paths, links, or metadata; listing it alone is not a security review. Never restore over an active volume or assume extraction deletes files absent from the archive. For this exercise, the destination must be the unused name checked in Step 1:</p></blockquote>
 <pre><code class="language-bash">docker volume create volume-backup-demo-restored
 docker run --rm \
   --mount type=volume,src=volume-backup-demo-restored,dst=/data,volume-nocopy \
@@ -8081,7 +8087,7 @@ rmdir volume-backup-demo
 <li>Basic knowledge of Kafka topics, producers, consumers, and JSON. Commands run from a new, empty working directory on the Docker host.</li>
 <li>Network access to the Docker image registries, Maven Central, and <code>https://packages.confluent.io/maven/</code>.</li>
 </ul>
-<p>The single-node setup below is disposable and unauthenticated. Its host ports bind to loopback, but the broker and Registry communicate without encryption inside the Docker network. Do not expose this configuration to a shared network or use real customer data.</p>
+<blockquote><p><strong>Warning</strong></p><p>The single-node setup below is disposable and unauthenticated. Its host ports bind to loopback, but the broker and Registry communicate without encryption inside the Docker network. Do not expose this configuration to a shared network or use real customer data.</p></blockquote>
 <h2>🛠️ Step 1: Start Kafka and Schema Registry</h2>
 <p>Create <code>compose.yaml</code> in the working directory. The two broker listeners matter: containers reach <code>broker:29092</code>, while the Java process on the host receives <code>localhost:9092</code> in Kafka metadata. The cluster ID is fixed for this disposable example; use a unique ID for a separate cluster. This combined broker/controller mode is for local experiments, not a supported production topology.</p>
 <pre><code class="language-yaml">services:
@@ -8305,10 +8311,10 @@ class SchemaEvolutionTest {
 <h2>▶️ Step 5: Operate and Clean Up</h2>
 <p>In CI, version schema files with the code, query the target subject's policy, check compatibility, register through a controlled deployment identity, and fail on API errors or a false result. Deploy backward-compatible readers before producers when adopting <code>BACKWARD</code> rules; use a full compatibility policy if both rollout directions must work, and test real consumer behavior and replay. Changes to field meaning can break applications even when a schema check passes.</p>
 <p>For production, use TLS and authentication for both Kafka and Registry, restrict topic and subject permissions, manage credentials outside source control, protect sensitive payloads in logs, and monitor registration failures and Registry availability. Clients cache schemas, but a cache miss or new schema may need Registry access. Preserve schema history and Kafka retention together: deleting schemas needed to decode retained records can break replay. Registry compatibility checks are not broker-side payload validation.</p>
+<blockquote><p><strong>Warning</strong></p><p>This is destructive for the Compose project's local Kafka and Registry data. Do not run it against a shared deployment.</p></blockquote>
 <p>When finished, remove this example's containers and their data from the working directory:</p>
 <pre><code class="language-bash">docker compose down -v
 </code></pre>
-<p>This is destructive for the Compose project's local Kafka and Registry data. Do not run it against a shared deployment.</p>
 <hr>
 <h2>🏁 Conclusion</h2>
 <p>You registered a versioned Avro contract, sent and read a Kafka event, and tested how a new reader resolves old data. The next step is to run the same compatibility and replay checks against your application's actual schemas and consumer implementation.</p>]]></content:encoded>
@@ -8327,7 +8333,7 @@ class SchemaEvolutionTest {
 <p>This tutorial builds a small cache-aside reader in Node.js. A Redis lease lets one caller load a key while the others wait briefly; an ownership check stops an expired lease holder from overwriting a newer cache value.</p>
 <h2>🌟 What the Lease Does</h2>
 <p>The reader checks Redis, then tries <code>SET lock token NX PX leaseMs</code> on a miss. The winner checks the cache again before calling the source: another caller might have populated it between the first read and lock acquisition. The winner publishes only if its token still owns the lock. Other callers poll with jitter and retry acquisition until their wait budget expires.</p>
-<p>The lease is a load-reduction mechanism, not an exactly-once guarantee. If loading takes longer than the lease, another caller can start the same work. Token-checked publishing prevents the old holder from writing after losing ownership on the same Redis primary, but cannot undo side effects in the source. Use a read-only loader and make writes independently safe.</p>
+<blockquote><p><strong>Warning</strong></p><p>The lease is a load-reduction mechanism, not an exactly-once guarantee. If loading takes longer than the lease, another caller can start the same work. Token-checked publishing prevents the old holder from writing after losing ownership on the same Redis primary, but cannot undo side effects in the source. Use a read-only loader and make writes independently safe.</p></blockquote>
 <h2>📋 Prerequisites</h2>
 <ul>
 <li>Node.js 20 or later and npm; this example pins <code>redis</code> 6.4.0.</li>
@@ -10495,7 +10501,8 @@ import org.springframework.data.jpa.repository.JpaRepository;
 
 public interface ProductRepository extends JpaRepository&#x3C;Product, Long> {}
 </code></pre>
-<p>The fetch join loads the order and its lines in one query for a detail view. Do not use a collection fetch join as a shortcut for paginating orders: the joined rows multiply the parent rows. For a paged screen, page order IDs first and load the needed associations in a bounded second query.</p>
+<p>The fetch join loads the order and its lines in one query for a detail view.</p>
+<blockquote><p><strong>Warning</strong></p><p>Do not use a collection fetch join as a shortcut for paginating orders: the joined rows multiply the parent rows. For a paged screen, page order IDs first and load the needed associations in a bounded second query.</p></blockquote>
 <h2>🛠️ Step 4: Save Through a Transactional Service</h2>
 <p>Load an existing product, connect a new line through the order helper, and save the aggregate root. Cascading from the order persists the new private line; the already managed product remains an independent row.</p>
 <pre><code class="language-java">package com.example.orders;
@@ -10754,7 +10761,8 @@ class ReportControllerTest {
 </code></pre>
 <p>Run <code>./mvnw test</code> or <code>./gradlew test</code> with your project's wrapper. All three tests should pass: the admin receives the report, the authenticated user without <code>ROLE_ADMIN</code> receives <code>403</code>, and an anonymous request receives <code>401</code>. The mock users exercise authorization without testing a real identity provider or password authentication.</p>
 <h2>🛠️ Step 5: Avoid Proxy Bypasses</h2>
-<p>Spring applies method authorization through a proxy. A call from one method to another method on the same object (<code>this.protectedOperation()</code>) does not cross that proxy, so it can bypass the interceptor. Put separately protected operations on separate Spring beans or call the protected bean through its injected interface. Test the service boundary, not only the controller URL.</p>
+<blockquote><p><strong>Warning</strong></p><p>Spring applies method authorization through a proxy. A call from one method to another method on the same object (<code>this.protectedOperation()</code>) does not cross that proxy, so it can bypass the interceptor.</p></blockquote>
+<p>Put separately protected operations on separate Spring beans or call the protected bean through its injected interface. Test the service boundary, not only the controller URL.</p>
 <hr>
 <h2>🏁 Conclusion</h2>
 <p>The filter chain authenticates requests, while <code>@PreAuthorize</code> protects business operations wherever Spring invokes them. Before production, define a role-to-authority policy, test allowed and denied paths, and review self-invocation and asynchronous entry points for proxy bypasses.</p>]]></content:encoded>
@@ -10837,7 +10845,7 @@ public class ProductService {
   }
 }
 </code></pre>
-<p>The first call for an ID loads the repository; a later call can reuse the cached value. With no concurrent requests, the first read after a successful update loads the new value. A concurrent read can load an old value before the update and put it into the cache after eviction, so this example alone does not guarantee consistency under races. If saving fails, the default eviction timing leaves the previous entry in place; choose a concurrency and invalidation policy that matches the application's consistency requirements.</p>
+<blockquote><p><strong>Warning</strong></p><p>The first call for an ID loads the repository; a later call can reuse the cached value. With no concurrent requests, the first read after a successful update loads the new value. A concurrent read can load an old value before the update and put it into the cache after eviction, so this example alone does not guarantee consistency under races. If saving fails, the default eviction timing leaves the previous entry in place; choose a concurrency and invalidation policy that matches the application's consistency requirements.</p></blockquote>
 <h2>🧪 Step 5: Verify the Cache Behavior</h2>
 <p>Call the same product endpoint twice and inspect repository query logs or a test spy. The first call should perform a lookup; the second should not. Update the product, call the read endpoint again, and confirm that the new name appears after another repository lookup.</p>
 <p>For deterministic tests, use a fresh application context or clear the cache between cases. Do not rely on timing alone to prove expiration: set a short test duration in a test profile and verify that an idle entry is loaded again after the configured interval.</p>
@@ -10880,7 +10888,7 @@ docker network inspect app-net
   --publish 127.0.0.1:5433:5432 \
   postgres:19-alpine
 </code></pre>
-<p>This password is for a disposable local example only. Do not store real credentials in shell history or publish a database port to a public interface.</p>
+<blockquote><p><strong>Warning</strong></p><p>This password is for a disposable local example only. Do not store real credentials in shell history or publish a database port to a public interface.</p></blockquote>
 <h2>🧪 Step 3: Verify Container DNS and Connectivity</h2>
 <p>Run a temporary PostgreSQL client on the same network. It resolves <code>app-db</code> through Docker DNS and checks that the database accepts connections.</p>
 <p>The official image performs initialization in the background. If the first check reports that there is no response yet, wait a few seconds and run it again.</p>
@@ -11699,7 +11707,7 @@ export function ExpandablePanel({ children }: { children: ReactNode }) {
   );
 }
 </code></pre>
-<p>Because the Server Component passes rendered JSX instead of importing a server-only module into <code>ExpandablePanel</code>, the supplier content can still be produced on the server. It is nevertheless sent to the browser as part of the React Server Component payload, even while the panel is closed. Do not put secrets or unauthorized data in these children. Props that cross from a Server Component into a Client Component should otherwise be serializable.</p>
+<blockquote><p><strong>Warning</strong></p><p>Because the Server Component passes rendered JSX instead of importing a server-only module into <code>ExpandablePanel</code>, the supplier content can still be produced on the server. It is nevertheless sent to the browser as part of the React Server Component payload, even while the panel is closed. Do not put secrets or unauthorized data in these children. Props that cross from a Server Component into a Client Component should otherwise be serializable.</p></blockquote>
 <h2>🧪 Step 4: Verify the Boundary</h2>
 <p>Start the development server with <code>CATALOG_API_URL</code> and <code>CATALOG_API_TOKEN</code> set in the server environment, then open the products route.</p>
 <ul>
@@ -12030,7 +12038,7 @@ export function PhotoModal({ children }: { children: ReactNode }) {
   );
 }
 </code></pre>
-<p>This is a routing demonstration, not an accessible modal: keyboard focus can still reach the background. It intentionally omits <code>aria-modal="true"</code> because the background is not inert. Before using it as a modal, use an accessible dialog implementation that makes the background inert, moves and traps focus, restores focus after close, and supports Escape.</p>
+<blockquote><p><strong>Warning</strong></p><p>This is a routing demonstration, not an accessible modal: keyboard focus can still reach the background. It intentionally omits <code>aria-modal="true"</code> because the background is not inert. Before using it as a modal, use an accessible dialog implementation that makes the background inert, moves and traps focus, restores focus after close, and supports Escape.</p></blockquote>
 <h2>🧪 Step 5: Check Soft and Direct Navigation</h2>
 <p>Run the application with a Node.js server deployment and test these paths:</p>
 <ul>
@@ -12241,7 +12249,7 @@ forge test
   --rpc-url "$SEPOLIA_RPC_URL"
 </code></pre>
 <p>The result should contain the raw answer, feed decimals, and update timestamp. Interpret them together; a raw integer alone is not a human-readable USD value. The one-hour example threshold is an application policy, not a universal Chainlink setting. Choose a limit based on the selected feed's heartbeat, deviation behavior, and the risk of your use case.</p>
-<p>This sample does not implement an L2 Sequencer Uptime check. Do not use it for risk-sensitive L2 decisions until you check the network's Sequencer Uptime Feed and recovery grace period before reading the price. Add application-specific minimum and maximum price bounds where appropriate, and test the failure cases on a fork or against suitable mocks.</p>
+<blockquote><p><strong>Warning</strong></p><p>This sample does not implement an L2 Sequencer Uptime check. Do not use it for risk-sensitive L2 decisions until you check the network's Sequencer Uptime Feed and recovery grace period before reading the price. Add application-specific minimum and maximum price bounds where appropriate, and test the failure cases on a fork or against suitable mocks.</p></blockquote>
 <hr>
 <h2>🏁 Conclusion</h2>
 <p>The reader now uses a feed proxy, preserves the feed's decimal scale, and rejects non-positive, invalid-time, and stale answers. Before a production deployment, verify the network and feed pair, tune freshness and price bounds to the product's risk, add the L2 sequencer check when required, and obtain an independent contract review.</p>]]></content:encoded>
@@ -12774,7 +12782,7 @@ kafka-consumer-groups.sh \
   --to-earliest \
   --execute
 </code></pre>
-<p>The preview should list the new position for each affected partition. Resetting to the earliest retained offset can replay business effects, so confirm that downstream writes are idempotent and that the intended retention window still contains the records. The <a href="https://kafka.apache.org/documentation/">Kafka documentation</a> describes consumer-group inspection and offset management.</p>
+<blockquote><p><strong>Warning</strong></p><p>The preview should list the new position for each affected partition. Resetting to the earliest retained offset can replay business effects, so confirm that downstream writes are idempotent and that the intended retention window still contains the records. The <a href="https://kafka.apache.org/documentation/">Kafka documentation</a> describes consumer-group inspection and offset management.</p></blockquote>
 <h2>🛠️ Step 5: Choose Processing and Commit Boundaries</h2>
 <p>An offset records consumer progress; it does not atomically commit a database write or an external API call. If a consumer writes to a database and stops before committing its offset, Kafka can deliver the record again. If it commits first and then stops before the write, the effect can be lost.</p>
 <p>For a database-backed consumer, commit the business change and a deduplication record in one database transaction, then acknowledge the Kafka record. For external side effects, use the receiver's idempotency mechanism or an outbox workflow. Treat group rebalances as normal: finish or safely abort in-flight work before releasing ownership, and monitor lag per partition rather than only as one total.</p>
@@ -12795,6 +12803,13 @@ kafka-consumer-groups.sh \
       <content:encoded><![CDATA[<p>Redis Streams can hold an append-only sequence of entries, while a consumer group tracks which workers received each entry. That makes Streams useful for small job queues when you also plan for retries, acknowledgements, and retention. This tutorial builds a queue for email jobs using <code>redis-cli</code>.</p>
 <h2>🌟 What You Will Build</h2>
 <p>You will create a stream and consumer group, add jobs, read new entries as a worker, acknowledge completed work, and inspect pending entries. Then you will reclaim an entry left behind by a worker that stopped before acknowledging it.</p>
+<pre><code class="language-mermaid">flowchart LR
+  A[Stream entry] -->|XREADGROUP| B[Pending for worker 1]
+  B -->|XACK after success| C[Removed from pending list]
+  B -->|Worker stops| D[Pending entry becomes idle]
+  D -->|XAUTOCLAIM| E[Pending for worker 2]
+  E -->|XACK after success| C
+</code></pre>
 <h2>📋 Prerequisites</h2>
 <ul>
 <li>A Redis server reachable through <code>redis-cli</code>.</li>
@@ -14560,7 +14575,7 @@ async function FilteredPosts({ searchParams }: PageProps) {
 <p>This split keeps arbitrary search text out of the cache key because filtering is cheap and uses the same eight cached records. If a search term changes an expensive database query or remote request, make that value an explicit argument to a separately cached function instead; otherwise distinct inputs could incorrectly share one result. The <code>Suspense</code> fallback lets Next.js prerender the surrounding shell while request-time search data resolves.</p>
 <h2>🛠️ Step 4: Invalidate by Tag</h2>
 <p>Create <code>app/actions.ts</code>. A Server Action is a useful place to mark the shared entry stale after an editorial update or when an operator requests a refresh. This demo does not mutate the public sample API; it shows the invalidation signal only. In a real app, call it after the source write succeeds, not before.</p>
-<p>This action is deliberately unauthenticated for a local demonstration: anyone who can invoke it can repeatedly invalidate the shared cache. Before deployment, authenticate and authorize the operator inside the action, and apply an appropriate rate limit. Hiding the button alone does not protect the action.</p>
+<blockquote><p><strong>Warning</strong></p><p>This action is deliberately unauthenticated for a local demonstration: anyone who can invoke it can repeatedly invalidate the shared cache. Before deployment, authenticate and authorize the operator inside the action, and apply an appropriate rate limit. Hiding the button alone does not protect the action.</p></blockquote>
 <pre><code class="language-typescript">'use server';
 
 import { revalidateTag } from 'next/cache';
@@ -14963,6 +14978,11 @@ volumes:
   postgres_data:
   redis_data:
 </code></pre>
+<pre><code class="language-mermaid">flowchart LR
+  Host["Host :3000"] --> App["app :3000"]
+  App --> DB["db :5432"]
+  App --> Redis["redis :6379"]
+</code></pre>
 <p>The doubled dollar signs in the PostgreSQL health check defer variable expansion to the container shell. <code>pg_isready</code> checks whether the server accepts connections; the app's <code>/health</code> route separately checks that its actual credentials work. Compose's <a href="https://docs.docker.com/compose/how-tos/startup-order/">startup-order documentation</a> explains why <code>depends_on</code> alone waits for a container to start, while <code>condition: service_healthy</code> waits for the declared health check.</p>
 <p>Both databases keep their ports off the host. This reduces accidental exposure and avoids collisions with locally installed services. The app port binds only to <code>127.0.0.1</code>, so it is reachable from your machine but not from other machines on the network. The Redis image's <a href="https://hub.docker.com/_/redis">official guidance</a> warns against exposing an unauthenticated Redis server beyond a trusted environment.</p>
 <p>The <code>./src:/app/src</code> bind mount reflects host edits inside the app container without hiding <code>/app/node_modules</code> from the image. <code>postgres_data</code> and <code>redis_data</code> preserve service data when Compose replaces the containers. Editing source does not require an image rebuild; changing the dependency manifest does.</p>
@@ -14992,7 +15012,7 @@ docker compose exec redis redis-cli GET demo:visits
 <p>PostgreSQL should report <code>appdb</code>, Redis should answer <code>PONG</code>, and the last command should return <code>2</code> after the two root requests. Redis documents <code>PING</code> as a simple connectivity check and expects <code>PONG</code> in its <a href="https://redis.io/docs/latest/commands/ping/">command reference</a>. The app itself reaches databases over Compose's internal network; it does not need host port mappings for either one.</p>
 <h2>🛠️ Step 7: Keep Data and Reset Intentionally</h2>
 <p>Source edits under <code>src/</code> are bind-mounted, so Node watch mode restarts the app. Changes to <code>package.json</code> or <code>package-lock.json</code> require a rebuild so <code>npm ci</code> runs again. <code>docker compose logs -f app</code> follows app output; use <code>docker compose down</code> to stop and remove the containers while leaving both named volumes intact.</p>
-<p>Changing <code>POSTGRES_USER</code>, <code>POSTGRES_PASSWORD</code>, or <code>POSTGRES_DB</code> in <code>.env</code> does not rewrite an already initialized PostgreSQL database. Its entrypoint initialization runs only for an empty data directory. To deliberately discard this tutorial's local data and initialize again, run <code>docker compose down -v</code> and then <code>docker compose up --build -d</code>. The <code>-v</code> flag deletes named volumes, so never add it to a routine stop command when you need the data.</p>
+<blockquote><p><strong>Warning</strong></p><p>Changing <code>POSTGRES_USER</code>, <code>POSTGRES_PASSWORD</code>, or <code>POSTGRES_DB</code> in <code>.env</code> does not rewrite an already initialized PostgreSQL database. Its entrypoint initialization runs only for an empty data directory. To deliberately discard this tutorial's local data and initialize again, run <code>docker compose down -v</code> and then <code>docker compose up --build -d</code>. The <code>-v</code> flag deletes named volumes, so never add it to a routine stop command when you need the data.</p></blockquote>
 <hr>
 <h2>🏁 Conclusion</h2>
 <p>You now have a repeatable local stack with a source-watched app, private service-to-service networking, startup health checks, and persistent PostgreSQL and Redis volumes. Before adapting it for a shared or production environment, replace the demo superuser with a restricted database role, move credentials into an appropriate secret store, and pin reviewed image digests.</p>]]></content:encoded>
@@ -15295,6 +15315,12 @@ rg -n 'RestTemplate|TestRestTemplate' src
       <content:encoded><![CDATA[<p>A request that crosses service boundaries is difficult to debug when each service has only its own logs and timings. This tutorial instruments a small Spring Boot checkout-to-inventory flow, exports one distributed trace, and checks that both services appear under the same trace ID.</p>
 <h2>🌟 Overview</h2>
 <p>A trace is the end-to-end record of one operation. Its spans describe work at each boundary: the incoming request to <code>checkout-api</code>, the HTTP call it makes, and the request received by <code>inventory-api</code>. A shared trace context connects those spans, so the slow or failed part is visible without guessing from timestamps.</p>
+<pre><code class="language-mermaid">flowchart LR
+  Client[Client] --> Checkout[checkout-api]
+  Checkout -->|HTTP with trace context| Inventory[inventory-api]
+  Checkout -.->|OTLP traces| Jaeger[Jaeger]
+  Inventory -.->|OTLP traces| Jaeger
+</code></pre>
 <p>This example uses Spring Boot 4.2.0's OpenTelemetry starter and OTLP/HTTP. Spring creates the server observations and configures trace propagation for an auto-configured <code>RestClient.Builder</code>; the application does not manually create spans or copy <code>traceparent</code> headers. The relevant behavior is described in the official <a href="https://docs.spring.io/spring-boot/reference/actuator/tracing.html">Spring Boot tracing reference</a> and <a href="https://docs.spring.io/spring-boot/reference/actuator/observability.html">OpenTelemetry configuration reference</a>. Boot 4.2.0 is the release used here; when working on another Boot line, check its starter names and tracing properties in that release's reference.</p>
 <h2>📋 Prerequisites</h2>
 <ul>
@@ -19336,7 +19362,7 @@ go vet ./...
 <li>No wallet, cryptocurrency, command-line tools, or paid network access is needed for this exercise.</li>
 <li>Basic familiarity with variables and functions helps, but is not required.</li>
 </ul>
-<p>Use Remix's built-in JavaScript VM, a local browser environment rather than Ethereum mainnet. Never enter a recovery phrase or private key into an unfamiliar website.</p>
+<blockquote><p><strong>Warning</strong></p><p>Use Remix's built-in JavaScript VM, a local browser environment rather than Ethereum mainnet. Never enter a recovery phrase or private key into an unfamiliar website.</p></blockquote>
 <h2>🛠️ Step 1: Model Blocks, Transactions, and State</h2>
 <p>Suppose the shared state contains a counter set to <code>0</code>. Changing it to <code>1</code> on public Ethereum requires a signed transaction. A node checks it under network rules; once included and executed in a block, the resulting state is shared with other participants.</p>
 <p>Transaction order matters: transitions update balances, nonces, and contract storage. Blocks record order and cryptographic commitments. Hash links and consensus make history difficult, not impossible, to rewrite: recent blocks can reorganize and protocol changes can alter rules. Wait for suitable confirmation instead of treating a new transaction as irreversible.</p>
@@ -19616,7 +19642,7 @@ contract Voting {
 <p>Select another Remix VM account and vote for candidate <code>1</code>. That address should succeed independently, and <code>candidate(1)</code> should return a count of <code>1</code>. This verifies address-scoped tracking, not one-person-one-vote: the same person can control multiple addresses.</p>
 <h2>🛠️ Step 5: Understand State Writes, Gas, and the Demo’s Limits</h2>
 <p>Each successful vote updates two storage values: the caller’s <code>hasVoted</code> entry and one candidate’s <code>voteCount</code>. It also writes a log for <code>VoteCast</code>. These state-changing operations cost gas in a real EVM transaction; read-only <code>view</code> calls do not modify contract state. Exact costs depend on compiler output, network rules, and whether storage slots are being initialized or updated, so do not treat Remix VM’s displayed cost as a production estimate. Ethereum’s <a href="https://ethereum.org/developers/docs/transactions/">transaction documentation</a> describes gas and state changes.</p>
-<p>This contract has no election dates, eligibility checks, voter authentication, privacy, delegation, or protection against a person creating many addresses. Votes and voter addresses are public on-chain data. Candidate names are fixed at deployment, and there is no administrator or reset function. Those choices keep the example small, not governance-ready. Solidity’s <a href="https://docs.soliditylang.org/en/latest/security-considerations.html">security considerations</a> are a useful next read before designing contracts that hold value or make consequential decisions.</p>
+<blockquote><p><strong>Warning</strong></p><p>This contract has no election dates, eligibility checks, voter authentication, privacy, delegation, or protection against a person creating many addresses. Votes and voter addresses are public on-chain data. Candidate names are fixed at deployment, and there is no administrator or reset function. Those choices keep the example small, not governance-ready. Solidity’s <a href="https://docs.soliditylang.org/en/latest/security-considerations.html">security considerations</a> are a useful next read before designing contracts that hold value or make consequential decisions.</p></blockquote>
 <hr>
 <h2>🏁 Conclusion</h2>
 <p>The voting app combines persistent state, a mapping keyed by <code>msg.sender</code>, bounds checks, custom errors, and an event that off-chain tools can index. Remix VM lets you verify its core behavior locally, but an address-level rule is not proof of a unique human voter. Before using this pattern for a real election, define identity, privacy, eligibility, timing, and independent security-review requirements.</p>]]></content:encoded>
@@ -19853,6 +19879,13 @@ contract SimpleEscrow {
 </code></pre>
 <p>The modifiers enforce least privilege at each entry point: only the buyer can deposit, release, or manage a refund request; only the seller can approve that request. In a fixed two-party deal, these explicit checks are enough to demonstrate the policy. Systems with many independently administered roles may benefit from OpenZeppelin’s <a href="https://docs.openzeppelin.com/contracts/5.x/access-control">role-based <code>AccessControl</code></a> instead.</p>
 <h2>🛠️ Step 2: Trace the Deposit, Release, and Refund Paths</h2>
+<pre><code class="language-mermaid">stateDiagram-v2
+    AwaitingDeposit --> Funded: buyer deposits
+    Funded --> Released: buyer releases
+    Funded --> RefundRequested: buyer requests refund
+    RefundRequested --> Funded: buyer cancels request
+    RefundRequested --> Refunded: seller approves refund
+</code></pre>
 <p>Deploy from the intended buyer account and pass the seller address and exact price. The buyer then calls <code>deposit</code> with precisely that value. A smaller or larger payment reverts, and a second deposit is rejected because the state is no longer <code>AwaitingDeposit</code>.</p>
 <p>Because the constructor captures <code>msg.sender</code>, deploying through a factory makes the factory the buyer, not the wallet that requested deployment. If a factory will create escrows, pass the buyer explicitly and authenticate that deployment path instead of assuming the transaction origin is the buyer. <code>amount</code> is denominated in wei; a front end should convert display units carefully and show the immutable seller and price before asking for a deposit.</p>
 <p>The buyer and seller are immutable, so a deployment with the wrong address cannot be repaired in place. Before funding, verify both addresses on the deployment transaction; after funding, neither party can be replaced if a wallet is lost or compromised.</p>
@@ -20268,6 +20301,13 @@ contract CreditVaultTest is Test {
       <content:encoded><![CDATA[<p>Writing an order to a database and publishing its event to Kafka are two separate operations. If the database commits but Kafka is unavailable, downstream services never hear about the order; reversing the order can publish an event for a transaction that later rolls back. The transactional outbox stores the event in the same database transaction as the business change, then a relay publishes it asynchronously.</p>
 <h2>🌟 What You’ll Build</h2>
 <p>The example uses Spring Boot, PostgreSQL, and Kafka. A transaction inserts an order and an outbox row together. A relay claims pending rows, publishes each event with its aggregate ID as the Kafka key, and marks it only after the broker acknowledges it. A consumer records event IDs in an inbox table alongside its own database effect, making redelivery harmless. This is an at-least-once design: it avoids losing committed events, but it does not promise end-to-end exactly-once processing.</p>
+<pre><code class="language-mermaid">flowchart LR
+  A[Order request] --> B[Order and outbox row in one database transaction]
+  B --> C[Relay claims and publishes event]
+  C --> D[Kafka]
+  D --> E[Consumer]
+  E --> F[Inbox entry and business effect in one database transaction]
+</code></pre>
 <h2>📋 Prerequisites</h2>
 <ul>
 <li>Java 17 or later and a Spring Boot application with Spring JDBC, Spring Kafka, and PostgreSQL driver dependencies managed by the Spring Boot parent or BOM.</li>
@@ -20538,7 +20578,8 @@ mockMvc.perform(get("/api/orders")
             new SimpleGrantedAuthority("SCOPE_profile"))))
     .andExpect(status().isForbidden());
 </code></pre>
-<p>The first request reaches the handler; the second is authenticated but lacks the required scope and receives <code>403</code>. A request without a bearer token should receive <code>401</code>. The <code>jwt()</code> test helper creates an authenticated test token and bypasses signature decoding, issuer discovery, and your audience validator. Add decoder-level tests using signed test tokens and a local/mock JWK Set endpoint to prove that wrong issuer, wrong audience, expired token, bad signature, and key rotation are rejected or accepted as expected.</p>
+<p>The first request reaches the handler; the second is authenticated but lacks the required scope and receives <code>403</code>. A request without a bearer token should receive <code>401</code>.</p>
+<blockquote><p><strong>Warning</strong></p><p>The <code>jwt()</code> test helper creates an authenticated test token and bypasses signature decoding, issuer discovery, and your audience validator. Add decoder-level tests using signed test tokens and a local/mock JWK Set endpoint to prove that wrong issuer, wrong audience, expired token, bad signature, and key rotation are rejected or accepted as expected.</p></blockquote>
 <h2>🛠️ Step 6: Rotate Keys and Keep Failures Safe</h2>
 <p>The resource server obtains public keys from the issuer's JWK Set. Providers can publish a new key while retaining the old key during a transition; Spring Security's JWT support can refresh keys as the JWK Set changes. Coordinate rotation so tokens signed by the old key expire before that key is removed, and verify the behavior with an integration test. Keep TLS validation enabled, restrict outbound access to the configured issuer, and never trust a token-selected key URL. The <a href="https://www.rfc-editor.org/rfc/rfc7517">JWK specification</a> defines the public-key set format.</p>
 <p>Keep Spring Security's generic bearer error responses unless there is a clear API contract for custom JSON. Invalid or missing credentials should remain <code>401</code>; a valid identity without permission should remain <code>403</code>, as described in <a href="https://www.rfc-editor.org/rfc/rfc6750">RFC 6750</a>. Do not return decoder exceptions, issuer metadata, raw tokens, or sensitive claims to clients or logs. Log a request correlation ID and a sanitized failure category instead.</p>
@@ -20680,7 +20721,7 @@ kubectl get pvc data-ledger-0
 <li>Network access from the cluster to <code>registry.k8s.io/pause:3.10</code>.</li>
 <li>A Bash-compatible terminal. Keep the shell variables set below in the same terminal session.</li>
 </ul>
-<p>Do not run the node-label or taint commands against a shared or production cluster. This exercise changes node-level state, even though its Pods live in a temporary namespace.</p>
+<blockquote><p><strong>Warning</strong></p><p>Do not run the node-label or taint commands against a shared or production cluster. This exercise changes node-level state, even though its Pods live in a temporary namespace.</p></blockquote>
 <h2>🛠️ Step 1: Select a Worker and Create a Lab Namespace</h2>
 <p>Check the active context before making changes. Set <code>NODE</code> to the exact name of an untainted worker shown by <code>kubectl get nodes</code>; replace <code>kind-worker</code> if your cluster uses another name. Stop and choose another worker if it already has taints, is not <code>Ready</code>, is cordoned, or already uses the <code>tutorial-scheduling</code> label.</p>
 <pre><code class="language-bash">kubectl config current-context
@@ -22134,7 +22175,7 @@ kubectl get deployments -n web-prod
 </code></pre>
 <p>Helm records a new revision for the rollback; it does not erase the failed or superseded revision. The Deployment should return to the earlier replica configuration. A Helm rollback cannot undo external side effects or safely reverse every database migration, so keep application and data migration compatibility in the release plan.</p>
 <h2>🛠️ Step 6: Keep Secrets Out of Values</h2>
-<p>Do not put passwords, tokens, private keys, or other credentials in <code>values-dev.yaml</code>, <code>values-prod.yaml</code>, or <code>--set</code> arguments. Values and rendered manifests can be retained in release records, exposed in command history, or printed during inspection. Base64-encoding a Kubernetes Secret is not encryption.</p>
+<blockquote><p><strong>Warning</strong></p><p>Do not put passwords, tokens, private keys, or other credentials in <code>values-dev.yaml</code>, <code>values-prod.yaml</code>, or <code>--set</code> arguments. Values and rendered manifests can be retained in release records, exposed in command history, or printed during inspection. Base64-encoding a Kubernetes Secret is not encryption.</p></blockquote>
 <p>Provision credentials through a managed secret store or a Kubernetes Secret workflow with encryption at rest and least-privilege RBAC. If the application needs a Secret, adapt the chart to reference an existing Secret or use a secret-management controller; avoid committing plaintext credentials or decrypted files. Protect access to Helm release data as well.</p>
 <p>For production, also pin chart and image versions, validate rendered manifests in CI, define resource and availability policies from measured workload behavior, and test rollback against the actual release process.</p>
 <p>When finished, uninstall only the releases created for this lab. Helm does not remove their namespaces automatically:</p>
@@ -22434,7 +22475,8 @@ rm -rf ./checkout ./common-labels /tmp/checkout-disabled.yaml /tmp/checkout-enab
       <content:encoded><![CDATA[<p>Terraform CLI workspaces let one configuration maintain multiple, separate state instances. That can be useful for short-lived previews or several similar deployments, but it does not create independent credentials or a strong security boundary. This tutorial builds a small local lab, verifies how state changes with the selected workspace, and gives a decision framework for real environments.</p>
 <h2>🌟 What a CLI Workspace Changes</h2>
 <p>A CLI workspace is a named state instance associated with the current Terraform configuration and backend. A new workspace starts without the state tracked by another workspace, even though both use the same configuration files. Selecting a workspace changes which state Terraform reads and updates; it does not change the configuration directory or automatically choose different cloud credentials.</p>
-<p>The <code>default</code> workspace exists from the start and cannot be deleted. These CLI workspaces are not the same feature as HCP Terraform workspaces. Most importantly, workspaces in one working directory share a backend and its access controls, so a workspace name is not an environment security boundary. See the <a href="https://developer.hashicorp.com/terraform/cli/workspaces">Terraform CLI workspace guide</a> for the official use cases and limitations.</p>
+<p>The <code>default</code> workspace exists from the start and cannot be deleted. These CLI workspaces are not the same feature as HCP Terraform workspaces. See the <a href="https://developer.hashicorp.com/terraform/cli/workspaces">Terraform CLI workspace guide</a> for the official use cases and limitations.</p>
+<blockquote><p><strong>Warning</strong></p><p>Workspaces in one working directory share a backend and its access controls, so a workspace name is not an environment security boundary.</p></blockquote>
 <h2>📋 Prerequisites</h2>
 <ul>
 <li>Terraform CLI 1.4 or later. The lab uses the built-in <code>terraform_data</code> resource, which does not need a cloud provider.</li>
@@ -23036,7 +23078,7 @@ EOF
 <p>Finalizers handle cleanup that must happen before deletion completes. When an object with a finalizer is deleted, Kubernetes sets <code>metadata.deletionTimestamp</code> and keeps the object until its controller completes cleanup and removes its own finalizer (<a href="https://kubernetes.io/docs/tasks/extend-kubernetes/custom-resources/custom-resource-definitions/#finalizers">finalizer behavior</a>). For example, an operator might delete an external cache it created before allowing the <code>CacheCluster</code> object to disappear. Finalizers need bounded, retryable cleanup and clear failure visibility; if the responsible controller never removes one, the object can remain in <code>Terminating</code>.</p>
 <p>Before exposing a CRD to users, design version evolution, conversion/storage migration where needed, RBAC, resource quotas, status conditions, and deletion behavior. A permissive or incomplete schema can make future upgrades difficult, and deleting a CRD removes its API and the custom objects stored under it. Never delete a shared CRD as a casual cleanup step.</p>
 <h2>🛠️ Step 6: Remove the Lab Resources</h2>
-<p>Delete the example object and its namespace first. Then remove the CRD only if this lab created it and no other namespace or application is using it:</p>
+<blockquote><p><strong>Warning</strong></p><p>Delete the example object and its namespace first. Then remove the CRD only if this lab created it and no other namespace or application is using it:</p></blockquote>
 <pre><code class="language-bash">kubectl delete -f cachecluster.yaml
 kubectl delete namespace crd-operator-lab
 kubectl delete -f cachecluster-crd.yaml
@@ -23532,7 +23574,7 @@ kubectl exec -n demo deployment/config-demo -- sh -c 'test -s /var/run/app-secre
 </code></pre>
 <p>Expect <code>development</code>, the two properties, and <code>Secret file mounted</code>. The <code>nginx</code> container is only a convenient running Pod for this exercise; a real application must read these paths or environment variables itself.</p>
 <h2>🛠️ Step 5: Protect Secrets and Understand Updates</h2>
-<p>Base64 is an encoding format, not encryption. A Secret's values may be exposed to anyone who can read that Secret, and Kubernetes does not encrypt Secret data in etcd by default. Restrict <code>get</code>, <code>list</code>, and <code>watch</code> access with least-privilege RBAC, enable encryption at rest on the cluster, and consider an external secret manager for production. Mount Secret volumes read-only and avoid exposing credential values through logs, shell output, or application diagnostics.</p>
+<blockquote><p><strong>Warning</strong></p><p>Base64 is an encoding format, not encryption. A Secret's values may be exposed to anyone who can read that Secret, and Kubernetes does not encrypt Secret data in etcd by default. Restrict <code>get</code>, <code>list</code>, and <code>watch</code> access with least-privilege RBAC, enable encryption at rest on the cluster, and consider an external secret manager for production. Mount Secret volumes read-only and avoid exposing credential values through logs, shell output, or application diagnostics.</p></blockquote>
 <p>Updates reach a running application differently depending on how it consumes the value:</p>
 <ul>
 <li>Environment variables are set when a container starts. Editing a ConfigMap or Secret does not change the environment of an existing process; recreate the Pods to load new values.</li>
@@ -23816,6 +23858,11 @@ kubectl delete namespace rbac-netpol-demo
       <content:encoded><![CDATA[<p>A Helm release is an installed instance of a chart, with its own configuration and revision history in a namespace. That history gives operators a practical way to inspect changes and restore an earlier chart revision, but it is not a transaction that can reverse every effect of an application deployment. This walkthrough creates a small release, upgrades it, checks what Helm recorded, and rolls it back.</p>
 <h2>🌟 How Release Revisions Work</h2>
 <p>Helm records a revision when a release is installed, upgraded, or rolled back. An upgrade produces a new revision; rollback also creates a new revision that applies the selected older release configuration. It does not erase the newer revision from history.</p>
+<p>For a fresh lab with each command succeeding, the sequence is:</p>
+<pre><code class="language-mermaid">flowchart LR
+  A["Revision 1: Install"] --> B["Revision 2: Upgrade"]
+  B --> C["Revision 3: Rollback to revision 1"]
+</code></pre>
 <p>A release is addressed by its name and namespace. This tutorial uses the dedicated <code>helm-lifecycle-lab</code> namespace and the release name <code>web</code>, so the commands do not depend on the current namespace in your kubeconfig. Choose a fresh namespace for the lab to make the initial revision predictable.</p>
 <h2>📋 Prerequisites</h2>
 <ul>
@@ -23873,7 +23920,7 @@ helm status web --namespace helm-lifecycle-lab
 kubectl get deployments --namespace helm-lifecycle-lab
 </code></pre>
 <p>The rollback should complete after the restored resources are ready. The Deployment should return to one desired replica. History should now contain a new revision whose description indicates it was rolled back to revision <code>1</code>; Helm records the rollback as a change rather than deleting the revisions created before it. In a real release, replace <code>1</code> with the revision you selected from <code>helm history</code>. The <a href="https://helm.sh/docs/helm/helm_rollback/"><code>helm rollback</code> reference</a> describes the command and its revision argument.</p>
-<p>Rollback restores a prior Helm release configuration by applying the resources represented by that revision. It cannot rewind a database migration, undo an email or payment already sent, reverse external infrastructure changes outside the release, or guarantee compatibility with data written by the newer application. Design migrations to remain compatible across the rollback window, and use application-level recovery for effects Helm does not own.</p>
+<blockquote><p><strong>Warning</strong></p><p>Rollback restores a prior Helm release configuration by applying the resources represented by that revision. It cannot rewind a database migration, undo an email or payment already sent, reverse external infrastructure changes outside the release, or guarantee compatibility with data written by the newer application. Design migrations to remain compatible across the rollback window, and use application-level recovery for effects Helm does not own.</p></blockquote>
 <h2>▶️ Step 6: Remove Only the Lab Release</h2>
 <p>When finished, uninstall the named release from the namespace used by this tutorial:</p>
 <pre><code class="language-bash">helm uninstall web --namespace helm-lifecycle-lab
@@ -25134,7 +25181,7 @@ NODE=$(kubectl get pod -l app=hpa-demo -o jsonpath='{.items[0].spec.nodeName}')
 kubectl drain "$NODE" --ignore-daemonsets --dry-run=server
 </code></pre>
 <p>The dry run reports what drain would attempt, but it is not proof that a real drain will finish: other pods on the node, concurrent disruptions, and cluster capacity also matter. In a real drain, an eviction can be rejected or wait when the PDB has no disruptions available. Conversely, PDBs cannot guarantee zero downtime: node or zone failures are involuntary, a remaining pod may be unhealthy or overloaded, and replacement pods may have nowhere to schedule. For the API's exact policy fields and status, see the <a href="https://kubernetes.io/docs/reference/kubernetes-api/policy/pod-disruption-budget-v1/"><code>policy/v1</code> PDB reference</a>.</p>
-<p>For an actual eviction test, use only a disposable cluster and a node whose other workloads are safe to disrupt. Inspect every pod on the node first; <code>drain</code> applies to eligible workloads across the node, not just this example. After confirming the impact, run the drain and restore scheduling even if the drain is blocked:</p>
+<blockquote><p><strong>Warning</strong></p><p>For an actual eviction test, use only a disposable cluster and a node whose other workloads are safe to disrupt. Inspect every pod on the node first; <code>drain</code> applies to eligible workloads across the node, not just this example. After confirming the impact, run the drain and restore scheduling even if the drain is blocked:</p></blockquote>
 <pre><code class="language-bash">kubectl drain "$NODE" --ignore-daemonsets
 kubectl uncordon "$NODE"
 </code></pre>
@@ -25273,7 +25320,7 @@ service:
 </code></pre>
 <p>It should exit with an error identifying <code>app.logLevel</code> as outside the schema's allowed values. Fix the input to <code>warn</code> or another permitted value; do not bypass validation to make an invalid configuration render.</p>
 <h2>🛠️ Step 5: Keep Credentials Out of Helm Values</h2>
-<p>Do not put credentials in <code>values.yaml</code>, environment overlays, <code>--set</code>, or <code>--set-file</code>. Command-line values may be captured in shell history, process inspection, terminal recordings, or CI logs. Values supplied to a release can also be retrievable from its release record, and credentials rendered into a manifest may appear in that stored manifest. <code>helm get values &#x3C;release></code> is an inspection command, not a secret-protection mechanism.</p>
+<blockquote><p><strong>Warning</strong></p><p>Do not put credentials in <code>values.yaml</code>, environment overlays, <code>--set</code>, or <code>--set-file</code>. Command-line values may be captured in shell history, process inspection, terminal recordings, or CI logs. Values supplied to a release can also be retrievable from its release record, and credentials rendered into a manifest may appear in that stored manifest. <code>helm get values &#x3C;release></code> is an inspection command, not a secret-protection mechanism.</p></blockquote>
 <p>Kubernetes Secret data is Base64-encoded, not encrypted by that encoding. Apply encryption at rest in the cluster, restrict Secret and Helm release access with least-privilege RBAC, and avoid printing secret-bearing manifests in CI. A chart's JSON Schema only validates inputs; it does not redact or encrypt them.</p>
 <p>Instead, obtain credentials from a managed secret store or another approved secret-management system. A controller or deployment integration can materialize a Kubernetes Secret, while the chart receives only a non-sensitive reference such as an existing Secret name. Configure the application to read the value from the mounted Secret or an approved injection mechanism. Keep the secret value out of Git, rendered templates, command arguments, and logs.</p>
 <h2>🧪 Step 6: Review the Release Boundary</h2>
@@ -25962,7 +26009,7 @@ kubectl describe vpa vpa-demo -n vpa-lab
 </code></pre>
 <p>Give the recommender time to collect usage; the upstream example notes that an initial recommendation can take several minutes. Inspect <code>status.recommendation.containerRecommendations</code> and the VPA conditions. A <code>RecommendationProvided</code> condition and per-container target values indicate that a recommendation is available. Compare <code>target</code> with the bounds, then compare it with <code>kubectl top</code>; a short-lived sample is not a substitute for representative peak and seasonal load. <code>Off</code> is useful for review and for gradually establishing a baseline without changing running pods.</p>
 <h2>▶️ Step 3: Apply Recommendations Only to New Pods</h2>
-<p>Change the policy to <code>Initial</code>. The admission controller can now set recommended requests when new pods are admitted, but the updater does not rewrite existing pods in this mode. In this disposable lab, delete both sample pods to let their Deployment recreate them through admission. Direct deletion bypasses the PDB and causes a temporary outage; do not use this procedure for an availability-sensitive workload.</p>
+<blockquote><p><strong>Warning</strong></p><p>Change the policy to <code>Initial</code>. The admission controller can now set recommended requests when new pods are admitted, but the updater does not rewrite existing pods in this mode. In this disposable lab, delete both sample pods to let their Deployment recreate them through admission. Direct deletion bypasses the PDB and causes a temporary outage; do not use this procedure for an availability-sensitive workload.</p></blockquote>
 <pre><code class="language-bash">kubectl patch vpa vpa-demo -n vpa-lab --type=merge \
   -p '{"spec":{"updatePolicy":{"updateMode":"Initial"}}}'
 kubectl delete pods -n vpa-lab -l app=vpa-demo --wait=true
@@ -32361,7 +32408,7 @@ class SecurityJwtConfig(
 }
 </code></pre>
 <p>SecurityConfig</p>
-<p>This sample disables CSRF protection while accepting a browser cookie, so it is not safe to deploy as-is. <code>SameSite=Strict</code> is only defense in depth. Before enabling cookie authentication, require and validate a CSRF token for GraphQL mutations, including login and logout, and validate WebSocket origins against an explicit allowlist. Test cross-site and same-site, cross-origin requests.</p>
+<blockquote><p><strong>Warning</strong></p><p>This sample disables CSRF protection while accepting a browser cookie, so it is not safe to deploy as-is. <code>SameSite=Strict</code> is only defense in depth. Before enabling cookie authentication, require and validate a CSRF token for GraphQL mutations, including login and logout, and validate WebSocket origins against an explicit allowlist. Test cross-site and same-site, cross-origin requests.</p></blockquote>
 <h3>Java</h3>
 <pre><code class="language-java">package io.github.susimsek.springbootgraphqljwedemo.config;
 
@@ -35060,7 +35107,8 @@ gradle bootRun
 </ul>
 <hr>
 <h2>📋 Prerequisites</h2>
-<p>This is a local demonstration, not a production configuration. The published private keys, passwords, and seed data are public: generate separate keys and credentials for each deployment, keep private keys in a secret manager, and use HTTPS. Cookies and Authorization bearer tokens are supported; CSRF protection is required for cookie-authenticated requests. The decoder checks the configured issuer, timestamps, expiration and subject; for tokens shared across APIs, issue and validate an audience as well. See <a href="https://www.rfc-editor.org/rfc/rfc8725.html">JWT best practices</a> and <a href="https://docs.spring.io/spring-security/reference/servlet/exploits/csrf.html">Spring Security CSRF guidance</a>.</p>
+<blockquote><p><strong>Warning</strong></p><p>This is a local demonstration, not a production configuration. The published private keys, passwords, and seed data are public: generate separate keys and credentials for each deployment, keep private keys in a secret manager, and use HTTPS.</p></blockquote>
+<p>Cookies and Authorization bearer tokens are supported; CSRF protection is required for cookie-authenticated requests. The decoder checks the configured issuer, timestamps, expiration and subject; for tokens shared across APIs, issue and validate an audience as well. See <a href="https://www.rfc-editor.org/rfc/rfc8725.html">JWT best practices</a> and <a href="https://docs.spring.io/spring-security/reference/servlet/exploits/csrf.html">Spring Security CSRF guidance</a>.</p>
 <ul>
 <li>☕ Java Development Kit (JDK) 17 or higher</li>
 <li>📦 Spring Boot 3.2.x</li>
@@ -37611,7 +37659,8 @@ rm -f "$RELOGIN_JAR"
 </ul>
 <hr>
 <h2>📋 Prerequisites</h2>
-<p>The client URL targets localhost, but it does not restrict where the embedded LDAP server listens. The embedded server uses plaintext LDAP and may be reachable on other interfaces: run this demo only on an isolated host or network, restrict port 8389 with a firewall, and verify its listening address before testing. External directory connections must use validated TLS (LDAPS or StartTLS), with appropriate directory access controls; password comparison may require permission to read the password attribute. See <a href="https://docs.spring.io/spring-ldap/reference/configuration.html">Spring LDAP TLS configuration</a>.</p>
+<blockquote><p><strong>Warning</strong></p><p>The client URL targets localhost, but it does not restrict where the embedded LDAP server listens. The embedded server uses plaintext LDAP and may be reachable on other interfaces: run this demo only on an isolated host or network, restrict port 8389 with a firewall, and verify its listening address before testing.</p></blockquote>
+<p>External directory connections must use validated TLS (LDAPS or StartTLS), with appropriate directory access controls; password comparison may require permission to read the password attribute. See <a href="https://docs.spring.io/spring-ldap/reference/configuration.html">Spring LDAP TLS configuration</a>.</p>
 <p>This is a local demonstration, not a production configuration. The published private keys, passwords, and seed data are public: generate separate keys and credentials for each deployment, keep private keys in a secret manager, and use HTTPS. Cookies and Authorization bearer tokens are supported; CSRF protection is required for cookie-authenticated requests. The decoder checks the configured issuer, timestamps, expiration and subject; for tokens shared across APIs, issue and validate an audience as well. See <a href="https://www.rfc-editor.org/rfc/rfc8725.html">JWT best practices</a> and <a href="https://docs.spring.io/spring-security/reference/servlet/exploits/csrf.html">Spring Security CSRF guidance</a>.</p>
 <ul>
 <li>☕ Java Development Kit (JDK) 17 or higher</li>
@@ -39266,7 +39315,8 @@ rm -f "$RELOGIN_JAR"
 </ul>
 <hr>
 <h2>📋 Prerequisites</h2>
-<p>This is a local demonstration, not a production configuration. The published private keys, passwords, and seed data are public: generate separate keys and credentials for each deployment, keep private keys in a secret manager, and use HTTPS. Cookies and Authorization bearer tokens are supported; CSRF protection is required for cookie-authenticated requests. The decoder checks the configured issuer, timestamps, expiration and subject; for tokens shared across APIs, issue and validate an audience as well. See <a href="https://www.rfc-editor.org/rfc/rfc8725.html">JWT best practices</a> and <a href="https://docs.spring.io/spring-security/reference/servlet/exploits/csrf.html">Spring Security CSRF guidance</a>.</p>
+<blockquote><p><strong>Warning</strong></p><p>This is a local demonstration, not a production configuration. The published private keys, passwords, and seed data are public: generate separate keys and credentials for each deployment, keep private keys in a secret manager, and use HTTPS.</p></blockquote>
+<p>Cookies and Authorization bearer tokens are supported; CSRF protection is required for cookie-authenticated requests. The decoder checks the configured issuer, timestamps, expiration and subject; for tokens shared across APIs, issue and validate an audience as well. See <a href="https://www.rfc-editor.org/rfc/rfc8725.html">JWT best practices</a> and <a href="https://docs.spring.io/spring-security/reference/servlet/exploits/csrf.html">Spring Security CSRF guidance</a>.</p>
 <ul>
 <li>☕ Java Development Kit (JDK) 17 or higher</li>
 <li>📦 Spring Boot 3.2.x</li>
@@ -42317,9 +42367,10 @@ fun main(args: Array&#x3C;String>) {
 <li>Centralized Configuration: Manage application settings in a single place.</li>
 <li>Configuration Refresh: With additional client configuration and a refresh trigger, eligible beans can pick up changes without restarting the service.</li>
 <li>Environment Profiles: Support different configurations for dev, test, and production environments.</li>
-<li>Security &#x26; Access Control: Store sensitive configurations securely.</li>
+<li>Security &#x26; Access Control: Apply authentication, TLS, and secret management appropriate to your deployment.</li>
 <li>Integration with Git: Keep configuration versions managed and trackable.</li>
 </ul>
+<blockquote><p><strong>Warning</strong></p><p>The example in this article does not configure authentication or TLS. Do not expose it publicly or store real secrets in its Git repository.</p></blockquote>
 <hr>
 <h2>📋 Prerequisites</h2>
 <p>Ensure you have the following:</p>
@@ -43048,10 +43099,7 @@ class AsyncController(
 <p>Gradle:</p>
 <pre><code class="language-groovy">implementation 'org.springframework.boot:spring-boot-starter-web'
 </code></pre>
-<blockquote>
-<p>Why <code>spring-boot-starter-web</code>?
-Scheduling itself does not require a web server; a non-web application may use <code>spring-boot-starter</code> with an appropriate lifecycle.</p>
-</blockquote>
+<blockquote><p><strong>Tip</strong></p><p>Scheduling itself does not require a web server; a non-web application may use <code>spring-boot-starter</code> with an appropriate lifecycle.</p></blockquote>
 <hr>
 <h2>🛠️ Step 2: Enable Scheduling in Your Application</h2>
 <p>To enable scheduling, annotate your main application class with <code>@EnableScheduling</code>.</p>
@@ -43908,6 +43956,7 @@ import com.example.openapi.model.User;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -43928,6 +43977,7 @@ public class UserController {
   @ApiResponse(responseCode = "201", description = "User created successfully",
     content = @Content(mediaType = "application/json"))
   @PostMapping
+  @ResponseStatus(HttpStatus.CREATED)
   public User createUser(@RequestBody User user) {
     return user;
   }
@@ -43958,6 +44008,7 @@ import com.example.openapi.model.User
 import io.swagger.v3.oas.annotations.*
 import io.swagger.v3.oas.annotations.responses.*
 import io.swagger.v3.oas.annotations.media.*
+import org.springframework.http.HttpStatus
 import org.springframework.web.bind.annotation.*
 
 @RestController
@@ -43974,6 +44025,7 @@ class UserController {
     @ApiResponse(responseCode = "201", description = "User created successfully",
                  content = [Content(mediaType = "application/json")])
     @PostMapping
+    @ResponseStatus(HttpStatus.CREATED)
     fun createUser(@RequestBody user: User): User = user
 }
 </code></pre>
@@ -43986,6 +44038,7 @@ data class User(
   val email: String
 )
 </code></pre>
+<p>This controller returns the submitted user as a documentation example; it does not persist the user.</p>
 <hr>
 <h2>▶️ Running the Application</h2>
 <p>Run the application using the following command:</p>
@@ -44970,7 +45023,7 @@ spring.jpa.hibernate.ddl-auto=update
 <li>Choose Spring Web, Spring Data JPA, PostgreSQL Driver, and Lombok (for Java) as dependencies.</li>
 <li>Download the project and import it into your preferred IDE.</li>
 </ol>
-<p>Create the <code>demo</code> database first and replace the example credentials in the configuration or DSN. Use these settings only for local development; <code>ddl-auto=update</code> and disabled TLS are not production migration or security policies. The Kotlin project also needs the Kotlin Spring plugin and Jackson Kotlin module.</p>
+<blockquote><p><strong>Warning</strong></p><p>Create the <code>demo</code> database first and replace the example credentials in the configuration or DSN. Use these settings only for local development; <code>ddl-auto=update</code> and disabled TLS are not production migration or security policies. The Kotlin project also needs the Kotlin Spring plugin and Jackson Kotlin module.</p></blockquote>
 <p>For Go projects:</p>
 <ul>
 <li>Install Gin Framework and GORM:</li>
@@ -45206,7 +45259,7 @@ func main() {
       <content:encoded><![CDATA[<p>Input validation is crucial for building secure and robust REST APIs. In this article, we will explore how to implement input validation in Spring Boot using Java, Kotlin, and Go (with Gin).</p>
 <hr>
 <h2>🌟 Why Validate Input?</h2>
-<p>Validation ensures the data sent to your API adheres to expected formats and prevents potential vulnerabilities like SQL Injection, XSS, and bad data entries.</p>
+<p>Validation checks that data sent to your API meets expected formats and constraints. It is not a substitute for parameterized database queries or context-appropriate output encoding to prevent SQL injection and XSS.</p>
 <hr>
 <h2>📋 Prerequisites</h2>
 <p>Before implementing validation, make sure you have:</p>

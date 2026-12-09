@@ -34,6 +34,9 @@ topics:
     color: 'blue'
 ---
 
+import Tabs from '@theme/Tabs';
+import TabItem from '@theme/TabItem';
+
 Spring Boot, stateless şifrelenmiş JWT’leri (JWE) kullanarak API’lerinizi güvence altına almanızı ve kullanıcı kimliklerini ile rollerini JPA tabanlı bir veritabanında saklamanızı sağlar.
 
 ---
@@ -51,7 +54,11 @@ Spring Boot, stateless şifrelenmiş JWT’leri (JWE) kullanarak API’lerinizi 
 
 ## 📋 Gereksinimler
 
-Bu örnek yalnızca yerel gösterim içindir; üretim yapılandırması değildir. Yayımlanan özel anahtarlar, parolalar ve başlangıç verileri herkese açıktır: her ortam için ayrı anahtar ve kimlik bilgisi üretin, özel anahtarları bir sır yöneticisinde tutun ve HTTPS kullanın. Çerez ve Authorization bearer token desteklenir; çerezle kimlik doğrulanan istekler CSRF koruması gerektirir. Decoder, yapılandırılmış issuer, zaman damgaları, bitiş zamanı ve subject değerini doğrular; birden fazla API için ayrıca audience üretip doğrulayın. Bkz. [JWT güvenlik önerileri](https://www.rfc-editor.org/rfc/rfc8725.html) ve [Spring Security CSRF rehberi](https://docs.spring.io/spring-security/reference/servlet/exploits/csrf.html).
+:::warning
+Bu örnek yalnızca yerel gösterim içindir; üretim yapılandırması değildir. Yayımlanan özel anahtarlar, parolalar ve başlangıç verileri herkese açıktır: her ortam için ayrı anahtar ve kimlik bilgisi üretin, özel anahtarları bir sır yöneticisinde tutun ve HTTPS kullanın.
+:::
+
+Çerez ve Authorization bearer token desteklenir; çerezle kimlik doğrulanan istekler CSRF koruması gerektirir. Decoder, yapılandırılmış issuer, zaman damgaları, bitiş zamanı ve subject değerini doğrular; birden fazla API için ayrıca audience üretip doğrulayın. Bkz. [JWT güvenlik önerileri](https://www.rfc-editor.org/rfc/rfc8725.html) ve [Spring Security CSRF rehberi](https://docs.spring.io/spring-security/reference/servlet/exploits/csrf.html).
 
 - ☕ JDK 17 veya üzeri
 - 📦 Spring Boot 3.2.x
@@ -484,8 +491,9 @@ Bu bölümde, JWE tabanlı kimlik doğrulama için RSA anahtarları, HTTP güven
 
 SecurityJwtConfig
 
-:::tabs
-@tab Java [icon=java]
+<Tabs groupId="language">
+
+<TabItem value="java" label="Java">
 
 ```java filename="SecurityJwtConfig.java"
 package io.github.susimsek.springbootjweauthjpademo.config;
@@ -620,7 +628,9 @@ public class SecurityJwtConfig {
 }
 ```
 
-@tab Kotlin [icon=kotlin]
+</TabItem>
+
+<TabItem value="kotlin" label="Kotlin">
 
 ```kotlin filename="SecurityJwtConfig.kt"
 package io.github.susimsek.springbootjweauthjpademo.config
@@ -740,7 +750,9 @@ class SecurityJwtConfig(private val props: JwtProperties) {
 }
 ```
 
-:::
+</TabItem>
+
+</Tabs>
 
 Resource server normalde bearer token içeren istekleri CSRF filtresinden muaf tutar; buna çerezden okunan tokenlar da dahildir. Aşağıdaki açık CSRF filtresi çerezli istekleri de korur. Güvensiz her istekten önce `/api/csrf` çağırın, yanıtın `token` değerini `X-XSRF-TOKEN` başlığında gönderin ve `XSRF-TOKEN` çerezini saklayın. HTTPS ve güvenilir aynı-origin arayüz kullanın; güvenilmeyen alt alan adlarının çerez yazmasına izin vermeyin. Erişim çerezi `Secure` olduğu için tarayıcıda HTTPS gerekir (localhost davranışı değişebilir). Bkz. [Spring Security CSRF](https://docs.spring.io/spring-security/reference/servlet/exploits/csrf.html).
 
@@ -748,8 +760,9 @@ Resolver, süresi dolmuş veya geçersiz erişim çereziyle yeniden giriş yapı
 
 SecurityConfig
 
-:::tabs
-@tab Java [icon=java]
+<Tabs groupId="language">
+
+<TabItem value="java" label="Java">
 
 ```java filename="SecurityConfig.java"
 package io.github.susimsek.springbootjweauthjpademo.config;
@@ -859,7 +872,9 @@ public class SecurityConfig {
 }
 ```
 
-@tab Kotlin [icon=kotlin]
+</TabItem>
+
+<TabItem value="kotlin" label="Kotlin">
 
 ```kotlin filename="SecurityConfig.kt"
 package io.github.susimsek.springbootjweauthjpademo.config
@@ -966,12 +981,15 @@ class SecurityConfig {
 }
 ```
 
-:::
+</TabItem>
+
+</Tabs>
 
 JwtProperties
 
-:::tabs
-@tab Java [icon=java]
+<Tabs groupId="language">
+
+<TabItem value="java" label="Java">
 
 ```java filename="JwtProperties.java"
 package io.github.susimsek.springbootjweauthjpademo.config;
@@ -1001,7 +1019,9 @@ public class JwtProperties {
 }
 ```
 
-@tab Kotlin [icon=kotlin]
+</TabItem>
+
+<TabItem value="kotlin" label="Kotlin">
 
 ```kotlin filename="JwtProperties.kt"
 package io.github.susimsek.springbootjweauthjpademo.config
@@ -1027,12 +1047,15 @@ class JwtProperties {
 }
 ```
 
-:::
+</TabItem>
+
+</Tabs>
 
 DatabaseConfig
 
-:::tabs
-@tab Java [icon=java]
+<Tabs groupId="language">
+
+<TabItem value="java" label="Java">
 
 ```java filename="DatabaseConfig.java"
 package io.github.susimsek.springbootjweauthjpademo.config;
@@ -1051,7 +1074,9 @@ public class DatabaseConfig {
 }
 ```
 
-@tab Kotlin [icon=kotlin]
+</TabItem>
+
+<TabItem value="kotlin" label="Kotlin">
 
 ```kotlin filename="DatabaseConfig.kt"
 package io.github.susimsek.springbootjweauthjpademo.config
@@ -1068,7 +1093,9 @@ import org.springframework.transaction.annotation.EnableTransactionManagement
 class DatabaseConfig
 ```
 
-:::
+</TabItem>
+
+</Tabs>
 
 ---
 
@@ -1085,8 +1112,9 @@ Bu bölümde, kullanıcıları, rollerleri ve bunların eşlemelerini temsil ede
 
 BaseEntity
 
-:::tabs
-@tab Java [icon=java]
+<Tabs groupId="language">
+
+<TabItem value="java" label="Java">
 
 ```java filename="BaseEntity.java"
 package io.github.susimsek.springbootjweauthjpademo.entity;
@@ -1128,7 +1156,9 @@ public abstract class BaseEntity {
 }
 ```
 
-@tab Kotlin [icon=kotlin]
+</TabItem>
+
+<TabItem value="kotlin" label="Kotlin">
 
 ```kotlin filename="BaseEntity.kt"
 package io.github.susimsek.springbootjweauthjpademo.entity
@@ -1165,12 +1195,15 @@ abstract class BaseEntity {
 }
 ```
 
-:::
+</TabItem>
+
+</Tabs>
 
 Authority
 
-:::tabs
-@tab Java [icon=java]
+<Tabs groupId="language">
+
+<TabItem value="java" label="Java">
 
 ```java filename="Authority.java"
 package io.github.susimsek.springbootjweauthjpademo.entity;
@@ -1234,7 +1267,9 @@ public class Authority extends BaseEntity {
 }
 ```
 
-@tab Kotlin [icon=kotlin]
+</TabItem>
+
+<TabItem value="kotlin" label="Kotlin">
 
 ```kotlin filename="Authority.kt"
 package io.github.susimsek.springbootjweauthjpademo.entity
@@ -1276,12 +1311,15 @@ class Authority(
 }
 ```
 
-:::
+</TabItem>
+
+</Tabs>
 
 User
 
-:::tabs
-@tab Java [icon=java]
+<Tabs groupId="language">
+
+<TabItem value="java" label="Java">
 
 ```java filename="User.java"
 package io.github.susimsek.springbootjweauthjpademo.entity;
@@ -1371,7 +1409,9 @@ public class User extends BaseEntity {
 }
 ```
 
-@tab Kotlin [icon=kotlin]
+</TabItem>
+
+<TabItem value="kotlin" label="Kotlin">
 
 ```kotlin filename="User.kt"
 package io.github.susimsek.springbootjweauthjpademo.entity
@@ -1452,12 +1492,15 @@ class User(
 }
 ```
 
-:::
+</TabItem>
+
+</Tabs>
 
 UserAuthorityMapping
 
-:::tabs
-@tab Java [icon=java]
+<Tabs groupId="language">
+
+<TabItem value="java" label="Java">
 
 ```java filename="UserAuthorityMapping.java"
 package io.github.susimsek.springbootjweauthjpademo.entity;
@@ -1527,7 +1570,9 @@ public class UserAuthorityMapping extends BaseEntity {
 }
 ```
 
-@tab Kotlin [icon=kotlin]
+</TabItem>
+
+<TabItem value="kotlin" label="Kotlin">
 
 ```kotlin filename="UserAuthorityMapping.kt"
 package io.github.susimsek.springbootjweauthjpademo.entity
@@ -1579,12 +1624,15 @@ data class UserAuthorityMapping(
 }
 ```
 
-:::
+</TabItem>
+
+</Tabs>
 
 UserAuthorityMappingId
 
-:::tabs
-@tab Java [icon=java]
+<Tabs groupId="language">
+
+<TabItem value="java" label="Java">
 
 ```java filename="UserAuthorityMappingId.java"
 package io.github.susimsek.springbootjweauthjpademo.entity;
@@ -1621,7 +1669,9 @@ public class UserAuthorityMappingId implements Serializable {
 }
 ```
 
-@tab Kotlin [icon=kotlin]
+</TabItem>
+
+<TabItem value="kotlin" label="Kotlin">
 
 ```kotlin filename="UserAuthorityMappingId.kt"
 package io.github.susimsek.springbootjweauthjpademo.entity
@@ -1647,12 +1697,15 @@ data class UserAuthorityMappingId(
 }
 ```
 
-:::
+</TabItem>
+
+</Tabs>
 
 UserRepository
 
-:::tabs
-@tab Java [icon=java]
+<Tabs groupId="language">
+
+<TabItem value="java" label="Java">
 
 ```java filename="UserRepository.java"
 package io.github.susimsek.springbootjweauthjpademo.repository;
@@ -1672,7 +1725,9 @@ public interface UserRepository extends JpaRepository<User, String> {
 }
 ```
 
-@tab Kotlin [icon=kotlin]
+</TabItem>
+
+<TabItem value="kotlin" label="Kotlin">
 
 ```kotlin filename="UserRepository.kt"
 package io.github.susimsek.springbootjweauthjpademo.repository
@@ -1691,7 +1746,9 @@ interface UserRepository : JpaRepository<User, String> {
 }
 ```
 
-:::
+</TabItem>
+
+</Tabs>
 
 ---
 
@@ -1712,8 +1769,9 @@ Bu yardımcılar, Spring Security ile durumsuz (stateless) JWE tabanlı bir kiml
 
 AuthoritiesConstants
 
-:::tabs
-@tab Java [icon=java]
+<Tabs groupId="language">
+
+<TabItem value="java" label="Java">
 
 ```java filename="AuthoritiesConstants.java"
 
@@ -1730,7 +1788,9 @@ public final class AuthoritiesConstants {
 }
 ```
 
-@tab Kotlin [icon=kotlin]
+</TabItem>
+
+<TabItem value="kotlin" label="Kotlin">
 
 ```kotlin filename="AuthoritiesConstants.kt"
 
@@ -1743,12 +1803,15 @@ object AuthoritiesConstants {
 }
 ```
 
-:::
+</TabItem>
+
+</Tabs>
 
 CookieBearerTokenResolver
 
-:::tabs
-@tab Java [icon=java]
+<Tabs groupId="language">
+
+<TabItem value="java" label="Java">
 
 ```java filename="CookieBearerTokenResolver.java"
 package io.github.susimsek.springbootjweauthjpademo.security;
@@ -1855,7 +1918,9 @@ public class CookieBearerTokenResolver implements BearerTokenResolver {
 }
 ```
 
-@tab Kotlin [icon=kotlin]
+</TabItem>
+
+<TabItem value="kotlin" label="Kotlin">
 
 ```kotlin filename="CookieBearerTokenResolver.kt"
 package io.github.susimsek.springbootjweauthjpademo.security
@@ -1930,12 +1995,15 @@ class CookieBearerTokenResolver : BearerTokenResolver {
 }
 ```
 
-:::
+</TabItem>
+
+</Tabs>
 
 CookieUtils
 
-:::tabs
-@tab Java [icon=java]
+<Tabs groupId="language">
+
+<TabItem value="java" label="Java">
 
 ```java filename="CookieUtils.java"
 package io.github.susimsek.springbootjweauthjpademo.security;
@@ -1961,7 +2029,9 @@ public class CookieUtils {
 }
 ```
 
-@tab Kotlin [icon=kotlin]
+</TabItem>
+
+<TabItem value="kotlin" label="Kotlin">
 
 ```kotlin filename="CookieUtils.kt"
 package io.github.susimsek.springbootjweauthjpademo.security
@@ -1985,12 +2055,15 @@ object CookieUtils {
 }
 ```
 
-:::
+</TabItem>
+
+</Tabs>
 
 JweUtil
 
-:::tabs
-@tab Java [icon=java]
+<Tabs groupId="language">
+
+<TabItem value="java" label="Java">
 
 ```java filename="JweUtil.java"
 package io.github.susimsek.springbootjweauthjpademo.security;
@@ -2067,7 +2140,9 @@ public class JweUtil {
 }
 ```
 
-@tab Kotlin [icon=kotlin]
+</TabItem>
+
+<TabItem value="kotlin" label="Kotlin">
 
 ```kotlin filename="JweUtil.kt"
 package io.github.susimsek.springbootjweauthjpademo.security
@@ -2139,12 +2214,15 @@ class JweUtil(
 }
 ```
 
-:::
+</TabItem>
+
+</Tabs>
 
 KeyUtils
 
-:::tabs
-@tab Java [icon=java]
+<Tabs groupId="language">
+
+<TabItem value="java" label="Java">
 
 ```java filename="KeyUtils.java"
 package io.github.susimsek.springbootjweauthjpademo.security;
@@ -2205,7 +2283,9 @@ public class KeyUtils {
 }
 ```
 
-@tab Kotlin [icon=kotlin]
+</TabItem>
+
+<TabItem value="kotlin" label="Kotlin">
 
 ```kotlin filename="KeyUtils.kt"
 package io.github.susimsek.springbootjweauthjpademo.security
@@ -2265,12 +2345,15 @@ object KeyUtils {
 }
 ```
 
-:::
+</TabItem>
+
+</Tabs>
 
 SecurityUtils
 
-:::tabs
-@tab Java [icon=java]
+<Tabs groupId="language">
+
+<TabItem value="java" label="Java">
 
 ```java filename="SecurityUtils.java"
 package io.github.susimsek.springbootjweauthjpademo.security;
@@ -2312,7 +2395,9 @@ public class SecurityUtils {
 }
 ```
 
-@tab Kotlin [icon=kotlin]
+</TabItem>
+
+<TabItem value="kotlin" label="Kotlin">
 
 ```kotlin filename="SecurityUtils.kt"
 package io.github.susimsek.springbootjweauthjpademo.security
@@ -2342,12 +2427,15 @@ object SecurityUtils {
 }
 ```
 
-:::
+</TabItem>
+
+</Tabs>
 
 DomainUserDetailsService
 
-:::tabs
-@tab Java [icon=java]
+<Tabs groupId="language">
+
+<TabItem value="java" label="Java">
 
 ```java filename="DomainUserDetailsService.java"
 package io.github.susimsek.springbootjweauthjpademo.security;
@@ -2392,7 +2480,9 @@ public class DomainUserDetailsService implements UserDetailsService {
 }
 ```
 
-@tab Kotlin [icon=kotlin]
+</TabItem>
+
+<TabItem value="kotlin" label="Kotlin">
 
 ```kotlin filename="DomainUserDetailsService.kt"
 package io.github.susimsek.springbootjweauthjpademo.security
@@ -2429,12 +2519,15 @@ class DomainUserDetailsService(
 }
 ```
 
-:::
+</TabItem>
+
+</Tabs>
 
 SpringSecurityAuditorAware
 
-:::tabs
-@tab Java [icon=java]
+<Tabs groupId="language">
+
+<TabItem value="java" label="Java">
 
 ```java filename="SpringSecurityAuditorAware.java"
 package io.github.susimsek.springbootjweauthjpademo.security;
@@ -2456,7 +2549,9 @@ public class SpringSecurityAuditorAware implements AuditorAware<String> {
 }
 ```
 
-@tab Kotlin [icon=kotlin]
+</TabItem>
+
+<TabItem value="kotlin" label="Kotlin">
 
 ```kotlin filename="SpringSecurityAuditorAware.kt"
 package io.github.susimsek.springbootjweauthjpademo.security
@@ -2474,7 +2569,9 @@ class SpringSecurityAuditorAware : AuditorAware<String> {
 }
 ```
 
-:::
+</TabItem>
+
+</Tabs>
 
 ---
 
@@ -2493,8 +2590,9 @@ Bu bölümde, kullanıcı kimlik doğrulamasını, token oluşturmayı ve koruna
 
 CsrfController
 
-:::tabs
-@tab Java [icon=java]
+<Tabs groupId="language">
+
+<TabItem value="java" label="Java">
 
 ```java filename="CsrfController.java"
 package io.github.susimsek.springbootjweauthjpademo.controller;
@@ -2510,7 +2608,9 @@ public class CsrfController {
 }
 ```
 
-@tab Kotlin [icon=kotlin]
+</TabItem>
+
+<TabItem value="kotlin" label="Kotlin">
 
 ```kotlin filename="CsrfController.kt"
 package io.github.susimsek.springbootjweauthjpademo.controller
@@ -2526,12 +2626,15 @@ class CsrfController {
 }
 ```
 
-:::
+</TabItem>
+
+</Tabs>
 
 AuthController
 
-:::tabs
-@tab Java [icon=java]
+<Tabs groupId="language">
+
+<TabItem value="java" label="Java">
 
 ```java filename="AuthController.java"
 package io.github.susimsek.springbootjweauthjpademo.controller;
@@ -2581,7 +2684,9 @@ public class AuthController {
 }
 ```
 
-@tab Kotlin [icon=kotlin]
+</TabItem>
+
+<TabItem value="kotlin" label="Kotlin">
 
 ```kotlin filename="AuthController.kt"
 package io.github.susimsek.springbootjweauthjpademo.controller
@@ -2629,12 +2734,15 @@ class AuthController(
 }
 ```
 
-:::
+</TabItem>
+
+</Tabs>
 
 HelloController
 
-:::tabs
-@tab Java [icon=java]
+<Tabs groupId="language">
+
+<TabItem value="java" label="Java">
 
 ```java filename="HelloController.java"
 package io.github.susimsek.springbootjweauthjpademo.controller;
@@ -2663,7 +2771,9 @@ public class HelloController {
 }
 ```
 
-@tab Kotlin [icon=kotlin]
+</TabItem>
+
+<TabItem value="kotlin" label="Kotlin">
 
 ```kotlin filename="HelloController.kt"
 package io.github.susimsek.springbootjweauthjpademo.controller
@@ -2692,12 +2802,15 @@ class HelloController {
 }
 ```
 
-:::
+</TabItem>
+
+</Tabs>
 
 LoginRequestDTO
 
-:::tabs
-@tab Java [icon=java]
+<Tabs groupId="language">
+
+<TabItem value="java" label="Java">
 
 ```java filename="LoginRequestDTO.java"
 package io.github.susimsek.springbootjweauthjpademo.dto;
@@ -2708,7 +2821,9 @@ public record LoginRequestDTO(
 ) { }
 ```
 
-@tab Kotlin [icon=kotlin]
+</TabItem>
+
+<TabItem value="kotlin" label="Kotlin">
 
 ```kotlin filename="LoginRequestDTO.kt"
 package io.github.susimsek.springbootjweauthjpademo.dto
@@ -2719,12 +2834,15 @@ data class LoginRequestDTO(
 )
 ```
 
-:::
+</TabItem>
+
+</Tabs>
 
 TokenDTO
 
-:::tabs
-@tab Java [icon=java]
+<Tabs groupId="language">
+
+<TabItem value="java" label="Java">
 
 ```java filename="TokenDTO.java"
 package io.github.susimsek.springbootjweauthjpademo.dto;
@@ -2736,7 +2854,9 @@ public record TokenDTO(
 ) {}
 ```
 
-@tab Kotlin [icon=kotlin]
+</TabItem>
+
+<TabItem value="kotlin" label="Kotlin">
 
 ```kotlin filename="TokenDTO.kt"
 package io.github.susimsek.springbootjweauthjpademo.dto
@@ -2750,7 +2870,9 @@ data class TokenDTO(
 )
 ```
 
-:::
+</TabItem>
+
+</Tabs>
 
 ---
 

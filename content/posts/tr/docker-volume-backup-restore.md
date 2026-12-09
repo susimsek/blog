@@ -88,7 +88,9 @@ Arşiv kimlik bilgileri ve kişisel veriler içerebilir. Dizine ve dosyaya eriş
 
 ## 🛠️ Adım 3: Yeni Bir Volume'e Geri Yükleyin
 
+:::warning
 Yalnızca güvenilir kaynaktan gelen arşivleri açın. Kötü amaçlı bir tar dosyası güvensiz yollar, bağlantılar veya metadata içerebilir; listelemek tek başına güvenlik incelemesi değildir. Etkin bir volume'ün üzerine geri yükleme yapmayın ve arşivde bulunmayan dosyaların açma işlemiyle silineceğini varsaymayın. Bu örnekte hedef, Adım 1'de kontrol edilen kullanılmamış isim olmalı:
+:::
 
 ```bash
 docker volume create volume-backup-demo-restored

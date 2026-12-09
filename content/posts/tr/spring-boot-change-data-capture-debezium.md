@@ -30,7 +30,9 @@ Bir `orders` tablosu oluşturacak, PostgreSQL connector'ını kaydedecek ve değ
 - Ana makinede kullanılabilir `5432`, `8083` ve `9092` portları.
 - Temel PostgreSQL, Kafka ve Java bilgisi.
 
+:::warning
 Bu, yalıtılmış bir yerel demodur. Şifrelenmemiş trafik, bir PostgreSQL superuser hesabı, örnek bir parola, tek bir broker ve kimlik doğrulaması olmayan bir Connect API kullanır. Bu portları güvenilmeyen bir ağa açmayın ve bu ayarları production ortamında kullanmayın. Yazının hazırlandığı ortamda Docker bulunmadığından tüm sistem çalıştırılmadı.
+:::
 
 ## 🛠️ Adım 1: PostgreSQL, Kafka ve Connect'i Başlatın
 

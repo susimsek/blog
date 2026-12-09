@@ -31,13 +31,16 @@ topics:
     color: 'orange'
 ---
 
+import Tabs from '@theme/Tabs';
+import TabItem from '@theme/TabItem';
+
 REST API’lerde girdi doğrulama, güvenli ve sağlam web servisleri oluşturmak için çok önemlidir. Bu makalede, Spring Boot kullanarak Java ve Kotlin’de, Gin framework’ü ile Go’da doğrulamanın nasıl yapılacağını adım adım inceleyeceğiz.
 
 ---
 
 ## 🌟 Girdi Doğrulama Neden Önemlidir?
 
-Doğrulama, API’nıza gönderilen verilerin beklenen formatlara uygun olmasını sağlayarak SQL Enjeksiyonu, XSS ve hatalı veri girişi gibi potansiyel güvenlik açıklarını engeller.
+Doğrulama, API’nize gönderilen verilerin beklenen biçim ve kısıtlamalara uygunluğunu kontrol eder. SQL enjeksiyonu ve XSS’i önlemek için gerekli parametreli veritabanı sorgularının veya bağlama uygun çıktı kodlamasının yerine geçmez.
 
 ---
 
@@ -93,8 +96,9 @@ go get github.com/gin-gonic/gin@v1.10.0 github.com/go-playground/validator/v10@v
 
 Alanlara doğrulama kurallarını tanımlamak için anotasyonlar kullanın. Örnekler: `@NotNull`, `@Size`, `@Pattern`.
 
-:::tabs
-@tab Java [icon=java]
+<Tabs groupId="language">
+
+<TabItem value="java" label="Java">
 
 ```java filename="TodoRequest.java"
 package com.example.demo.dto;
@@ -114,7 +118,9 @@ public class TodoRequest {
 }
 ```
 
-@tab Kotlin [icon=kotlin]
+</TabItem>
+
+<TabItem value="kotlin" label="Kotlin">
 
 ```kotlin filename="TodoRequest.kt"
 package com.example.demo.dto
@@ -131,7 +137,9 @@ data class TodoRequest(
 )
 ```
 
-@tab Go [icon=go]
+</TabItem>
+
+<TabItem value="go" label="Go">
 
 Bu bloğu Go modülünün içinde `dto/todo.go` olarak kaydedin:
 
@@ -154,7 +162,9 @@ func ValidateTodoRequest(todo TodoRequest) error {
 }
 ```
 
-:::
+</TabItem>
+
+</Tabs>
 
 ---
 
@@ -162,8 +172,9 @@ func ValidateTodoRequest(todo TodoRequest) error {
 
 Doğrulamayı REST endpoint’lerinize entegre edin.
 
-:::tabs
-@tab Java [icon=java]
+<Tabs groupId="language">
+
+<TabItem value="java" label="Java">
 
 ```java filename="TodoController.java"
 package com.example.demo.controller;
@@ -183,7 +194,9 @@ public class TodoController {
 }
 ```
 
-@tab Kotlin [icon=kotlin]
+</TabItem>
+
+<TabItem value="kotlin" label="Kotlin">
 
 ```kotlin filename="TodoController.kt"
 package com.example.demo.controller
@@ -203,7 +216,9 @@ class TodoController {
 }
 ```
 
-@tab Go [icon=go]
+</TabItem>
+
+<TabItem value="go" label="Go">
 
 Bu bloğu `controller/todo.go` olarak kaydedin:
 
@@ -234,7 +249,9 @@ func CreateTodoHandler(c *gin.Context) {
 }
 ```
 
-:::
+</TabItem>
+
+</Tabs>
 
 ---
 
@@ -242,8 +259,9 @@ func CreateTodoHandler(c *gin.Context) {
 
 Hata mesajlarını daha kullanıcı dostu olacak şekilde düzelleyin.
 
-:::tabs
-@tab Java [icon=java]
+<Tabs groupId="language">
+
+<TabItem value="java" label="Java">
 
 ```java filename="GlobalExceptionHandler.java"
 package com.example.demo.exception;
@@ -270,7 +288,9 @@ public class GlobalExceptionHandler {
 }
 ```
 
-@tab Kotlin [icon=kotlin]
+</TabItem>
+
+<TabItem value="kotlin" label="Kotlin">
 
 ```kotlin filename="GlobalExceptionHandler.kt"
 package com.example.demo.exception
@@ -292,11 +312,15 @@ class GlobalExceptionHandler {
 }
 ```
 
-@tab Go [icon=go]
+</TabItem>
+
+<TabItem value="go" label="Go">
 
 Yukarıdaki Gin handler, bozuk JSON veya doğrulama hatalarında doğrudan HTTP 400 döndürür; ayrı bir hata yönetimi middleware'ine ihtiyaç duymaz.
 
-:::
+</TabItem>
+
+</Tabs>
 
 ---
 

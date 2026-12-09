@@ -32,7 +32,9 @@ You will label a worker, compare required and preferred node affinity, and obser
 - Network access from the cluster to `registry.k8s.io/pause:3.10`.
 - A Bash-compatible terminal. Keep the shell variables set below in the same terminal session.
 
+:::warning
 Do not run the node-label or taint commands against a shared or production cluster. This exercise changes node-level state, even though its Pods live in a temporary namespace.
+:::
 
 ## 🛠️ Step 1: Select a Worker and Create a Lab Namespace
 

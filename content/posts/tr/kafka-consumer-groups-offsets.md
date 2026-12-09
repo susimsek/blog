@@ -97,7 +97,9 @@ kafka-consumer-groups.sh \
   --execute
 ```
 
+:::warning
 Önizleme, etkilenen her partition için yeni konumu listelemelidir. Saklanan en eski offset’e resetlemek iş etkilerini yeniden oynatabilir. Bu nedenle sonraki yazımların idempotent olduğunu ve istenen kayıtların hâlâ retention süresinde bulunduğunu doğrulayın. [Kafka belgeleri](https://kafka.apache.org/documentation/), consumer group inceleme ve offset yönetimini açıklar.
+:::
 
 ## 🛠️ Adım 5: İşleme ve Commit Sınırını Belirleyin
 

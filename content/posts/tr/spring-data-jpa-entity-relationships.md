@@ -201,7 +201,11 @@ import org.springframework.data.jpa.repository.JpaRepository;
 public interface ProductRepository extends JpaRepository<Product, Long> {}
 ```
 
-Fetch join, detay görünümü için siparişi ve kalemlerini tek sorguda yükler. Siparişleri sayfalarken collection fetch join’i kestirme olarak kullanmayın; birleştirilen satırlar üst nesne satırlarını çoğaltır. Sayfalı ekranda önce sipariş ID’lerini sayfalayın, sonra gereken ilişkileri sınırlı ikinci bir sorguda yükleyin.
+Fetch join, detay görünümü için siparişi ve kalemlerini tek sorguda yükler.
+
+:::warning
+Siparişleri sayfalarken collection fetch join’i kestirme olarak kullanmayın; birleştirilen satırlar üst nesne satırlarını çoğaltır. Sayfalı ekranda önce sipariş ID’lerini sayfalayın, sonra gereken ilişkileri sınırlı ikinci bir sorguda yükleyin.
+:::
 
 ## 🛠️ Adım 4: Transaction’lı Servis Üzerinden Kaydedin
 

@@ -27,6 +27,14 @@ Servis sınırlarını aşan bir isteği, her servisin yalnızca kendi logları 
 
 Trace, tek bir işlemin uçtan uca kaydıdır. Span’ler her sınırdaki işi gösterir: `checkout-api` servisine gelen istek, onun yaptığı HTTP çağrısı ve `inventory-api` tarafından alınan istek. Ortak trace bağlamı bu span’leri birbirine bağlar; böylece zaman damgalarından tahmin yürütmeden yavaşlayan veya hata veren bölümü bulabilirsiniz.
 
+```mermaid
+flowchart LR
+  Client[İstemci] --> Checkout[checkout-api]
+  Checkout -->|Trace bağlamıyla HTTP| Inventory[inventory-api]
+  Checkout -.->|OTLP trace| Jaeger[Jaeger]
+  Inventory -.->|OTLP trace| Jaeger
+```
+
 Örnek, Spring Boot 4.2.0’ın OpenTelemetry starter’ını ve OTLP/HTTP’yi kullanıyor. Spring gelen HTTP istekleri için gözlemler oluşturuyor ve trace aktarımını otomatik yapılandırılmış `RestClient.Builder` üzerinden sağlıyor; uygulama elle span oluşturmuyor veya `traceparent` başlığını kopyalamıyor. Bu davranış resmi [Spring Boot tracing başvurusunda](https://docs.spring.io/spring-boot/reference/actuator/tracing.html) ve [OpenTelemetry yapılandırma başvurusunda](https://docs.spring.io/spring-boot/reference/actuator/observability.html) açıklanıyor. Buradaki örnek Spring Boot 4.2.0’a göre hazırlandı; başka bir Boot sürümünde starter adlarını ve tracing özelliklerini o sürümün belgelerinden doğrulayın.
 
 ## 📋 Gereksinimler

@@ -28,7 +28,11 @@ Terraform CLI workspace’leri, tek bir yapılandırmanın birden fazla ve birbi
 
 CLI workspace, geçerli Terraform yapılandırması ve backend ile ilişkili adlandırılmış bir state örneğidir. Yeni workspace, diğer workspace’in izlediği state’i görmeden başlar; buna rağmen iki workspace de aynı yapılandırma dosyalarını kullanır. Workspace seçmek Terraform’un okuyup güncelleyeceği state’i değiştirir, yapılandırma dizinini veya kullanılacak bulut kimlik bilgilerini kendiliğinden değiştirmez.
 
-Başlangıçta silinemeyen `default` workspace’i bulunur. Bu CLI workspace’leri, HCP Terraform workspace özelliğiyle aynı şey değildir. En önemlisi, aynı çalışma dizinindeki workspace’ler backend’i ve onun erişim denetimlerini paylaşır. Dolayısıyla workspace adı, ortamlar arasında güvenlik sınırı değildir. Resmi kullanım alanları ve sınırlamalar için [Terraform CLI workspace kılavuzuna](https://developer.hashicorp.com/terraform/cli/workspaces) bakın.
+Başlangıçta silinemeyen `default` workspace’i bulunur. Bu CLI workspace’leri, HCP Terraform workspace özelliğiyle aynı şey değildir. Resmi kullanım alanları ve sınırlamalar için [Terraform CLI workspace kılavuzuna](https://developer.hashicorp.com/terraform/cli/workspaces) bakın.
+
+:::warning
+Aynı çalışma dizinindeki workspace’ler backend’i ve onun erişim denetimlerini paylaşır. Dolayısıyla workspace adı, ortamlar arasında güvenlik sınırı değildir.
+:::
 
 ## 📋 Gereksinimler
 

@@ -25,6 +25,9 @@ topics:
     color: 'pink'
 ---
 
+import Tabs from '@theme/Tabs';
+import TabItem from '@theme/TabItem';
+
 Spring for GraphQL, Spring Boot ile entegre çalışan GraphQL API'lerinin geliştirilmesini kolaylaştırır. Bu rehber, Java ve Kotlin kullanarak bir GraphQL API'si oluşturmanızı, şema tanımlamayı, sorgu işleme ve bağlımlıkların enjekte edilmesini adım adım açıklıyor.
 
 ---
@@ -89,8 +92,9 @@ type User {
 
 Sorguları işlemek için veri modelinizi ve servis katmanını tanımlayın.
 
-:::tabs
-@tab Java [icon=java]
+<Tabs groupId="language">
+
+<TabItem value="java" label="Java">
 
 Entity
 
@@ -144,7 +148,9 @@ public class UserService {
 
 ---
 
-@tab Kotlin [icon=kotlin]
+</TabItem>
+
+<TabItem value="kotlin" label="Kotlin">
 
 Entity
 
@@ -180,7 +186,9 @@ class UserService {
 }
 ```
 
-:::
+</TabItem>
+
+</Tabs>
 
 ---
 
@@ -188,8 +196,9 @@ class UserService {
 
 GraphQL sorgularını ve mutasyonlarını işlemek için `@Controller` anotasyonunu kullanın.
 
-:::tabs
-@tab Java [icon=java]
+<Tabs groupId="language">
+
+<TabItem value="java" label="Java">
 
 ```java filename="UserController.java"
 package com.example.demo.controller;
@@ -222,7 +231,9 @@ public class UserController {
 
 ---
 
-@tab Kotlin [icon=kotlin]
+</TabItem>
+
+<TabItem value="kotlin" label="Kotlin">
 
 ```kotlin filename="UserController.kt"
 package com.example.demo.controller
@@ -245,7 +256,9 @@ class UserController(
 }
 ```
 
-:::
+</TabItem>
+
+</Tabs>
 
 ---
 

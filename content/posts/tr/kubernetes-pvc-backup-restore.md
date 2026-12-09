@@ -133,7 +133,9 @@ tar -tf pvc-recovery-lab.tar
 
 Listede `./marker.txt` bulunmalıdır. Arşive güvenmeden önce `kubectl exec` komutunun başarılı olduğunu kontrol edin; başarısızsa eksik dosyayı silip yeniden deneyin. Arşivi aktarım ve saklama sırasında hassas veri olarak koruyun. Gerçek yedekler için farklı bir arıza alanında bulunan, onaylı, şifrelenmiş ve erişimi denetlenen bir hedef kullanın; saklama ve kurtarma hedeflerini kaydedin, hataları izleyin ve kopyayı test edin. İş istasyonundaki bir dosya, iş istasyonuyla birlikte kaybolabilir.
 
+:::warning
 Bu tar örneği, yazma işlemleri durmuş tek bir dosya sistemindeki sıradan dosyaları kopyalar. Veritabanı tutarlılığını, ham blok birimlerini veya ACL ve genişletilmiş öznitelikler gibi tüm dosya sistemi özelliklerinin güvenilir biçimde korunmasını göstermez. Verinize ve depolama sağlayıcınıza uygun bir yedekleme aracı seçip test edin.
+:::
 
 ## 🧪 Adım 4: Geri Yükleyin ve Doğrulayın
 

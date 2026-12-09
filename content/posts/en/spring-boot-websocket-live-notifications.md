@@ -26,7 +26,11 @@ The browser connects to `/ws`, subscribes to `/topic/notifications`, and display
 
 - Java 17 or later and Maven 3.6.3 or later; the example pins Spring Boot `3.5.16`, whose parent manages the starter versions. See the [system requirements](https://docs.spring.io/spring-boot/3.5/system-requirements.html).
 - A modern browser, `curl`, and access to Maven Central. Port `8080` must be free.
-- An empty directory named `notification-demo`. Run the commands below inside it. This demo binds to loopback and has no authentication; use it only on a trusted development machine.
+- An empty directory named `notification-demo`. Run the commands below inside it.
+
+:::warning
+This demo binds to loopback and has no authentication; use it only on a trusted development machine. Any local process can publish or subscribe.
+:::
 
 ## 🛠️ Step 1: Create the Application
 

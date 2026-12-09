@@ -133,7 +133,9 @@ tar -tf pvc-recovery-lab.tar
 
 The listing should include `./marker.txt`. Check that the `kubectl exec` command succeeded before trusting the archive; on failure, remove the partial file and retry. Protect the archive as sensitive data, including in transit and at rest. For real backups, use an approved encrypted, access-controlled destination in a separate failure domain, record retention and recovery objectives, monitor failures, and test the copy. A workstation file can be lost along with the workstation.
 
+:::warning
 This tar example copies ordinary files from one quiesced filesystem. It does not demonstrate database consistency, raw block volumes, or reliable preservation of every filesystem attribute such as ACLs and extended attributes. Select and test a backup tool suited to your data and storage provider.
+:::
 
 ## 🧪 Step 4: Restore and Verify
 

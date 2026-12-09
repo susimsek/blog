@@ -37,7 +37,9 @@ Solidity, EVM programlarını yüksek seviyeli ifadelerle yazmayı sağlar. Derl
 - Bu alıştırma için cüzdan, kripto para, komut satırı aracı veya ücretli ağ erişimi gerekmez.
 - Değişken ve fonksiyon bilgisi yararlıdır, ancak şart değildir.
 
+:::warning
 Remix’in yerleşik JavaScript VM ortamı tarayıcıdaki yerel geliştirme ağıdır, Ethereum mainnet değildir. Kurtarma kelimelerinizi veya özel anahtarınızı tanımadığınız bir siteye girmeyin.
+:::
 
 ## 🛠️ Adım 1: Blok, İşlem ve Durum Modelini Kurun
 

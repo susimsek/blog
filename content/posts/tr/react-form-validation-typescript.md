@@ -211,7 +211,9 @@ Geliştirme sunucusunu `Ctrl+C` ile durdurun. Artık gerekmediğinde örnek dizi
 
 ### Sunucu sınırı
 
+:::warning
 İstemci doğrulaması geri bildirimi iyileştirir ancak atlatılabilir. Gerçek bir uç nokta girdiyi bağımsız olarak doğrulamalı ve normalleştirmeli, yetkilendirme ile kimlik doğrulama modeline uygun CSRF korumasını uygulamalı, hız sınırlaması ve hataları ele almalıdır. Gerekiyorsa e-posta sahipliğini ayrıca doğrulayın; bu düzenli ifadeyi kimlik kontrolü olarak kullanmayın. Kişisel verileri gereksiz yere kaydetmeyin veya göndermeyin ve gerçek gönderimlerde HTTPS kullanın.
+:::
 
 ---
 

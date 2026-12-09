@@ -49,7 +49,7 @@ Keep any non-secret example configuration outside the excluded patterns if the a
 
 The first stage downloads modules and compiles the application; the final stage receives only the executable. Replace `./cmd/server` if your main package lives elsewhere. This example uses a statically linked Go binary so it can run in the Alpine runtime stage.
 
-```text filename="Dockerfile"
+```text filename="Dockerfile" {5-6,9-11,13,17-18}
 # syntax=docker/dockerfile:1
 FROM golang:1.27-alpine AS build
 WORKDIR /src

@@ -298,18 +298,26 @@ Tip: use the generated file’s real `width`/`height` (the script prints it) to 
 
 ## Icon & Heading Standards
 
-### Tab icons (`:::tabs` + `@tab`)
+### Tab labels (`<Tabs>` + `<TabItem>`)
 
 Format:
 
 ```md
-:::tabs
-@tab Java [icon=java]
-...
-:::
+<Tabs groupId="language">
+<TabItem value="java" label="Java">
+
+Java content
+
+</TabItem>
+<TabItem value="kotlin" label="Kotlin">
+
+Kotlin content
+
+</TabItem>
+</Tabs>
 ```
 
-Allowed tab icons:
+Use consistent values and labels for related tabs:
 
 - Languages: `java`, `kotlin`, `go`, `javascript`, `typescript`
 - Build tools: `maven`, `gradle`
@@ -532,25 +540,27 @@ Notes:
 - If you want tabbed blocks:
 
 ````md
-:::tabs
-@tab Maven [icon=maven]
+<Tabs groupId="build-tool">
+<TabItem value="maven" label="Maven">
 
 ```xml
 ...
 ```
 
-@tab Gradle [icon=gradle]
+</TabItem>
+<TabItem value="gradle" label="Gradle">
 
 ```kts
 ...
 ```
 
-:::
+</TabItem>
+</Tabs>
 ````
 
 Constraint:
 
-- The `@tab` title is parsed via a regex; avoid emojis/special characters. Use **letters/numbers/spaces**.
+- Use literal `value` and `label` attributes on each `<TabItem>`; `values` also accepts an array of literal `{label, value}` objects. `<Tabs>` supports literal `lazy` and `className` attributes. Arbitrary MDX expressions and imports are not executed. Use the same `groupId` and matching values to synchronize related blocks.
 - Follow the [Code fence standard](#code-fence-standard-required) for language tags and filenames.
 
 Link rule:
@@ -657,4 +667,4 @@ pnpm build
 - Putting the thumbnail outside `public/images/` or referencing it with a path not starting with `/images/...`.
 - Adding a topic in only one locale (topic pages/build become inconsistent).
 - Adding the post category (e.g. `programming`) into `topics[]` as well (category and topics are separate fields).
-- Using emojis/special characters in `@tab` titles (tab parsing may break).
+- Using MDX expressions instead of literal `<TabItem>` attributes (expressions are not executed).

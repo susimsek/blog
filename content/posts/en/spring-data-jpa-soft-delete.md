@@ -197,7 +197,11 @@ Expected result: one passing test and `BUILD SUCCESS`. The input is one note tit
 
 ## 🛠️ Step 4: Plan Operational Boundaries
 
-Native SQL and JDBC bypass Hibernate's visibility restriction. Apply an explicit `deleted = false` predicate where needed, restrict database access, and authorize restore and permanent purge separately. Soft deletion is neither access control nor encryption, an audit log, or a guarantee of legal erasure. The test's direct update is illustrative, not an exposed administrative endpoint.
+:::warning
+Native SQL and JDBC bypass Hibernate's visibility restriction. Soft deletion is neither access control nor encryption, an audit log, or a guarantee of legal erasure.
+:::
+
+Apply an explicit `deleted = false` predicate where needed, restrict database access, and authorize restore and permanent purge separately. The test's direct update is illustrative, not an exposed administrative endpoint.
 
 Bulk deletes, cascades, relationships, caches, concurrency, and other database dialects need dedicated integration tests; do not assume every operation follows the single-entity path shown here. A production migration must add and backfill the indicator safely for existing rows, define retention and purge policy, and handle uniqueness conflicts before restoring a row. A unique constraint that includes deleted rows can prevent reuse; partial indexes and their syntax are database-specific. Clear or evict affected persistence contexts and caches around out-of-band updates.
 

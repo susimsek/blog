@@ -25,6 +25,9 @@ topics:
     color: 'cyan'
 ---
 
+import Tabs from '@theme/Tabs';
+import TabItem from '@theme/TabItem';
+
 If you’ve ever ended up with a dozen `@Value` annotations and no idea which settings are required, `@ConfigurationProperties` is the Spring Boot way to make configuration type-safe, structured, and validatable.
 
 In this post, you’ll learn:
@@ -69,8 +72,9 @@ app:
 
 ## 🛠️ Step 2: Create a `@ConfigurationProperties` class
 
-:::tabs
-@tab Java [icon=java]
+<Tabs groupId="language">
+
+<TabItem value="java" label="Java">
 
 ```java filename="AppProperties.java"
 import java.util.List;
@@ -122,7 +126,9 @@ public class AppProperties {
 }
 ```
 
-@tab Kotlin [icon=kotlin]
+</TabItem>
+
+<TabItem value="kotlin" label="Kotlin">
 
 ```kotlin filename="AppProperties.kt"
 import org.springframework.boot.context.properties.ConfigurationProperties
@@ -139,7 +145,9 @@ data class AppProperties(
 }
 ```
 
-:::
+</TabItem>
+
+</Tabs>
 
 ---
 
@@ -175,8 +183,9 @@ public class DemoApplication {}
 
 Add validation constraints and annotate the class with `@Validated`.
 
-:::tabs
-@tab Java [icon=java]
+<Tabs groupId="language">
+
+<TabItem value="java" label="Java">
 
 ```java filename="AppProperties.java"
 import java.util.List;
@@ -219,7 +228,9 @@ public class AppProperties {
 }
 ```
 
-@tab Kotlin [icon=kotlin]
+</TabItem>
+
+<TabItem value="kotlin" label="Kotlin">
 
 ```kotlin filename="AppProperties.kt"
 import jakarta.validation.Valid
@@ -246,7 +257,9 @@ data class AppProperties(
 }
 ```
 
-:::
+</TabItem>
+
+</Tabs>
 
 Note: you need a Bean Validation implementation on the classpath (e.g., `spring-boot-starter-validation`) for these constraints to be enforced.
 

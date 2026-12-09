@@ -1,95 +1,151 @@
-import React, { useMemo } from 'react';
+import React, { useEffect, useId, useState } from 'react';
 import Tabs from 'react-bootstrap/Tabs';
 import Tab from 'react-bootstrap/Tab';
 import ReactMarkdown, { Components } from 'react-markdown';
 import remarkGfm from 'remark-gfm';
+import remarkDirective from 'remark-directive';
 import rehypeRaw from 'rehype-raw';
 import rehypeSanitize from 'rehype-sanitize';
 import { customIcons } from '@/config/customIcons';
 import markdownSchema from '@/config/markdownSchema';
 import remarkCodeFilenameAttribute from '@/lib/remarkCodeFilenameAttribute';
+import { useLocale } from '@/i18n/useLocale';
+import type { MdxTabGroup } from '@/lib/mdxTabs';
 
 interface MarkdownTabsRendererProps {
-  content: string;
+  group: MdxTabGroup;
   components: Components;
-  createComponents?: (content: string) => Components;
+  createComponents?: (content: string, lineOffset?: number) => Components;
 }
 
-const isAsciiLetterOrDigit = (character: string) => {
-  const code = character.codePointAt(0) ?? 0;
-  return (code >= 48 && code <= 57) || (code >= 65 && code <= 90) || (code >= 97 && code <= 122);
-};
+function updateUrl(queryKey: string | undefined, value: string) {
+  if (!queryKey) return;
+  const url = new URL(globalThis.location.href);
+  url.searchParams.set(queryKey, value);
+  globalThis.history.replaceState(globalThis.history.state, '', url);
+}
 
-const parseTabTitle = (rawTitle: string) => {
-  const iconStart = rawTitle.lastIndexOf('[icon=');
-  const hasIcon = iconStart > 0 && rawTitle.endsWith(']') && rawTitle[iconStart - 1]?.trim() === '';
-  const title = hasIcon ? rawTitle.slice(0, iconStart).trimEnd() : rawTitle;
-  const iconName = hasIcon ? rawTitle.slice(iconStart + 6, -1) : undefined;
-  const isValidTitle = [...title].every(character => isAsciiLetterOrDigit(character) || character.trim() === '');
-  const isValidIcon =
-    iconName !== undefined &&
-    iconName.length > 0 &&
-    [...iconName].every(character => isAsciiLetterOrDigit(character) || character === '_' || character === '-');
+export default function MarkdownTabsRenderer({
+  group: definition,
+  components,
+  createComponents,
+}: Readonly<MarkdownTabsRendererProps>) {
+  const locale = useLocale();
+  const instanceId = useId();
+  const { group, items, queryString, defaultValue } = definition;
+  const queryKey = typeof queryString === 'string' ? queryString : queryString === true ? group : undefined;
+  const defaultTab =
+    defaultValue === null
+      ? undefined
+      : (items.find(tab => tab.value === defaultValue) ?? items.find(tab => tab.default) ?? items[0]);
+  const [selected, setSelected] = useState(defaultTab?.value ?? '');
 
-  if (!isValidTitle || (hasIcon && !isValidIcon)) {
-    return { title: '', iconName: undefined };
-  }
-
-  return { title: title.trim(), iconName: isValidIcon ? iconName : undefined };
-};
-
-const parseTabs = (content: string) => {
-  return content
-    .split('@tab')
-    .slice(1)
-    .map((tab, index) => {
-      const [rawTitle, ...rest] = tab.trim().split('\n');
-      const { title, iconName } = parseTabTitle(rawTitle);
-
-      return {
-        key: `tab-${index}`,
-        title: title,
-        content: rest.join('\n').trim(),
-        iconName: iconName,
-      };
-    });
-};
-
-const MarkdownTabsRenderer: React.FC<Readonly<MarkdownTabsRendererProps>> = React.memo(
-  ({ content, components, createComponents }) => {
-    const tabs = useMemo(() => parseTabs(content), [content]);
-
-    return (
-      <Tabs defaultActiveKey={tabs[0]?.key ?? 'tab-0'} className="mb-3">
-        {tabs.map(tab => {
-          const IconComponent = tab.iconName ? customIcons[tab.iconName] : null;
-          const tabComponents = createComponents ? createComponents(tab.content) : components;
-
-          return (
-            <Tab
-              eventKey={tab.key}
-              key={tab.key}
-              title={
-                <span style={{ display: 'flex', alignItems: 'center' }}>
-                  {IconComponent && <IconComponent style={{ height: '20px', marginRight: '8px' }} />}
-                  {tab.title}
-                </span>
-              }
-            >
-              <ReactMarkdown
-                remarkPlugins={[remarkGfm, remarkCodeFilenameAttribute]}
-                rehypePlugins={[rehypeRaw, [rehypeSanitize, markdownSchema]]}
-                components={tabComponents}
-              >
-                {tab.content}
-              </ReactMarkdown>
-            </Tab>
+  useEffect(() => {
+    setSelected(defaultTab?.value ?? '');
+    const storageKey = `markdown-tabs:${group}`;
+    const selectAvailable = (value: string | null, syncUrl = false) => {
+      if (value && items.some(tab => tab.value === value)) {
+        setSelected(value);
+        if (syncUrl) updateUrl(queryKey, value);
+      }
+    };
+    const update = (event: Event) => {
+      const detail = (event as CustomEvent<{ group: string; value: string | null; source: string; fromUrl?: boolean }>)
+        .detail;
+      if (group && detail?.group === group && detail.source !== instanceId) {
+        if (detail.value === null && detail.fromUrl) setSelected(defaultTab?.value ?? '');
+        else selectAvailable(detail.value, !detail.fromUrl);
+      }
+    };
+    const updateFromStorage = (event: StorageEvent) => {
+      if (group && event.key === storageKey) selectAvailable(event.newValue, true);
+    };
+    const updateFromUrl = (resetMissing = false) => {
+      if (!queryKey) return;
+      const value = new URL(globalThis.location.href).searchParams.get(queryKey);
+      const validValue = value && items.some(tab => tab.value === value) ? value : null;
+      if (validValue || resetMissing) {
+        const selection = validValue ?? defaultTab?.value ?? null;
+        setSelected(selection ?? '');
+        if (group) {
+          try {
+            if (selection === null) localStorage.removeItem(storageKey);
+            else localStorage.setItem(storageKey, selection);
+          } catch {
+            /* Storage can be unavailable. */
+          }
+          window.dispatchEvent(
+            new CustomEvent('markdown-tabs-change', {
+              detail: { group, value: selection, source: instanceId, fromUrl: true },
+            }),
           );
-        })}
-      </Tabs>
-    );
-  },
-);
+        }
+      }
+    };
+    window.addEventListener('markdown-tabs-change', update);
+    window.addEventListener('storage', updateFromStorage);
+    const handlePopState = () => updateFromUrl(true);
+    window.addEventListener('popstate', handlePopState);
+    try {
+      if (group) selectAvailable(localStorage.getItem(storageKey));
+    } catch {
+      /* Storage can be unavailable. */
+    }
+    updateFromUrl();
+    return () => {
+      window.removeEventListener('markdown-tabs-change', update);
+      window.removeEventListener('storage', updateFromStorage);
+      window.removeEventListener('popstate', handlePopState);
+    };
+  }, [group, items, instanceId, defaultTab?.value, queryKey]);
 
-MarkdownTabsRenderer.displayName = 'MarkdownTabsRenderer';
-export default MarkdownTabsRenderer;
+  return (
+    <Tabs
+      activeKey={
+        (items.some(tab => tab.value === selected) ? selected : (defaultTab?.value ?? null)) as string | undefined
+      }
+      mountOnEnter={definition.lazy}
+      unmountOnExit={definition.lazy}
+      onSelect={value => {
+        if (value === null || !items.some(tab => tab.value === value)) return;
+        setSelected(value);
+        if (group) {
+          try {
+            localStorage.setItem(`markdown-tabs:${group}`, value);
+          } catch {
+            /* Storage can be unavailable. */
+          }
+          window.dispatchEvent(
+            new CustomEvent('markdown-tabs-change', { detail: { group, value, source: instanceId } }),
+          );
+        }
+        updateUrl(queryKey, value);
+      }}
+      className={['mb-3', definition.className].filter(Boolean).join(' ')}
+    >
+      {items.map(tab => {
+        const Icon = customIcons[tab.value];
+        return (
+          <Tab
+            eventKey={tab.value}
+            key={tab.value}
+            title={
+              <span style={{ display: 'flex', alignItems: 'center' }}>
+                {Icon && <Icon style={{ height: '20px', marginRight: '8px' }} />}
+                {tab.label}
+              </span>
+            }
+          >
+            <ReactMarkdown
+              remarkPlugins={[remarkGfm, remarkDirective, [remarkCodeFilenameAttribute, { locale }]]}
+              rehypePlugins={[rehypeRaw, [rehypeSanitize, markdownSchema]]}
+              components={createComponents ? createComponents(tab.content, (tab.sourceLine ?? 1) - 1) : components}
+            >
+              {tab.content}
+            </ReactMarkdown>
+          </Tab>
+        );
+      })}
+    </Tabs>
+  );
+}

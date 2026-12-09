@@ -23,7 +23,11 @@ A password hidden in a Terraform plan is not necessarily absent from the files b
 
 ## 🌟 What Sensitive Means
 
-Terraform propagates sensitivity through expressions and redacts sensitive values in normal plan and apply output. It is a display safeguard, not encryption or an access-control boundary. Ordinary sensitive values can still be stored in state and saved plans. The receiving provider or remote service may retain or expose them too.
+Terraform propagates sensitivity through expressions and redacts sensitive values in normal plan and apply output.
+
+:::warning
+Sensitivity is a display safeguard, not encryption or an access-control boundary. Ordinary sensitive values can still be stored in state and saved plans. The receiving provider or remote service may retain or expose them too.
+:::
 
 We will deliberately store a fake secret in a local resource, check its presence without printing it, and discuss when ephemeral values and provider write-only arguments can reduce persistence. HashiCorp's [sensitive data guide](https://developer.hashicorp.com/terraform/language/manage-sensitive-data) describes these distinctions.
 

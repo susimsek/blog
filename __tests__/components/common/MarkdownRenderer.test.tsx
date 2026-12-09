@@ -97,13 +97,10 @@ describe('MarkdownRenderer Component', () => {
   });
 
   it('renders tabs content with MarkdownTabsRenderer', async () => {
-    const content = `
-      :::tabs
-      @tab Tab1
-      Content for Tab 1
-      @tab Tab2
-      Content for Tab 2
-      :::`;
+    const content = `<Tabs>
+<TabItem value="tab1" label="Tab1">Content for Tab 1</TabItem>
+<TabItem value="tab2" label="Tab2">Content for Tab 2</TabItem>
+</Tabs>`;
 
     render(<MarkdownRenderer content={content} />);
 
@@ -113,13 +110,11 @@ describe('MarkdownRenderer Component', () => {
   });
 
   it('renders markdown outside of tabs correctly', () => {
-    const content = `
-      This is markdown outside of tabs.
+    const content = `This is markdown outside of tabs.
 
-      :::tabs
-      @tab Tab1
-      Content for Tab 1
-      :::`;
+<Tabs>
+<TabItem value="tab1" label="Tab1">Content for Tab 1</TabItem>
+</Tabs>`;
 
     render(<MarkdownRenderer content={content} />);
 
@@ -207,5 +202,56 @@ describe('MarkdownRenderer Component', () => {
     expect(headingIdMap.get(2)).toBe('overview-1');
     expect(headingIdMap.get(3)).toBe('nested-title');
     expect(flattenHeadingText(['Nested ', <strong key="title">Title</strong>])).toBe('Nested Title');
+  });
+
+  it('uses document heading ids before, inside, and after tab groups', () => {
+    const content = `## Overview
+
+<Tabs>
+<TabItem value="first" label="First">
+
+## Overview
+
+</TabItem>
+<TabItem value="second" label="Second">
+
+## Overview
+
+</TabItem>
+</Tabs>
+
+## Overview`;
+    const reactMarkdownMock = jest.requireMock('react-markdown') as jest.Mock;
+    reactMarkdownMock.mockClear();
+    render(<MarkdownRenderer content={content} />);
+
+    const calls = reactMarkdownMock.mock.calls.map(
+      ([props]) =>
+        props as {
+          children: string;
+          components: {
+            h2: React.ComponentType<{ node: { position: { start: { line: number } } }; children?: string }>;
+          };
+        },
+    );
+    expect(calls).toHaveLength(4);
+    const { container } = render(
+      <>
+        {calls.map((call, index) => {
+          const line = call.children.slice(0, call.children.indexOf('## Overview')).split('\n').length;
+          return React.createElement(
+            call.components.h2,
+            { key: index, node: { position: { start: { line } } } },
+            'Overview',
+          );
+        })}
+      </>,
+    );
+    expect(Array.from(container.querySelectorAll('h2'), heading => heading.id)).toEqual([
+      'overview',
+      'overview-1',
+      'overview-2',
+      'overview-3',
+    ]);
   });
 });

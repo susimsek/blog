@@ -28,6 +28,9 @@ topics:
     color: 'orange'
 ---
 
+import Tabs from '@theme/Tabs';
+import TabItem from '@theme/TabItem';
+
 Spring Boot 3.2 ve üzeri sürümler, JDK 21’in sanal thread desteğini otomatik olarak yapılandırarak `@Async` anotasyonuyla basit ve yüksek performanslı asenkron işlemler yapmanıza imkan tanır.
 
 ---
@@ -100,8 +103,9 @@ Varsayılan proxy modunda yalnızca başka bir bean üzerinden gelen çağrılar
 
 Ana uygulama sınıfınıza `@EnableAsync` ekleyin:
 
-:::tabs
-@tab Java [icon=java]
+<Tabs groupId="language">
+
+<TabItem value="java" label="Java">
 
 ```java filename="AsyncVirtualApplication.java"
 package com.example.async;
@@ -119,7 +123,9 @@ public class AsyncVirtualApplication {
 }
 ```
 
-@tab Kotlin [icon=kotlin]
+</TabItem>
+
+<TabItem value="kotlin" label="Kotlin">
 
 ```kotlin filename="AsyncVirtualApplication.kt"
 package com.example.async
@@ -137,7 +143,9 @@ fun main(args: Array<String>) {
 }
 ```
 
-:::
+</TabItem>
+
+</Tabs>
 
 ---
 
@@ -145,8 +153,9 @@ fun main(args: Array<String>) {
 
 `@Async` anotasyonlu metodlar sanal thread üzerinde çalışır:
 
-:::tabs
-@tab Java [icon=java]
+<Tabs groupId="language">
+
+<TabItem value="java" label="Java">
 
 ```java filename="AsyncVirtualService.java"
 package com.example.async;
@@ -186,7 +195,9 @@ public class AsyncVirtualService {
 }
 ```
 
-@tab Kotlin [icon=kotlin]
+</TabItem>
+
+<TabItem value="kotlin" label="Kotlin">
 
 ```kotlin filename="AsyncVirtualService.kt"
 package com.example.async
@@ -225,7 +236,9 @@ class AsyncVirtualService {
 }
 ```
 
-:::
+</TabItem>
+
+</Tabs>
 
 ---
 
@@ -233,8 +246,9 @@ class AsyncVirtualService {
 
 Aşağıdaki endpoint’leri kullanarak servis metodlarını tetikleyin:
 
-:::tabs
-@tab Java [icon=java]
+<Tabs groupId="language">
+
+<TabItem value="java" label="Java">
 
 ```java filename="AsyncVirtualController.java"
 package com.example.async;
@@ -267,7 +281,9 @@ public class AsyncVirtualController {
 }
 ```
 
-@tab Kotlin [icon=kotlin]
+</TabItem>
+
+<TabItem value="kotlin" label="Kotlin">
 
 ```kotlin filename="AsyncVirtualController.kt"
 package com.example.async
@@ -295,7 +311,9 @@ class AsyncVirtualController(private val service: AsyncVirtualService) {
 }
 ```
 
-:::
+</TabItem>
+
+</Tabs>
 
 `/run` yanıtı işin başarıyla tamamlandığını değil, executor'a gönderildiğini gösterir; hataları gözlemlemek için `AsyncUncaughtExceptionHandler` yapılandırın veya future kullanın. Diğer endpoint, istek thread'ini `get()` ile bekletmek yerine future'ı Spring MVC'ye döndürür.
 

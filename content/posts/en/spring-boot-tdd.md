@@ -28,6 +28,9 @@ topics:
     color: 'orange'
 ---
 
+import Tabs from '@theme/Tabs';
+import TabItem from '@theme/TabItem';
+
 Test-Driven Development (TDD) helps you build robust applications by writing tests before implementing business logic. With Spring Boot, writing unit tests is fast, clean, and efficient.
 
 ---
@@ -77,8 +80,9 @@ testImplementation 'org.springframework.boot:spring-boot-starter-test'
 
 Create a simple unit test before implementing the service.
 
-:::tabs
-@tab Java [icon=java]
+<Tabs groupId="language">
+
+<TabItem value="java" label="Java">
 
 ```java filename="GreetingServiceTest.java"
 package com.example.tdd;
@@ -97,7 +101,9 @@ class GreetingServiceTest {
 }
 ```
 
-@tab Kotlin [icon=kotlin]
+</TabItem>
+
+<TabItem value="kotlin" label="Kotlin">
 
 ```kotlin filename="GreetingServiceTest.kt"
 package com.example.tdd
@@ -116,7 +122,9 @@ class GreetingServiceTest {
 }
 ```
 
-:::
+</TabItem>
+
+</Tabs>
 
 ---
 
@@ -124,8 +132,9 @@ class GreetingServiceTest {
 
 Now implement the `GreetingService` to pass the test.
 
-:::tabs
-@tab Java [icon=java]
+<Tabs groupId="language">
+
+<TabItem value="java" label="Java">
 
 ```java filename="GreetingService.java"
 package com.example.tdd;
@@ -137,7 +146,9 @@ public class GreetingService {
 }
 ```
 
-@tab Kotlin [icon=kotlin]
+</TabItem>
+
+<TabItem value="kotlin" label="Kotlin">
 
 ```kotlin filename="GreetingService.kt"
 package com.example.tdd
@@ -149,7 +160,9 @@ class GreetingService {
 }
 ```
 
-:::
+</TabItem>
+
+</Tabs>
 
 ---
 

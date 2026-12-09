@@ -34,6 +34,9 @@ topics:
     color: 'red'
 ---
 
+import Tabs from '@theme/Tabs';
+import TabItem from '@theme/TabItem';
+
 Spring Boot lets you combine LDAP authentication with JWE-encrypted JWTs to secure your Spring Boot APIs with both external directory integration and token confidentiality.
 
 ---
@@ -49,7 +52,11 @@ Spring Boot lets you combine LDAP authentication with JWE-encrypted JWTs to secu
 
 ## 📋 Prerequisites
 
-The client URL targets localhost, but it does not restrict where the embedded LDAP server listens. The embedded server uses plaintext LDAP and may be reachable on other interfaces: run this demo only on an isolated host or network, restrict port 8389 with a firewall, and verify its listening address before testing. External directory connections must use validated TLS (LDAPS or StartTLS), with appropriate directory access controls; password comparison may require permission to read the password attribute. See [Spring LDAP TLS configuration](https://docs.spring.io/spring-ldap/reference/configuration.html).
+:::warning
+The client URL targets localhost, but it does not restrict where the embedded LDAP server listens. The embedded server uses plaintext LDAP and may be reachable on other interfaces: run this demo only on an isolated host or network, restrict port 8389 with a firewall, and verify its listening address before testing.
+:::
+
+External directory connections must use validated TLS (LDAPS or StartTLS), with appropriate directory access controls; password comparison may require permission to read the password attribute. See [Spring LDAP TLS configuration](https://docs.spring.io/spring-ldap/reference/configuration.html).
 
 This is a local demonstration, not a production configuration. The published private keys, passwords, and seed data are public: generate separate keys and credentials for each deployment, keep private keys in a secret manager, and use HTTPS. Cookies and Authorization bearer tokens are supported; CSRF protection is required for cookie-authenticated requests. The decoder checks the configured issuer, timestamps, expiration and subject; for tokens shared across APIs, issue and validate an audience as well. See [JWT best practices](https://www.rfc-editor.org/rfc/rfc8725.html) and [Spring Security CSRF guidance](https://docs.spring.io/spring-security/reference/servlet/exploits/csrf.html).
 
@@ -278,8 +285,9 @@ In this section, we define the beans and properties configure LDAP authenticatio
 
 SecurityJwtConfig
 
-:::tabs
-@tab Java [icon=java]
+<Tabs groupId="language">
+
+<TabItem value="java" label="Java">
 
 ```java filename="SecurityJwtConfig.java"
 package io.github.susimsek.springbootldapjwedemo.config;
@@ -414,7 +422,9 @@ public class SecurityJwtConfig {
 }
 ```
 
-@tab Kotlin [icon=kotlin]
+</TabItem>
+
+<TabItem value="kotlin" label="Kotlin">
 
 ```kotlin filename="SecurityJwtConfig.kt"
 package io.github.susimsek.springbootldapjwedemo.config
@@ -534,7 +544,9 @@ class SecurityJwtConfig(private val props: JwtProperties) {
 }
 ```
 
-:::
+</TabItem>
+
+</Tabs>
 
 The resource server normally exempts requests containing bearer tokens from its CSRF filter, including tokens read from cookies. The explicit CSRF filter below also protects cookie requests. Fetch `/api/csrf` before each unsafe request, send its `token` value in the `X-XSRF-TOKEN` header, and retain the `XSRF-TOKEN` cookie. Use HTTPS and a trusted same-origin frontend; do not permit untrusted subdomains to set cookies. The access cookie is `Secure`, so browsers need HTTPS (localhost behavior varies). See [Spring Security CSRF](https://docs.spring.io/spring-security/reference/servlet/exploits/csrf.html).
 
@@ -542,8 +554,9 @@ The resolver ignores bearer credentials on `GET /api/csrf` and `POST /api/auth/l
 
 SecurityConfig
 
-:::tabs
-@tab Java [icon=java]
+<Tabs groupId="language">
+
+<TabItem value="java" label="Java">
 
 ```java filename="SecurityConfig.java"
 package io.github.susimsek.springbootldapjwedemo.config;
@@ -662,7 +675,9 @@ public class SecurityConfig {
 }
 ```
 
-@tab Kotlin [icon=kotlin]
+</TabItem>
+
+<TabItem value="kotlin" label="Kotlin">
 
 ```kotlin filename="SecurityConfig.kt"
 package io.github.susimsek.springbootldapjwedemo.config
@@ -772,12 +787,15 @@ class SecurityConfig {
 }
 ```
 
-:::
+</TabItem>
+
+</Tabs>
 
 JwtProperties
 
-:::tabs
-@tab Java [icon=java]
+<Tabs groupId="language">
+
+<TabItem value="java" label="Java">
 
 ```java filename="JwtProperties.java"
 package io.github.susimsek.springbootldapjwedemo.config;
@@ -807,7 +825,9 @@ public class JwtProperties {
 }
 ```
 
-@tab Kotlin [icon=kotlin]
+</TabItem>
+
+<TabItem value="kotlin" label="Kotlin">
 
 ```kotlin filename="JwtProperties.kt"
 package io.github.susimsek.springbootldapjwedemo.config
@@ -833,7 +853,9 @@ class JwtProperties {
 }
 ```
 
-:::
+</TabItem>
+
+</Tabs>
 
 ---
 
@@ -852,8 +874,9 @@ These utilities form the foundation for a stateless, JWE‐based authentication 
 
 AuthoritiesConstants
 
-:::tabs
-@tab Java [icon=java]
+<Tabs groupId="language">
+
+<TabItem value="java" label="Java">
 
 ```java filename="AuthoritiesConstants.java"
 
@@ -870,7 +893,9 @@ public final class AuthoritiesConstants {
 }
 ```
 
-@tab Kotlin [icon=kotlin]
+</TabItem>
+
+<TabItem value="kotlin" label="Kotlin">
 
 ```kotlin filename="AuthoritiesConstants.kt"
 
@@ -883,12 +908,15 @@ object AuthoritiesConstants {
 }
 ```
 
-:::
+</TabItem>
+
+</Tabs>
 
 CookieBearerTokenResolver
 
-:::tabs
-@tab Java [icon=java]
+<Tabs groupId="language">
+
+<TabItem value="java" label="Java">
 
 ```java filename="CookieBearerTokenResolver.java"
 package io.github.susimsek.springbootldapjwedemo.security;
@@ -995,7 +1023,9 @@ public class CookieBearerTokenResolver implements BearerTokenResolver {
 }
 ```
 
-@tab Kotlin [icon=kotlin]
+</TabItem>
+
+<TabItem value="kotlin" label="Kotlin">
 
 ```kotlin filename="CookieBearerTokenResolver.kt"
 package io.github.susimsek.springbootldapjwedemo.security
@@ -1070,12 +1100,15 @@ class CookieBearerTokenResolver : BearerTokenResolver {
 }
 ```
 
-:::
+</TabItem>
+
+</Tabs>
 
 CookieUtils
 
-:::tabs
-@tab Java [icon=java]
+<Tabs groupId="language">
+
+<TabItem value="java" label="Java">
 
 ```java filename="CookieUtils.java"
 package io.github.susimsek.springbootldapjwedemo.security;
@@ -1101,7 +1134,9 @@ public class CookieUtils {
 }
 ```
 
-@tab Kotlin [icon=kotlin]
+</TabItem>
+
+<TabItem value="kotlin" label="Kotlin">
 
 ```kotlin filename="CookieUtils.kt"
 package io.github.susimsek.springbootldapjwedemo.security
@@ -1125,12 +1160,15 @@ object CookieUtils {
 }
 ```
 
-:::
+</TabItem>
+
+</Tabs>
 
 JweUtil
 
-:::tabs
-@tab Java [icon=java]
+<Tabs groupId="language">
+
+<TabItem value="java" label="Java">
 
 ```java filename="JweUtil.java"
 package io.github.susimsek.springbootldapjwedemo.security;
@@ -1207,7 +1245,9 @@ public class JweUtil {
 }
 ```
 
-@tab Kotlin [icon=kotlin]
+</TabItem>
+
+<TabItem value="kotlin" label="Kotlin">
 
 ```kotlin filename="JweUtil.kt"
 package io.github.susimsek.springbootldapjwedemo.security
@@ -1279,12 +1319,15 @@ class JweUtil(
 }
 ```
 
-:::
+</TabItem>
+
+</Tabs>
 
 KeyUtils
 
-:::tabs
-@tab Java [icon=java]
+<Tabs groupId="language">
+
+<TabItem value="java" label="Java">
 
 ```java filename="KeyUtils.java"
 package io.github.susimsek.springbootldapjwedemo.security;
@@ -1345,7 +1388,9 @@ public class KeyUtils {
 }
 ```
 
-@tab Kotlin [icon=kotlin]
+</TabItem>
+
+<TabItem value="kotlin" label="Kotlin">
 
 ```kotlin filename="KeyUtils.kt"
 package io.github.susimsek.springbootldapjwedemo.security
@@ -1405,12 +1450,15 @@ object KeyUtils {
 }
 ```
 
-:::
+</TabItem>
+
+</Tabs>
 
 SecurityUtils
 
-:::tabs
-@tab Java [icon=java]
+<Tabs groupId="language">
+
+<TabItem value="java" label="Java">
 
 ```java filename="SecurityUtils.java"
 package io.github.susimsek.springbootldapjwedemo.security;
@@ -1452,7 +1500,9 @@ public class SecurityUtils {
 }
 ```
 
-@tab Kotlin [icon=kotlin]
+</TabItem>
+
+<TabItem value="kotlin" label="Kotlin">
 
 ```kotlin filename="SecurityUtils.kt"
 package io.github.susimsek.springbootldapjwedemo.security
@@ -1482,7 +1532,9 @@ object SecurityUtils {
 }
 ```
 
-:::
+</TabItem>
+
+</Tabs>
 
 ---
 
@@ -1501,8 +1553,9 @@ In this section, we expose REST controllers and DTOs to handle user authenticati
 
 CsrfController
 
-:::tabs
-@tab Java [icon=java]
+<Tabs groupId="language">
+
+<TabItem value="java" label="Java">
 
 ```java filename="CsrfController.java"
 package io.github.susimsek.springbootldapjwedemo.controller;
@@ -1518,7 +1571,9 @@ public class CsrfController {
 }
 ```
 
-@tab Kotlin [icon=kotlin]
+</TabItem>
+
+<TabItem value="kotlin" label="Kotlin">
 
 ```kotlin filename="CsrfController.kt"
 package io.github.susimsek.springbootldapjwedemo.controller
@@ -1534,12 +1589,15 @@ class CsrfController {
 }
 ```
 
-:::
+</TabItem>
+
+</Tabs>
 
 AuthController
 
-:::tabs
-@tab Java [icon=java]
+<Tabs groupId="language">
+
+<TabItem value="java" label="Java">
 
 ```java filename="AuthController.java"
 package io.github.susimsek.springbootldapjwedemo.controller;
@@ -1589,7 +1647,9 @@ public class AuthController {
 }
 ```
 
-@tab Kotlin [icon=kotlin]
+</TabItem>
+
+<TabItem value="kotlin" label="Kotlin">
 
 ```kotlin filename="AuthController.kt"
 package io.github.susimsek.springbootldapjwedemo.controller
@@ -1637,12 +1697,15 @@ class AuthController(
 }
 ```
 
-:::
+</TabItem>
+
+</Tabs>
 
 HelloController
 
-:::tabs
-@tab Java [icon=java]
+<Tabs groupId="language">
+
+<TabItem value="java" label="Java">
 
 ```java filename="HelloController.java"
 package io.github.susimsek.springbootldapjwedemo.controller;
@@ -1671,7 +1734,9 @@ public class HelloController {
 }
 ```
 
-@tab Kotlin [icon=kotlin]
+</TabItem>
+
+<TabItem value="kotlin" label="Kotlin">
 
 ```kotlin filename="HelloController.kt"
 package io.github.susimsek.springbootldapjwedemo.controller
@@ -1700,12 +1765,15 @@ class HelloController {
 }
 ```
 
-:::
+</TabItem>
+
+</Tabs>
 
 LoginRequestDTO
 
-:::tabs
-@tab Java [icon=java]
+<Tabs groupId="language">
+
+<TabItem value="java" label="Java">
 
 ```java filename="LoginRequestDTO.java"
 package io.github.susimsek.springbootldapjwedemo.dto;
@@ -1716,7 +1784,9 @@ public record LoginRequestDTO(
 ) { }
 ```
 
-@tab Kotlin [icon=kotlin]
+</TabItem>
+
+<TabItem value="kotlin" label="Kotlin">
 
 ```kotlin filename="LoginRequestDTO.kt"
 package io.github.susimsek.springbootldapjwedemo.dto
@@ -1727,12 +1797,15 @@ data class LoginRequestDTO(
 )
 ```
 
-:::
+</TabItem>
+
+</Tabs>
 
 TokenDTO
 
-:::tabs
-@tab Java [icon=java]
+<Tabs groupId="language">
+
+<TabItem value="java" label="Java">
 
 ```java filename="TokenDTO.java"
 package io.github.susimsek.springbootldapjwedemo.dto;
@@ -1744,7 +1817,9 @@ public record TokenDTO(
 ) {}
 ```
 
-@tab Kotlin [icon=kotlin]
+</TabItem>
+
+<TabItem value="kotlin" label="Kotlin">
 
 ```kotlin filename="TokenDTO.kt"
 package io.github.susimsek.springbootldapjwedemo.dto
@@ -1758,7 +1833,9 @@ data class TokenDTO(
 )
 ```
 
-:::
+</TabItem>
+
+</Tabs>
 
 ---
 

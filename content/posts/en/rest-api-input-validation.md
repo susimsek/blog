@@ -31,13 +31,16 @@ topics:
     color: 'orange'
 ---
 
+import Tabs from '@theme/Tabs';
+import TabItem from '@theme/TabItem';
+
 Input validation is crucial for building secure and robust REST APIs. In this article, we will explore how to implement input validation in Spring Boot using Java, Kotlin, and Go (with Gin).
 
 ---
 
 ## 🌟 Why Validate Input?
 
-Validation ensures the data sent to your API adheres to expected formats and prevents potential vulnerabilities like SQL Injection, XSS, and bad data entries.
+Validation checks that data sent to your API meets expected formats and constraints. It is not a substitute for parameterized database queries or context-appropriate output encoding to prevent SQL injection and XSS.
 
 ---
 
@@ -89,8 +92,9 @@ go get github.com/gin-gonic/gin@v1.10.0 github.com/go-playground/validator/v10@v
 
 Use annotations to define validation constraints on fields. Examples include `@NotNull`, `@Size`, and `@Pattern`.
 
-:::tabs
-@tab Java [icon=java]
+<Tabs groupId="language">
+
+<TabItem value="java" label="Java">
 
 ```java filename="TodoRequest.java"
 package com.example.demo.dto;
@@ -110,7 +114,9 @@ public class TodoRequest {
 }
 ```
 
-@tab Kotlin [icon=kotlin]
+</TabItem>
+
+<TabItem value="kotlin" label="Kotlin">
 
 ```kotlin filename="TodoRequest.kt"
 package com.example.demo.dto
@@ -127,7 +133,9 @@ data class TodoRequest(
 )
 ```
 
-@tab Go [icon=go]
+</TabItem>
+
+<TabItem value="go" label="Go">
 
 Save this block as `dto/todo.go` inside the Go module:
 
@@ -150,7 +158,9 @@ func ValidateTodoRequest(todo TodoRequest) error {
 }
 ```
 
-:::
+</TabItem>
+
+</Tabs>
 
 ---
 
@@ -158,8 +168,9 @@ func ValidateTodoRequest(todo TodoRequest) error {
 
 Integrate validation into your REST endpoints.
 
-:::tabs
-@tab Java [icon=java]
+<Tabs groupId="language">
+
+<TabItem value="java" label="Java">
 
 ```java filename="TodoController.java"
 package com.example.demo.controller;
@@ -179,7 +190,9 @@ public class TodoController {
 }
 ```
 
-@tab Kotlin [icon=kotlin]
+</TabItem>
+
+<TabItem value="kotlin" label="Kotlin">
 
 ```kotlin filename="TodoController.kt"
 package com.example.demo.controller
@@ -199,7 +212,9 @@ class TodoController {
 }
 ```
 
-@tab Go [icon=go]
+</TabItem>
+
+<TabItem value="go" label="Go">
 
 Save this block as `controller/todo.go`:
 
@@ -230,7 +245,9 @@ func CreateTodoHandler(c *gin.Context) {
 }
 ```
 
-:::
+</TabItem>
+
+</Tabs>
 
 ---
 
@@ -238,8 +255,9 @@ func CreateTodoHandler(c *gin.Context) {
 
 Customize error handling to return user-friendly responses.
 
-:::tabs
-@tab Java [icon=java]
+<Tabs groupId="language">
+
+<TabItem value="java" label="Java">
 
 ```java filename="GlobalExceptionHandler.java"
 package com.example.demo.exception;
@@ -266,7 +284,9 @@ public class GlobalExceptionHandler {
 }
 ```
 
-@tab Kotlin [icon=kotlin]
+</TabItem>
+
+<TabItem value="kotlin" label="Kotlin">
 
 ```kotlin filename="GlobalExceptionHandler.kt"
 package com.example.demo.exception
@@ -288,11 +308,15 @@ class GlobalExceptionHandler {
 }
 ```
 
-@tab Go [icon=go]
+</TabItem>
+
+<TabItem value="go" label="Go">
 
 The Gin handler above returns HTTP 400 directly for malformed JSON or validation failures; it does not require a separate error-handling middleware.
 
-:::
+</TabItem>
+
+</Tabs>
 
 ---
 

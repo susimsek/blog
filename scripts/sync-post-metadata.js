@@ -40,6 +40,7 @@ const readCategories = locale => {
 
 const getWordsFromMarkdown = markdown => {
   const withoutCodeBlocks = markdown
+    .replace(/^\s*import\s+(?:Tabs|TabItem)\s+from\s+['"]@theme\/(?:Tabs|TabItem)['"];?\s*$/gm, ' ')
     .replace(/```[\s\S]*?```/g, ' ')
     .replace(/~~~[\s\S]*?~~~/g, ' ')
     .replace(/`[^`]*`/g, ' ')

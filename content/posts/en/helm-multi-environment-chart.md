@@ -168,7 +168,9 @@ Helm records a new revision for the rollback; it does not erase the failed or su
 
 ## 🛠️ Step 6: Keep Secrets Out of Values
 
+:::warning
 Do not put passwords, tokens, private keys, or other credentials in `values-dev.yaml`, `values-prod.yaml`, or `--set` arguments. Values and rendered manifests can be retained in release records, exposed in command history, or printed during inspection. Base64-encoding a Kubernetes Secret is not encryption.
+:::
 
 Provision credentials through a managed secret store or a Kubernetes Secret workflow with encryption at rest and least-privilege RBAC. If the application needs a Secret, adapt the chart to reference an existing Secret or use a secret-management controller; avoid committing plaintext credentials or decrypted files. Protect access to Helm release data as well.
 

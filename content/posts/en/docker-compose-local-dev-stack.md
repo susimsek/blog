@@ -174,7 +174,7 @@ Compose reads `.env` for `${...}` interpolation in `compose.yaml`; the `env_file
 
 Create `compose.yaml`. The app uses `db` and `redis` as DNS hostnames because they are Compose service names; `localhost` inside the app container would point back to the app itself. PostgreSQL 19's official image uses `/var/lib/postgresql` as its volume target and places data in a major-version subdirectory. PostgreSQL 17 and earlier instead require `/var/lib/postgresql/data`, so do not copy the mount path across majors without checking the [image's PGDATA notes](https://hub.docker.com/_/postgres).
 
-```yaml filename="compose.yaml"
+```yaml filename="compose.yaml" {7-8,12,18-22}
 services:
   app:
     build: .
@@ -224,6 +224,13 @@ services:
 volumes:
   postgres_data:
   redis_data:
+```
+
+```mermaid
+flowchart LR
+  Host["Host :3000"] --> App["app :3000"]
+  App --> DB["db :5432"]
+  App --> Redis["redis :6379"]
 ```
 
 The doubled dollar signs in the PostgreSQL health check defer variable expansion to the container shell. `pg_isready` checks whether the server accepts connections; the app's `/health` route separately checks that its actual credentials work. Compose's [startup-order documentation](https://docs.docker.com/compose/how-tos/startup-order/) explains why `depends_on` alone waits for a container to start, while `condition: service_healthy` waits for the declared health check.
@@ -279,7 +286,9 @@ PostgreSQL should report `appdb`, Redis should answer `PONG`, and the last comma
 
 Source edits under `src/` are bind-mounted, so Node watch mode restarts the app. Changes to `package.json` or `package-lock.json` require a rebuild so `npm ci` runs again. `docker compose logs -f app` follows app output; use `docker compose down` to stop and remove the containers while leaving both named volumes intact.
 
+:::warning
 Changing `POSTGRES_USER`, `POSTGRES_PASSWORD`, or `POSTGRES_DB` in `.env` does not rewrite an already initialized PostgreSQL database. Its entrypoint initialization runs only for an empty data directory. To deliberately discard this tutorial's local data and initialize again, run `docker compose down -v` and then `docker compose up --build -d`. The `-v` flag deletes named volumes, so never add it to a routine stop command when you need the data.
+:::
 
 ---
 

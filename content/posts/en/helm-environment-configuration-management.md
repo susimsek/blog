@@ -161,7 +161,9 @@ Expect differences in replicas (`1` versus `3`), `APP_ENV` (`dev` versus `prod`)
 
 ## ▶️ Step 4: Inspect, Upgrade, and Roll Back a Release
 
+:::warning
 Use only a disposable cluster. Check the context before creating the dedicated namespace. Do not use an existing namespace named `helm-env-demo` because the cleanup deletes it.
+:::
 
 ```bash
 kubectl config current-context

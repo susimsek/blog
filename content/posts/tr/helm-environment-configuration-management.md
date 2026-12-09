@@ -161,7 +161,9 @@ Replica sayısında (`1` ve `3`), `APP_ENV` (`dev` ve `prod`) ve `LOG_LEVEL` (`d
 
 ## ▶️ Adım 4: Release'i İnceleyin, Yükseltin ve Geri Alın
 
+:::warning
 Yalnızca geçici bir küme kullanın. Ayrılmış namespace'i oluşturmadan önce context'i kontrol edin. Temizlik bu namespace'i sileceğinden mevcut bir `helm-env-demo` namespace'ini kullanmayın.
+:::
 
 ```bash
 kubectl config current-context

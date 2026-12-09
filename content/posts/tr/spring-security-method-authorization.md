@@ -37,7 +37,7 @@ Aşağıdaki test için `spring-boot-starter-webmvc`, `spring-boot-starter-secur
 
 Yapılandırma sınıfına metot güvenliğini ekleyin. Starter filter chain’i sağlar; anotasyon ise `@PreAuthorize` gibi metot interceptor’larını etkinleştirir.
 
-```java filename="MethodSecurityConfig.java"
+```java filename="MethodSecurityConfig.java" {5}
 import org.springframework.context.annotation.Configuration;
 import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 
@@ -172,7 +172,11 @@ Projenizin wrapper’ı ile `./mvnw test` veya `./gradlew test` çalıştırın.
 
 ## 🛠️ Adım 5: Proxy Atlamalarını Önleyin
 
-Spring, metot yetkilendirmesini proxy üzerinden uygular. Aynı nesnedeki bir metottan diğerine (`this.protectedOperation()`) yapılan çağrı proxy’den geçmez ve interceptor’ı atlayabilir. Ayrı korunan işlemleri farklı Spring bean’lerine koyun veya korunan bean’i enjekte edilen arayüzü üzerinden çağırın. Yalnızca controller URL’sini değil, servis sınırını da test edin.
+:::warning
+Spring, metot yetkilendirmesini proxy üzerinden uygular. Aynı nesnedeki bir metottan diğerine (`this.protectedOperation()`) yapılan çağrı proxy’den geçmez ve interceptor’ı atlayabilir.
+:::
+
+Ayrı korunan işlemleri farklı Spring bean’lerine koyun veya korunan bean’i enjekte edilen arayüzü üzerinden çağırın. Yalnızca controller URL’sini değil, servis sınırını da test edin.
 
 ---
 

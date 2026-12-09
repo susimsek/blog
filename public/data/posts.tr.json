@@ -5186,7 +5186,7 @@
         "color": "orange"
       }
     ],
-    "readingTimeMin": 6,
+    "readingTimeMin": 5,
     "searchText": "spring boot ile grpc protobuf sozlesmeleri jwt kimlik dogrulama dogrulama jpa ve in process test destegiyle spring boot uzerinde guvenli bir grpc api gelistirmeyi ogrenin java kotlin spring boot grpc guvenlik dogrulama",
     "updatedDate": "2026-08-04",
     "publishedDate": "2026-06-24",
@@ -5346,7 +5346,7 @@
         "color": "pink"
       }
     ],
-    "readingTimeMin": 6,
+    "readingTimeMin": 5,
     "searchText": "spring boot graphql jwe kimlik dogrulama stateless sifreli jwt ler jwe ile spring boot graphql api lerinizi guvenli hale getirmeyi kullanici kimligi ve rolleri jpa ile bir veritabaninda saklamayi ogrenin java kotlin spring boot guvenlik jwt jwe graphql",
     "updatedDate": "2026-06-20",
     "publishedDate": "2026-06-20",
@@ -5399,7 +5399,7 @@
         "color": "blue"
       }
     ],
-    "readingTimeMin": 6,
+    "readingTimeMin": 5,
     "searchText": "spring boot jpa ile jwe kimlik dogrulamasi stateless sifreli jwt ler jwe kullanarak spring boot api lerinizi guvenli hale getirirken kullanici kimliklerini ve rolleri jpa destekli bir veritabaninda nasil saklayacaginizi ogrenin java kotlin spring boot guvenlik jwt jwe jpa",
     "updatedDate": "2026-06-19",
     "publishedDate": "2026-06-19",
@@ -5452,7 +5452,7 @@
         "color": "red"
       }
     ],
-    "readingTimeMin": 5,
+    "readingTimeMin": 4,
     "searchText": "spring boot ldap ve jwe kimlik dogrulama ldap kimlik dogrulama ve jwe sifreli jwt lerle spring boot api lerinizi external directory entegrasyonu ve token gizliligi ile nasil guvene alacaginizi ogrenin java kotlin spring boot guvenlik jwt jwe ldap",
     "updatedDate": "2026-06-18",
     "publishedDate": "2026-06-18",

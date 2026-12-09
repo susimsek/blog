@@ -91,7 +91,7 @@ That is acceptable for interchangeable instances where quantity is the identity,
 
 Replace the resource block with a set-based `for_each` and add one literal move for each existing instance:
 
-```hcl
+```hcl {7-15}
 resource "terraform_data" "member" {
   for_each = toset(var.members)
 

@@ -173,7 +173,9 @@ Beklenen sonuçlar `development`, iki özellik satırı ve `Secret dosyası bağ
 
 ## 🛠️ Adım 5: Secret'ları Koruyun ve Güncellemeleri Anlayın
 
+:::warning
 Base64 bir kodlama biçimidir, şifreleme değildir. Secret değerleri bu Secret'ı okuyabilen kişilere açılabilir ve Kubernetes varsayılan olarak etcd içindeki Secret verisini şifrelemez. En az yetki ilkesiyle RBAC üzerinden `get`, `list` ve `watch` erişimini kısıtlayın, kümede bekleme sırasındaki şifrelemeyi etkinleştirin ve üretimde harici bir Secret yöneticisini değerlendirin. Secret volume'lerini salt okunur bağlayın; kimlik bilgilerinin günlüklerde, kabuk çıktısında veya uygulama tanılamalarında görünmesini önleyin.
+:::
 
 Değerlerin çalışan uygulamaya ulaşması, kaynağın nasıl tüketildiğine göre değişir:
 

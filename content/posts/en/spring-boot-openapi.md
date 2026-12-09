@@ -28,6 +28,9 @@ topics:
     color: 'brown'
 ---
 
+import Tabs from '@theme/Tabs';
+import TabItem from '@theme/TabItem';
+
 OpenAPI simplifies API documentation and testing by providing an interactive interface and machine-readable documentation. This guide will show you how to integrate OpenAPI into your Spring Boot application using SpringDoc.
 
 ---
@@ -92,8 +95,9 @@ springdoc.swagger-ui.path=/swagger-ui.html
 
 Add annotations to your REST controllers and models to generate OpenAPI documentation automatically.
 
-:::tabs
-@tab Java [icon=java]
+<Tabs>
+
+<TabItem value="java" label="Java">
 
 Controller Example
 
@@ -104,6 +108,7 @@ import com.example.openapi.model.User;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -124,6 +129,7 @@ public class UserController {
   @ApiResponse(responseCode = "201", description = "User created successfully",
     content = @Content(mediaType = "application/json"))
   @PostMapping
+  @ResponseStatus(HttpStatus.CREATED)
   public User createUser(@RequestBody User user) {
     return user;
   }
@@ -150,7 +156,9 @@ public class User {
 }
 ```
 
-@tab Kotlin [icon=kotlin]
+</TabItem>
+
+<TabItem value="kotlin" label="Kotlin">
 
 Controller Example
 
@@ -161,6 +169,7 @@ import com.example.openapi.model.User
 import io.swagger.v3.oas.annotations.*
 import io.swagger.v3.oas.annotations.responses.*
 import io.swagger.v3.oas.annotations.media.*
+import org.springframework.http.HttpStatus
 import org.springframework.web.bind.annotation.*
 
 @RestController
@@ -177,6 +186,7 @@ class UserController {
     @ApiResponse(responseCode = "201", description = "User created successfully",
                  content = [Content(mediaType = "application/json")])
     @PostMapping
+    @ResponseStatus(HttpStatus.CREATED)
     fun createUser(@RequestBody user: User): User = user
 }
 ```
@@ -193,7 +203,11 @@ data class User(
 )
 ```
 
-:::
+</TabItem>
+
+</Tabs>
+
+This controller returns the submitted user as a documentation example; it does not persist the user.
 
 ---
 

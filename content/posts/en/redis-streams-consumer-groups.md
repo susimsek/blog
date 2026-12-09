@@ -22,6 +22,15 @@ Redis Streams can hold an append-only sequence of entries, while a consumer grou
 
 You will create a stream and consumer group, add jobs, read new entries as a worker, acknowledge completed work, and inspect pending entries. Then you will reclaim an entry left behind by a worker that stopped before acknowledging it.
 
+```mermaid
+flowchart LR
+  A[Stream entry] -->|XREADGROUP| B[Pending for worker 1]
+  B -->|XACK after success| C[Removed from pending list]
+  B -->|Worker stops| D[Pending entry becomes idle]
+  D -->|XAUTOCLAIM| E[Pending for worker 2]
+  E -->|XACK after success| C
+```
+
 ## 📋 Prerequisites
 
 - A Redis server reachable through `redis-cli`.
@@ -58,7 +67,7 @@ The read should return up to two entries with their generated stream IDs and fie
 
 `XACK` removes an entry from the group's Pending Entries List (PEL); it does not delete the entry from the stream. Copy a returned ID into `ENTRY_ID`, then acknowledge after successful processing.
 
-```bash
+```bash {2}
 ENTRY_ID='copy-the-stream-id-from-the-read'
 redis-cli XACK email:jobs email-workers "$ENTRY_ID"
 redis-cli XPENDING email:jobs email-workers

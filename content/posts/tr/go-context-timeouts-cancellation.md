@@ -31,7 +31,7 @@ Gelen bir sunucu isteğinin context’i zaten vardır. İstemci bağlantıyı ka
 
 Context’i fonksiyonun ilk parametresi yapın ve istek oluşturucusuna iletin. Çağıran iptal ettiğinde veya son tarih dolduğunda fonksiyon istek hatasıyla hızlıca döner.
 
-```go filename="report.go"
+```go filename="report.go" {10-11,16}
 package report
 
 import (
@@ -71,7 +71,7 @@ Fonksiyon her çağrıda yeni istemci oluşturmak yerine `client` alır; böylec
 
 Kullanıcıya gösterilen süre bütçesini bilen katman timeout’u oluşturmalıdır. İstek erken başarılı olsa bile timer ve üst-alt context kaynaklarını serbest bırakmak için dönen iptal fonksiyonunu çağırın.
 
-```go filename="main.go"
+```go filename="main.go" {1-2,5,7}
 ctx, cancel := context.WithTimeout(context.Background(), 2*time.Second)
 defer cancel()
 
@@ -95,7 +95,7 @@ Bu kod, `return` kullanabilen bir fonksiyonun içine yerleştirilmelidir; import
 
 `context.Background()` yerine `r.Context()` ile başlayın. Alt son tarih, istemcinin kalan süresinden daha kısa olabilir; istemciden gelen iptal sinyali de alt context’e aktarılır.
 
-```go filename="handler.go"
+```go filename="handler.go" {2-3,5,7,11}
 func (h *Handler) ServeReport(w http.ResponseWriter, r *http.Request) {
 	ctx, cancel := context.WithTimeout(r.Context(), 800*time.Millisecond)
 	defer cancel()
@@ -124,7 +124,7 @@ Gerçek handler’da `source` değerini kullanmadan önce doğrulayın. Her hata
 
 `httptest` sunucusu, istek context’i sona erene kadar bekleyebilir. Aşağıdaki test istemciye kısa bir son tarih verir ve hata metinlerini karşılaştırmak yerine sarmalanmış hatayı `errors.Is` ile denetler.
 
-```go filename="report_test.go"
+```go filename="report_test.go" {14,18-19,21-22}
 package report
 
 import (

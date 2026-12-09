@@ -28,6 +28,9 @@ topics:
     color: 'brown'
 ---
 
+import Tabs from '@theme/Tabs';
+import TabItem from '@theme/TabItem';
+
 Apache Kafka, gerçek zamanlı veri işleme olanağı sağlayan dağıtık bir olay akışı platformudur. Bu kılavuz, Spring Boot uygulamasında Kafka kullanarak JSON mesajlarının nasıl gönderilip tüketileceğini göstermektedir.
 
 ---
@@ -99,8 +102,9 @@ spring.kafka.consumer.properties.spring.json.trusted.packages=*
 
 Bu model, producer, consumer ve controller katmanları arasında taşınan mesaj sözleşmesini tanımlar.
 
-:::tabs
-@tab Java [icon=java]
+<Tabs groupId="language">
+
+<TabItem value="java" label="Java">
 
 ```java filename="Message.java"
 package com.example.kafka.model;
@@ -118,7 +122,9 @@ public class Message {
 }
 ```
 
-@tab Kotlin [icon=kotlin]
+</TabItem>
+
+<TabItem value="kotlin" label="Kotlin">
 
 ```kotlin filename="Message.kt"
 package com.example.kafka.model
@@ -129,7 +135,9 @@ data class Message(
 )
 ```
 
-:::
+</TabItem>
+
+</Tabs>
 
 ---
 
@@ -139,8 +147,9 @@ data class Message(
 
 Bu producer örneği, mesajların hedef topic’e nasıl tutarlı biçimde gönderileceğini gösterir.
 
-:::tabs
-@tab Java [icon=java]
+<Tabs groupId="language">
+
+<TabItem value="java" label="Java">
 
 ```java filename="KafkaProducer.java"
 package com.example.kafka.producer;
@@ -162,7 +171,9 @@ public class KafkaProducer {
 }
 ```
 
-@tab Kotlin [icon=kotlin]
+</TabItem>
+
+<TabItem value="kotlin" label="Kotlin">
 
 ```kotlin filename="KafkaProducer.kt"
 package com.example.kafka.producer
@@ -180,14 +191,17 @@ class KafkaProducer(private val kafkaTemplate: KafkaTemplate<String, Message>) {
 }
 ```
 
-:::
+</TabItem>
+
+</Tabs>
 
 ### Consumer Örneği
 
 Bu consumer örneği, gelen mesajların nasıl okunup işlendiğini açıkça gösterir.
 
-:::tabs
-@tab Java [icon=java]
+<Tabs groupId="language">
+
+<TabItem value="java" label="Java">
 
 ```java filename="KafkaConsumer.java"
 package com.example.kafka.consumer;
@@ -206,7 +220,9 @@ public class KafkaConsumer {
 }
 ```
 
-@tab Kotlin [icon=kotlin]
+</TabItem>
+
+<TabItem value="kotlin" label="Kotlin">
 
 ```kotlin filename="KafkaConsumer.kt"
 package com.example.kafka.consumer
@@ -225,7 +241,9 @@ class KafkaConsumer {
 }
 ```
 
-:::
+</TabItem>
+
+</Tabs>
 
 ---
 
@@ -233,8 +251,9 @@ class KafkaConsumer {
 
 Bu controller, mesaj akışını tetiklemek ve sonucu doğrulamak için sade bir API yüzeyi sağlar.
 
-:::tabs
-@tab Java [icon=java]
+<Tabs groupId="language">
+
+<TabItem value="java" label="Java">
 
 ```java filename="KafkaController.java"
 package com.example.kafka.controller;
@@ -259,7 +278,9 @@ public class KafkaController {
 }
 ```
 
-@tab Kotlin [icon=kotlin]
+</TabItem>
+
+<TabItem value="kotlin" label="Kotlin">
 
 ```kotlin filename="KafkaController.kt"
 package com.example.kafka.controller
@@ -280,7 +301,9 @@ class KafkaController(private val kafkaProducer: KafkaProducer) {
 }
 ```
 
-:::
+</TabItem>
+
+</Tabs>
 
 ---
 

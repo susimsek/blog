@@ -50,7 +50,7 @@ npm install -D vitest jsdom @testing-library/react @testing-library/dom
 
 `src/useDebouncedValue.ts` dosyasını oluşturun:
 
-```typescript filename="useDebouncedValue.ts"
+```typescript filename="useDebouncedValue.ts" {7-8}
 import { useEffect, useState } from 'react';
 
 export function useDebouncedValue<T>(value: T, delayMs: number): T {

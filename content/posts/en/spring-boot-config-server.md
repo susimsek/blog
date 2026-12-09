@@ -31,6 +31,9 @@ topics:
     color: 'orange'
 ---
 
+import Tabs from '@theme/Tabs';
+import TabItem from '@theme/TabItem';
+
 Spring Boot Config Server enables centralized configuration management for distributed applications. This guide sets up a server and a client that reads configuration when it starts.
 
 ---
@@ -40,8 +43,12 @@ Spring Boot Config Server enables centralized configuration management for distr
 - Centralized Configuration: Manage application settings in a single place.
 - Configuration Refresh: With additional client configuration and a refresh trigger, eligible beans can pick up changes without restarting the service.
 - Environment Profiles: Support different configurations for dev, test, and production environments.
-- Security & Access Control: Store sensitive configurations securely.
+- Security & Access Control: Apply authentication, TLS, and secret management appropriate to your deployment.
 - Integration with Git: Keep configuration versions managed and trackable.
+
+:::warning
+The example in this article does not configure authentication or TLS. Do not expose it publicly or store real secrets in its Git repository.
+:::
 
 ---
 
@@ -79,8 +86,9 @@ implementation 'org.springframework.cloud:spring-cloud-config-server'
 
 ## 🛠️ Step 2: Create the Config Server Application
 
-:::tabs
-@tab Java [icon=java]
+<Tabs groupId="language">
+
+<TabItem value="java" label="Java">
 
 ```java filename="ConfigServerApplication.java"
 package com.example.configserver;
@@ -98,7 +106,9 @@ public class ConfigServerApplication {
 }
 ```
 
-@tab Kotlin [icon=kotlin]
+</TabItem>
+
+<TabItem value="kotlin" label="Kotlin">
 
 ```kotlin filename="ConfigServerApplication.kt"
 package com.example.configserver
@@ -116,7 +126,9 @@ fun main(args: Array<String>) {
 }
 ```
 
-:::
+</TabItem>
+
+</Tabs>
 
 ---
 
@@ -236,8 +248,9 @@ The sample below provides a minimal client implementation so you can validate th
 
 This client reads the value at startup and does not automatically poll for or apply later changes. To refresh eligible beans without restarting, configure refresh behavior such as `@RefreshScope` and a refresh trigger; if exposing an Actuator refresh endpoint, secure it. These steps are outside this example. See the [Spring Cloud refresh documentation](https://docs.spring.io/spring-cloud-commons/reference/4.3/spring-cloud-commons/application-context-services.html#refresh-scope) for details.
 
-:::tabs
-@tab Java [icon=java]
+<Tabs groupId="language">
+
+<TabItem value="java" label="Java">
 
 ```java filename="ConfigClientApplication.java"
 package com.example.configclient;
@@ -268,7 +281,9 @@ public class ConfigClientApplication {
 }
 ```
 
-@tab Kotlin [icon=kotlin]
+</TabItem>
+
+<TabItem value="kotlin" label="Kotlin">
 
 ```kotlin filename="ConfigClientApplication.kt"
 package com.example.configclient
@@ -299,7 +314,9 @@ fun main(args: Array<String>) {
 }
 ```
 
-:::
+</TabItem>
+
+</Tabs>
 
 ---
 

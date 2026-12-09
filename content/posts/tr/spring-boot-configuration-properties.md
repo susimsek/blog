@@ -25,6 +25,9 @@ topics:
     color: 'cyan'
 ---
 
+import Tabs from '@theme/Tabs';
+import TabItem from '@theme/TabItem';
+
 Çok sayıda `@Value` ve dağınık ayarlarla uğraşıyorsan, `@ConfigurationProperties` Spring Boot’ta yapılandırmayı tip-güvenli, düzenli ve doğrulanabilir hale getirmenin en iyi yoludur.
 
 Bu yazıda şunları öğreneceksin:
@@ -69,8 +72,9 @@ app:
 
 ## 🛠️ Adım 2: `@ConfigurationProperties` sınıfını oluştur
 
-:::tabs
-@tab Java [icon=java]
+<Tabs groupId="language">
+
+<TabItem value="java" label="Java">
 
 ```java filename="AppProperties.java"
 import java.util.List;
@@ -122,7 +126,9 @@ public class AppProperties {
 }
 ```
 
-@tab Kotlin [icon=kotlin]
+</TabItem>
+
+<TabItem value="kotlin" label="Kotlin">
 
 ```kotlin filename="AppProperties.kt"
 import org.springframework.boot.context.properties.ConfigurationProperties
@@ -139,7 +145,9 @@ data class AppProperties(
 }
 ```
 
-:::
+</TabItem>
+
+</Tabs>
 
 ---
 
@@ -175,8 +183,9 @@ public class DemoApplication {}
 
 Constraint ekleyip sınıfı `@Validated` ile işaretle.
 
-:::tabs
-@tab Java [icon=java]
+<Tabs groupId="language">
+
+<TabItem value="java" label="Java">
 
 ```java filename="AppProperties.java"
 import java.util.List;
@@ -219,7 +228,9 @@ public class AppProperties {
 }
 ```
 
-@tab Kotlin [icon=kotlin]
+</TabItem>
+
+<TabItem value="kotlin" label="Kotlin">
 
 ```kotlin filename="AppProperties.kt"
 import jakarta.validation.Valid
@@ -246,7 +257,9 @@ data class AppProperties(
 }
 ```
 
-:::
+</TabItem>
+
+</Tabs>
 
 Not: Bu doğrulamanın çalışması için classpath’te bir Bean Validation implementasyonu olmalı (örn. `spring-boot-starter-validation`).
 

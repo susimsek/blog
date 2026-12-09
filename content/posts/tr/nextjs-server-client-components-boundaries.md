@@ -145,7 +145,9 @@ export function ExpandablePanel({ children }: { children: ReactNode }) {
 }
 ```
 
+:::warning
 Server Component, yalnızca sunucuda çalışması gereken bir modülü `ExpandablePanel` içinden import etmek yerine JSX çıktısını geçirir; tedarikçi içeriği yine sunucuda üretilebilir. Ancak panel kapalıyken bile bu içerik React Server Component verisinin parçası olarak tarayıcıya gönderilir. Bu children içine gizli veya yetkisiz veri koymayın. Server Component'ten Client Component'e geçen diğer prop'lar serileştirilebilir olmalıdır.
+:::
 
 ## 🧪 Adım 4: Component Sınırını Doğrulayın
 

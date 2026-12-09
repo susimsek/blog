@@ -25,6 +25,9 @@ topics:
     color: 'blue'
 ---
 
+import Tabs from '@theme/Tabs';
+import TabItem from '@theme/TabItem';
+
 Spring Boot, `@Async` anotasyonu ile arka planda asenkron görevler çalıştırmayı kolaylaştırır. Bu, ana threadi engellemeden görevleri çalıştırarak uygulamanın performansını artırmak ve yanıt süresini optimize etmek için kullanılır.
 
 ---
@@ -73,8 +76,9 @@ implementation 'org.springframework.boot:spring-boot-starter-web'
 
 Ana uygulama sınıfınıza `@EnableAsync` anotasyonunu ekleyerek asenkron çalışmayı etkinleştirin.
 
-:::tabs
-@tab Java [icon=java]
+<Tabs groupId="language">
+
+<TabItem value="java" label="Java">
 
 ```java filename="AsyncApplication.java"
 package com.example.async;
@@ -92,7 +96,9 @@ public class AsyncApplication {
 }
 ```
 
-@tab Kotlin [icon=kotlin]
+</TabItem>
+
+<TabItem value="kotlin" label="Kotlin">
 
 ```kotlin filename="AsyncApplication.kt"
 package com.example.async
@@ -110,7 +116,9 @@ fun main(args: Array<String>) {
 }
 ```
 
-:::
+</TabItem>
+
+</Tabs>
 
 ---
 
@@ -120,8 +128,9 @@ fun main(args: Array<String>) {
 
 Kotlin için servisin proxy ile kullanılabilmesi amacıyla `kotlin-spring` derleyici eklentisini içeren bir Spring Initializr projesi kullanın. Metodu aşağıdaki controller gibi başka bir Spring bean üzerinden çağırın; aynı nesnenin içinden yapılan çağrı proxy'yi atlar.
 
-:::tabs
-@tab Java [icon=java]
+<Tabs groupId="language">
+
+<TabItem value="java" label="Java">
 
 ```java filename="AsyncTask.java"
 package com.example.async;
@@ -140,7 +149,9 @@ public class AsyncTask {
 }
 ```
 
-@tab Kotlin [icon=kotlin]
+</TabItem>
+
+<TabItem value="kotlin" label="Kotlin">
 
 ```kotlin filename="AsyncTask.kt"
 package com.example.async
@@ -159,7 +170,9 @@ class AsyncTask {
 }
 ```
 
-:::
+</TabItem>
+
+</Tabs>
 
 ---
 
@@ -167,8 +180,9 @@ class AsyncTask {
 
 Bir REST controller oluşturarak asenkron işlemi tetikleyin.
 
-:::tabs
-@tab Java [icon=java]
+<Tabs groupId="language">
+
+<TabItem value="java" label="Java">
 
 ```java filename="AsyncController.java"
 package com.example.async;
@@ -193,7 +207,9 @@ public class AsyncController {
 }
 ```
 
-@tab Kotlin [icon=kotlin]
+</TabItem>
+
+<TabItem value="kotlin" label="Kotlin">
 
 ```kotlin filename="AsyncController.kt"
 package com.example.async
@@ -213,7 +229,9 @@ class AsyncController(
 }
 ```
 
-:::
+</TabItem>
+
+</Tabs>
 
 ---
 

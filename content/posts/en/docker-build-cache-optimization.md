@@ -86,7 +86,7 @@ This excludes local dependencies, Git history, and common environment files from
 
 Create `Dockerfile` alongside the other files:
 
-```text filename="Dockerfile"
+```text filename="Dockerfile" {5-7}
 # syntax=docker/dockerfile:1
 FROM node:22.16.0-bookworm-slim
 WORKDIR /app

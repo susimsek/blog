@@ -31,6 +31,9 @@ topics:
     color: 'orange'
 ---
 
+import Tabs from '@theme/Tabs';
+import TabItem from '@theme/TabItem';
+
 Spring Boot'ta JPA Auditing, bir entity'nin oluşturucusunu, son değiştireni ve zamanlarını alanlara yazabilir. Bu alanlar güncel durumu gösterir; değiştirilemez denetim günlüğü veya tüm değişikliklerin geçmişi değildir.
 
 ---
@@ -81,8 +84,9 @@ dependencies {
 
 Ana sınıfınıza veya yapılandırma sınıfınıza `@EnableJpaAuditing` ekleyin.
 
-:::tabs
-@tab Java [icon=java]
+<Tabs groupId="language">
+
+<TabItem value="java" label="Java">
 
 ```java filename="DemoApplication.java"
 import org.springframework.boot.SpringApplication;
@@ -98,7 +102,9 @@ public class DemoApplication {
 }
 ```
 
-@tab Kotlin [icon=kotlin]
+</TabItem>
+
+<TabItem value="kotlin" label="Kotlin">
 
 ```kotlin filename="DemoApplication.kt"
 import org.springframework.boot.autoconfigure.SpringBootApplication
@@ -114,7 +120,9 @@ fun main(args: Array<String>) {
 }
 ```
 
-:::
+</TabItem>
+
+</Tabs>
 
 ---
 
@@ -122,8 +130,9 @@ fun main(args: Array<String>) {
 
 Bu bean, auditing altyapısına kaydedilecek kimliği bildirir. Aşağıdaki sabit ad yerel gösterim içindir; geçerli kullanıcıyı okumaz veya doğrulamaz. Gerçek uygulamada doğrulanmış kullanıcı veya açık sistem kimliği gerekir; bkz. [Spring Data auditing rehberi](https://docs.spring.io/spring-data/jpa/reference/auditing.html).
 
-:::tabs
-@tab Java [icon=java]
+<Tabs groupId="language">
+
+<TabItem value="java" label="Java">
 
 ```java filename="AuditingConfig.java"
 import java.util.Optional;
@@ -141,7 +150,9 @@ public class AuditingConfig {
 }
 ```
 
-@tab Kotlin [icon=kotlin]
+</TabItem>
+
+<TabItem value="kotlin" label="Kotlin">
 
 ```kotlin filename="AuditingConfig.kt"
 import java.util.Optional
@@ -157,7 +168,9 @@ class AuditingConfig {
 }
 ```
 
-:::
+</TabItem>
+
+</Tabs>
 
 ---
 
@@ -165,8 +178,9 @@ class AuditingConfig {
 
 Aşağıdaki entity parçalarında import'lar ve Java getter/setter metotları gösterilmemiştir; bunları projenize ekleyin. Kotlin JPA entity'leri uygun no-arg ve all-open derleyici eklentileri veya eşdeğer açık yapılandırma gerektirir. `@CreatedDate` ve `@LastModifiedDate` gibi anotasyonları kullanın.
 
-:::tabs
-@tab Java [icon=java]
+<Tabs groupId="language">
+
+<TabItem value="java" label="Java">
 
 ```java filename="Article.java"
 @Entity
@@ -195,7 +209,9 @@ public class Article {
 }
 ```
 
-@tab Kotlin [icon=kotlin]
+</TabItem>
+
+<TabItem value="kotlin" label="Kotlin">
 
 ```kotlin filename="Article.kt"
 @Entity
@@ -221,7 +237,9 @@ data class Article(
 )
 ```
 
-:::
+</TabItem>
+
+</Tabs>
 
 ---
 
@@ -235,8 +253,9 @@ Artık bir entityi `JpaRepository` ile kaydettiğinizde, denetim alanları otoma
 
 Bu test parçaları `ArticleRepository extends JpaRepository<Article, Long>`, JUnit ve Spring test bağımlılıkları, gömülü test veritabanı ve gerekli import'ları varsayar. Yalnızca eklemeyi kapsar; güncelleme ve flush testi ekleyin, gerçek auditor sağlayıcınızı ayrıca sınayın.
 
-:::tabs
-@tab Java [icon=java]
+<Tabs groupId="language">
+
+<TabItem value="java" label="Java">
 
 ```java filename="ArticleRepositoryTest.java"
 @SpringBootTest
@@ -262,7 +281,9 @@ class ArticleRepositoryTest {
 }
 ```
 
-@tab Kotlin [icon=kotlin]
+</TabItem>
+
+<TabItem value="kotlin" label="Kotlin">
 
 ```kotlin filename="ArticleRepositoryTest.kt"
 @SpringBootTest
@@ -289,7 +310,9 @@ class ArticleRepositoryTest {
 }
 ```
 
-:::
+</TabItem>
+
+</Tabs>
 
 ---
 

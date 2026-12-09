@@ -123,7 +123,9 @@ Başka bir Remix VM hesabı seçip aday `1` için oy kullanın. Bu adresin işle
 
 Her başarılı oy iki storage değerini günceller: çağıranın `hasVoted` kaydı ve adaylardan birinin `voteCount` değeri. Ayrıca `VoteCast` için bir log yazar. Durum değiştiren bu işlemler gerçek EVM işlemlerinde gas harcar; salt okunur `view` çağrıları sözleşme durumunu değiştirmez. Kesin maliyet derleyici çıktısına, ağ kurallarına ve storage alanlarının ilk kez mi oluşturulduğuna yoksa güncellendiğine mi bağlıdır. Bu nedenle Remix VM’de görünen maliyeti üretim tahmini saymayın. Ethereum’un [işlem belgeleri](https://ethereum.org/developers/docs/transactions/) gas ve state değişikliklerini açıklar.
 
+:::warning
 Bu sözleşmede seçim tarihleri, uygunluk kontrolleri, seçmen kimlik doğrulaması, gizlilik, vekâleten oy veya bir kişinin çok sayıda adres oluşturmasına karşı koruma yoktur. Oylar ve seçmen adresleri zincirde herkese açıktır. Aday adları dağıtımda sabitlenir; yönetici veya sıfırlama fonksiyonu bulunmaz. Bunlar örneği küçük tutar, yönetişime hazır hâle getirmez. Değer tutan veya önemli kararlar veren sözleşmeler tasarlamadan önce Solidity’nin [güvenlik değerlendirmelerini](https://docs.soliditylang.org/en/latest/security-considerations.html) okuyun.
+:::
 
 ---
 

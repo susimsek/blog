@@ -28,6 +28,9 @@ topics:
     color: 'pink'
 ---
 
+import Tabs from '@theme/Tabs';
+import TabItem from '@theme/TabItem';
+
 Spring AI is a framework for AI engineering that applies Spring’s portability and modular design principles to AI workloads. It lets you build AI-driven applications using familiar Spring idioms and POJOs.
 
 ---
@@ -60,8 +63,9 @@ Ensure you have the following:
 
 Use a Spring Boot parent and import the Spring AI BOM. These are excerpts for an existing Maven project; see the [Spring AI 1.0 compatibility guide](https://docs.spring.io/spring-ai/reference/1.0/getting-started.html).
 
-:::tabs
-@tab Maven [icon=maven]
+<Tabs>
+
+<TabItem value="maven" label="Maven">
 
 ```xml filename="pom.xml"
 <dependencyManagement>
@@ -87,7 +91,9 @@ Use a Spring Boot parent and import the Spring AI BOM. These are excerpts for an
 </dependencies>
 ```
 
-@tab Gradle [icon=gradle]
+</TabItem>
+
+<TabItem value="gradle" label="Gradle">
 
 ```groovy filename="build.gradle"
 dependencies {
@@ -97,7 +103,9 @@ dependencies {
 }
 ```
 
-:::
+</TabItem>
+
+</Tabs>
 
 The Gradle excerpt also assumes an existing Spring Boot 3.4.x or 3.5.x project with Spring Boot dependency management enabled.
 
@@ -125,8 +133,9 @@ The endpoint is a local demonstration: a real deployment needs authentication, r
 
 Create an `AIService` to wrap your ChatClient. Inject `ChatClient.Builder` and build the client.
 
-:::tabs
-@tab Java [icon=java]
+<Tabs groupId="language">
+
+<TabItem value="java" label="Java">
 
 ```java filename="AIService.java"
 package com.example.ai.service;
@@ -151,7 +160,9 @@ public class AIService {
 }
 ```
 
-@tab Kotlin [icon=kotlin]
+</TabItem>
+
+<TabItem value="kotlin" label="Kotlin">
 
 ```kotlin filename="AIService.kt"
 package com.example.ai.service
@@ -172,7 +183,9 @@ class AIService(builder: ChatClient.Builder) {
 }
 ```
 
-:::
+</TabItem>
+
+</Tabs>
 
 ---
 
@@ -180,8 +193,9 @@ class AIService(builder: ChatClient.Builder) {
 
 Create a `ChatController` to expose your AIService over HTTP.
 
-:::tabs
-@tab Java [icon=java]
+<Tabs groupId="language">
+
+<TabItem value="java" label="Java">
 
 ```java filename="ChatController.java"
 package com.example.ai.controller;
@@ -207,7 +221,9 @@ public class ChatController {
 }
 ```
 
-@tab Kotlin [icon=kotlin]
+</TabItem>
+
+<TabItem value="kotlin" label="Kotlin">
 
 ```kotlin filename="ChatController.kt"
 package com.example.ai.controller
@@ -227,7 +243,9 @@ class ChatController(private val aiService: AIService) {
 }
 ```
 
-:::
+</TabItem>
+
+</Tabs>
 
 ---
 

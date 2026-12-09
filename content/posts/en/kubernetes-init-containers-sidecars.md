@@ -44,7 +44,7 @@ kubectl config current-context
 
 The first init container writes a setup marker and exits. Kubernetes then starts the restartable sidecar, which appends heartbeat timestamps to a shared `emptyDir`. The application waits for both files before printing the setup marker and staying alive.
 
-```yaml filename="pod-startup.yaml"
+```yaml filename="pod-startup.yaml" {9,15-17}
 apiVersion: v1
 kind: Pod
 metadata:

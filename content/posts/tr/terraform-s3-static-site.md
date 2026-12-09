@@ -22,7 +22,11 @@ S3, bir web sunucusu çalıştırmadan statik site sunabilir; Terraform ise alty
 
 ## 🌟 Neler Oluşturacaksınız?
 
-Siteye özel bir bucket oluşturacak, ana sayfa ve hata belgelerini yapılandıracak, iki HTML dosyası yayınlayıp sonucu test edeceksiniz. Bucket politikası bu bucket içindeki bütün nesneleri herkesin okumasına izin verir; bu nedenle yalnızca özellikle herkese açacağınız dosyaları kullanın. Örnek yalnızca HTTP kullanan bir öğrenme uygulamasıdır, güvenli bir üretim mimarisi değildir.
+Siteye özel bir bucket oluşturacak, ana sayfa ve hata belgelerini yapılandıracak, iki HTML dosyası yayınlayıp sonucu test edeceksiniz.
+
+:::warning
+Bucket politikası bu bucket içindeki bütün nesneleri herkesin okumasına izin verir; bu nedenle yalnızca özellikle herkese açacağınız dosyaları kullanın. Örnek yalnızca HTTP kullanan bir öğrenme uygulamasıdır, güvenli bir üretim mimarisi değildir.
+:::
 
 HTTPS ve özel bir bucket için CloudFront origin access control (OAC) ve website endpoint yerine S3 REST endpoint kullanın. Bu tercih website endpoint'e özgü ana sayfa ve hata davranışını değiştirir ve ek yapılandırma gerektirir. [AWS güvenli statik site rehberine](https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/getting-started-secure-static-website.html) bakın.
 

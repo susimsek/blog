@@ -19,7 +19,11 @@ File endpoints must handle untrusted input as well as bytes. This tutorial build
 
 ## 🌟 What You Will Build
 
-`POST /files` accepts one nonempty file and returns a generated ID. `GET /files/{id}` returns the stored bytes as an attachment. The example uses a private local directory and does not include authentication or persistent metadata.
+`POST /files` accepts one nonempty file and returns a generated ID. `GET /files/{id}` returns the stored bytes as an attachment.
+
+:::warning
+The example uses a private local directory but does not include authentication or persistent metadata. Anyone who knows an ID can download that file.
+:::
 
 ## 📋 Prerequisites
 

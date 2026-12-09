@@ -28,6 +28,14 @@ Helm release’i, bir chart’ın namespace içindeki kurulu örneğidir; kendi 
 
 Helm; release kurulduğunda, yükseltildiğinde veya geri alındığında bir revision kaydeder. Yükseltme yeni bir revision oluşturur; geri alma da seçilen eski release yapılandırmasını uygulayan yeni bir revision ekler. Önceki revision’ları geçmişten silmez.
 
+Yeni bir laboratuvarda tüm komutlar başarılı olduğunda sıra şöyledir:
+
+```mermaid
+flowchart LR
+  A["Revision 1: Kurulum"] --> B["Revision 2: Yükseltme"]
+  B --> C["Revision 3: Revision 1'e geri alma"]
+```
+
 Bir release, adı ve namespace’iyle adreslenir. Bu rehberde `helm-lifecycle-lab` ad alanını ve `web` release adını kullanacağız. Böylece komutlar kubeconfig içindeki geçerli namespace’e bağlı kalmaz. İlk revision numarasının öngörülebilir olması için laboratuvarda yeni bir namespace kullanın.
 
 ## 📋 Gereksinimler
@@ -119,7 +127,9 @@ kubectl get deployments --namespace helm-lifecycle-lab
 
 Geri alma, kaynaklar hazır olduktan sonra tamamlanmalıdır. Deployment bir istenen replica’ya dönmelidir. Geçmişte açıklaması revision `1`’e geri alındığını belirten yeni bir revision bulunur; Helm, önceki revision’ları silmek yerine geri almayı yeni bir değişiklik olarak kaydeder. Gerçek bir release’te `1` yerine `helm history` çıktısından seçtiğiniz revision’ı yazın. Resmî [`helm rollback` başvuru belgesi](https://helm.sh/docs/helm/helm_rollback/) komutu ve revision parametresini açıklar.
 
+:::warning
 Geri alma, önceki Helm release yapılandırmasını release’in yönettiği kaynaklara yeniden uygular. Veritabanı migration’ını geri saramaz, gönderilmiş e-posta veya ödemeyi iptal edemez, release dışındaki altyapı değişikliklerini geri çeviremez ve yeni uygulamanın yazdığı verilerle uyumluluğu garanti edemez. Migration’ları geri alma süresi boyunca uyumlu kalacak şekilde tasarlayın; Helm’in yönetmediği etkiler için uygulama düzeyinde kurtarma planı kullanın.
+:::
 
 ## ▶️ Adım 6: Yalnızca Laboratuvar Release’ini Kaldırın
 

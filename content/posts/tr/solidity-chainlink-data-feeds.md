@@ -242,7 +242,9 @@ cast call "$READER_ADDRESS" \
 
 Sonuç ham yanıtı, feed ondalık basamaklarını ve güncellenme zamanını içermelidir. Bunları birlikte yorumlayın; tek başına ham tamsayı insan tarafından okunabilir bir USD değeri değildir. Örnekteki bir saatlik eşik evrensel Chainlink ayarı değil, uygulama politikasıdır. Feed'in heartbeat ve sapma davranışına, ayrıca kullanım riskine göre bir sınır seçin.
 
+:::warning
 Bu örnek L2 Sequencer Uptime kontrolü içermez. Fiyatı okumadan önce ağın Sequencer Uptime Feed'ini ve toparlanma bekleme süresini doğrulamadan, riske duyarlı L2 kararlarında kullanmayın. Gereken yerlerde uygulamaya özel alt ve üst fiyat sınırları ekleyin; hata durumlarını fork üzerinde veya uygun mock'larla sınayın.
+:::
 
 ---
 

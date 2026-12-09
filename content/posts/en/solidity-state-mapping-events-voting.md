@@ -123,7 +123,9 @@ Select another Remix VM account and vote for candidate `1`. That address should 
 
 Each successful vote updates two storage values: the caller’s `hasVoted` entry and one candidate’s `voteCount`. It also writes a log for `VoteCast`. These state-changing operations cost gas in a real EVM transaction; read-only `view` calls do not modify contract state. Exact costs depend on compiler output, network rules, and whether storage slots are being initialized or updated, so do not treat Remix VM’s displayed cost as a production estimate. Ethereum’s [transaction documentation](https://ethereum.org/developers/docs/transactions/) describes gas and state changes.
 
+:::warning
 This contract has no election dates, eligibility checks, voter authentication, privacy, delegation, or protection against a person creating many addresses. Votes and voter addresses are public on-chain data. Candidate names are fixed at deployment, and there is no administrator or reset function. Those choices keep the example small, not governance-ready. Solidity’s [security considerations](https://docs.soliditylang.org/en/latest/security-considerations.html) are a useful next read before designing contracts that hold value or make consequential decisions.
+:::
 
 ---
 

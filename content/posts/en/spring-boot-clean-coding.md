@@ -25,6 +25,9 @@ topics:
     color: 'orange'
 ---
 
+import Tabs from '@theme/Tabs';
+import TabItem from '@theme/TabItem';
+
 Clean coding practices ensure that your Spring Boot applications are maintainable, readable, and scalable. This guide provides essential tips and code examples to help you write cleaner and more efficient code in both Java and Kotlin.
 
 ---
@@ -197,8 +200,9 @@ Use dependency injection to decouple components and improve testability.
 
 First add the repository interface. Spring Data creates its implementation when the application starts.
 
-:::tabs
-@tab Java [icon=java]
+<Tabs groupId="language">
+
+<TabItem value="java" label="Java">
 
 ```java filename="UserRepository.java"
 package com.example.cleanproject.repository;
@@ -209,7 +213,9 @@ import org.springframework.data.jpa.repository.JpaRepository;
 public interface UserRepository extends JpaRepository<User, Long> {}
 ```
 
-@tab Kotlin [icon=kotlin]
+</TabItem>
+
+<TabItem value="kotlin" label="Kotlin">
 
 ```kotlin filename="UserRepository.kt"
 package com.example.cleanproject.repository
@@ -220,12 +226,15 @@ import org.springframework.data.jpa.repository.JpaRepository
 interface UserRepository : JpaRepository<User, Long>
 ```
 
-:::
+</TabItem>
+
+</Tabs>
 
 Inject it through the service constructor:
 
-:::tabs
-@tab Java [icon=java]
+<Tabs groupId="language">
+
+<TabItem value="java" label="Java">
 
 ```java filename="UserService.java"
 package com.example.cleanproject.service;
@@ -249,7 +258,9 @@ public class UserService {
 }
 ```
 
-@tab Kotlin [icon=kotlin]
+</TabItem>
+
+<TabItem value="kotlin" label="Kotlin">
 
 ```kotlin filename="UserService.kt"
 package com.example.cleanproject.service
@@ -266,7 +277,9 @@ class UserService(
 }
 ```
 
-:::
+</TabItem>
+
+</Tabs>
 
 ---
 
@@ -278,8 +291,9 @@ Data Transfer Objects (DTOs) separate your domain and API layers, promoting bett
 
 The controller maps each entity to this response DTO, keeping persistence objects out of the API response.
 
-:::tabs
-@tab Java [icon=java]
+<Tabs groupId="language">
+
+<TabItem value="java" label="Java">
 
 ```java filename="UserDTO.java"
 package com.example.cleanproject.dto;
@@ -295,7 +309,9 @@ public class UserDTO {
 }
 ```
 
-@tab Kotlin [icon=kotlin]
+</TabItem>
+
+<TabItem value="kotlin" label="Kotlin">
 
 ```kotlin filename="UserDTO.kt"
 package com.example.cleanproject.dto
@@ -306,7 +322,9 @@ data class UserDTO(
 )
 ```
 
-:::
+</TabItem>
+
+</Tabs>
 
 ---
 
@@ -314,8 +332,9 @@ data class UserDTO(
 
 Implement a controller to handle HTTP requests and interact with the service layer.
 
-:::tabs
-@tab Java [icon=java]
+<Tabs groupId="language">
+
+<TabItem value="java" label="Java">
 
 ```java filename="UserController.java"
 package com.example.cleanproject.controller;
@@ -343,7 +362,9 @@ public class UserController {
 }
 ```
 
-@tab Kotlin [icon=kotlin]
+</TabItem>
+
+<TabItem value="kotlin" label="Kotlin">
 
 ```kotlin filename="UserController.kt"
 package com.example.cleanproject.controller
@@ -364,7 +385,9 @@ class UserController(
 }
 ```
 
-:::
+</TabItem>
+
+</Tabs>
 
 ---
 

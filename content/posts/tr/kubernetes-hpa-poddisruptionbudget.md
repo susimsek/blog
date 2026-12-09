@@ -214,7 +214,9 @@ kubectl drain "$NODE" --ignore-daemonsets --dry-run=server
 
 Kuru çalıştırma, drain işleminin neleri deneyeceğini bildirir; ancak gerçek drain'in tamamlanacağını kanıtlamaz. Düğümdeki diğer podlar, eşzamanlı kesintiler ve küme kapasitesi de sonucu etkiler. Gerçek drain sırasında PDB'de kullanılabilir kesinti yoksa tahliye reddedilebilir veya bekleyebilir. Buna karşılık PDB sıfır kesinti garantisi veremez: düğüm ya da bölge arızaları istem dışıdır, kalan pod sağlıksız veya aşırı yüklü olabilir ve yedek podları zamanlayacak yer bulunmayabilir. API'nin politika alanları ve durumuyla ilgili ayrıntılar için [`policy/v1` PDB başvurusuna](https://kubernetes.io/docs/reference/kubernetes-api/policy/pod-disruption-budget-v1/) bakın.
 
+:::warning
 Gerçek eviction testini yalnızca geçici bir kümede, node üzerindeki diğer iş yüklerinin etkilenmesi güvenliyse yapın. Önce node'daki tüm podları inceleyin; `drain` yalnızca bu örneğe değil node üzerindeki uygun tüm iş yüklerine uygulanır. Etkiyi doğruladıktan sonra drain komutunu çalıştırın; işlem PDB nedeniyle durursa bile node'u yeniden zamanlamaya açın:
+:::
 
 ```bash
 kubectl drain "$NODE" --ignore-daemonsets

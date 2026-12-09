@@ -25,6 +25,9 @@ topics:
     color: 'blue'
 ---
 
+import Tabs from '@theme/Tabs';
+import TabItem from '@theme/TabItem';
+
 Spring Boot, `@Scheduled` anotasyonu ile arka planda çalışan görevleri kolayca planlamanızı sağlar. Bu yöntem, periyodik görevleri, otomasyon süreçlerini ve toplu işlemleri manuel müdahaleye gerek kalmadan yürütmek için idealdir.
 
 ---
@@ -67,7 +70,9 @@ Gradle:
 implementation 'org.springframework.boot:spring-boot-starter-web'
 ```
 
-> Zamanlama için web sunucusu zorunlu değildir; web dışı bir uygulamada uygun yaşam döngüsüyle `spring-boot-starter` kullanılabilir.
+:::tip
+Zamanlama için web sunucusu zorunlu değildir; web dışı bir uygulamada uygun yaşam döngüsüyle `spring-boot-starter` kullanılabilir.
+:::
 
 ---
 
@@ -75,8 +80,9 @@ implementation 'org.springframework.boot:spring-boot-starter-web'
 
 Cron desteğini etkinleştirmek için ana uygulama sınıfınıza `@EnableScheduling` anotasyonunu ekleyin.
 
-:::tabs
-@tab Java [icon=java]
+<Tabs groupId="language">
+
+<TabItem value="java" label="Java">
 
 ```java filename="ScheduledApplication.java"
 package com.example.scheduled;
@@ -94,7 +100,9 @@ public class ScheduledApplication {
 }
 ```
 
-@tab Kotlin [icon=kotlin]
+</TabItem>
+
+<TabItem value="kotlin" label="Kotlin">
 
 ```kotlin filename="ScheduledApplication.kt"
 package com.example.scheduled
@@ -112,7 +120,9 @@ fun main(args: Array<String>) {
 }
 ```
 
-:::
+</TabItem>
+
+</Tabs>
 
 ---
 
@@ -120,8 +130,9 @@ fun main(args: Array<String>) {
 
 `@Scheduled` kullanarak zamanlanmış bir görev oluşturun.
 
-:::tabs
-@tab Java [icon=java]
+<Tabs groupId="language">
+
+<TabItem value="java" label="Java">
 
 ```java filename="ScheduledTask.java"
 package com.example.scheduled;
@@ -140,7 +151,9 @@ public class ScheduledTask {
 }
 ```
 
-@tab Kotlin [icon=kotlin]
+</TabItem>
+
+<TabItem value="kotlin" label="Kotlin">
 
 ```kotlin filename="ScheduledTask.kt"
 package com.example.scheduled
@@ -159,7 +172,9 @@ class ScheduledTask {
 }
 ```
 
-:::
+</TabItem>
+
+</Tabs>
 
 ---
 

@@ -28,6 +28,15 @@ Bir siparişi veritabanına yazmak ve olayını Kafka’ya yayımlamak iki ayrı
 
 Örnekte Spring Boot, PostgreSQL ve Kafka kullanacağız. Bir transaction hem siparişi hem de outbox satırını ekleyecek. Röle bekleyen satırları alacak, her olayı aggregate kimliğini Kafka anahtarı olarak kullanarak yayımlayacak ve yalnızca broker onayından sonra satırı yayımlandı olarak işaretleyecek. Tüketici, kendi veritabanı etkisiyle birlikte olay kimliklerini inbox tablosuna kaydederek yeniden teslimatı zararsız hâle getirecek. Bu, en az bir kez teslimat tasarımıdır: commit edilmiş olayların kaybolmasını önler ancak uçtan uca tam olarak bir kez işleme garantisi vermez.
 
+```mermaid
+flowchart LR
+  A[Sipariş isteği] --> B[Sipariş ve outbox satırı tek veritabanı transactionında]
+  B --> C[Röle olayı alır ve yayımlar]
+  C --> D[Kafka]
+  D --> E[Tüketici]
+  E --> F[Inbox kaydı ve iş etkisi tek veritabanı transactionında]
+```
+
 ## 📋 Gereksinimler
 
 - Java 17 veya üzeri; Spring Boot bağımlılıklarını parent veya BOM ile yöneten, Spring JDBC, Spring Kafka ve PostgreSQL sürücüsü eklenmiş bir uygulama.

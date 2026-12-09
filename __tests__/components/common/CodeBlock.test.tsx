@@ -1,6 +1,6 @@
 import React from 'react';
 import { render, screen, fireEvent, waitFor, act } from '@testing-library/react';
-import CodeBlock from '@/components/common/CodeBlock';
+import CodeBlock, { extractHighlightComments } from '@/components/common/CodeBlock';
 
 Object.assign(navigator, {
   clipboard: {
@@ -56,8 +56,35 @@ jest.mock('@fortawesome/react-fontawesome', () => ({
 }));
 
 describe('CodeBlock Component', () => {
+  it('handles Docusaurus highlight comments without copying marker lines', () => {
+    const result = extractHighlightComments(
+      'one\n// highlight-next-line\ntwo\n// highlight-start\nthree\nfour\n// highlight-end\nfive',
+    );
+    expect(result.code).toBe('one\ntwo\nthree\nfour\nfive');
+    expect([...result.lines]).toEqual([2, 3, 4]);
+  });
   beforeEach(() => {
     jest.clearAllMocks();
+  });
+
+  it('highlights selected lines without changing copied code', async () => {
+    const { container } = render(
+      <CodeBlock theme="light" t={mockTranslation} className="language-java" data-highlight="2">
+        {'first\nsecond\nthird'}
+      </CodeBlock>,
+    );
+    expect(container.querySelector('.code-highlighted-line')).toHaveTextContent('second');
+    fireEvent.click(screen.getByRole('button', { name: 'common.codeBlock.copy' }));
+    await waitFor(() => expect(navigator.clipboard.writeText).toHaveBeenCalledWith('first\nsecond\nthird'));
+  });
+
+  it('ignores unsafe line numbers', () => {
+    const { container } = render(
+      <CodeBlock theme="light" t={mockTranslation} className="language-java" data-highlight="9007199254740992">
+        {'first\nsecond'}
+      </CodeBlock>,
+    );
+    expect(container.querySelector('.code-highlighted-line')).toBeNull();
   });
 
   it('renders syntax highlighted code when language is provided', () => {

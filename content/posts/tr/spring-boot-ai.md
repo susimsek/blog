@@ -28,6 +28,9 @@ topics:
     color: 'pink'
 ---
 
+import Tabs from '@theme/Tabs';
+import TabItem from '@theme/TabItem';
+
 Spring AI, AI mühendisliği için Spring’in taşınabilirlik ve modüler tasarım ilkelerini AI iş yüklerine uygulayan bir çerçevedir. Tanıdık Spring kalıpları ve POJO’ları kullanarak AI odaklı uygulamalar geliştirmenizi sağlar.
 
 ---
@@ -60,8 +63,9 @@ Aşağıdakilere sahip olduğunuzdan emin olun:
 
 Spring Boot parent kullanan mevcut Maven projesine Spring AI BOM'unu ekleyin. Bunlar yapılandırma parçalarıdır; bkz. [Spring AI 1.0 uyumluluk rehberi](https://docs.spring.io/spring-ai/reference/1.0/getting-started.html).
 
-:::tabs
-@tab Maven [icon=maven]
+<Tabs>
+
+<TabItem value="maven" label="Maven">
 
 ```xml filename="pom.xml"
 <dependencyManagement>
@@ -87,7 +91,9 @@ Spring Boot parent kullanan mevcut Maven projesine Spring AI BOM'unu ekleyin. Bu
 </dependencies>
 ```
 
-@tab Gradle [icon=gradle]
+</TabItem>
+
+<TabItem value="gradle" label="Gradle">
 
 ```groovy filename="build.gradle"
 dependencies {
@@ -97,7 +103,9 @@ dependencies {
 }
 ```
 
-:::
+</TabItem>
+
+</Tabs>
 
 Gradle parçası da Spring Boot bağımlılık yönetimi etkin bir 3.4.x veya 3.5.x projesi varsayar.
 
@@ -125,8 +133,9 @@ Endpoint yerel bir gösterimdir: gerçek dağıtımda kimlik doğrulama, hız ve
 
 `ChatClient.Builder` ile ChatClient’i oluşturup sarmalayan bir `AIService` sınıfı yazın.
 
-:::tabs
-@tab Java [icon=java]
+<Tabs groupId="language">
+
+<TabItem value="java" label="Java">
 
 ```java filename="AIService.java"
 package com.example.ai.service;
@@ -151,7 +160,9 @@ public class AIService {
 }
 ```
 
-@tab Kotlin [icon=kotlin]
+</TabItem>
+
+<TabItem value="kotlin" label="Kotlin">
 
 ```kotlin filename="AIService.kt"
 package com.example.ai.service
@@ -168,9 +179,12 @@ class AIService(builder: ChatClient.Builder) {
             .user { it.text("Tell me a joke about {topic}").param("topic", topic) }
             .call()
             .content()
+}
 ```
 
-:::
+</TabItem>
+
+</Tabs>
 
 ---
 
@@ -178,8 +192,9 @@ class AIService(builder: ChatClient.Builder) {
 
 `AIService`’i HTTP üzerinden sunmak için bir `ChatController` sınıfı oluşturun.
 
-:::tabs
-@tab Java [icon=java]
+<Tabs groupId="language">
+
+<TabItem value="java" label="Java">
 
 ```java filename="ChatController.java"
 package com.example.ai.controller;
@@ -205,7 +220,9 @@ public class ChatController {
 }
 ```
 
-@tab Kotlin [icon=kotlin]
+</TabItem>
+
+<TabItem value="kotlin" label="Kotlin">
 
 ```kotlin filename="ChatController.kt"
 package com.example.ai.controller
@@ -221,9 +238,12 @@ class ChatController(private val aiService: AIService) {
     @GetMapping("/joke")
     fun getJoke(@RequestParam(defaultValue = "dogs") topic: String): String =
         aiService.getJoke(topic)
+}
 ```
 
-:::
+</TabItem>
+
+</Tabs>
 
 ---
 

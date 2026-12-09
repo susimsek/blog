@@ -177,7 +177,9 @@ Before exposing a CRD to users, design version evolution, conversion/storage mig
 
 ## 🛠️ Step 6: Remove the Lab Resources
 
+:::warning
 Delete the example object and its namespace first. Then remove the CRD only if this lab created it and no other namespace or application is using it:
+:::
 
 ```bash
 kubectl delete -f cachecluster.yaml

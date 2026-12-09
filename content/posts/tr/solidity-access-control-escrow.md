@@ -124,6 +124,15 @@ Modifier’lar her fonksiyondaki en az yetki ilkesini uygular: yalnızca alıcı
 
 ## 🛠️ Adım 2: Para Yatırma, Ödeme ve İade Akışlarını İzleyin
 
+```mermaid
+stateDiagram-v2
+    AwaitingDeposit --> Funded: alıcı yatırır
+    Funded --> Released: alıcı ödemeyi yapar
+    Funded --> RefundRequested: alıcı iade ister
+    RefundRequested --> Funded: alıcı isteği iptal eder
+    RefundRequested --> Refunded: satıcı iadeyi onaylar
+```
+
 Sözleşmeyi alıcı olması gereken hesapla dağıtın; satıcı adresini ve tam fiyatı verin. Ardından alıcı tam bu tutarı `deposit` fonksiyonuna ekleyerek yatırır. Eksik veya fazla tutar işlemi geri alır; durum `AwaitingDeposit` olmadığı için ikinci yatırma da reddedilir.
 
 Kurucu `msg.sender` değerini alıcı olarak kaydeder. Dağıtımı bir factory yaparsa, isteği gönderen cüzdan değil factory alıcı olur. Factory escrow oluşturacaksa alıcı adresini açıkça parametre olarak verin ve oluşturma yolunu doğrulayın; işlemin kaynağının doğrudan kullanıcı olduğunu varsaymayın. `amount` wei cinsindendir. Arayüz, görüntülenen birimi dikkatle dönüştürmeli ve para yatırma isteğinden önce değiştirilemeyen satıcıyla fiyatı kullanıcıya göstermelidir.

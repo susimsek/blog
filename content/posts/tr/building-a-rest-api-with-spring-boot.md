@@ -25,6 +25,9 @@ topics:
     color: 'blue'
 ---
 
+import Tabs from '@theme/Tabs';
+import TabItem from '@theme/TabItem';
+
 Spring Boot, RESTful web servislerini hızlı ve kolay bir şekilde geliştirmek için mükemmel bir araçtır. Bu yazıda, Spring Boot kullanarak bir REST API'nin nasıl oluşturulacağını adım adım göreceğiz.
 
 ---
@@ -76,8 +79,9 @@ Kotlin için oluşturulan Kotlin Spring eklentisini ve Jackson Kotlin modülün�
 
 `Todo` nesnesi için bir model sınıfı oluşturun:
 
-:::tabs
-@tab Java [icon=java]
+<Tabs groupId="language">
+
+<TabItem value="java" label="Java">
 
 ```java filename="Todo.java"
 package com.example.demo.model;
@@ -92,7 +96,9 @@ public class Todo {
 }
 ```
 
-@tab Kotlin [icon=kotlin]
+</TabItem>
+
+<TabItem value="kotlin" label="Kotlin">
 
 ```kotlin filename="Todo.kt"
 package com.example.demo.model
@@ -104,7 +110,9 @@ data class Todo(
 )
 ```
 
-:::
+</TabItem>
+
+</Tabs>
 
 ---
 
@@ -112,8 +120,9 @@ data class Todo(
 
 CRUD işlemlerini tanımlayan bir `TodoController` sınıfı ekleyin:
 
-:::tabs
-@tab Java [icon=java]
+<Tabs groupId="language">
+
+<TabItem value="java" label="Java">
 
 ```java filename="TodoController.java"
 package com.example.demo.controller;
@@ -161,7 +170,9 @@ public class TodoController {
 }
 ```
 
-@tab Kotlin [icon=kotlin]
+</TabItem>
+
+<TabItem value="kotlin" label="Kotlin">
 
 ```kotlin filename="TodoController.kt"
 package com.example.demo.controller
@@ -208,7 +219,9 @@ class TodoController {
 }
 ```
 
-:::
+</TabItem>
+
+</Tabs>
 
 ---
 

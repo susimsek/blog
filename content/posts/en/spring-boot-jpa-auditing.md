@@ -31,6 +31,9 @@ topics:
     color: 'orange'
 ---
 
+import Tabs from '@theme/Tabs';
+import TabItem from '@theme/TabItem';
+
 JPA Auditing in Spring Boot can populate the creator, last modifier, and their timestamps on an entity. These fields describe its current state; they are not an immutable audit log or a history of every change.
 
 ---
@@ -81,8 +84,9 @@ dependencies {
 
 Add `@EnableJpaAuditing` to your main class or a configuration class.
 
-:::tabs
-@tab Java [icon=java]
+<Tabs groupId="language">
+
+<TabItem value="java" label="Java">
 
 ```java filename="DemoApplication.java"
 import org.springframework.boot.SpringApplication;
@@ -98,7 +102,9 @@ public class DemoApplication {
 }
 ```
 
-@tab Kotlin [icon=kotlin]
+</TabItem>
+
+<TabItem value="kotlin" label="Kotlin">
 
 ```kotlin filename="DemoApplication.kt"
 import org.springframework.boot.autoconfigure.SpringBootApplication
@@ -114,7 +120,9 @@ fun main(args: Array<String>) {
 }
 ```
 
-:::
+</TabItem>
+
+</Tabs>
 
 ---
 
@@ -122,8 +130,9 @@ fun main(args: Array<String>) {
 
 This bean tells the auditing infrastructure which auditor to record. The fixed name below is for a local demonstration; it does not read or authenticate the current user. A real application needs an authenticated principal or explicit system identity; see the [Spring Data auditing reference](https://docs.spring.io/spring-data/jpa/reference/auditing.html).
 
-:::tabs
-@tab Java [icon=java]
+<Tabs groupId="language">
+
+<TabItem value="java" label="Java">
 
 ```java filename="AuditingConfig.java"
 import java.util.Optional;
@@ -141,7 +150,9 @@ public class AuditingConfig {
 }
 ```
 
-@tab Kotlin [icon=kotlin]
+</TabItem>
+
+<TabItem value="kotlin" label="Kotlin">
 
 ```kotlin filename="AuditingConfig.kt"
 import java.util.Optional
@@ -157,7 +168,9 @@ class AuditingConfig {
 }
 ```
 
-:::
+</TabItem>
+
+</Tabs>
 
 ---
 
@@ -165,8 +178,9 @@ class AuditingConfig {
 
 The entity excerpts omit imports and Java getters and setters; add those in your project. Kotlin JPA entities also need appropriate no-arg and all-open compiler plugins or equivalent explicit configuration. Use auditing annotations like `@CreatedDate` and `@LastModifiedDate`.
 
-:::tabs
-@tab Java [icon=java]
+<Tabs groupId="language">
+
+<TabItem value="java" label="Java">
 
 ```java filename="Article.java"
 @Entity
@@ -195,7 +209,9 @@ public class Article {
 }
 ```
 
-@tab Kotlin [icon=kotlin]
+</TabItem>
+
+<TabItem value="kotlin" label="Kotlin">
 
 ```kotlin filename="Article.kt"
 @Entity
@@ -221,7 +237,9 @@ data class Article(
 )
 ```
 
-:::
+</TabItem>
+
+</Tabs>
 
 ---
 
@@ -235,8 +253,9 @@ Now when you save an entity using `JpaRepository`, auditing fields will be popul
 
 The test excerpts assume an `ArticleRepository extends JpaRepository<Article, Long>`, JUnit and Spring test dependencies, an embedded test database, and the necessary imports. They cover insertion only; add an update-and-flush test and test your actual auditor provider separately.
 
-:::tabs
-@tab Java [icon=java]
+<Tabs groupId="language">
+
+<TabItem value="java" label="Java">
 
 ```java filename="ArticleRepositoryTest.java"
 @SpringBootTest
@@ -262,7 +281,9 @@ class ArticleRepositoryTest {
 }
 ```
 
-@tab Kotlin [icon=kotlin]
+</TabItem>
+
+<TabItem value="kotlin" label="Kotlin">
 
 ```kotlin filename="ArticleRepositoryTest.kt"
 @SpringBootTest
@@ -289,7 +310,9 @@ class ArticleRepositoryTest {
 }
 ```
 
-:::
+</TabItem>
+
+</Tabs>
 
 ---
 

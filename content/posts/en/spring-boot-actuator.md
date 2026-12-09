@@ -28,6 +28,9 @@ topics:
     color: 'cyan'
 ---
 
+import Tabs from '@theme/Tabs';
+import TabItem from '@theme/TabItem';
+
 Spring Boot Actuator provides production-ready features to monitor and manage your applications. This guide explores Actuator's capabilities, how to enable it, and secure its endpoints.
 
 ---
@@ -135,8 +138,9 @@ For this local example, set `SPRING_SECURITY_USER_NAME`, `SPRING_SECURITY_USER_P
 
 For Kotlin, use a Spring Initializr project with the `kotlin-spring` compiler plugin so the configuration class can be proxied.
 
-:::tabs
-@tab Java [icon=java]
+<Tabs>
+
+<TabItem value="java" label="Java">
 
 Example Security Configuration
 
@@ -163,7 +167,9 @@ public class SecurityConfig {
 }
 ```
 
-@tab Kotlin [icon=kotlin]
+</TabItem>
+
+<TabItem value="kotlin" label="Kotlin">
 
 Example Security Configuration
 
@@ -190,7 +196,9 @@ class SecurityConfig {
 }
 ```
 
-:::
+</TabItem>
+
+</Tabs>
 
 ---
 

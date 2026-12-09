@@ -23,7 +23,9 @@ This tutorial builds a read-only BFF endpoint with a Next.js Route Handler. It u
 
 The request flows from the browser to `GET /api/todo`, then from the Next.js server to JSONPlaceholder. The handler returns only `id`, `title`, and `completed`. It validates both the query parameter and the upstream response; TypeScript types alone do not validate network data.
 
+:::warning
 This repository uses `output: 'export'`. Static export has no request-time Next.js server, so the dynamic handler below cannot be deployed in this blog as-is. Static exports can generate static `GET` responses at build time, but cannot inspect an incoming request or proxy it at runtime. Run this example in a separate Next.js app with a server-capable deployment, or implement the BFF in a separately deployed backend. The blog's development rewrites do not provide a production BFF.
+:::
 
 ## 📋 Prerequisites
 

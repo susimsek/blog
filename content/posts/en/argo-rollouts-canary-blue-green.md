@@ -50,7 +50,7 @@ kubectl get crd rollouts.argoproj.io
 
 This example starts with five replicas. It moves the candidate ReplicaSet to 20%, pauses for an operator, then advances to 50% and 100%. A normal Service selects the application Pods. With no traffic router configured, the replica ratio gives an approximate distribution as Pods are balanced; it does not guarantee a precise request percentage.
 
-```yaml filename="rollout-canary.yaml"
+```yaml filename="rollout-canary.yaml" {23-30}
 apiVersion: argoproj.io/v1alpha1
 kind: Rollout
 metadata:

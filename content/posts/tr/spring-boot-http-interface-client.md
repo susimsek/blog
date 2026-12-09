@@ -28,6 +28,9 @@ topics:
     color: 'orange'
 ---
 
+import Tabs from '@theme/Tabs';
+import TabItem from '@theme/TabItem';
+
 Spring Framework HTTP arayüzleri, Spring Boot uygulamasında Java veya Kotlin arayüzleriyle deklaratif HTTP istemcileri tanımlamanızı sağlar. Bu makalede JSONPlaceholder API üzerinden `RestClient` tabanlı bir istemci kuracağız.
 
 ---
@@ -89,8 +92,9 @@ jsonplaceholder.base-url=https://jsonplaceholder.typicode.com
 
 Her bloğu ilk yorumunda gösterilen kaynak yoluna yerleştirin. Her blok ayrı bir dosyadır.
 
-:::tabs
-@tab Java [icon=java]
+<Tabs groupId="language">
+
+<TabItem value="java" label="Java">
 
 ```java filename="PostDTO.java"
 // src/main/java/com/example/client/dto/PostDTO.java
@@ -126,7 +130,9 @@ public interface JsonPlaceholderClient {
 }
 ```
 
-@tab Kotlin [icon=kotlin]
+</TabItem>
+
+<TabItem value="kotlin" label="Kotlin">
 
 ```kotlin filename="PostDTO.kt"
 // src/main/kotlin/com/example/client/dto/PostDTO.kt
@@ -161,14 +167,17 @@ interface JsonPlaceholderClient {
 }
 ```
 
-:::
+</TabItem>
+
+</Tabs>
 
 ---
 
 ## 🛠️ Adım 4: İstemci Bean’ini Yapılandır
 
-:::tabs
-@tab Java [icon=java]
+<Tabs groupId="language">
+
+<TabItem value="java" label="Java">
 
 ```java filename="HttpClientConfig.java"
 // src/main/java/com/example/config/HttpClientConfig.java
@@ -202,7 +211,9 @@ public class HttpClientConfig {
 }
 ```
 
-@tab Kotlin [icon=kotlin]
+</TabItem>
+
+<TabItem value="kotlin" label="Kotlin">
 
 ```kotlin filename="HttpClientConfig.kt"
 // src/main/kotlin/com/example/config/HttpClientConfig.kt
@@ -237,14 +248,17 @@ class HttpClientConfig {
 }
 ```
 
-:::
+</TabItem>
+
+</Tabs>
 
 ---
 
 ## 🛠️ Adım 5: Servis ve Controller Oluşturun
 
-:::tabs
-@tab Java [icon=java]
+<Tabs groupId="language">
+
+<TabItem value="java" label="Java">
 
 ```java filename="PostService.java"
 // src/main/java/com/example/service/PostService.java
@@ -310,7 +324,9 @@ public class PostController {
 }
 ```
 
-@tab Kotlin [icon=kotlin]
+</TabItem>
+
+<TabItem value="kotlin" label="Kotlin">
 
 ```kotlin filename="PostService.kt"
 // src/main/kotlin/com/example/service/PostService.kt
@@ -353,7 +369,9 @@ class PostController(private val postService: PostService) {
 }
 ```
 
-:::
+</TabItem>
+
+</Tabs>
 
 ---
 

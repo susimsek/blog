@@ -214,7 +214,9 @@ kubectl drain "$NODE" --ignore-daemonsets --dry-run=server
 
 The dry run reports what drain would attempt, but it is not proof that a real drain will finish: other pods on the node, concurrent disruptions, and cluster capacity also matter. In a real drain, an eviction can be rejected or wait when the PDB has no disruptions available. Conversely, PDBs cannot guarantee zero downtime: node or zone failures are involuntary, a remaining pod may be unhealthy or overloaded, and replacement pods may have nowhere to schedule. For the API's exact policy fields and status, see the [`policy/v1` PDB reference](https://kubernetes.io/docs/reference/kubernetes-api/policy/pod-disruption-budget-v1/).
 
+:::warning
 For an actual eviction test, use only a disposable cluster and a node whose other workloads are safe to disrupt. Inspect every pod on the node first; `drain` applies to eligible workloads across the node, not just this example. After confirming the impact, run the drain and restore scheduling even if the drain is blocked:
+:::
 
 ```bash
 kubectl drain "$NODE" --ignore-daemonsets

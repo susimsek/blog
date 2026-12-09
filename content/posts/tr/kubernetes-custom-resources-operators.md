@@ -177,7 +177,9 @@ CRD’yi kullanıma açmadan önce sürüm geçişlerini, gerektiğinde dönüş
 
 ## 🛠️ Adım 6: Laboratuvar Kaynaklarını Temizleyin
 
+:::warning
 Önce örnek nesneyi ve namespace’i silin. Ardından CRD’yi yalnızca bu laboratuvar oluşturduysa ve başka hiçbir namespace veya uygulama kullanmıyorsa kaldırın:
+:::
 
 ```bash
 kubectl delete -f cachecluster.yaml

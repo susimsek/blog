@@ -25,6 +25,9 @@ topics:
     color: 'pink'
 ---
 
+import Tabs from '@theme/Tabs';
+import TabItem from '@theme/TabItem';
+
 Spring for GraphQL simplifies the development of GraphQL APIs by integrating with Spring Boot. This guide demonstrates how to create a GraphQL API using Java and Kotlin, with examples for schema definition, query handling, and dependency injection.
 
 ---
@@ -89,8 +92,9 @@ type User {
 
 Define the data model and service layer for handling queries.
 
-:::tabs
-@tab Java [icon=java]
+<Tabs groupId="language">
+
+<TabItem value="java" label="Java">
 
 Entity
 
@@ -144,7 +148,9 @@ public class UserService {
 
 ---
 
-@tab Kotlin [icon=kotlin]
+</TabItem>
+
+<TabItem value="kotlin" label="Kotlin">
 
 Entity
 
@@ -180,7 +186,9 @@ class UserService {
 }
 ```
 
-:::
+</TabItem>
+
+</Tabs>
 
 ---
 
@@ -188,8 +196,9 @@ class UserService {
 
 Controllers handle GraphQL queries and mutations. Use the `@Controller` annotation in Spring for GraphQL.
 
-:::tabs
-@tab Java [icon=java]
+<Tabs groupId="language">
+
+<TabItem value="java" label="Java">
 
 ```java filename="UserController.java"
 package com.example.demo.controller;
@@ -222,7 +231,9 @@ public class UserController {
 
 ---
 
-@tab Kotlin [icon=kotlin]
+</TabItem>
+
+<TabItem value="kotlin" label="Kotlin">
 
 ```kotlin filename="UserController.kt"
 package com.example.demo.controller
@@ -245,7 +256,9 @@ class UserController(
 }
 ```
 
-:::
+</TabItem>
+
+</Tabs>
 
 ---
 

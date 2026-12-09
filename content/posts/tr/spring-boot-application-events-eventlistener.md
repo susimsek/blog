@@ -22,7 +22,9 @@ Uygulama olayları, yayıncının her dinleyiciyi doğrudan çağırmasına gere
 
 `ApplicationEventPublisher`, bir nesneyi eşleşen Spring yönetimli dinleyicilere yayınlar. `@EventListener` ile işaretlenen metot, parametre türüne göre olayı alır; olay verisi sıradan bir Java record olabilir. Varsayılan olay dağıtıcısında dinleyiciler yayınlayan iş parçacığında senkron çalışır; dolayısıyla yaptıkları iş ve fırlattıkları unchecked hatalar çağıranı etkiler.
 
+:::warning
 Bu olaylar uygulama bağlamında kalır: kalıcı bir kuyruk, süreçler arası mesajlaşma veya otomatik yeniden deneme sağlamaz. [Spring Framework olay belgeleri](https://docs.spring.io/spring-framework/reference/core/beans/context-introduction.html#context-functionality-events), programlama modelini ve dinleyici seçeneklerini açıklar.
+:::
 
 ## 📋 Gereksinimler
 

@@ -50,7 +50,7 @@ The template supplies React, React DOM, TypeScript, Vite, and the application en
 
 Create `src/useDebouncedValue.ts`:
 
-```typescript filename="useDebouncedValue.ts"
+```typescript filename="useDebouncedValue.ts" {7-8}
 import { useEffect, useState } from 'react';
 
 export function useDebouncedValue<T>(value: T, delayMs: number): T {

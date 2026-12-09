@@ -28,6 +28,9 @@ topics:
     color: 'brown'
 ---
 
+import Tabs from '@theme/Tabs';
+import TabItem from '@theme/TabItem';
+
 Redis, genellikle önbellekleme, mesajlaşma ve gerçek zamanlı veri yönetimi için kullanılan güçlü bir bellek içi veri deposudur. Bu kılavuz, Redis'i hem Java hem de Kotlin kullanarak bir Spring Boot uygulamasına nasıl entegre edeceğinizi açıklar.
 
 ---
@@ -112,8 +115,9 @@ spring.data.redis.ssl.enabled=true
 
 Ana uygulama sınıfınıza `@EnableCaching` ekleyin:
 
-:::tabs
-@tab Java [icon=java]
+<Tabs groupId="language">
+
+<TabItem value="java" label="Java">
 
 ```java filename="RedisApplication.java"
 package com.example.redis;
@@ -131,7 +135,9 @@ public class RedisApplication {
 }
 ```
 
-@tab Kotlin [icon=kotlin]
+</TabItem>
+
+<TabItem value="kotlin" label="Kotlin">
 
 ```kotlin filename="RedisApplication.kt"
 package com.example.redis
@@ -149,7 +155,9 @@ fun main(args: Array<String>) {
 }
 ```
 
-:::
+</TabItem>
+
+</Tabs>
 
 ---
 
@@ -157,8 +165,9 @@ fun main(args: Array<String>) {
 
 Servis metodunu önbelleğe alarak aynı anahtarla yapılan çağrılarda sonucu yeniden kullanın.
 
-:::tabs
-@tab Java [icon=java]
+<Tabs groupId="language">
+
+<TabItem value="java" label="Java">
 
 ```java filename="UserService.java"
 package com.example.redis.service;
@@ -185,7 +194,9 @@ public class UserService {
 }
 ```
 
-@tab Kotlin [icon=kotlin]
+</TabItem>
+
+<TabItem value="kotlin" label="Kotlin">
 
 ```kotlin filename="UserService.kt"
 package com.example.redis.service
@@ -208,7 +219,9 @@ class UserService {
 }
 ```
 
-:::
+</TabItem>
+
+</Tabs>
 
 ---
 
@@ -228,8 +241,9 @@ Bu, zaman aşımını 10 dakika (600.000 milisaniye) olarak ayarlar.
 
 Önbellekleme işlevini expose etmek için bir REST Controller oluşturun.
 
-:::tabs
-@tab Java [icon=java]
+<Tabs groupId="language">
+
+<TabItem value="java" label="Java">
 
 ```java filename="UserController.java"
 package com.example.redis.controller;
@@ -254,7 +268,9 @@ public class UserController {
 }
 ```
 
-@tab Kotlin [icon=kotlin]
+</TabItem>
+
+<TabItem value="kotlin" label="Kotlin">
 
 ```kotlin filename="UserController.kt"
 package com.example.redis.controller
@@ -272,7 +288,9 @@ class UserController(
 }
 ```
 
-:::
+</TabItem>
+
+</Tabs>
 
 ---
 

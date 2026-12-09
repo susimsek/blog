@@ -55,7 +55,9 @@ docker run --detach \
   postgres:19-alpine
 ```
 
+:::warning
 Bu parola yalnızca silinebilir yerel örnek içindir. Gerçek kimlik bilgilerini shell geçmişinde saklamayın veya veritabanı portunu herkese açık bir arayüze yayınlamayın.
+:::
 
 ## 🧪 Adım 3: Container DNS’ini ve Bağlantıyı Doğrulayın
 

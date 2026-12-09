@@ -145,7 +145,9 @@ export function ExpandablePanel({ children }: { children: ReactNode }) {
 }
 ```
 
+:::warning
 Because the Server Component passes rendered JSX instead of importing a server-only module into `ExpandablePanel`, the supplier content can still be produced on the server. It is nevertheless sent to the browser as part of the React Server Component payload, even while the panel is closed. Do not put secrets or unauthorized data in these children. Props that cross from a Server Component into a Client Component should otherwise be serializable.
+:::
 
 ## 🧪 Step 4: Verify the Boundary
 

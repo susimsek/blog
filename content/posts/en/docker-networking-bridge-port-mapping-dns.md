@@ -55,7 +55,9 @@ docker run --detach \
   postgres:19-alpine
 ```
 
+:::warning
 This password is for a disposable local example only. Do not store real credentials in shell history or publish a database port to a public interface.
+:::
 
 ## 🧪 Step 3: Verify Container DNS and Connectivity
 

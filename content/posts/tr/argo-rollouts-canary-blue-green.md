@@ -50,7 +50,7 @@ kubectl get crd rollouts.argoproj.io
 
 Bu örnek beş replica ile başlar. Aday ReplicaSet’i yüzde 20’ye çıkarır, operatör için duraklar, ardından yüzde 50 ve yüzde 100’e ilerler. Trafik yönlendirici yapılandırılmadığından normal Service uygulama Pod’larını seçer. Pod’lar dengeli dağıtıldığında replica oranı yaklaşık trafik dağılımı sağlar; kesin istek yüzdesini garanti etmez.
 
-```yaml filename="rollout-canary.yaml"
+```yaml filename="rollout-canary.yaml" {23-30}
 apiVersion: argoproj.io/v1alpha1
 kind: Rollout
 metadata:

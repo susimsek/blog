@@ -177,7 +177,9 @@ Bu ayrım, filtreleme ucuz olduğu ve aynı sekiz kayıtla çalıştığı için
 
 `app/actions.ts` dosyasını oluşturun. Editoryal bir güncelleme veya operatörün yenileme isteği sonrasında ortak girdiyi eski olarak işaretlemek için Server Action kullanabilirsiniz. Bu demo herkese açık örnek API’yi değiştirmez; yalnızca geçersiz kılma sinyalini gösterir. Gerçek uygulamada bu çağrıyı kaynak veriyi başarıyla yazdıktan sonra yapın.
 
+:::warning
 Bu action yerel gösterim için bilerek kimlik doğrulaması içermez: çağırabilen herkes ortak önbelleği tekrar tekrar geçersiz kılabilir. Dağıtımdan önce action içinde operatörün kimliğini ve yetkisini doğrulayın, uygun bir hız sınırı uygulayın. Düğmeyi gizlemek tek başına action'ı korumaz.
+:::
 
 ```typescript filename="actions.ts"
 'use server';

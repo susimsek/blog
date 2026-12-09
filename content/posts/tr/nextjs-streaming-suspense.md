@@ -77,7 +77,7 @@ Yanıt türü örneği okunabilir kılar ancak JSON'u çalışma zamanında ince
 
 `Reviews` için `await` etmeden sayfa başlığını ve ürün özetini döndürebilirsiniz. Async Server Component beklerken React fallback'i gösterir, istek tamamlanınca onu içerikle değiştirir.
 
-```tsx filename="page.tsx"
+```tsx filename="page.tsx" {12-14}
 import { Suspense } from 'react';
 import { Reviews } from './reviews';
 

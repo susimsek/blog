@@ -22,6 +22,15 @@ Redis Streams eklemeli bir kayıt dizisini tutabilir; consumer group ise her kay
 
 Bir stream ve consumer group oluşturacak, iş ekleyecek, yeni kayıtları worker olarak okuyacak, tamamlanan işleri onaylayacak ve pending kayıtları inceleyeceksiniz. Ardından onay vermeden duran bir worker’ın geride bıraktığı kaydı başka bir worker’a devredeceksiniz.
 
+```mermaid
+flowchart LR
+  A[Stream kaydı] -->|XREADGROUP| B[Worker 1 için pending]
+  B -->|Başarı sonrası XACK| C[Pending listesinden çıkarılır]
+  B -->|Worker durur| D[Pending kayıt boşta kalır]
+  D -->|XAUTOCLAIM| E[Worker 2 için pending]
+  E -->|Başarı sonrası XACK| C
+```
+
 ## 📋 Gereksinimler
 
 - redis-cli üzerinden erişilebilen bir Redis sunucusu.
@@ -58,7 +67,7 @@ Okuma, üretilen stream ID’leri ve alanlarıyla en fazla iki kayıt döndürme
 
 XACK kaydı stream’den silmez; yalnızca ilgili group’un Pending Entries List (PEL) listesinden çıkarır. ENTRY_ID değişkenine okuma yanıtındaki ID’yi kopyalayın ve başarılı işlemden sonra onaylayın.
 
-```bash
+```bash {2}
 ENTRY_ID='okuma-yanitindaki-stream-id'
 redis-cli XACK email:jobs email-workers "$ENTRY_ID"
 redis-cli XPENDING email:jobs email-workers

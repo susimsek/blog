@@ -201,7 +201,11 @@ import org.springframework.data.jpa.repository.JpaRepository;
 public interface ProductRepository extends JpaRepository<Product, Long> {}
 ```
 
-The fetch join loads the order and its lines in one query for a detail view. Do not use a collection fetch join as a shortcut for paginating orders: the joined rows multiply the parent rows. For a paged screen, page order IDs first and load the needed associations in a bounded second query.
+The fetch join loads the order and its lines in one query for a detail view.
+
+:::warning
+Do not use a collection fetch join as a shortcut for paginating orders: the joined rows multiply the parent rows. For a paged screen, page order IDs first and load the needed associations in a bounded second query.
+:::
 
 ## 🛠️ Step 4: Save Through a Transactional Service
 

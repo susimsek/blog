@@ -174,7 +174,7 @@ Compose, `compose.yaml` içindeki `${...}` değişkenlerini değiştirmek için 
 
 `compose.yaml` dosyasını oluşturun. Uygulama, Compose servis adları oldukları için `db` ve `redis` ana bilgisayar adlarını kullanır; uygulama konteynerinin içindeki `localhost` uygulamanın kendisini gösterir. PostgreSQL 19 resmi imajı `/var/lib/postgresql` yolunu birim hedefi olarak kullanır ve verileri ana sürüme göre adlandırılmış bir alt dizinde saklar. PostgreSQL 17 ve önceki sürümler ise `/var/lib/postgresql/data` gerektirir; [imajın PGDATA notlarını](https://hub.docker.com/_/postgres) kontrol etmeden birim yolunu başka ana sürüme taşımayın.
 
-```yaml filename="compose.yaml"
+```yaml filename="compose.yaml" {7-8,12,18-22}
 services:
   app:
     build: .
@@ -224,6 +224,13 @@ services:
 volumes:
   postgres_data:
   redis_data:
+```
+
+```mermaid
+flowchart LR
+  Host["Ana makine :3000"] --> App["app :3000"]
+  App --> DB["db :5432"]
+  App --> Redis["redis :6379"]
 ```
 
 PostgreSQL sağlık kontrolündeki çift dolar işaretleri, değişkenlerin Compose tarafından değil konteyner kabuğu tarafından açılmasını sağlar. `pg_isready` sunucunun bağlantı kabul edip etmediğini ölçer; uygulamanın `/health` rotası gerçek kimlik bilgilerinin çalışıp çalışmadığını ayrıca sınar. Compose'un [başlangıç sırası belgeleri](https://docs.docker.com/compose/how-tos/startup-order/), `depends_on` özelliğinin tek başına konteynerin başlamasını beklediğini; `condition: service_healthy` seçeneğinin ise tanımlanan sağlık kontrolünü de beklediğini açıklar.
@@ -279,7 +286,9 @@ PostgreSQL `appdb` göstermeli, Redis `PONG` yanıtı vermeli ve son komut iki k
 
 `src/` altındaki kaynak değişiklikleri bağlanan dizinden okunur; Node izleme modu uygulamayı yeniden başlatır. `package.json` veya `package-lock.json` değişikliklerinde `npm ci` yeniden çalışsın diye imajı derlemek gerekir. Uygulama çıktısını izlemek için `docker compose logs -f app` komutunu kullanın; `docker compose down`, konteynerleri durdurup kaldırırken iki adlandırılmış birimi korur.
 
+:::warning
 `.env` içindeki `POSTGRES_USER`, `POSTGRES_PASSWORD` veya `POSTGRES_DB` değerlerini değiştirmek zaten başlatılmış PostgreSQL veritabanını değiştirmez. İmajın ilk kurulum adımı yalnızca veri dizini boşken çalışır. Bu rehberdeki yerel verileri bilinçli olarak silip baştan kurmak için `docker compose down -v`, ardından `docker compose up --build -d` çalıştırın. `-v` adlandırılmış birimleri siler; veriye ihtiyacınız varsa bunu rutin durdurma komutuna eklemeyin.
+:::
 
 ---
 

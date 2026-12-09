@@ -37,7 +37,9 @@ Solidity is a high-level language for EVM programs. Its compiler produces deploy
 - No wallet, cryptocurrency, command-line tools, or paid network access is needed for this exercise.
 - Basic familiarity with variables and functions helps, but is not required.
 
+:::warning
 Use Remix's built-in JavaScript VM, a local browser environment rather than Ethereum mainnet. Never enter a recovery phrase or private key into an unfamiliar website.
+:::
 
 ## 🛠️ Step 1: Model Blocks, Transactions, and State
 

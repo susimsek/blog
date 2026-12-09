@@ -23,7 +23,11 @@ Terraform planında gizlenen bir parola, planın arkasındaki dosyalarda da yok 
 
 ## 🌟 Hassas İşareti Ne Anlama Gelir?
 
-Terraform hassaslık bilgisini ifadeler boyunca taşır ve normal plan ve apply çıktısında hassas değerleri maskeler. Bu işaret bir görüntüleme önlemidir; şifreleme veya erişim kontrolü değildir. Normal hassas değerler yine de durum dosyasına ve kaydedilmiş planlara yazılabilir. Değeri alan provider veya uzak servis de onu saklayabilir ya da açığa çıkarabilir.
+Terraform hassaslık bilgisini ifadeler boyunca taşır ve normal plan ve apply çıktısında hassas değerleri maskeler.
+
+:::warning
+Hassaslık işareti bir görüntüleme önlemidir; şifreleme veya erişim kontrolü değildir. Normal hassas değerler yine de durum dosyasına ve kaydedilmiş planlara yazılabilir. Değeri alan provider veya uzak servis de onu saklayabilir ya da açığa çıkarabilir.
+:::
 
 Sahte bir sırrı bilerek yerel bir kaynakta saklayacak, değeri yazdırmadan dosyalardaki varlığını kontrol edecek ve geçici değerler ile provider'ın yalnızca yazılabilir argümanlarının kalıcılığı ne zaman azaltabileceğini inceleyeceğiz. HashiCorp'un [hassas veri rehberi](https://developer.hashicorp.com/terraform/language/manage-sensitive-data) bu ayrımları açıklar.
 

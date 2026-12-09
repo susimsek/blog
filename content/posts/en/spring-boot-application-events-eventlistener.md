@@ -22,7 +22,9 @@ Application events let components communicate without the publisher calling each
 
 `ApplicationEventPublisher` publishes an object to matching Spring-managed listeners. A method annotated with `@EventListener` receives the event by its parameter type; the payload can be a plain Java record. With the default multicaster, listeners run synchronously on the publishing thread, so their work and unchecked exceptions affect the caller.
 
+:::warning
 These events stay in the application context: they are not a durable queue, a cross-process message, or an automatic retry mechanism. The [Spring Framework event documentation](https://docs.spring.io/spring-framework/reference/core/beans/context-introduction.html#context-functionality-events) explains the programming model and listener options.
+:::
 
 ## 📋 Prerequisites
 

@@ -13,6 +13,7 @@ interface CodeBlockProps {
   t: (key: string) => string;
   node?: unknown;
   fileName?: string;
+  'data-highlight'?: string;
 }
 
 type SyntaxHighlighterComponent = typeof import('react-syntax-highlighter').Prism;
@@ -275,6 +276,29 @@ export const toCodeText = (node: React.ReactNode): string => {
 
 export const getSyntaxTheme = (theme: Theme, themes: Record<Theme, SyntaxTheme>): SyntaxTheme => themes[theme];
 
+export const extractHighlightComments = (value: string) => {
+  const output: string[] = [];
+  const lines = new Set<number>();
+  let block = false;
+  let next = false;
+  for (const line of value.split('\n')) {
+    const marker =
+      /^\s*(?:\/\/|#|\/\*|\{\/\*|<!--)\s*(highlight-next-line|highlight-start|highlight-end)\s*(?:\*\/\}|\*\/|-->)?\s*$/.exec(
+        line,
+      )?.[1];
+    if (marker) {
+      if (marker === 'highlight-start') block = true;
+      else if (marker === 'highlight-end') block = false;
+      else next = true;
+      continue;
+    }
+    output.push(line);
+    if (block || next) lines.add(output.length);
+    next = false;
+  }
+  return { code: output.join('\n'), lines };
+};
+
 const renderFallbackCodeBlock = (className: string | undefined, codeText: string) => (
   <pre className={className}>
     <code role="code">{codeText}</code>
@@ -289,6 +313,7 @@ const CodeBlock: React.FC<Readonly<CodeBlockProps>> = ({
   t,
   node,
   fileName,
+  'data-highlight': highlight,
   ...props
 }) => {
   const [isCopied, setIsCopied] = useState(false);
@@ -299,11 +324,26 @@ const CodeBlock: React.FC<Readonly<CodeBlockProps>> = ({
   const hasLanguage = Boolean(match);
   const language = match?.[1];
   const resolvedLanguage = resolveLanguage(language);
-  const codeText = toCodeText(children).replace(/\n$/, '');
+  const rawCodeText = toCodeText(children).replace(/\n$/, '');
+  const commentHighlights = highlight
+    ? { code: rawCodeText, lines: new Set<number>() }
+    : extractHighlightComments(rawCodeText);
+  const codeText = commentHighlights.code;
+  const codeLines = codeText.split('\n');
   const isMultiline = codeText.includes('\n');
   const codeMeta = extractCodeMeta(node);
   const displayedCodeFileName = fileName ?? extractCodeFileName(codeMeta);
   const showFileNameBadge = Boolean(displayedCodeFileName) && !isTerminalSnippet(language, resolvedLanguage, codeText);
+  const highlightedLines = commentHighlights.lines;
+  for (const part of (highlight ?? '').split(',')) {
+    const matchRange = /^\s*(\d+)(?:\s*-\s*(\d+))?\s*$/.exec(part);
+    if (!matchRange) continue;
+    const start = Number(matchRange[1]);
+    const requestedEnd = Number(matchRange[2] ?? start);
+    if (!Number.isSafeInteger(start) || !Number.isSafeInteger(requestedEnd) || start < 1) continue;
+    const end = Math.min(requestedEnd, codeLines.length);
+    for (let line = start; line <= end; line++) highlightedLines.add(line);
+  }
 
   useEffect(() => {
     if (process.env.NODE_ENV === 'test' || inline || !hasLanguage) {
@@ -394,12 +434,26 @@ const CodeBlock: React.FC<Readonly<CodeBlockProps>> = ({
         style={currentSyntaxAssets.style}
         language={resolvedLanguage ?? language}
         PreTag="div"
-        showLineNumbers={showLineNumbers}
+        showLineNumbers={showLineNumbers || highlightedLines.size > 0}
+        lineNumberStyle={showLineNumbers ? undefined : { display: 'none' }}
+        wrapLines={highlightedLines.size > 0}
+        lineProps={line => (highlightedLines.has(line) ? { className: 'code-highlighted-line' } : {})}
         customStyle={{ padding: '2.5rem 1rem 1rem' }}
         {...props}
       >
         {codeText}
       </SyntaxHighlighter>
+    ) : highlightedLines.size ? (
+      <pre className={className}>
+        <code role="code">
+          {codeLines.map((line, index) => (
+            <span key={index} className={highlightedLines.has(index + 1) ? 'code-highlighted-line' : undefined}>
+              {line}
+              {index < codeLines.length - 1 ? '\n' : ''}
+            </span>
+          ))}
+        </code>
+      </pre>
     ) : (
       renderFallbackCodeBlock(className, codeText)
     );

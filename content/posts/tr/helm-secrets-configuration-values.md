@@ -174,7 +174,9 @@ Komut, `app.logLevel` değerinin şemadaki izin verilen seçenekler dışında o
 
 ## 🛠️ Adım 5: Kimlik Bilgilerini Helm Values Dışında Tutun
 
+:::warning
 Kimlik bilgilerini `values.yaml`, ortam overlay’leri, `--set` veya `--set-file` içine koymayın. Komut satırı değerleri kabuk geçmişine, süreç incelemesine, terminal kaydına veya CI günlüklerine düşebilir. Bir release’e gönderilen değerler release kaydından da okunabilir; manifest içine render edilmiş kimlik bilgileri saklanan manifestte yer alabilir. `helm get values <release>` bir inceleme komutudur, secret koruma mekanizması değildir.
+:::
 
 Kubernetes Secret verisi Base64 ile kodlanır; bu işlem şifreleme değildir. Kümede atıl durumdaki veriler için şifreleme uygulayın, Secret ve Helm release erişimini en az ayrıcalıklı RBAC ile sınırlayın ve CI’da secret içeren manifestleri yazdırmayın. Chart’ın JSON Schema dosyası yalnızca girdileri doğrular; onları maskelemez veya şifrelemez.
 

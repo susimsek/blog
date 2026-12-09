@@ -41,7 +41,7 @@ Terraform hem kaynak yapılandırmasına hem de state girdisine ihtiyaç duyar. 
 
 Örnek bucket adını sahibi olduğunuz bir bucket ile değiştirin. Kaynak adı Terraform adres etiketidir; bucket adı ise provider nesnesi ve import kimliğidir.
 
-```hcl filename="main.tf"
+```hcl filename="main.tf" {13-15,17-20}
 terraform {
   required_providers {
     aws = {

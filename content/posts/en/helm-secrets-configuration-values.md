@@ -174,7 +174,9 @@ It should exit with an error identifying `app.logLevel` as outside the schema's 
 
 ## 🛠️ Step 5: Keep Credentials Out of Helm Values
 
+:::warning
 Do not put credentials in `values.yaml`, environment overlays, `--set`, or `--set-file`. Command-line values may be captured in shell history, process inspection, terminal recordings, or CI logs. Values supplied to a release can also be retrievable from its release record, and credentials rendered into a manifest may appear in that stored manifest. `helm get values <release>` is an inspection command, not a secret-protection mechanism.
+:::
 
 Kubernetes Secret data is Base64-encoded, not encrypted by that encoding. Apply encryption at rest in the cluster, restrict Secret and Helm release access with least-privilege RBAC, and avoid printing secret-bearing manifests in CI. A chart's JSON Schema only validates inputs; it does not redact or encrypt them.
 

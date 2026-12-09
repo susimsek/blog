@@ -1,6 +1,7 @@
 // scripts/generate-rss.js
 const fs = require('node:fs');
 const path = require('node:path');
+const { pathToFileURL } = require('node:url');
 const matter = require('gray-matter');
 
 const i18nConfig = require('../i18n.config.json');
@@ -68,7 +69,7 @@ const escapeHtml = value =>
 
 const wrapCdata = value => `<![CDATA[${String(value).replaceAll(']]>', ']]]]><![CDATA[>')}]]>`;
 
-let markdownProcessorPromise = null;
+const markdownProcessorPromises = new Map();
 
 const appendAttribute = (attributes, tagName, attributeName) => {
   const existing = Array.isArray(attributes[tagName]) ? attributes[tagName] : [];
@@ -92,88 +93,115 @@ const buildRssSanitizeSchema = defaultSchema => {
   };
 };
 
-const loadMarkdownProcessor = async () => {
-  if (!markdownProcessorPromise) {
-    markdownProcessorPromise = (async () => {
-      const [
-        { unified },
-        { default: remarkParse },
-        { default: remarkGfm },
-        { default: remarkRehype },
-        { default: rehypeRaw },
-        { default: rehypeSanitize },
-        { default: rehypeStringify },
-        { defaultSchema },
-      ] = await Promise.all([
-        import('unified'),
-        import('remark-parse'),
-        import('remark-gfm'),
-        import('remark-rehype'),
-        import('rehype-raw'),
-        import('rehype-sanitize'),
-        import('rehype-stringify'),
-        import('hast-util-sanitize'),
-      ]);
+const loadMarkdownProcessor = async locale => {
+  if (!markdownProcessorPromises.has(locale)) {
+    markdownProcessorPromises.set(
+      locale,
+      (async () => {
+        const [
+          { unified },
+          { default: remarkParse },
+          { default: remarkGfm },
+          { default: remarkDirective },
+          { default: remarkRehype },
+          { default: rehypeRaw },
+          { default: rehypeSanitize },
+          { default: rehypeStringify },
+          { defaultSchema },
+        ] = await Promise.all([
+          import('unified'),
+          import('remark-parse'),
+          import('remark-gfm'),
+          import('remark-directive'),
+          import('remark-rehype'),
+          import('rehype-raw'),
+          import('rehype-sanitize'),
+          import('rehype-stringify'),
+          import('hast-util-sanitize'),
+        ]);
 
-      return unified()
-        .use(remarkParse)
-        .use(remarkGfm)
-        .use(remarkRehype, { allowDangerousHtml: true })
-        .use(rehypeRaw)
-        .use(rehypeSanitize, buildRssSanitizeSchema(defaultSchema))
-        .use(rehypeStringify);
-    })();
+        return unified()
+          .use(remarkParse)
+          .use(remarkGfm)
+          .use(remarkDirective)
+          .use(() => tree => {
+            const visit = node => {
+              if (
+                node.type === 'code' &&
+                typeof node.value === 'string' &&
+                !/(?:^|\s)\{[\d, -]+\}(?:\s|$)/.test(node.meta || '')
+              ) {
+                node.value = node.value
+                  .split('\n')
+                  .filter(
+                    line =>
+                      !/^\s*(?:\/\/|#|\/\*|\{\/\*|<!--)\s*(?:highlight-next-line|highlight-start|highlight-end)\s*(?:\*\/\}|\*\/|-->)?\s*$/.test(
+                        line,
+                      ),
+                  )
+                  .join('\n');
+              }
+              if (
+                node.type === 'containerDirective' &&
+                ['note', 'tip', 'info', 'warning', 'danger'].includes(node.name)
+              ) {
+                node.data = { ...node.data, hName: 'blockquote' };
+                if (!node.children?.[0]?.data?.directiveLabel) {
+                  const labels =
+                    locale === 'tr'
+                      ? { note: 'Not', tip: 'İpucu', info: 'Bilgi', warning: 'Uyarı', danger: 'Tehlike' }
+                      : { note: 'Note', tip: 'Tip', info: 'Info', warning: 'Warning', danger: 'Danger' };
+                  node.children = [
+                    {
+                      type: 'paragraph',
+                      children: [{ type: 'strong', children: [{ type: 'text', value: labels[node.name] }] }],
+                    },
+                    ...(node.children || []),
+                  ];
+                }
+              }
+              for (const child of node.children || []) visit(child);
+            };
+            visit(tree);
+          })
+          .use(remarkRehype, { allowDangerousHtml: true })
+          .use(rehypeRaw)
+          .use(rehypeSanitize, buildRssSanitizeSchema(defaultSchema))
+          .use(rehypeStringify);
+      })(),
+    );
   }
 
-  return markdownProcessorPromise;
+  return markdownProcessorPromises.get(locale);
 };
 
-const parseTabs = tabBlockContent =>
-  tabBlockContent
-    .split('@tab')
-    .slice(1)
-    .map(tab => {
-      const [rawTitle, ...rest] = tab.trim().split('\n');
-      const titleMatch = /^([a-zA-Z0-9\s]+?)(?:\s+\[icon=([a-zA-Z0-9_-]+)])?$/.exec(rawTitle || '');
-      const title = titleMatch?.[1]?.trim() ?? '';
-
-      return {
-        title,
-        content: rest.join('\n').trim(),
-      };
-    })
-    .filter(tab => tab.content);
-
-const resolveTabsToDefaultContent = markdown => {
-  const tabSectionsRegex = /:::tabs([\s\S]*?):::/gm;
-  return markdown.replace(tabSectionsRegex, (_, tabBlockContent) => {
-    const tabs = parseTabs(String(tabBlockContent || ''));
-    if (tabs.length === 0) {
-      return '';
-    }
-
-    return tabs
-      .map(tab => {
-        const heading = tab.title ? `### ${tab.title}\n\n` : '';
-        return `${heading}${tab.content}`.trim();
-      })
-      .join('\n\n');
-  });
-};
-
-const markdownToHtml = async markdown => {
+const markdownToHtml = async (markdown, locale) => {
   if (!markdown) {
     return '';
   }
 
   try {
-    const processor = await loadMarkdownProcessor();
+    const processor = await loadMarkdownProcessor(locale);
     const file = await processor.process(markdown);
     return String(file);
   } catch (error) {
     console.warn('Falling back to escaped RSS HTML rendering due to markdown pipeline error:', error);
     return `<p>${escapeHtml(markdown)}</p>`;
   }
+};
+
+const renderArticleMarkdown = async (markdown, locale) => {
+  if (!markdown.includes('<Tabs') && !markdown.includes('@theme/Tabs') && !markdown.includes('@theme/TabItem'))
+    return markdownToHtml(markdown, locale);
+  const { splitMdxTabs } = await import(pathToFileURL(path.join(process.cwd(), 'src/lib/mdxTabs.ts')).href);
+  const parts = [];
+  for (const segment of splitMdxTabs(markdown)) {
+    if (segment.type === 'markdown') parts.push(await markdownToHtml(segment.content, locale));
+    else
+      for (const tab of segment.group.items)
+        parts.push(`<h3>${escapeHtml(tab.label)}</h3>`, await markdownToHtml(tab.content, locale));
+  }
+  return parts.join('\n');
 };
 
 const getPostContentEncoded = async (locale, postId) => {
@@ -185,7 +213,7 @@ const getPostContentEncoded = async (locale, postId) => {
   try {
     const markdownFile = fs.readFileSync(postPath, 'utf8');
     const { content } = matter(markdownFile);
-    return markdownToHtml(resolveTabsToDefaultContent(content));
+    return renderArticleMarkdown(content, locale);
   } catch (error) {
     console.warn(`Failed to read markdown for "${locale}/${postId}":`, error);
     return '';
@@ -335,8 +363,11 @@ async function generateRSSFeeds() {
   }
 }
 
-// Execute the RSS feed generation
-generateRSSFeeds().catch(error => {
-  console.error('RSS feed generation failed:', error);
-  process.exitCode = 1;
-});
+module.exports = { markdownToHtml, renderArticleMarkdown };
+
+if (require.main === module) {
+  generateRSSFeeds().catch(error => {
+    console.error('RSS feed generation failed:', error);
+    process.exitCode = 1;
+  });
+}

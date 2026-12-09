@@ -56,6 +56,7 @@ export const buildTocItems = (root: HTMLElement) => {
 
   const slug = createSlugger();
   const tocItems: TocItem[] = [];
+  const usedIds = new Set<string>();
 
   for (const heading of headings) {
     const text = (heading.textContent ?? '').trim();
@@ -63,9 +64,12 @@ export const buildTocItems = (root: HTMLElement) => {
       continue;
     }
 
-    if (!heading.id) {
-      heading.id = slug(text);
+    if (!heading.id || usedIds.has(heading.id)) {
+      let candidate = slug(text);
+      while (usedIds.has(candidate)) candidate = slug(text);
+      heading.id = candidate;
     }
+    usedIds.add(heading.id);
 
     const level = heading.tagName.toUpperCase() === 'H3' ? 3 : 2;
     tocItems.push({ id: heading.id, text, level });

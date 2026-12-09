@@ -31,6 +31,9 @@ topics:
     color: 'orange'
 ---
 
+import Tabs from '@theme/Tabs';
+import TabItem from '@theme/TabItem';
+
 Spring Boot Eureka Server is a service registry that enables service discovery in a microservices architecture. It allows microservices to register themselves and discover other services dynamically. This guide will walk you through setting up and configuring a Spring Boot Eureka Server.
 
 ---
@@ -76,8 +79,9 @@ implementation 'org.springframework.cloud:spring-cloud-starter-netflix-eureka-se
 
 ## 🛠️ Step 2: Create the Eureka Server Application
 
-:::tabs
-@tab Java [icon=java]
+<Tabs groupId="language">
+
+<TabItem value="java" label="Java">
 
 ```java filename="EurekaServerApplication.java"
 package com.example.eurekaserver;
@@ -95,7 +99,9 @@ public class EurekaServerApplication {
 }
 ```
 
-@tab Kotlin [icon=kotlin]
+</TabItem>
+
+<TabItem value="kotlin" label="Kotlin">
 
 ```kotlin filename="EurekaServerApplication.kt"
 package com.example.eurekaserver
@@ -113,7 +119,9 @@ fun main(args: Array<String>) {
 }
 ```
 
-:::
+</TabItem>
+
+</Tabs>
 
 ---
 
@@ -198,8 +206,9 @@ eureka:
 
 The sample below provides a minimal client implementation so you can validate registration with the server. It does not demonstrate service-to-service calls or load balancing; those require a separately configured load-balanced client. See the [Spring Cloud Netflix documentation](https://docs.spring.io/spring-cloud-netflix/reference/4.3/spring-cloud-netflix.html) for Eureka integration.
 
-:::tabs
-@tab Java [icon=java]
+<Tabs groupId="language">
+
+<TabItem value="java" label="Java">
 
 ```java filename="EurekaClientApplication.java"
 package com.example.eurekaclient;
@@ -226,7 +235,9 @@ public class EurekaClientApplication {
 }
 ```
 
-@tab Kotlin [icon=kotlin]
+</TabItem>
+
+<TabItem value="kotlin" label="Kotlin">
 
 ```kotlin filename="EurekaClientApplication.kt"
 package com.example.eurekaclient
@@ -253,7 +264,9 @@ fun main(args: Array<String>) {
 }
 ```
 
-:::
+</TabItem>
+
+</Tabs>
 
 ---
 

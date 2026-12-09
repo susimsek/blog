@@ -11931,3 +11931,54 @@ label {
     opacity: 0.72;
   }
 }
+.code-highlighted-line {
+  display: block;
+  background: color-mix(in srgb, var(--warning-bg) 18%, transparent);
+}
+
+.markdown-alert {
+  border-inline-start: 4px solid var(--info-bg);
+  padding: 0.75rem 1rem;
+  background: color-mix(in srgb, var(--info-bg) 12%, var(--bg-color));
+  color: var(--text-color);
+}
+
+.markdown-alert-content > p:first-child,
+.markdown-alert > p:first-child {
+  font-weight: 600;
+}
+
+aside.markdown-alert {
+  display: flex;
+  gap: 0.75rem;
+}
+
+.markdown-alert-icon {
+  flex: none;
+  margin-top: 0.3rem;
+}
+
+.markdown-alert-content {
+  min-width: 0;
+}
+
+.markdown-alert-warning,
+.markdown-alert-caution {
+  border-color: var(--warning-bg);
+  background: color-mix(in srgb, var(--warning-bg) 12%, var(--bg-color));
+}
+
+.markdown-alert-danger {
+  border-color: var(--danger-bg);
+  background: color-mix(in srgb, var(--danger-bg) 12%, var(--bg-color));
+}
+
+.markdown-alert-tip {
+  border-color: var(--success-bg);
+  background: color-mix(in srgb, var(--success-bg) 12%, var(--bg-color));
+}
+
+.mermaid-diagram {
+  overflow-x: auto;
+  max-width: 100%;
+}

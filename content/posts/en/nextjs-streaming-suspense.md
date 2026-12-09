@@ -77,7 +77,7 @@ The response type keeps the example readable but does not inspect the JSON at ru
 
 The page can return its heading and product summary without awaiting `Reviews`. React shows the fallback while the async Server Component is suspended, then replaces it when the request completes.
 
-```tsx filename="page.tsx"
+```tsx filename="page.tsx" {12-14}
 import { Suspense } from 'react';
 import { Reviews } from './reviews';
 

@@ -31,6 +31,9 @@ topics:
     color: 'orange'
 ---
 
+import Tabs from '@theme/Tabs';
+import TabItem from '@theme/TabItem';
+
 Spring Boot'un gRPC desteği, sunucu başlatma altyapısını elle kurmadan protobuf sözleşmeleriyle servis yayımlamanızı sağlar. Bu yazı, [spring-grpc-samples](https://github.com/susimsek/spring-grpc-samples) reposundaki Java ve Kotlin uygulamalarını izliyor.
 
 Repodaki Todo servisi Spring gRPC, Spring Security, Protovalidate, JPA ve Liquibase kullanıyor; repo ayrıca yerelleştirilmiş hata yönetimi ve entegrasyon testleri içeriyor.
@@ -421,8 +424,9 @@ grpc.internal=Beklenmeyen bir hata oluştu. Lütfen daha sonra tekrar deneyin.
 
 `GrpcLocaleServerInterceptor.java`
 
-:::tabs
-@tab Java [icon=java]
+<Tabs groupId="language">
+
+<TabItem value="java" label="Java">
 
 ```java filename="GrpcLocaleServerInterceptor.java"
 package io.github.susimsek.springgrpcsamples.config.i18n;
@@ -532,7 +536,9 @@ public class GrpcLocaleServerInterceptor implements ServerInterceptor {
 }
 ```
 
-@tab Kotlin [icon=kotlin]
+</TabItem>
+
+<TabItem value="kotlin" label="Kotlin">
 
 ```kotlin filename="GrpcLocaleServerInterceptor.kt"
 package io.github.susimsek.springgrpcsamples.config.i18n
@@ -608,7 +614,9 @@ class GrpcLocaleServerInterceptor : ServerInterceptor {
 }
 ```
 
-:::
+</TabItem>
+
+</Tabs>
 
 `db.changelog-master.xml`
 
@@ -910,8 +918,9 @@ Uygulama sınıfı Spring Boot'u başlatır. Ardından gelen protobuf sözleşme
 - `src/main/java/io/github/susimsek/springgrpcsamples/SpringGrpcSamplesApplication.java`
   Spring uygulamasını başlatır; component scan gRPC servis bean’lerini bulur.
 
-:::tabs
-@tab Java [icon=java]
+<Tabs groupId="language">
+
+<TabItem value="java" label="Java">
 
 ```java filename="SpringGrpcSamplesApplication.java"
 package io.github.susimsek.springgrpcsamples;
@@ -933,7 +942,9 @@ public class SpringGrpcSamplesApplication {
 }
 ```
 
-@tab Kotlin [icon=kotlin]
+</TabItem>
+
+<TabItem value="kotlin" label="Kotlin">
 
 ```kotlin filename="SpringGrpcSamplesApplication.kt"
 package io.github.susimsek.springgrpcsamples
@@ -954,7 +965,9 @@ fun main(args: Array<String>) {
 }
 ```
 
-:::
+</TabItem>
+
+</Tabs>
 
 ---
 
@@ -965,8 +978,9 @@ Persistence katmanı uygulama ve veritabanı ayarlarını, ortak audit alanları
 - `ApplicationProperties`, `DatabaseConfig`, `AuditableEntity` ve `AuthorityEntity`
   Bu sınıflar JWT/cache ayarlarını tutar, JPA auditing’i yapılandırır ve ortak audit alanlarıyla kullanıcı yetkilerini modeller.
 
-:::tabs
-@tab Java [icon=java]
+<Tabs groupId="language">
+
+<TabItem value="java" label="Java">
 
 ```java filename="ApplicationProperties.java"
 package io.github.susimsek.springgrpcsamples.config;
@@ -1013,7 +1027,9 @@ public class ApplicationProperties {
 }
 ```
 
-@tab Kotlin [icon=kotlin]
+</TabItem>
+
+<TabItem value="kotlin" label="Kotlin">
 
 ```kotlin filename="ApplicationProperties.kt"
 package io.github.susimsek.springgrpcsamples.config
@@ -1048,10 +1064,13 @@ class ApplicationProperties {
 }
 ```
 
-:::
+</TabItem>
 
-:::tabs
-@tab Java [icon=java]
+</Tabs>
+
+<Tabs groupId="language">
+
+<TabItem value="java" label="Java">
 
 ```java filename="DatabaseConfig.java"
 package io.github.susimsek.springgrpcsamples.config;
@@ -1072,7 +1091,9 @@ public class DatabaseConfig {
 }
 ```
 
-@tab Kotlin [icon=kotlin]
+</TabItem>
+
+<TabItem value="kotlin" label="Kotlin">
 
 ```kotlin filename="DatabaseConfig.kt"
 package io.github.susimsek.springgrpcsamples.config
@@ -1091,10 +1112,13 @@ class DatabaseConfig {
 }
 ```
 
-:::
+</TabItem>
 
-:::tabs
-@tab Java [icon=java]
+</Tabs>
+
+<Tabs groupId="language">
+
+<TabItem value="java" label="Java">
 
 ```java filename="AuditableEntity.java"
 package io.github.susimsek.springgrpcsamples.domain;
@@ -1135,7 +1159,9 @@ public abstract class AuditableEntity {
 }
 ```
 
-@tab Kotlin [icon=kotlin]
+</TabItem>
+
+<TabItem value="kotlin" label="Kotlin">
 
 ```kotlin filename="AuditableEntity.kt"
 package io.github.susimsek.springgrpcsamples.domain
@@ -1171,10 +1197,13 @@ abstract class AuditableEntity {
 }
 ```
 
-:::
+</TabItem>
 
-:::tabs
-@tab Java [icon=java]
+</Tabs>
+
+<Tabs groupId="language">
+
+<TabItem value="java" label="Java">
 
 ```java filename="AuthorityEntity.java"
 package io.github.susimsek.springgrpcsamples.domain;
@@ -1205,7 +1234,9 @@ public class AuthorityEntity {
 }
 ```
 
-@tab Kotlin [icon=kotlin]
+</TabItem>
+
+<TabItem value="kotlin" label="Kotlin">
 
 ```kotlin filename="AuthorityEntity.kt"
 package io.github.susimsek.springgrpcsamples.domain
@@ -1228,7 +1259,9 @@ class AuthorityEntity(
 )
 ```
 
-:::
+</TabItem>
+
+</Tabs>
 
 - `src/main/proto/auth.proto`
   Public `Login` RPC’sini tanımlar ve kullanıcı adı/parola alanlarını doğrular.
@@ -1420,8 +1453,9 @@ Protobuf sözleşmeleri doğrulama kurallarını, sayfalamayı ve API sınırlar
 - `TodoEntity`, `UserEntity` ve `UserRepository`
   JPA entity ve repository’leri Todo kayıtlarını, cache’lenen kullanıcı sorgularını ve yetki yüklemesini yönetir.
 
-:::tabs
-@tab Java [icon=java]
+<Tabs groupId="language">
+
+<TabItem value="java" label="Java">
 
 ```java filename="TodoEntity.java"
 package io.github.susimsek.springgrpcsamples.domain;
@@ -1462,7 +1496,9 @@ public class TodoEntity extends AuditableEntity {
 }
 ```
 
-@tab Kotlin [icon=kotlin]
+</TabItem>
+
+<TabItem value="kotlin" label="Kotlin">
 
 ```kotlin filename="TodoEntity.kt"
 package io.github.susimsek.springgrpcsamples.domain
@@ -1488,10 +1524,13 @@ class TodoEntity(
 ) : AuditableEntity()
 ```
 
-:::
+</TabItem>
 
-:::tabs
-@tab Java [icon=java]
+</Tabs>
+
+<Tabs groupId="language">
+
+<TabItem value="java" label="Java">
 
 ```java filename="UserEntity.java"
 package io.github.susimsek.springgrpcsamples.domain;
@@ -1542,7 +1581,9 @@ public class UserEntity extends AuditableEntity {
 }
 ```
 
-@tab Kotlin [icon=kotlin]
+</TabItem>
+
+<TabItem value="kotlin" label="Kotlin">
 
 ```kotlin filename="UserEntity.kt"
 package io.github.susimsek.springgrpcsamples.domain
@@ -1584,10 +1625,13 @@ class UserEntity(
 ) : AuditableEntity()
 ```
 
-:::
+</TabItem>
 
-:::tabs
-@tab Java [icon=java]
+</Tabs>
+
+<Tabs groupId="language">
+
+<TabItem value="java" label="Java">
 
 ```java filename="UserRepository.java"
 package io.github.susimsek.springgrpcsamples.repository;
@@ -1608,7 +1652,9 @@ public interface UserRepository extends JpaRepository<UserEntity, Long> {
 }
 ```
 
-@tab Kotlin [icon=kotlin]
+</TabItem>
+
+<TabItem value="kotlin" label="Kotlin">
 
 ```kotlin filename="UserRepository.kt"
 package io.github.susimsek.springgrpcsamples.repository
@@ -1631,7 +1677,9 @@ interface UserRepository : JpaRepository<UserEntity, Long> {
 }
 ```
 
-:::
+</TabItem>
+
+</Tabs>
 
 ---
 
@@ -1642,8 +1690,9 @@ Todo handler’ları repository ve mapper kullanır; kimlik doğrulama için JPA
 - `src/main/java/io/github/susimsek/springgrpcsamples/repository/TodoRepository.java`
   Spring Data JPA doğrudan kullanılıyor; temel CRUD ve sayfalama için özel implementasyon gerekmiyor.
 
-:::tabs
-@tab Java [icon=java]
+<Tabs groupId="language">
+
+<TabItem value="java" label="Java">
 
 ```java filename="TodoRepository.java"
 package io.github.susimsek.springgrpcsamples.repository;
@@ -1654,7 +1703,9 @@ import org.springframework.data.jpa.repository.JpaRepository;
 public interface TodoRepository extends JpaRepository<TodoEntity, Long> {}
 ```
 
-@tab Kotlin [icon=kotlin]
+</TabItem>
+
+<TabItem value="kotlin" label="Kotlin">
 
 ```kotlin filename="TodoRepository.kt"
 package io.github.susimsek.springgrpcsamples.repository
@@ -1665,13 +1716,16 @@ import org.springframework.data.jpa.repository.JpaRepository
 interface TodoRepository : JpaRepository<TodoEntity, Long>
 ```
 
-:::
+</TabItem>
+
+</Tabs>
 
 - `src/main/java/io/github/susimsek/springgrpcsamples/mapper/TodoMapper.java`
   Protobuf isteklerini JPA entity’lerine, entity’leri de protobuf yanıtlarına dönüştürür.
 
-:::tabs
-@tab Java [icon=java]
+<Tabs groupId="language">
+
+<TabItem value="java" label="Java">
 
 ```java filename="TodoMapper.java"
 package io.github.susimsek.springgrpcsamples.mapper;
@@ -1728,7 +1782,9 @@ public interface TodoMapper {
 }
 ```
 
-@tab Kotlin [icon=kotlin]
+</TabItem>
+
+<TabItem value="kotlin" label="Kotlin">
 
 ```kotlin filename="TodoMapper.kt"
 package io.github.susimsek.springgrpcsamples.mapper
@@ -1786,15 +1842,18 @@ interface TodoMapper {
 }
 ```
 
-:::
+</TabItem>
+
+</Tabs>
 
 İki küçük yardımcı sınıf, protobuf dönüşüm ayrıntılarını `TodoMapper` dışında tutar.
 
 - `src/main/java/io/github/susimsek/springgrpcsamples/mapper/ProtobufMapper.java`
   `Instant` değerlerini protobuf `Timestamp` nesnelerine çevirir.
 
-:::tabs
-@tab Java [icon=java]
+<Tabs groupId="language">
+
+<TabItem value="java" label="Java">
 
 ```java filename="ProtobufMapper.java"
 package io.github.susimsek.springgrpcsamples.mapper;
@@ -1816,7 +1875,9 @@ public final class ProtobufMapper {
 }
 ```
 
-@tab Kotlin [icon=kotlin]
+</TabItem>
+
+<TabItem value="kotlin" label="Kotlin">
 
 ```kotlin filename="ProtobufMapper.kt"
 package io.github.susimsek.springgrpcsamples.mapper
@@ -1834,13 +1895,16 @@ object ProtobufMapper {
 }
 ```
 
-:::
+</TabItem>
+
+</Tabs>
 
 - `src/main/java/io/github/susimsek/springgrpcsamples/mapper/ProtobufMapping.java`
   MapStruct’un protobuf builder iç detaylarını map etmeye çalışmasını engeller.
 
-:::tabs
-@tab Java [icon=java]
+<Tabs groupId="language">
+
+<TabItem value="java" label="Java">
 
 ```java filename="ProtobufMapping.java"
 package io.github.susimsek.springgrpcsamples.mapper;
@@ -1862,7 +1926,9 @@ import org.mapstruct.Mapping;
 public @interface ProtobufMapping {}
 ```
 
-@tab Kotlin [icon=kotlin]
+</TabItem>
+
+<TabItem value="kotlin" label="Kotlin">
 
 ```kotlin filename="ProtobufMapping.kt"
 package io.github.susimsek.springgrpcsamples.mapper
@@ -1880,13 +1946,16 @@ import org.mapstruct.Mapping
 annotation class ProtobufMapping
 ```
 
-:::
+</TabItem>
+
+</Tabs>
 
 - `src/main/java/io/github/susimsek/springgrpcsamples/security/DomainUserDetailsService.java`
   Veritabanındaki kullanıcıyı yükler ve Spring Security `UserDetails` nesnesine dönüştürür.
 
-:::tabs
-@tab Java [icon=java]
+<Tabs groupId="language">
+
+<TabItem value="java" label="Java">
 
 ```java filename="DomainUserDetailsService.java"
 package io.github.susimsek.springgrpcsamples.security;
@@ -1930,7 +1999,9 @@ public class DomainUserDetailsService implements UserDetailsService {
 }
 ```
 
-@tab Kotlin [icon=kotlin]
+</TabItem>
+
+<TabItem value="kotlin" label="Kotlin">
 
 ```kotlin filename="DomainUserDetailsService.kt"
 package io.github.susimsek.springgrpcsamples.security
@@ -1966,7 +2037,9 @@ class DomainUserDetailsService(
 }
 ```
 
-:::
+</TabItem>
+
+</Tabs>
 
 ---
 
@@ -1977,8 +2050,9 @@ Her iki gRPC servisi de üretilen service base class’larını genişleten Spri
 - `src/main/java/io/github/susimsek/springgrpcsamples/service/AuthGrpcService.java`
   Kimlik bilgilerini doğrular ve JWT tabanlı token yanıtını üretir.
 
-:::tabs
-@tab Java [icon=java]
+<Tabs groupId="language">
+
+<TabItem value="java" label="Java">
 
 ```java filename="AuthGrpcService.java"
 package io.github.susimsek.springgrpcsamples.service;
@@ -2029,7 +2103,9 @@ public class AuthGrpcService extends AuthServiceGrpc.AuthServiceImplBase {
 }
 ```
 
-@tab Kotlin [icon=kotlin]
+</TabItem>
+
+<TabItem value="kotlin" label="Kotlin">
 
 ```kotlin filename="AuthGrpcService.kt"
 package io.github.susimsek.springgrpcsamples.service
@@ -2079,13 +2155,16 @@ class AuthGrpcService(
 }
 ```
 
-:::
+</TabItem>
+
+</Tabs>
 
 - `src/main/java/io/github/susimsek/springgrpcsamples/service/TodoGrpcService.java`
   JPA repository erişimini ve protobuf dönüşümünü kullanarak CRUD akışını uygular.
 
-:::tabs
-@tab Java [icon=java]
+<Tabs groupId="language">
+
+<TabItem value="java" label="Java">
 
 ```java filename="TodoGrpcService.java"
 package io.github.susimsek.springgrpcsamples.service;
@@ -2191,7 +2270,9 @@ public class TodoGrpcService extends TodoServiceGrpc.TodoServiceImplBase {
 }
 ```
 
-@tab Kotlin [icon=kotlin]
+</TabItem>
+
+<TabItem value="kotlin" label="Kotlin">
 
 ```kotlin filename="TodoGrpcService.kt"
 package io.github.susimsek.springgrpcsamples.service
@@ -2271,7 +2352,9 @@ class TodoGrpcService(
 }
 ```
 
-:::
+</TabItem>
+
+</Tabs>
 
 Her handler protobuf isteğini alır ve yanıtı `StreamObserver` üzerinden tamamlar. Todo handler’ları persistence ve dönüşümü repository/mapper katmanlarına bırakırken login akışı kimlik bilgilerini Spring Security’ye doğrulatır.
 
@@ -2282,8 +2365,9 @@ Security yapılandırması parola encoder’ını, authentication manager’ı v
 - `src/main/java/io/github/susimsek/springgrpcsamples/config/security/SecurityConfig.java`
   Spring Security’yi gRPC sunucu hattına bağlar ve `TodoService/*` çağrılarını admin yetkisi ile korur.
 
-:::tabs
-@tab Java [icon=java]
+<Tabs groupId="language">
+
+<TabItem value="java" label="Java">
 
 ```java filename="SecurityConfig.java"
 package io.github.susimsek.springgrpcsamples.config.security;
@@ -2340,7 +2424,9 @@ public class SecurityConfig {
 }
 ```
 
-@tab Kotlin [icon=kotlin]
+</TabItem>
+
+<TabItem value="kotlin" label="Kotlin">
 
 ```kotlin filename="SecurityConfig.kt"
 package io.github.susimsek.springgrpcsamples.config.security
@@ -2395,15 +2481,18 @@ class SecurityConfig {
 }
 ```
 
-:::
+</TabItem>
+
+</Tabs>
 
 Erişim sınırı açıktır: login ve altyapı çağrıları public kalır; iş RPC’leri beklenen yetkiye sahip bearer token ister.
 
 - `src/main/java/io/github/susimsek/springgrpcsamples/security/JwtService.java`
   Doğrulanmış Spring Security principal’larından JWT token üretir.
 
-:::tabs
-@tab Java [icon=java]
+<Tabs groupId="language">
+
+<TabItem value="java" label="Java">
 
 ```java filename="JwtService.java"
 package io.github.susimsek.springgrpcsamples.security;
@@ -2461,7 +2550,9 @@ public class JwtService {
 }
 ```
 
-@tab Kotlin [icon=kotlin]
+</TabItem>
+
+<TabItem value="kotlin" label="Kotlin">
 
 ```kotlin filename="JwtService.kt"
 package io.github.susimsek.springgrpcsamples.security
@@ -2507,15 +2598,18 @@ class JwtService(
 }
 ```
 
-:::
+</TabItem>
+
+</Tabs>
 
 ---
 
 - `src/main/java/io/github/susimsek/springgrpcsamples/security/AuthoritiesConstants.java`
   Bootstrap verisi, yetkilendirme kuralları ve JWT claim’lerinde kullanılan rol adlarını tanımlar.
 
-:::tabs
-@tab Java [icon=java]
+<Tabs groupId="language">
+
+<TabItem value="java" label="Java">
 
 ```java filename="AuthoritiesConstants.java"
 package io.github.susimsek.springgrpcsamples.security;
@@ -2535,7 +2629,9 @@ public final class AuthoritiesConstants {
 }
 ```
 
-@tab Kotlin [icon=kotlin]
+</TabItem>
+
+<TabItem value="kotlin" label="Kotlin">
 
 ```kotlin filename="AuthoritiesConstants.kt"
 package io.github.susimsek.springgrpcsamples.security
@@ -2547,13 +2643,16 @@ object AuthoritiesConstants {
 }
 ```
 
-:::
+</TabItem>
+
+</Tabs>
 
 - `src/main/java/io/github/susimsek/springgrpcsamples/security/SecurityUtils.java`
   Mevcut kullanıcı adını `UserDetails`, JWT subject veya string principal üzerinden çıkarır.
 
-:::tabs
-@tab Java [icon=java]
+<Tabs groupId="language">
+
+<TabItem value="java" label="Java">
 
 ```java filename="SecurityUtils.java"
 package io.github.susimsek.springgrpcsamples.security;
@@ -2595,7 +2694,9 @@ public class SecurityUtils {
 }
 ```
 
-@tab Kotlin [icon=kotlin]
+</TabItem>
+
+<TabItem value="kotlin" label="Kotlin">
 
 ```kotlin filename="SecurityUtils.kt"
 package io.github.susimsek.springgrpcsamples.security
@@ -2627,13 +2728,16 @@ object SecurityUtils {
 }
 ```
 
-:::
+</TabItem>
+
+</Tabs>
 
 - `src/main/java/io/github/susimsek/springgrpcsamples/security/SecurityAuditorAware.java`
   Spring Security bağlamını JPA auditing ile birleştirir; böylece `createdBy` ve `lastModifiedBy` alanları otomatik dolar.
 
-:::tabs
-@tab Java [icon=java]
+<Tabs groupId="language">
+
+<TabItem value="java" label="Java">
 
 ```java filename="SecurityAuditorAware.java"
 package io.github.susimsek.springgrpcsamples.security;
@@ -2652,7 +2756,9 @@ public class SecurityAuditorAware implements AuditorAware<String> {
 }
 ```
 
-@tab Kotlin [icon=kotlin]
+</TabItem>
+
+<TabItem value="kotlin" label="Kotlin">
 
 ```kotlin filename="SecurityAuditorAware.kt"
 package io.github.susimsek.springgrpcsamples.security
@@ -2670,13 +2776,16 @@ class SecurityAuditorAware : AuditorAware<String> {
 }
 ```
 
-:::
+</TabItem>
+
+</Tabs>
 
 - `src/main/java/io/github/susimsek/springgrpcsamples/config/security/SecurityJwtConfig.java`
   HMAC anahtarını, JWT encoder/decoder bean’lerini ve özel `auth` claim’i için `JwtAuthenticationConverter`’ı üretir.
 
-:::tabs
-@tab Java [icon=java]
+<Tabs groupId="language">
+
+<TabItem value="java" label="Java">
 
 ```java filename="SecurityJwtConfig.java"
 package io.github.susimsek.springgrpcsamples.config.security;
@@ -2733,7 +2842,9 @@ public class SecurityJwtConfig {
 }
 ```
 
-@tab Kotlin [icon=kotlin]
+</TabItem>
+
+<TabItem value="kotlin" label="Kotlin">
 
 ```kotlin filename="SecurityJwtConfig.kt"
 package io.github.susimsek.springgrpcsamples.config.security
@@ -2787,13 +2898,16 @@ class SecurityJwtConfig {
 }
 ```
 
-:::
+</TabItem>
+
+</Tabs>
 
 - `src/main/java/io/github/susimsek/springgrpcsamples/config/cache/CacheConfig.java`
   Spring Cache ve opsiyonel Hibernate second-level cache yapılandırmasını Caffeine ile sağlar.
 
-:::tabs
-@tab Java [icon=java]
+<Tabs groupId="language">
+
+<TabItem value="java" label="Java">
 
 ```java filename="CacheConfig.java"
 package io.github.susimsek.springgrpcsamples.config.cache;
@@ -2898,7 +3012,9 @@ public class CacheConfig {
 }
 ```
 
-@tab Kotlin [icon=kotlin]
+</TabItem>
+
+<TabItem value="kotlin" label="Kotlin">
 
 ```kotlin filename="CacheConfig.kt"
 package io.github.susimsek.springgrpcsamples.config.cache
@@ -2995,15 +3111,18 @@ class CacheConfig(
 }
 ```
 
-:::
+</TabItem>
+
+</Tabs>
 
 Örnek proje, her servis metodunda manuel doğrulama yapmıyor. Bunun yerine Protovalidate’ı global server interceptor içinde çalıştırıyor ve hataları merkezi gRPC advice katmanı üzerinden dönüştürüyor.
 
 - `src/main/java/io/github/susimsek/springgrpcsamples/config/validation/GrpcValidationConfig.java`
   Interceptor içinde kullanılacak ortak Protovalidate `Validator` bean’ini kaydeder.
 
-:::tabs
-@tab Java [icon=java]
+<Tabs groupId="language">
+
+<TabItem value="java" label="Java">
 
 ```java filename="GrpcValidationConfig.java"
 package io.github.susimsek.springgrpcsamples.config.validation;
@@ -3023,7 +3142,9 @@ public class GrpcValidationConfig {
 }
 ```
 
-@tab Kotlin [icon=kotlin]
+</TabItem>
+
+<TabItem value="kotlin" label="Kotlin">
 
 ```kotlin filename="GrpcValidationConfig.kt"
 package io.github.susimsek.springgrpcsamples.config.validation
@@ -3040,13 +3161,16 @@ class GrpcValidationConfig {
 }
 ```
 
-:::
+</TabItem>
+
+</Tabs>
 
 - `src/main/java/io/github/susimsek/springgrpcsamples/config/validation/GrpcValidationServerInterceptor.java`
   Servis iş mantığı çalışmadan önce protobuf doğrulamasını uygular.
 
-:::tabs
-@tab Java [icon=java]
+<Tabs groupId="language">
+
+<TabItem value="java" label="Java">
 
 ```java filename="GrpcValidationServerInterceptor.java"
 package io.github.susimsek.springgrpcsamples.config.validation;
@@ -3123,7 +3247,9 @@ public class GrpcValidationServerInterceptor implements ServerInterceptor {
 }
 ```
 
-@tab Kotlin [icon=kotlin]
+</TabItem>
+
+<TabItem value="kotlin" label="Kotlin">
 
 ```kotlin filename="GrpcValidationServerInterceptor.kt"
 package io.github.susimsek.springgrpcsamples.config.validation
@@ -3186,13 +3312,16 @@ class GrpcValidationServerInterceptor(
 }
 ```
 
-:::
+</TabItem>
+
+</Tabs>
 
 - `src/main/java/io/github/susimsek/springgrpcsamples/exception/GlobalGrpcExceptionHandler.java`
   Doğrulama, kimlik doğrulama, yetkilendirme ve beklenmeyen hataları yapılandırılmış gRPC status yanıtlarına çevirir.
 
-:::tabs
-@tab Java [icon=java]
+<Tabs groupId="language">
+
+<TabItem value="java" label="Java">
 
 ```java filename="GlobalGrpcExceptionHandler.java"
 package io.github.susimsek.springgrpcsamples.exception;
@@ -3342,7 +3471,9 @@ public class GlobalGrpcExceptionHandler {
 }
 ```
 
-@tab Kotlin [icon=kotlin]
+</TabItem>
+
+<TabItem value="kotlin" label="Kotlin">
 
 ```kotlin filename="GlobalGrpcExceptionHandler.kt"
 package io.github.susimsek.springgrpcsamples.exception
@@ -3436,13 +3567,16 @@ class GlobalGrpcExceptionHandler(
 }
 ```
 
-:::
+</TabItem>
+
+</Tabs>
 
 - `src/main/java/io/github/susimsek/springgrpcsamples/exception/GrpcApiException.java`
   Uygulama seviyesi gRPC exception’ları için status code ve mesaj metadata’sını tanımlayan temel sınıftır.
 
-:::tabs
-@tab Java [icon=java]
+<Tabs groupId="language">
+
+<TabItem value="java" label="Java">
 
 ```java filename="GrpcApiException.java"
 package io.github.susimsek.springgrpcsamples.exception;
@@ -3470,7 +3604,9 @@ public abstract class GrpcApiException extends RuntimeException {
 }
 ```
 
-@tab Kotlin [icon=kotlin]
+</TabItem>
+
+<TabItem value="kotlin" label="Kotlin">
 
 ```kotlin filename="GrpcApiException.kt"
 package io.github.susimsek.springgrpcsamples.exception
@@ -3485,13 +3621,16 @@ abstract class GrpcApiException(
 ) : RuntimeException(defaultMessage)
 ```
 
-:::
+</TabItem>
+
+</Tabs>
 
 - `src/main/java/io/github/susimsek/springgrpcsamples/exception/GrpcValidationException.java`
   Tüm Protovalidate ihlallerini global advice tarafından yakalanan tek bir runtime exception içine toplar.
 
-:::tabs
-@tab Java [icon=java]
+<Tabs groupId="language">
+
+<TabItem value="java" label="Java">
 
 ```java filename="GrpcValidationException.java"
 package io.github.susimsek.springgrpcsamples.exception;
@@ -3511,7 +3650,9 @@ public class GrpcValidationException extends RuntimeException {
 }
 ```
 
-@tab Kotlin [icon=kotlin]
+</TabItem>
+
+<TabItem value="kotlin" label="Kotlin">
 
 ```kotlin filename="GrpcValidationException.kt"
 package io.github.susimsek.springgrpcsamples.exception
@@ -3521,13 +3662,16 @@ class GrpcValidationException(
 ) : RuntimeException("gRPC request validation failed")
 ```
 
-:::
+</TabItem>
+
+</Tabs>
 
 - `src/main/java/io/github/susimsek/springgrpcsamples/exception/GrpcViolation.java`
   Protovalidate ihlallerini i18n uyumlu mesaj kodları ve argümanlara normalize eder.
 
-:::tabs
-@tab Java [icon=java]
+<Tabs groupId="language">
+
+<TabItem value="java" label="Java">
 
 ```java filename="GrpcViolation.java"
 package io.github.susimsek.springgrpcsamples.exception;
@@ -3602,7 +3746,9 @@ public record GrpcViolation(Violation violation, String messageCode, Object[] me
 }
 ```
 
-@tab Kotlin [icon=kotlin]
+</TabItem>
+
+<TabItem value="kotlin" label="Kotlin">
 
 ```kotlin filename="GrpcViolation.kt"
 package io.github.susimsek.springgrpcsamples.exception
@@ -3643,13 +3789,16 @@ data class GrpcViolation(
 }
 ```
 
-:::
+</TabItem>
+
+</Tabs>
 
 - `src/main/java/io/github/susimsek/springgrpcsamples/exception/InvalidCredentialsException.java`
   Başarısız login denemelerini gRPC `UNAUTHENTICATED` uygulama hatası olarak temsil eder.
 
-:::tabs
-@tab Java [icon=java]
+<Tabs groupId="language">
+
+<TabItem value="java" label="Java">
 
 ```java filename="InvalidCredentialsException.java"
 package io.github.susimsek.springgrpcsamples.exception;
@@ -3667,7 +3816,9 @@ public class InvalidCredentialsException extends GrpcApiException {
 }
 ```
 
-@tab Kotlin [icon=kotlin]
+</TabItem>
+
+<TabItem value="kotlin" label="Kotlin">
 
 ```kotlin filename="InvalidCredentialsException.kt"
 package io.github.susimsek.springgrpcsamples.exception
@@ -3681,13 +3832,16 @@ class InvalidCredentialsException : GrpcApiException(
 )
 ```
 
-:::
+</TabItem>
+
+</Tabs>
 
 - `src/main/java/io/github/susimsek/springgrpcsamples/exception/TodoNotFoundException.java`
   Bulunamayan kayıtları eksik Todo ID bilgisiyle gRPC `NOT_FOUND` hatası olarak döndürür.
 
-:::tabs
-@tab Java [icon=java]
+<Tabs groupId="language">
+
+<TabItem value="java" label="Java">
 
 ```java filename="TodoNotFoundException.java"
 package io.github.susimsek.springgrpcsamples.exception;
@@ -3706,7 +3860,9 @@ public class TodoNotFoundException extends GrpcApiException {
 }
 ```
 
-@tab Kotlin [icon=kotlin]
+</TabItem>
+
+<TabItem value="kotlin" label="Kotlin">
 
 ```kotlin filename="TodoNotFoundException.kt"
 package io.github.susimsek.springgrpcsamples.exception
@@ -3721,13 +3877,16 @@ class TodoNotFoundException(id: Long) : GrpcApiException(
 )
 ```
 
-:::
+</TabItem>
+
+</Tabs>
 
 - `src/main/java/io/github/susimsek/springgrpcsamples/config/aot/NativeRuntimeHints.java`
   Native build’ler için i18n kaynaklarını, protobuf request sınıflarını ve exception handler reflection hint’lerini kaydeder.
 
-:::tabs
-@tab Java [icon=java]
+<Tabs groupId="language">
+
+<TabItem value="java" label="Java">
 
 ```java filename="NativeRuntimeHints.java"
 package io.github.susimsek.springgrpcsamples.config.aot;
@@ -3796,7 +3955,9 @@ public class NativeRuntimeHints implements RuntimeHintsRegistrar {
 }
 ```
 
-@tab Kotlin [icon=kotlin]
+</TabItem>
+
+<TabItem value="kotlin" label="Kotlin">
 
 ```kotlin filename="NativeRuntimeHints.kt"
 package io.github.susimsek.springgrpcsamples.config.aot
@@ -3862,7 +4023,9 @@ class NativeRuntimeHints : RuntimeHintsRegistrar {
 }
 ```
 
-:::
+</TabItem>
+
+</Tabs>
 
 ---
 

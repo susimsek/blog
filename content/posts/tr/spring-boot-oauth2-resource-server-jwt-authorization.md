@@ -175,7 +175,11 @@ mockMvc.perform(get("/api/orders")
     .andExpect(status().isForbidden());
 ```
 
-İlk istek handler’a ulaşır; ikincisi kimliği doğrulanmış olsa da gerekli scope’a sahip olmadığı için `403` alır. Bearer token içermeyen istek `401` almalıdır. `jwt()` test yardımcısı doğrulanmış bir test token’ı oluşturur; imza çözümlemesini, issuer keşfini ve audience validator’ınızı devre dışı bırakır. Yanlış issuer, yanlış audience, süresi dolmuş token, geçersiz imza ve anahtar rotasyonunun beklenen sonucu verdiğini kanıtlamak için imzalı test token’ları ve yerel/sahte bir JWK Set uç noktasıyla decoder entegrasyon testleri ekleyin.
+İlk istek handler’a ulaşır; ikincisi kimliği doğrulanmış olsa da gerekli scope’a sahip olmadığı için `403` alır. Bearer token içermeyen istek `401` almalıdır.
+
+:::warning
+`jwt()` test yardımcısı doğrulanmış bir test token’ı oluşturur; imza çözümlemesini, issuer keşfini ve audience validator’ınızı devre dışı bırakır. Yanlış issuer, yanlış audience, süresi dolmuş token, geçersiz imza ve anahtar rotasyonunun beklenen sonucu verdiğini kanıtlamak için imzalı test token’ları ve yerel/sahte bir JWK Set uç noktasıyla decoder entegrasyon testleri ekleyin.
+:::
 
 ## 🛠️ Adım 6: Anahtarları Döndürün ve Hataları Güvenli Tutun
 

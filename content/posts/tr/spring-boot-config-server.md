@@ -31,6 +31,9 @@ topics:
     color: 'orange'
 ---
 
+import Tabs from '@theme/Tabs';
+import TabItem from '@theme/TabItem';
+
 Spring Boot Config Server, dağıtılmış uygulamalar için merkezi yapılandırma yönetimi sağlar. Bu kılavuzda bir sunucu ve yapılandırmayı başlangıçta okuyan bir istemci kurulur.
 
 ---
@@ -40,8 +43,12 @@ Spring Boot Config Server, dağıtılmış uygulamalar için merkezi yapılandı
 - Merkezi Yapılandırma: Uygulama ayarlarını tek bir yerde yönetin.
 - Yapılandırma Yenileme: Ek istemci yapılandırması ve bir yenileme tetikleyicisiyle uygun bean'ler hizmet yeniden başlatılmadan değişiklikleri alabilir.
 - Environment Profilleri: Geliştirme, test ve üretim ortamları için farklı yapılandırmaları destekler.
-- Güvenlik ve Erişim Kontrolü: Hassas yapılandırmaları güvenli bir şekilde saklayın.
+- Güvenlik ve Erişim Kontrolü: Dağıtımınıza uygun kimlik doğrulama, TLS ve sır yönetimi uygulayın.
 - Git Entegrasyonu: Yapılandırma sürümlerini yönetmek ve izlemek için Git kullanın.
+
+:::warning
+Bu makaledeki örnek kimlik doğrulama veya TLS yapılandırmaz. Örneği herkese açık sunmayın ve Git deposunda gerçek sırlar saklamayın.
+:::
 
 ---
 
@@ -79,8 +86,9 @@ implementation 'org.springframework.cloud:spring-cloud-config-server'
 
 ## 🛠️ Adım 2: Config Server Uygulamasını Oluşturma
 
-:::tabs
-@tab Java [icon=java]
+<Tabs groupId="language">
+
+<TabItem value="java" label="Java">
 
 ```java filename="ConfigServerApplication.java"
 package com.example.configserver;
@@ -98,7 +106,9 @@ public class ConfigServerApplication {
 }
 ```
 
-@tab Kotlin [icon=kotlin]
+</TabItem>
+
+<TabItem value="kotlin" label="Kotlin">
 
 ```kotlin filename="ConfigServerApplication.kt"
 package com.example.configserver
@@ -116,7 +126,9 @@ fun main(args: Array<String>) {
 }
 ```
 
-:::
+</TabItem>
+
+</Tabs>
 
 ---
 
@@ -236,8 +248,9 @@ spring:
 
 Bu istemci değeri başlangıçta okur; sonraki değişiklikleri otomatik olarak izlemez veya uygulamaz. Uygun bean'leri yeniden başlatmadan yenilemek için `@RefreshScope` gibi yenileme davranışı ve bir yenileme tetikleyicisi yapılandırın; Actuator refresh endpoint'i erişime açılırsa güvenliğini sağlayın. Bu adımlar örneğin kapsamı dışındadır. Ayrıntılar için [Spring Cloud yenileme belgelerine](https://docs.spring.io/spring-cloud-commons/reference/4.3/spring-cloud-commons/application-context-services.html#refresh-scope) bakın.
 
-:::tabs
-@tab Java [icon=java]
+<Tabs groupId="language">
+
+<TabItem value="java" label="Java">
 
 ```java filename="ConfigClientApplication.java"
 package com.example.configclient;
@@ -268,7 +281,9 @@ public class ConfigClientApplication {
 }
 ```
 
-@tab Kotlin [icon=kotlin]
+</TabItem>
+
+<TabItem value="kotlin" label="Kotlin">
 
 ```kotlin filename="ConfigClientApplication.kt"
 package com.example.configclient
@@ -299,7 +314,9 @@ fun main(args: Array<String>) {
 }
 ```
 
-:::
+</TabItem>
+
+</Tabs>
 
 ---
 

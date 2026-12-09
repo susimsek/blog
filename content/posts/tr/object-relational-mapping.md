@@ -31,6 +31,9 @@ topics:
     color: 'orange'
 ---
 
+import Tabs from '@theme/Tabs';
+import TabItem from '@theme/TabItem';
+
 Object-Relational Mapping (ORM), modern uygulamalarda veritabanı işlemlerini basitleştirir. Bu kılavuzda, Spring Boot ve Gin çerçevesini kullanarak PostgreSQL ile ORM nasıl kurulacağını öğreneceksiniz.
 
 ---
@@ -103,7 +106,9 @@ Henüz yapmadıysanız, [Spring Initializr](https://start.spring.io/) kullanarak
 1. Spring Web, Spring Data JPA, PostgreSQL Driver ve Java için Lombok bağımlılıklarını seçin.
 2. Projeyi indirin ve tercih ettiğiniz IDE'ye aktarın.
 
+:::warning
 Önce `demo` veritabanını oluşturun ve yapılandırmadaki veya DSN'deki örnek kimlik bilgilerini değiştirin. Bu ayarlar yalnızca yerel geliştirme içindir; `ddl-auto=update` ve devre dışı TLS, üretim ortamı migration veya güvenlik politikası değildir. Kotlin projesinde Kotlin Spring eklentisi ve Jackson Kotlin modülü de gereklidir.
+:::
 
 Go projeleri için:
 
@@ -126,8 +131,9 @@ go get -u gorm.io/gorm
 
 Bu adım, entity/model, repository ve REST controller oluşturulmasını birleştirir.
 
-:::tabs
-@tab Java [icon=java]
+<Tabs>
+
+<TabItem value="java" label="Java">
 
 Entity
 
@@ -195,7 +201,9 @@ public class UserController {
 }
 ```
 
-@tab Kotlin [icon=kotlin]
+</TabItem>
+
+<TabItem value="kotlin" label="Kotlin">
 
 Entity
 
@@ -251,7 +259,9 @@ class UserController(
 }
 ```
 
-@tab Go [icon=go]
+</TabItem>
+
+<TabItem value="go" label="Go">
 
 Model ve Veritabanı Bağlantısı
 
@@ -327,7 +337,9 @@ func main() {
 }
 ```
 
-:::
+</TabItem>
+
+</Tabs>
 
 ---
 

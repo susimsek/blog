@@ -211,7 +211,9 @@ Stop the development server with `Ctrl+C`. The demo directory can be deleted whe
 
 ### Server boundary
 
+:::warning
 Client validation improves feedback but is bypassable. A real endpoint must independently validate and normalize input, enforce authorization and appropriate CSRF protection for its authentication model, and handle rate limiting and errors. Verify email ownership separately if required; never treat this regex as an identity check. Do not log or send personal data unnecessarily, and use HTTPS for real submissions.
+:::
 
 ---
 

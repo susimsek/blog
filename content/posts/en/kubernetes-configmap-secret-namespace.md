@@ -173,7 +173,9 @@ Expect `development`, the two properties, and `Secret file mounted`. The `nginx`
 
 ## 🛠️ Step 5: Protect Secrets and Understand Updates
 
+:::warning
 Base64 is an encoding format, not encryption. A Secret's values may be exposed to anyone who can read that Secret, and Kubernetes does not encrypt Secret data in etcd by default. Restrict `get`, `list`, and `watch` access with least-privilege RBAC, enable encryption at rest on the cluster, and consider an external secret manager for production. Mount Secret volumes read-only and avoid exposing credential values through logs, shell output, or application diagnostics.
+:::
 
 Updates reach a running application differently depending on how it consumes the value:
 

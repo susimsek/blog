@@ -31,6 +31,9 @@ topics:
     color: 'orange'
 ---
 
+import Tabs from '@theme/Tabs';
+import TabItem from '@theme/TabItem';
+
 Spring Boot Circuit Breaker, mikro hizmetler mimarisinde ardışık hataların önlenmesi için kullanılan bir hata toleransı mekanizmasıdır. Hataları algılayarak ve sağlıksız hizmetlere aşırı istekleri durdurarak uygulamaların hataları zarif bir şekilde yönetmesine yardımcı olur. Bu kılavuz, Spring Boot'ta Resilience4j kullanarak Circuit Breaker uygulamasını adım adım açıklamaktadır.
 
 ---
@@ -112,8 +115,9 @@ resilience4j:
 
 ## 🛠️ Adım 3: Circuit Breaker Kullanarak Bir REST Servisi Uygulama
 
-:::tabs
-@tab Java [icon=java]
+<Tabs groupId="language">
+
+<TabItem value="java" label="Java">
 
 ```java filename="ExternalService.java"
 package com.example.circuitbreaker.service;
@@ -138,7 +142,9 @@ public class ExternalService {
 }
 ```
 
-@tab Kotlin [icon=kotlin]
+</TabItem>
+
+<TabItem value="kotlin" label="Kotlin">
 
 ```kotlin filename="ExternalService.kt"
 package com.example.circuitbreaker.service
@@ -162,14 +168,17 @@ class ExternalService {
 }
 ```
 
-:::
+</TabItem>
+
+</Tabs>
 
 ---
 
 ## 🛠️ Adım 4: Bir REST Controller Oluşturun
 
-:::tabs
-@tab Java [icon=java]
+<Tabs groupId="language">
+
+<TabItem value="java" label="Java">
 
 ```java filename="CircuitBreakerController.java"
 package com.example.circuitbreaker.controller;
@@ -196,7 +205,9 @@ public class CircuitBreakerController {
 }
 ```
 
-@tab Kotlin [icon=kotlin]
+</TabItem>
+
+<TabItem value="kotlin" label="Kotlin">
 
 ```kotlin filename="CircuitBreakerController.kt"
 package com.example.circuitbreaker.controller
@@ -217,7 +228,9 @@ class CircuitBreakerController(private val externalService: ExternalService) {
 }
 ```
 
-:::
+</TabItem>
+
+</Tabs>
 
 ---
 

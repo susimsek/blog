@@ -97,7 +97,9 @@ kafka-consumer-groups.sh \
   --execute
 ```
 
+:::warning
 The preview should list the new position for each affected partition. Resetting to the earliest retained offset can replay business effects, so confirm that downstream writes are idempotent and that the intended retention window still contains the records. The [Kafka documentation](https://kafka.apache.org/documentation/) describes consumer-group inspection and offset management.
+:::
 
 ## 🛠️ Step 5: Choose Processing and Commit Boundaries
 

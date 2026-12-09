@@ -264,7 +264,9 @@ export function PhotoModal({ children }: { children: ReactNode }) {
 }
 ```
 
+:::warning
 Bu örnek route davranışını gösterir; erişilebilir bir modal değildir, çünkü klavye odağı arka plana ulaşabilir. Arka plan etkisizleştirilmediği için `aria-modal="true"` bilerek kullanılmamıştır. Modal olarak kullanmadan önce arka planı etkisizleştiren, odağı içeri taşıyıp tutan, kapanınca geri veren ve Escape desteği sağlayan erişilebilir bir dialog uygulaması kullanın.
+:::
 
 ## 🧪 Adım 5: Yumuşak ve Doğrudan Navigasyonu Sınayın
 

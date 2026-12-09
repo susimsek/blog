@@ -41,6 +41,13 @@ describe('PostToc helpers', () => {
     expect(shouldIncludeTocHeading(tabHeading)).toBe(false);
   });
 
+  it('assigns unique ids to duplicate headings', () => {
+    document.body.innerHTML =
+      '<article><h2 id="intro">Intro</h2><h2 id="intro">Intro</h2><h2 id="intro-1">Next</h2></article>';
+    const items = buildTocItems(document.querySelector('article') as HTMLElement);
+    expect(new Set(items.map(item => item.id)).size).toBe(3);
+  });
+
   it('resolves active ids and scroll behavior', () => {
     expect(resolveActiveTocItemId(null, [])).toBeNull();
     expect(resolveActiveTocItemId('missing', [{ id: 'intro', text: 'Intro', level: 2 }])).toBe('intro');

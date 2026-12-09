@@ -30,7 +30,9 @@ Schema Registry, Kafka broker özelliği değil, ayrı bir Confluent servisidir.
 - Kafka topic, üretici ve tüketici kavramları ile temel JSON bilgisi. Komutları Docker ana makinesinde yeni ve boş bir çalışma dizininden çalıştırın.
 - Docker imaj kayıtlarına, Maven Central'a ve `https://packages.confluent.io/maven/` adresine ağ erişimi.
 
+:::warning
 Aşağıdaki tek düğümlü kurulum geçicidir ve kimlik doğrulaması kullanmaz. Ana makine portları loopback adresine bağlıdır; ancak broker ile Registry Docker ağı içinde şifresiz iletişim kurar. Bu yapılandırmayı paylaşılan bir ağa açmayın ve gerçek müşteri verisi kullanmayın.
+:::
 
 ## 🛠️ Adım 1: Kafka ve Schema Registry Servislerini Başlatın
 
@@ -299,13 +301,15 @@ CI sürecinde şema dosyalarını kodla birlikte sürümleyin, hedef subject pol
 
 Üretimde hem Kafka hem Registry için TLS ve kimlik doğrulaması kullanın, topic ve subject izinlerini sınırlayın, kimlik bilgilerini kaynak kod dışında yönetin, loglardaki hassas verileri koruyun ve kayıt hataları ile Registry erişilebilirliğini izleyin. İstemciler şemaları önbelleğe alır, ancak önbellekte bulunmayan veya yeni bir şema için Registry erişimi gerekebilir. Şema geçmişini ve Kafka saklama süresini birlikte koruyun: saklanan kayıtları çözmek için gereken şemaların silinmesi yeniden okumayı bozabilir. Registry uyumluluk kontrolleri broker tarafında mesaj içeriği doğrulaması değildir.
 
+:::warning
+Bu işlem Compose projesinin yerel Kafka ve Registry verilerini siler. Paylaşılan bir ortamda çalıştırmayın.
+:::
+
 İşiniz bitince örneğin container'larını ve verilerini çalışma dizininden kaldırın:
 
 ```bash
 docker compose down -v
 ```
-
-Bu işlem Compose projesinin yerel Kafka ve Registry verilerini siler. Paylaşılan bir ortamda çalıştırmayın.
 
 ---
 

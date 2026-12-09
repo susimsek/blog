@@ -44,7 +44,7 @@ kubectl config current-context
 
 İlk init container bir hazırlık işareti yazar ve sonlanır. Kubernetes daha sonra paylaşılan `emptyDir` volume’üne zaman damgaları ekleyen restart edilebilir sidecar’ı başlatır. Uygulama, iki dosya da oluşana kadar bekler; ardından hazırlık işaretini yazdırıp çalışmaya devam eder.
 
-```yaml filename="pod-startup.yaml"
+```yaml filename="pod-startup.yaml" {9,15-17}
 apiVersion: v1
 kind: Pod
 metadata:

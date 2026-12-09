@@ -175,7 +175,11 @@ mockMvc.perform(get("/api/orders")
     .andExpect(status().isForbidden());
 ```
 
-The first request reaches the handler; the second is authenticated but lacks the required scope and receives `403`. A request without a bearer token should receive `401`. The `jwt()` test helper creates an authenticated test token and bypasses signature decoding, issuer discovery, and your audience validator. Add decoder-level tests using signed test tokens and a local/mock JWK Set endpoint to prove that wrong issuer, wrong audience, expired token, bad signature, and key rotation are rejected or accepted as expected.
+The first request reaches the handler; the second is authenticated but lacks the required scope and receives `403`. A request without a bearer token should receive `401`.
+
+:::warning
+The `jwt()` test helper creates an authenticated test token and bypasses signature decoding, issuer discovery, and your audience validator. Add decoder-level tests using signed test tokens and a local/mock JWK Set endpoint to prove that wrong issuer, wrong audience, expired token, bad signature, and key rotation are rejected or accepted as expected.
+:::
 
 ## 🛠️ Step 6: Rotate Keys and Keep Failures Safe
 

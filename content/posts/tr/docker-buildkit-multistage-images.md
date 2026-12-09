@@ -49,7 +49,7 @@ Uygulama derleme sırasında gizli olmayan bir örnek yapılandırmaya ihtiyaç 
 
 İlk aşama modülleri indirip uygulamayı derler; son aşama yalnızca çalıştırılabilir dosyayı alır. Main paketiniz başka yerdeyse `./cmd/server` yolunu değiştirin. Bu örnek, Alpine çalışma aşamasında çalışabilmesi için statik Go ikili dosyası üretir.
 
-```text filename="Dockerfile"
+```text filename="Dockerfile" {5-6,9-11,13,17-18}
 # syntax=docker/dockerfile:1
 FROM golang:1.27-alpine AS build
 WORKDIR /src

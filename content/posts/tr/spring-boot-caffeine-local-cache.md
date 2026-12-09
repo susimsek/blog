@@ -108,7 +108,9 @@ public class ProductService {
 }
 ```
 
+:::warning
 Bir ID için ilk çağrı repository’den veri yükler; sonraki çağrı önbellekteki değeri yeniden kullanabilir. Eşzamanlı istek yoksa başarılı güncellemeden sonraki ilk okuma yeni değeri yükler. Eşzamanlı bir okuma eski değeri güncellemeden önce yükleyip geçersiz kılmadan sonra önbelleğe yazabilir; bu nedenle örnek tek başına yarış durumlarında tutarlılık garantisi vermez. Kaydetme başarısız olursa varsayılan silme zamanlaması önceki girdiyi korur; uygulamanın tutarlılık gereksinimlerine uygun eşzamanlılık ve geçersiz kılma politikası seçin.
+:::
 
 ## 🧪 Adım 5: Önbellek Davranışını Doğrulayın
 

@@ -23,7 +23,9 @@ Bu yazıda Next.js Route Handler ile salt okunur bir BFF uç noktası geliştiri
 
 İstek tarayıcıdan `GET /api/todo` adresine, oradan Next.js sunucusu üzerinden JSONPlaceholder'a gider. Handler yalnızca `id`, `title` ve `completed` alanlarını döndürür. Hem sorgu parametresini hem de üst servis yanıtını doğrular; TypeScript tipleri ağdan gelen veriyi tek başına doğrulamaz.
 
+:::warning
 Bu depo `output: 'export'` kullanır. Statik dışa aktarmada istek anında çalışan bir Next.js sunucusu bulunmadığından aşağıdaki dinamik handler bu blogda olduğu gibi dağıtılamaz. Statik dışa aktarma derleme sırasında statik `GET` yanıtları üretebilir, ancak gelen isteği çalışma zamanında inceleyemez veya vekilleyemez. Örneği sunucu çalıştırabilen bir ortama dağıtılan ayrı bir Next.js uygulamasında çalıştırın ya da BFF'yi ayrı dağıtılan bir backend içinde geliştirin. Blogun geliştirme ortamındaki yönlendirmeleri üretim için bir BFF sağlamaz.
+:::
 
 ## 📋 Gereksinimler
 

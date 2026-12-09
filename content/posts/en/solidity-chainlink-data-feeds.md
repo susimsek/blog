@@ -242,7 +242,9 @@ cast call "$READER_ADDRESS" \
 
 The result should contain the raw answer, feed decimals, and update timestamp. Interpret them together; a raw integer alone is not a human-readable USD value. The one-hour example threshold is an application policy, not a universal Chainlink setting. Choose a limit based on the selected feed's heartbeat, deviation behavior, and the risk of your use case.
 
+:::warning
 This sample does not implement an L2 Sequencer Uptime check. Do not use it for risk-sensitive L2 decisions until you check the network's Sequencer Uptime Feed and recovery grace period before reading the price. Add application-specific minimum and maximum price bounds where appropriate, and test the failure cases on a fork or against suitable mocks.
+:::
 
 ---
 

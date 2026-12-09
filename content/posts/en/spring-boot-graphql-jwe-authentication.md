@@ -34,6 +34,9 @@ topics:
     color: 'pink'
 ---
 
+import Tabs from '@theme/Tabs';
+import TabItem from '@theme/TabItem';
+
 This example combines GraphQL, encrypted JWTs (JWE), and a JPA-backed user store. Its cookie authentication configuration needs additional CSRF and WebSocket origin protections before deployment.
 
 ---
@@ -768,8 +771,9 @@ In this section, we define the beans and properties RSA keys, HTTP security filt
 
 SecurityJwtConfig
 
-:::tabs
-@tab Java [icon=java]
+<Tabs groupId="language">
+
+<TabItem value="java" label="Java">
 
 ```java filename="SecurityJwtConfig.java"
 package io.github.susimsek.springbootgraphqljwedemo.config;
@@ -896,7 +900,9 @@ public class SecurityJwtConfig {
 }
 ```
 
-@tab Kotlin [icon=kotlin]
+</TabItem>
+
+<TabItem value="kotlin" label="Kotlin">
 
 ```kotlin filename="SecurityJwtConfig.kt"
 package io.github.susimsek.springbootgraphqljwedemo.config
@@ -1017,14 +1023,19 @@ class SecurityJwtConfig(
 }
 ```
 
-:::
+</TabItem>
+
+</Tabs>
 
 SecurityConfig
 
+:::warning
 This sample disables CSRF protection while accepting a browser cookie, so it is not safe to deploy as-is. `SameSite=Strict` is only defense in depth. Before enabling cookie authentication, require and validate a CSRF token for GraphQL mutations, including login and logout, and validate WebSocket origins against an explicit allowlist. Test cross-site and same-site, cross-origin requests.
+:::
 
-:::tabs
-@tab Java [icon=java]
+<Tabs groupId="language">
+
+<TabItem value="java" label="Java">
 
 ```java filename="SecurityConfig.java"
 package io.github.susimsek.springbootgraphqljwedemo.config;
@@ -1121,7 +1132,9 @@ public class SecurityConfig {
 }
 ```
 
-@tab Kotlin [icon=kotlin]
+</TabItem>
+
+<TabItem value="kotlin" label="Kotlin">
 
 ```kotlin filename="SecurityConfig.kt"
 package io.github.susimsek.springbootgraphqljwedemo.config
@@ -1219,12 +1232,15 @@ class SecurityConfig {
 }
 ```
 
-:::
+</TabItem>
+
+</Tabs>
 
 JwtProperties
 
-:::tabs
-@tab Java [icon=java]
+<Tabs groupId="language">
+
+<TabItem value="java" label="Java">
 
 ```java filename="JwtProperties.java"
 package io.github.susimsek.springbootgraphqljwedemo.config;
@@ -1254,7 +1270,9 @@ public class JwtProperties {
 }
 ```
 
-@tab Kotlin [icon=kotlin]
+</TabItem>
+
+<TabItem value="kotlin" label="Kotlin">
 
 ```kotlin filename="JwtProperties.kt"
 package io.github.susimsek.springbootgraphqljwedemo.config
@@ -1280,12 +1298,15 @@ class JwtProperties {
 }
 ```
 
-:::
+</TabItem>
+
+</Tabs>
 
 DatabaseConfig
 
-:::tabs
-@tab Java [icon=java]
+<Tabs groupId="language">
+
+<TabItem value="java" label="Java">
 
 ```java filename="DatabaseConfig.java"
 package io.github.susimsek.springbootgraphqljwedemo.config;
@@ -1304,7 +1325,9 @@ public class DatabaseConfig {
 }
 ```
 
-@tab Kotlin [icon=kotlin]
+</TabItem>
+
+<TabItem value="kotlin" label="Kotlin">
 
 ```kotlin filename="DatabaseConfig.kt"
 package io.github.susimsek.springbootgraphqljwedemo.config
@@ -1321,12 +1344,15 @@ import org.springframework.transaction.annotation.EnableTransactionManagement
 class DatabaseConfig
 ```
 
-:::
+</TabItem>
+
+</Tabs>
 
 GraphQLConfig
 
-:::tabs
-@tab Java [icon=java]
+<Tabs groupId="language">
+
+<TabItem value="java" label="Java">
 
 ```java filename="GraphQLConfig.java"
 package io.github.susimsek.springbootgraphqljwedemo.config;
@@ -1350,7 +1376,9 @@ public class GraphQLConfig {
 }
 ```
 
-@tab Kotlin [icon=kotlin]
+</TabItem>
+
+<TabItem value="kotlin" label="Kotlin">
 
 ```kotlin filename="GraphQLConfig.kt"
 package io.github.susimsek.springbootgraphqljwedemo.config
@@ -1376,12 +1404,15 @@ class GraphQLConfig {
 }
 ```
 
-:::
+</TabItem>
+
+</Tabs>
 
 InstantScalar
 
-:::tabs
-@tab Java [icon=java]
+<Tabs groupId="language">
+
+<TabItem value="java" label="Java">
 
 ```java filename="InstantScalar.java"
 package io.github.susimsek.springbootgraphqljwedemo.scalar;
@@ -1485,7 +1516,9 @@ public final class InstantScalar {
 }
 ```
 
-@tab Kotlin [icon=kotlin]
+</TabItem>
+
+<TabItem value="kotlin" label="Kotlin">
 
 ```kotlin filename="InstantScalar.kt"
 package io.github.susimsek.springbootgraphqljwedemo.scalar
@@ -1568,12 +1601,15 @@ object InstantScalar {
 }
 ```
 
-:::
+</TabItem>
+
+</Tabs>
 
 NativeConfig
 
-:::tabs
-@tab Java [icon=java]
+<Tabs groupId="language">
+
+<TabItem value="java" label="Java">
 
 ```java filename="NativeConfig.java"
 package io.github.susimsek.springbootgraphqljwedemo.config;
@@ -1618,7 +1654,9 @@ public class NativeConfig {
 }
 ```
 
-@tab Kotlin [icon=kotlin]
+</TabItem>
+
+<TabItem value="kotlin" label="Kotlin">
 
 ```kotlin filename="NativeConfig.kt"
 package io.github.susimsek.springbootgraphqljwedemo.config
@@ -1669,12 +1707,15 @@ class NativeConfig {
 }
 ```
 
-:::
+</TabItem>
+
+</Tabs>
 
 Main
 
-:::tabs
-@tab Java [icon=java]
+<Tabs groupId="language">
+
+<TabItem value="java" label="Java">
 
 ```java filename="SpringBootJweAuthJpaDemoApplication.java"
 package io.github.susimsek.springbootgraphqljwedemo;
@@ -1695,7 +1736,9 @@ public class SpringBootJweAuthJpaDemoApplication {
 }
 ```
 
-@tab Kotlin [icon=kotlin]
+</TabItem>
+
+<TabItem value="kotlin" label="Kotlin">
 
 ```kotlin filename="SpringBootJweAuthJpaDemoApplication.kt"
 package io.github.susimsek.springbootgraphqljwedemo
@@ -1714,7 +1757,9 @@ fun main(args: Array<String>) {
 }
 ```
 
-:::
+</TabItem>
+
+</Tabs>
 
 ---
 
@@ -1731,8 +1776,9 @@ In this section, we define the JPA entities representing users, authorities, and
 
 BaseEntity
 
-:::tabs
-@tab Java [icon=java]
+<Tabs groupId="language">
+
+<TabItem value="java" label="Java">
 
 ```java filename="BaseEntity.java"
 package io.github.susimsek.springbootgraphqljwedemo.entity;
@@ -1774,7 +1820,9 @@ public abstract class BaseEntity {
 }
 ```
 
-@tab Kotlin [icon=kotlin]
+</TabItem>
+
+<TabItem value="kotlin" label="Kotlin">
 
 ```kotlin filename="BaseEntity.kt"
 package io.github.susimsek.springbootgraphqljwedemo.entity
@@ -1811,12 +1859,15 @@ abstract class BaseEntity {
 }
 ```
 
-:::
+</TabItem>
+
+</Tabs>
 
 Authority
 
-:::tabs
-@tab Java [icon=java]
+<Tabs groupId="language">
+
+<TabItem value="java" label="Java">
 
 ```java filename="Authority.java"
 package io.github.susimsek.springbootgraphqljwedemo.entity;
@@ -1880,7 +1931,9 @@ public class Authority extends BaseEntity {
 }
 ```
 
-@tab Kotlin [icon=kotlin]
+</TabItem>
+
+<TabItem value="kotlin" label="Kotlin">
 
 ```kotlin filename="Authority.kt"
 package io.github.susimsek.springbootgraphqljwedemo.entity
@@ -1922,12 +1975,15 @@ class Authority(
 }
 ```
 
-:::
+</TabItem>
+
+</Tabs>
 
 User
 
-:::tabs
-@tab Java [icon=java]
+<Tabs groupId="language">
+
+<TabItem value="java" label="Java">
 
 ```java filename="User.java"
 package io.github.susimsek.springbootgraphqljwedemo.entity;
@@ -2017,7 +2073,9 @@ public class User extends BaseEntity {
 }
 ```
 
-@tab Kotlin [icon=kotlin]
+</TabItem>
+
+<TabItem value="kotlin" label="Kotlin">
 
 ```kotlin filename="User.kt"
 package io.github.susimsek.springbootgraphqljwedemo.entity
@@ -2098,12 +2156,15 @@ class User(
 }
 ```
 
-:::
+</TabItem>
+
+</Tabs>
 
 UserAuthorityMapping
 
-:::tabs
-@tab Java [icon=java]
+<Tabs groupId="language">
+
+<TabItem value="java" label="Java">
 
 ```java filename="UserAuthorityMapping.java"
 package io.github.susimsek.springbootgraphqljwedemo.entity;
@@ -2173,7 +2234,9 @@ public class UserAuthorityMapping extends BaseEntity {
 }
 ```
 
-@tab Kotlin [icon=kotlin]
+</TabItem>
+
+<TabItem value="kotlin" label="Kotlin">
 
 ```kotlin filename="UserAuthorityMapping.kt"
 package io.github.susimsek.springbootgraphqljwedemo.entity
@@ -2225,12 +2288,15 @@ data class UserAuthorityMapping(
 }
 ```
 
-:::
+</TabItem>
+
+</Tabs>
 
 UserAuthorityMappingId
 
-:::tabs
-@tab Java [icon=java]
+<Tabs groupId="language">
+
+<TabItem value="java" label="Java">
 
 ```java filename="UserAuthorityMappingId.java"
 package io.github.susimsek.springbootgraphqljwedemo.entity;
@@ -2267,7 +2333,9 @@ public class UserAuthorityMappingId implements Serializable {
 }
 ```
 
-@tab Kotlin [icon=kotlin]
+</TabItem>
+
+<TabItem value="kotlin" label="Kotlin">
 
 ```kotlin filename="UserAuthorityMappingId.kt"
 package io.github.susimsek.springbootgraphqljwedemo.entity
@@ -2293,12 +2361,15 @@ data class UserAuthorityMappingId(
 }
 ```
 
-:::
+</TabItem>
+
+</Tabs>
 
 UserRepository
 
-:::tabs
-@tab Java [icon=java]
+<Tabs groupId="language">
+
+<TabItem value="java" label="Java">
 
 ```java filename="UserRepository.java"
 package io.github.susimsek.springbootgraphqljwedemo.repository;
@@ -2318,7 +2389,9 @@ public interface UserRepository extends JpaRepository<User, String> {
 }
 ```
 
-@tab Kotlin [icon=kotlin]
+</TabItem>
+
+<TabItem value="kotlin" label="Kotlin">
 
 ```kotlin filename="UserRepository.kt"
 package io.github.susimsek.springbootgraphqljwedemo.repository
@@ -2337,7 +2410,9 @@ interface UserRepository : JpaRepository<User, String> {
 }
 ```
 
-:::
+</TabItem>
+
+</Tabs>
 
 ---
 
@@ -2360,8 +2435,9 @@ These utilities form the foundation for a stateless, JWE‐based authentication 
 
 AuthoritiesConstants
 
-:::tabs
-@tab Java [icon=java]
+<Tabs groupId="language">
+
+<TabItem value="java" label="Java">
 
 ```java filename="AuthoritiesConstants.java"
 
@@ -2378,7 +2454,9 @@ public final class AuthoritiesConstants {
 }
 ```
 
-@tab Kotlin [icon=kotlin]
+</TabItem>
+
+<TabItem value="kotlin" label="Kotlin">
 
 ```kotlin filename="AuthoritiesConstants.kt"
 
@@ -2391,14 +2469,17 @@ object AuthoritiesConstants {
 }
 ```
 
-:::
+</TabItem>
+
+</Tabs>
 
 CookieBearerTokenResolver
 
 Both implementations reject a malformed Bearer header, including a bare `Bearer`, before considering cookies. When query or form token parameters are enabled, an empty or whitespace-only value and multiple values are rejected as invalid requests; an absent parameter remains absent. A valid header or parameter takes precedence over the cookie.
 
-:::tabs
-@tab Java [icon=java]
+<Tabs groupId="language">
+
+<TabItem value="java" label="Java">
 
 ```java filename="CookieBearerTokenResolver.java"
 package io.github.susimsek.springbootgraphqljwedemo.security;
@@ -2502,7 +2583,9 @@ public class CookieBearerTokenResolver implements BearerTokenResolver {
 }
 ```
 
-@tab Kotlin [icon=kotlin]
+</TabItem>
+
+<TabItem value="kotlin" label="Kotlin">
 
 ```kotlin filename="CookieBearerTokenResolver.kt"
 package io.github.susimsek.springbootgraphqljwedemo.security
@@ -2575,12 +2658,15 @@ class CookieBearerTokenResolver : BearerTokenResolver {
 }
 ```
 
-:::
+</TabItem>
+
+</Tabs>
 
 CookieUtils
 
-:::tabs
-@tab Java [icon=java]
+<Tabs groupId="language">
+
+<TabItem value="java" label="Java">
 
 ```java filename="CookieUtils.java"
 package io.github.susimsek.springbootgraphqljwedemo.security;
@@ -2633,7 +2719,9 @@ public class CookieUtils {
 }
 ```
 
-@tab Kotlin [icon=kotlin]
+</TabItem>
+
+<TabItem value="kotlin" label="Kotlin">
 
 ```kotlin filename="CookieUtils.kt"
 package io.github.susimsek.springbootgraphqljwedemo.security
@@ -2676,12 +2764,15 @@ object CookieUtils {
 }
 ```
 
-:::
+</TabItem>
+
+</Tabs>
 
 JweUtil
 
-:::tabs
-@tab Java [icon=java]
+<Tabs groupId="language">
+
+<TabItem value="java" label="Java">
 
 ```java filename="JweUtil.java"
 package io.github.susimsek.springbootgraphqljwedemo.security;
@@ -2758,7 +2849,9 @@ public class JweUtil {
 }
 ```
 
-@tab Kotlin [icon=kotlin]
+</TabItem>
+
+<TabItem value="kotlin" label="Kotlin">
 
 ```kotlin filename="JweUtil.kt"
 package io.github.susimsek.springbootgraphqljwedemo.security
@@ -2830,12 +2923,15 @@ class JweUtil(
 }
 ```
 
-:::
+</TabItem>
+
+</Tabs>
 
 KeyUtils
 
-:::tabs
-@tab Java [icon=java]
+<Tabs groupId="language">
+
+<TabItem value="java" label="Java">
 
 ```java filename="KeyUtils.java"
 package io.github.susimsek.springbootgraphqljwedemo.security;
@@ -2896,7 +2992,9 @@ public class KeyUtils {
 }
 ```
 
-@tab Kotlin [icon=kotlin]
+</TabItem>
+
+<TabItem value="kotlin" label="Kotlin">
 
 ```kotlin filename="KeyUtils.kt"
 package io.github.susimsek.springbootgraphqljwedemo.security
@@ -2956,12 +3054,15 @@ object KeyUtils {
 }
 ```
 
-:::
+</TabItem>
+
+</Tabs>
 
 SecurityUtils
 
-:::tabs
-@tab Java [icon=java]
+<Tabs groupId="language">
+
+<TabItem value="java" label="Java">
 
 ```java filename="SecurityUtils.java"
 package io.github.susimsek.springbootgraphqljwedemo.security;
@@ -3003,7 +3104,9 @@ public class SecurityUtils {
 }
 ```
 
-@tab Kotlin [icon=kotlin]
+</TabItem>
+
+<TabItem value="kotlin" label="Kotlin">
 
 ```kotlin filename="SecurityUtils.kt"
 package io.github.susimsek.springbootgraphqljwedemo.security
@@ -3033,12 +3136,15 @@ object SecurityUtils {
 }
 ```
 
-:::
+</TabItem>
+
+</Tabs>
 
 DomainUserDetailsService
 
-:::tabs
-@tab Java [icon=java]
+<Tabs groupId="language">
+
+<TabItem value="java" label="Java">
 
 ```java filename="DomainUserDetailsService.java"
 package io.github.susimsek.springbootgraphqljwedemo.security;
@@ -3083,7 +3189,9 @@ public class DomainUserDetailsService implements UserDetailsService {
 }
 ```
 
-@tab Kotlin [icon=kotlin]
+</TabItem>
+
+<TabItem value="kotlin" label="Kotlin">
 
 ```kotlin filename="DomainUserDetailsService.kt"
 package io.github.susimsek.springbootgraphqljwedemo.security
@@ -3120,12 +3228,15 @@ class DomainUserDetailsService(
 }
 ```
 
-:::
+</TabItem>
+
+</Tabs>
 
 SpringSecurityAuditorAware
 
-:::tabs
-@tab Java [icon=java]
+<Tabs groupId="language">
+
+<TabItem value="java" label="Java">
 
 ```java filename="SpringSecurityAuditorAware.java"
 package io.github.susimsek.springbootgraphqljwedemo.security;
@@ -3147,7 +3258,9 @@ public class SpringSecurityAuditorAware implements AuditorAware<String> {
 }
 ```
 
-@tab Kotlin [icon=kotlin]
+</TabItem>
+
+<TabItem value="kotlin" label="Kotlin">
 
 ```kotlin filename="SpringSecurityAuditorAware.kt"
 package io.github.susimsek.springbootgraphqljwedemo.security
@@ -3165,12 +3278,15 @@ class SpringSecurityAuditorAware : AuditorAware<String> {
 }
 ```
 
-:::
+</TabItem>
+
+</Tabs>
 
 GraphQlTokenCookieInterceptor
 
-:::tabs
-@tab Java [icon=java]
+<Tabs groupId="language">
+
+<TabItem value="java" label="Java">
 
 ```java filename="GraphQlTokenCookieInterceptor.java"
 package io.github.susimsek.springbootgraphqljwedemo.security;
@@ -3213,7 +3329,9 @@ public class GraphQlTokenCookieInterceptor implements WebGraphQlInterceptor {
 }
 ```
 
-@tab Kotlin [icon=kotlin]
+</TabItem>
+
+<TabItem value="kotlin" label="Kotlin">
 
 ```kotlin filename="GraphQlTokenCookieInterceptor.kt"
 package io.github.susimsek.springbootgraphqljwedemo.security
@@ -3254,12 +3372,15 @@ class GraphQlTokenCookieInterceptor : WebGraphQlInterceptor {
 }
 ```
 
-:::
+</TabItem>
+
+</Tabs>
 
 CookieAuthenticationWebSocketInterceptor
 
-:::tabs
-@tab Java [icon=java]
+<Tabs groupId="language">
+
+<TabItem value="java" label="Java">
 
 ```java filename="CookieAuthenticationWebSocketInterceptor.java"
 package io.github.susimsek.springbootgraphqljwedemo.security;
@@ -3340,7 +3461,9 @@ public class CookieAuthenticationWebSocketInterceptor implements WebSocketGraphQ
 }
 ```
 
-@tab Kotlin [icon=kotlin]
+</TabItem>
+
+<TabItem value="kotlin" label="Kotlin">
 
 ```kotlin filename="CookieAuthenticationWebSocketInterceptor.kt"
 package io.github.susimsek.springbootgraphqljwedemo.security
@@ -3419,7 +3542,9 @@ class CookieAuthenticationWebSocketInterceptor(
 }
 ```
 
-:::
+</TabItem>
+
+</Tabs>
 
 ---
 
@@ -3437,8 +3562,9 @@ These components complete the stateless authentication flow in a GraphQL API usi
 
 AuthController
 
-:::tabs
-@tab Java [icon=java]
+<Tabs groupId="language">
+
+<TabItem value="java" label="Java">
 
 ```java filename="AuthController.java"
 package io.github.susimsek.springbootgraphqljwedemo.controller;
@@ -3493,7 +3619,9 @@ public class AuthController {
 }
 ```
 
-@tab Kotlin [icon=kotlin]
+</TabItem>
+
+<TabItem value="kotlin" label="Kotlin">
 
 ```kotlin filename="AuthController.kt"
 package io.github.susimsek.springbootgraphqljwedemo.controller
@@ -3546,12 +3674,15 @@ class AuthController(
 }
 ```
 
-:::
+</TabItem>
+
+</Tabs>
 
 HelloController
 
-:::tabs
-@tab Java [icon=java]
+<Tabs groupId="language">
+
+<TabItem value="java" label="Java">
 
 ```java filename="HelloController.java"
 package io.github.susimsek.springbootgraphqljwedemo.controller;
@@ -3631,7 +3762,9 @@ public class HelloController {
 }
 ```
 
-@tab Kotlin [icon=kotlin]
+</TabItem>
+
+<TabItem value="kotlin" label="Kotlin">
 
 ```kotlin filename="HelloController.kt"
 package io.github.susimsek.springbootgraphqljwedemo.controller
@@ -3700,12 +3833,15 @@ class HelloController {
 }
 ```
 
-:::
+</TabItem>
+
+</Tabs>
 
 LoginInput
 
-:::tabs
-@tab Java [icon=java]
+<Tabs groupId="language">
+
+<TabItem value="java" label="Java">
 
 ```java filename="LoginInput.java"
 package io.github.susimsek.springbootgraphqljwedemo.dto;
@@ -3716,7 +3852,9 @@ public record LoginInput(
 ) {}
 ```
 
-@tab Kotlin [icon=kotlin]
+</TabItem>
+
+<TabItem value="kotlin" label="Kotlin">
 
 ```kotlin filename="LoginInput.kt"
 package io.github.susimsek.springbootgraphqljwedemo.dto
@@ -3727,12 +3865,15 @@ data class LoginInput(
 )
 ```
 
-:::
+</TabItem>
+
+</Tabs>
 
 GreetInput
 
-:::tabs
-@tab Java [icon=java]
+<Tabs groupId="language">
+
+<TabItem value="java" label="Java">
 
 ```java filename="GreetInput.java"
 package io.github.susimsek.springbootgraphqljwedemo.dto;
@@ -3742,7 +3883,9 @@ public record GreetInput(
 ) {}
 ```
 
-@tab Kotlin [icon=kotlin]
+</TabItem>
+
+<TabItem value="kotlin" label="Kotlin">
 
 ```kotlin filename="GreetInput.kt"
 package io.github.susimsek.springbootgraphqljwedemo.dto
@@ -3752,12 +3895,15 @@ data class GreetInput(
 )
 ```
 
-:::
+</TabItem>
+
+</Tabs>
 
 GreetDTO
 
-:::tabs
-@tab Java [icon=java]
+<Tabs groupId="language">
+
+<TabItem value="java" label="Java">
 
 ```java filename="GreetDTO.java"
 package io.github.susimsek.springbootgraphqljwedemo.dto;
@@ -3770,7 +3916,9 @@ public record GreetDTO(
 ) {}
 ```
 
-@tab Kotlin [icon=kotlin]
+</TabItem>
+
+<TabItem value="kotlin" label="Kotlin">
 
 ```kotlin filename="GreetDTO.kt"
 package io.github.susimsek.springbootgraphqljwedemo.dto
@@ -3783,12 +3931,15 @@ data class GreetDTO(
 )
 ```
 
-:::
+</TabItem>
+
+</Tabs>
 
 TokenDTO
 
-:::tabs
-@tab Java [icon=java]
+<Tabs groupId="language">
+
+<TabItem value="java" label="Java">
 
 ```java filename="TokenDTO.java"
 package io.github.susimsek.springbootgraphqljwedemo.dto;
@@ -3800,7 +3951,9 @@ public record TokenDTO(
 ) {}
 ```
 
-@tab Kotlin [icon=kotlin]
+</TabItem>
+
+<TabItem value="kotlin" label="Kotlin">
 
 ```kotlin filename="TokenDTO.kt"
 package io.github.susimsek.springbootgraphqljwedemo.dto
@@ -3812,7 +3965,9 @@ data class TokenDTO(
 )
 ```
 
-:::
+</TabItem>
+
+</Tabs>
 
 ---
 

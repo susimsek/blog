@@ -24,7 +24,9 @@ This tutorial builds a small cache-aside reader in Node.js. A Redis lease lets o
 
 The reader checks Redis, then tries `SET lock token NX PX leaseMs` on a miss. The winner checks the cache again before calling the source: another caller might have populated it between the first read and lock acquisition. The winner publishes only if its token still owns the lock. Other callers poll with jitter and retry acquisition until their wait budget expires.
 
+:::warning
 The lease is a load-reduction mechanism, not an exactly-once guarantee. If loading takes longer than the lease, another caller can start the same work. Token-checked publishing prevents the old holder from writing after losing ownership on the same Redis primary, but cannot undo side effects in the source. Use a read-only loader and make writes independently safe.
+:::
 
 ## 📋 Prerequisites
 

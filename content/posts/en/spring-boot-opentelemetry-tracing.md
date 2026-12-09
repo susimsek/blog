@@ -27,6 +27,14 @@ A request that crosses service boundaries is difficult to debug when each servic
 
 A trace is the end-to-end record of one operation. Its spans describe work at each boundary: the incoming request to `checkout-api`, the HTTP call it makes, and the request received by `inventory-api`. A shared trace context connects those spans, so the slow or failed part is visible without guessing from timestamps.
 
+```mermaid
+flowchart LR
+  Client[Client] --> Checkout[checkout-api]
+  Checkout -->|HTTP with trace context| Inventory[inventory-api]
+  Checkout -.->|OTLP traces| Jaeger[Jaeger]
+  Inventory -.->|OTLP traces| Jaeger
+```
+
 This example uses Spring Boot 4.2.0's OpenTelemetry starter and OTLP/HTTP. Spring creates the server observations and configures trace propagation for an auto-configured `RestClient.Builder`; the application does not manually create spans or copy `traceparent` headers. The relevant behavior is described in the official [Spring Boot tracing reference](https://docs.spring.io/spring-boot/reference/actuator/tracing.html) and [OpenTelemetry configuration reference](https://docs.spring.io/spring-boot/reference/actuator/observability.html). Boot 4.2.0 is the release used here; when working on another Boot line, check its starter names and tracing properties in that release's reference.
 
 ## 📋 Prerequisites

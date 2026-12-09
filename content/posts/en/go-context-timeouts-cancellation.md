@@ -31,7 +31,7 @@ An incoming server request already has a context. It is canceled when the client
 
 Keep the context as the first function argument and pass it into the request constructor. The function returns promptly with the request error if its caller cancels or its deadline expires.
 
-```go filename="report.go"
+```go filename="report.go" {10-11,16}
 package report
 
 import (
@@ -71,7 +71,7 @@ The function accepts a client instead of creating one per call, so callers can r
 
 The layer that knows the user-facing time budget should create the timeout. Always call the returned cancel function; it releases timer and parent-child context resources even when the request succeeds early.
 
-```go filename="main.go"
+```go filename="main.go" {1-2,5,7}
 ctx, cancel := context.WithTimeout(context.Background(), 2*time.Second)
 defer cancel()
 
@@ -95,7 +95,7 @@ This snippet belongs inside a function that can use `return`; add `context`, `er
 
 Start from `r.Context()` rather than `context.Background()`. The child deadline can be shorter than the caller's remaining time, and cancellation from the caller still propagates to the child.
 
-```go filename="handler.go"
+```go filename="handler.go" {2-3,5,7,11}
 func (h *Handler) ServeReport(w http.ResponseWriter, r *http.Request) {
 	ctx, cancel := context.WithTimeout(r.Context(), 800*time.Millisecond)
 	defer cancel()
@@ -124,7 +124,7 @@ In a real handler, validate the `source` value before using it. Do not turn ever
 
 An `httptest` server can wait for the request context to end. The test below gives the client a short deadline and checks the wrapped error with `errors.Is` rather than comparing error strings.
 
-```go filename="report_test.go"
+```go filename="report_test.go" {14,18-19,21-22}
 package report
 
 import (

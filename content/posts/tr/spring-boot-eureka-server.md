@@ -31,6 +31,9 @@ topics:
     color: 'orange'
 ---
 
+import Tabs from '@theme/Tabs';
+import TabItem from '@theme/TabItem';
+
 Spring Boot Eureka Server, mikroservis mimarisinde servis kaydı ve keşfi sağlayan bir servis kayıt merkezi olarak çalışır. Mikroservislerin kendilerini otomatik olarak kaydetmelerine ve diğer servisleri dinamik olarak keşfetmelerine olanak tanır. Bu kılavuzda, Spring Boot ile Eureka serverın nasıl kurulacağını ve yapılandırılacağını öğreneceksiniz.
 
 ---
@@ -76,8 +79,9 @@ implementation 'org.springframework.cloud:spring-cloud-starter-netflix-eureka-se
 
 ## 🛠️ Adım 2: Eureka Sunucu Uygulamasını Oluşturun
 
-:::tabs
-@tab Java [icon=java]
+<Tabs groupId="language">
+
+<TabItem value="java" label="Java">
 
 ```java filename="EurekaServerApplication.java"
 package com.example.eurekaserver;
@@ -95,7 +99,9 @@ public class EurekaServerApplication {
 }
 ```
 
-@tab Kotlin [icon=kotlin]
+</TabItem>
+
+<TabItem value="kotlin" label="Kotlin">
 
 ```kotlin filename="EurekaServerApplication.kt"
 package com.example.eurekaserver
@@ -113,7 +119,9 @@ fun main(args: Array<String>) {
 }
 ```
 
-:::
+</TabItem>
+
+</Tabs>
 
 ---
 
@@ -198,8 +206,9 @@ eureka:
 
 Bu istemci örneği sunucuya kaydolmayı gösterir. Servisler arası çağrı veya yük dengeleme göstermez; bunlar ayrıca yapılandırılmış bir load-balanced istemci gerektirir. Eureka entegrasyonu için [Spring Cloud Netflix belgelerine](https://docs.spring.io/spring-cloud-netflix/reference/4.3/spring-cloud-netflix.html) bakın.
 
-:::tabs
-@tab Java [icon=java]
+<Tabs groupId="language">
+
+<TabItem value="java" label="Java">
 
 ```java filename="EurekaClientApplication.java"
 package com.example.eurekaclient;
@@ -226,7 +235,9 @@ public class EurekaClientApplication {
 }
 ```
 
-@tab Kotlin [icon=kotlin]
+</TabItem>
+
+<TabItem value="kotlin" label="Kotlin">
 
 ```kotlin filename="EurekaClientApplication.kt"
 package com.example.eurekaclient
@@ -253,7 +264,9 @@ fun main(args: Array<String>) {
 }
 ```
 
-:::
+</TabItem>
+
+</Tabs>
 
 ---
 

@@ -24,7 +24,9 @@ Bu eğitimde Node.js ile küçük bir cache-aside okuyucusu oluşturacağız. Re
 
 Okuyucu Redis'i kontrol eder, kayıt yoksa `SET lock token NX PX leaseMs` ile lease almaya çalışır. Kazanan, kaynağı çağırmadan önce önbelleği tekrar kontrol eder: ilk okuma ile kilidi alma arasında başka bir çağrı değeri yazmış olabilir. Kazanan yalnızca token hâlâ kilidin sahibiyse sonucu yayımlar. Diğer çağrılar rastgele aralıklarla kontrol eder ve bekleme süreleri dolana kadar kilidi yeniden almaya çalışır.
 
+:::warning
 Lease, yük azaltma aracıdır; işlemin tam bir kez çalışacağını garanti etmez. Kaynak okuması lease süresini aşarsa başka bir çağrı aynı işi başlatabilir. Token denetimli yazma, aynı Redis primary üzerinde eski sahibin sahipliği kaybettikten sonra önbelleğe yazmasını engeller; ancak kaynaktaki yan etkileri geri alamaz. Yalnızca okuma yapan bir loader kullanın ve yazma işlemlerini ayrıca güvenli hâle getirin.
+:::
 
 ## 📋 Gereksinimler
 

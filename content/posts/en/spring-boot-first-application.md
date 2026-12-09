@@ -25,6 +25,9 @@ topics:
     color: 'pink'
 ---
 
+import Tabs from '@theme/Tabs';
+import TabItem from '@theme/TabItem';
+
 Spring Boot simplifies the process of building production-ready applications with the Spring Framework. In this guide, we’ll walk through creating your first Spring Boot application step by step.
 
 ---
@@ -76,10 +79,11 @@ You can create your first Spring Boot project in two ways:
 
 Let’s write a simple endpoint to say hello:
 
-:::tabs  
-@tab Java [icon=java]
+<Tabs>
 
-```java filename="DemoApplication.java"
+<TabItem value="java" label="Java">
+
+```java filename="DemoApplication.java" {15-18}
 package com.example.demo;
 
 import org.springframework.boot.SpringApplication;
@@ -101,9 +105,11 @@ public class DemoApplication {
 }
 ```
 
-@tab Kotlin [icon=kotlin]
+</TabItem>
 
-```kotlin filename="DemoApplication.kt"
+<TabItem value="kotlin" label="Kotlin">
+
+```kotlin filename="DemoApplication.kt" {11-14}
 package com.example.demo
 
 import org.springframework.boot.autoconfigure.SpringBootApplication
@@ -126,7 +132,9 @@ fun main(args: Array<String>) {
 
 ```
 
-:::
+</TabItem>
+
+</Tabs>
 
 ---
 

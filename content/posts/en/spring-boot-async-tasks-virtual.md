@@ -28,6 +28,9 @@ topics:
     color: 'orange'
 ---
 
+import Tabs from '@theme/Tabs';
+import TabItem from '@theme/TabItem';
+
 Spring Boot 3.2+ lets you combine the simplicity of `@Async` with JDK 21 virtual threads for ultra-lightweight concurrency. Offload work to isolated virtual threads without complex pool configs.
 
 ---
@@ -100,8 +103,9 @@ The default proxy mode only intercepts calls from another bean. A call from one 
 
 Annotate your main application class in Java or Kotlin:
 
-:::tabs
-@tab Java [icon=java]
+<Tabs groupId="language">
+
+<TabItem value="java" label="Java">
 
 ```java filename="AsyncVirtualApplication.java"
 package com.example.async;
@@ -119,7 +123,9 @@ public class AsyncVirtualApplication {
 }
 ```
 
-@tab Kotlin [icon=kotlin]
+</TabItem>
+
+<TabItem value="kotlin" label="Kotlin">
 
 ```kotlin filename="AsyncVirtualApplication.kt"
 package com.example.async
@@ -137,7 +143,9 @@ fun main(args: Array<String>) {
 }
 ```
 
-:::
+</TabItem>
+
+</Tabs>
 
 ---
 
@@ -145,8 +153,9 @@ fun main(args: Array<String>) {
 
 Create a service with `@Async`. It will run each call on a new virtual thread.
 
-:::tabs
-@tab Java [icon=java]
+<Tabs groupId="language">
+
+<TabItem value="java" label="Java">
 
 ```java filename="AsyncVirtualService.java"
 package com.example.async;
@@ -188,7 +197,9 @@ public class AsyncVirtualService {
 }
 ```
 
-@tab Kotlin [icon=kotlin]
+</TabItem>
+
+<TabItem value="kotlin" label="Kotlin">
 
 ```kotlin filename="AsyncVirtualService.kt"
 package com.example.async
@@ -229,7 +240,9 @@ class AsyncVirtualService {
 }
 ```
 
-:::
+</TabItem>
+
+</Tabs>
 
 ---
 
@@ -237,8 +250,9 @@ class AsyncVirtualService {
 
 Expose endpoints to invoke your async methods:
 
-:::tabs
-@tab Java [icon=java]
+<Tabs groupId="language">
+
+<TabItem value="java" label="Java">
 
 ```java filename="AsyncVirtualController.java"
 package com.example.async;
@@ -271,7 +285,9 @@ public class AsyncVirtualController {
 }
 ```
 
-@tab Kotlin [icon=kotlin]
+</TabItem>
+
+<TabItem value="kotlin" label="Kotlin">
 
 ```kotlin filename="AsyncVirtualController.kt"
 package com.example.async
@@ -299,7 +315,9 @@ class AsyncVirtualController(private val service: AsyncVirtualService) {
 }
 ```
 
-:::
+</TabItem>
+
+</Tabs>
 
 The `/run` response confirms dispatch, not successful completion; configure an `AsyncUncaughtExceptionHandler` or use a future when failures must be observed. The other endpoint returns the future to Spring MVC instead of blocking the request thread with `get()`.
 

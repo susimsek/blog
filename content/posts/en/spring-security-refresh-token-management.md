@@ -27,7 +27,11 @@ Short-lived access tokens limit the lifetime of a stolen credential, but a clien
 
 The application issues a five-minute signed JWT and a random opaque refresh token. It stores only the SHA-256 hash of each refresh token, marks it used on rotation, and retains the record so a replay can revoke the whole family. Each login creates a separate family with a fixed seven-day expiry. Spring Security validates the access JWT on a protected endpoint.
 
-This is a teaching application, not an OAuth authorization server or a production-ready identity system. [RFC 9700 section 4.14](https://www.rfc-editor.org/rfc/rfc9700.html#section-4.14) describes sender-constrained refresh tokens and rotation with replay detection for OAuth public clients. The example demonstrates the latter idea but does not implement the OAuth protocol or all of its requirements.
+:::warning
+This is a teaching application, not an OAuth authorization server or a production-ready identity system. The example does not implement the OAuth protocol or all of its requirements.
+:::
+
+[RFC 9700 section 4.14](https://www.rfc-editor.org/rfc/rfc9700.html#section-4.14) describes sender-constrained refresh tokens and rotation with replay detection for OAuth public clients. The example demonstrates the latter idea.
 
 ## 📋 Prerequisites
 
