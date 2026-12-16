@@ -41,9 +41,173 @@
 <blockquote><p><strong>Uyarı</strong></p><p>Çalıştırıcı, her adaydan önce yapılandırılmış benchmark veritabanını sıfırlar ve başlangıç verileriyle doldurur. Saklamanız gereken veri içermeyen, yalıtılmış bir veritabanı kullanın; paylaşılan veya üretim veritabanını seçmeyin.</p></blockquote>
 <h2>🛠️ Adım 1: Ortak iş yükünü anlayın</h2>
 <p>Adaylar, JWT ile kimlik doğrulama, rol tabanlı yetkilendirme, maliyeti 10 olan BCrypt parola doğrulaması ve aynı PostgreSQL şeması ve başlangıç verileriyle aynı Todo API'yi uyguluyor. Spring; Spring Data JPA, HikariCP, virtual thread ve Caffeine kullanıyor. Go tarafında GORM, <code>database/sql</code>, goroutine ve Ristretto bulunuyor. Havuz sınırları minimum 4, maksimum 32 olarak ayarlanmış olsa da havuzların boş bağlantı davranışları birebir aynı değil.</p>
+<h3>Uygulama standartları</h3>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<table><thead><tr><th>Alan</th><th>Ortak standart</th></tr></thead><tbody><tr><td>API dokümantasyonu</td><td>Springdoc ve Huma ile oluşturulan OpenAPI</td></tr><tr><td>Kimlik doğrulama ve yetkilendirme</td><td>JWT ve rol tabanlı erişim kontrolü (RBAC)</td></tr><tr><td>Parola özeti</td><td>BCrypt, maliyet 10</td></tr><tr><td>Veritabanı ve önbellek</td><td>PostgreSQL ve süreç içinde çalışan bellek içi önbellekler</td></tr><tr><td>Gözlemlenebilirlik</td><td>OTLP üzerinden OpenTelemetry</td></tr><tr><td>Hata yönetimi</td><td><a href="https://www.rfc-editor.org/rfc/rfc9457">RFC 9457</a> Problem Details</td></tr><tr><td>Girdi doğrulama</td><td>Hatalı biçim için HTTP 400; geçersiz alanlar için HTTP 422</td></tr><tr><td>Uluslararasılaştırma</td><td><code>Accept-Language</code> üzerinden İngilizce ve Türkçe</td></tr><tr><td>JSON</td><td><code>camelCase</code>; isteğe bağlı null alanlar hariç tutulur</td></tr><tr><td>Tarih ve saat</td><td>UTC, <a href="https://www.rfc-editor.org/rfc/rfc3339">RFC 3339</a></td></tr><tr><td>Sayfalama</td><td>Sıfırdan başlayan sayfa 0–999; boyut 1–100, varsayılan 20</td></tr></tbody></table>
+<h3>Uygulama teknolojileri</h3>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<table><thead><tr><th>Katman</th><th>Spring Boot JVM</th><th>Spring Boot Native</th><th>Go Fiber</th></tr></thead><tbody><tr><td>Framework</td><td>Spring Boot 4.2.0</td><td>Spring Boot 4.2.0</td><td>Fiber 3.7.0</td></tr><tr><td>Çalışma ortamı</td><td>GraalVM CE JVM, Java 25</td><td>GraalVM CE Native Image</td><td>Go 1.27.5</td></tr><tr><td>HTTP sunucusu</td><td>Tomcat</td><td>Tomcat</td><td>FastHTTP</td></tr><tr><td>Eşzamanlılık</td><td>Virtual thread</td><td>Virtual thread</td><td>Goroutine</td></tr><tr><td>ORM</td><td>Spring Data JPA / Hibernate</td><td>Spring Data JPA / Hibernate</td><td>GORM</td></tr><tr><td>Bağlantı havuzu</td><td>HikariCP</td><td>HikariCP</td><td><code>database/sql</code></td></tr><tr><td>Önbellek</td><td>Caffeine</td><td>Caffeine</td><td>Ristretto</td></tr><tr><td>Telemetri</td><td>OpenTelemetry (OTLP)</td><td>OpenTelemetry (OTLP)</td><td>OpenTelemetry (OTLP)</td></tr><tr><td>Linter</td><td>Checkstyle</td><td>Checkstyle</td><td>GolangCI-Lint</td></tr><tr><td>Kod kalitesi</td><td>SonarCloud</td><td>SonarCloud</td><td>SonarCloud</td></tr></tbody></table>
+<h3>Kullanıcı yolculuğu</h3>
 <p>Başarılı her yolculuk 12 HTTP isteği gönderiyor: giriş, token yenileme, oluşturma, listeleme, iki okuma, PATCH, doğrulama okuması, PUT, bir doğrulama okuması daha, silme ve çıkış. Tekrarlanan okuma önbellek isabeti için fırsat sağlar; tek başına isabet gerçekleştiğini kanıtlamaz. Senaryo girişten hemen sonra token yeniler ve kullanıcı bekleme süresi içermez; bu nedenle kimlik doğrulama ağırlıklı sentetik bir yüktür.</p>
 <h2>🧪 Adım 2: Ölçüm ortamını inceleyin</h2>
-<p>Raporlanan ölçüm Apple M2 Pro, 12 mantıksal CPU, 32 GiB RAM, macOS 26.3, PostgreSQL 19.0 ve k6 2.4.0 ile yapıldı. Uygulamalar, veritabanı, k6 ve gözlemlenebilirlik sistemi aynı makineyi paylaştı. Her aday, container kaynak sınırları olmadan ayrı bir yerel süreç olarak çalıştırıldı.</p>
+<h3>Test ortamı</h3>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<table><thead><tr><th>Özellik</th><th>Değer</th></tr></thead><tbody><tr><td>İşlemci</td><td>Apple M2 Pro, 12 mantıksal CPU</td></tr><tr><td>Bellek</td><td>32 GiB RAM</td></tr><tr><td>İşletim sistemi</td><td>macOS 26.3</td></tr><tr><td>Yük üreticisi</td><td>k6 2.4.0</td></tr><tr><td>Veritabanı</td><td>PostgreSQL 19.0</td></tr><tr><td>Gözlemlenebilirlik</td><td>Grafana OTel LGTM 0.42.0</td></tr></tbody></table>
+<p>Uygulamalar, veritabanı, k6 ve gözlemlenebilirlik sistemi aynı makineyi paylaştı. Her aday, container kaynak sınırları olmadan ayrı bir yerel süreç olarak çalıştırıldı.</p>
 <p>Raporda 20 ve 40 yolculuk/s seviyelerinde aşamalı ön ısıtma ve 60 yolculuk/s seviyesinde 30 saniyelik ısıtma sonrasında 60 yolculuk/s ölçüldü. Her aday üç kez 180 saniye ölçüldü ve adayların sırası turlar arasında değiştirildi. Tamamlanan yolculuk başına 12 istekle hedef yaklaşık 720 HTTP istek/s değerine karşılık gelir. Dokuz ölçümün tamamında başarısız istek, başarısız kontrol ve düşen iterasyon sayısı sıfır olarak raporlandı.</p>
 <p>Gecikme tablosundaki her değer, üç çalışmanın ilgili istatistiğinin medyanıdır. Örneğin p95, birleştirilmiş tüm isteklerden hesaplanan bir yüzdelik değil, üç çalışmanın p95 değerlerinin medyanıdır. CPU ve yerleşik bellek, uygulama süreçlerinden örneklenmiştir; PostgreSQL, k6 ve telemetri sisteminin kaynak kullanımı bu uygulama değerlerine dahil değildir.</p>
 <h3>Saniyede 60 yolculuk sonuçları</h3>

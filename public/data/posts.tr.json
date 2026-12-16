@@ -29,7 +29,7 @@
         "color": "purple"
       }
     ],
-    "readingTimeMin": 4,
+    "readingTimeMin": 5,
     "source": "blog",
     "searchText": "spring boot ve go performans karsilastirmasi spring boot jvm native image ve go fiber uygulamalarini postgresql destekli todo api k6 yolculuklari ve opentelemetry metrikleriyle karsilastirin spring boot go performans"
   },

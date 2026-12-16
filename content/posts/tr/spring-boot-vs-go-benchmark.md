@@ -46,11 +46,55 @@ Her aday, aynı PostgreSQL şeması ve başlangıç verileriyle ayrı olarak ça
 
 Adaylar, JWT ile kimlik doğrulama, rol tabanlı yetkilendirme, maliyeti 10 olan BCrypt parola doğrulaması ve aynı PostgreSQL şeması ve başlangıç verileriyle aynı Todo API'yi uyguluyor. Spring; Spring Data JPA, HikariCP, virtual thread ve Caffeine kullanıyor. Go tarafında GORM, `database/sql`, goroutine ve Ristretto bulunuyor. Havuz sınırları minimum 4, maksimum 32 olarak ayarlanmış olsa da havuzların boş bağlantı davranışları birebir aynı değil.
 
+### Uygulama standartları
+
+| Alan                              | Ortak standart                                                     |
+| --------------------------------- | ------------------------------------------------------------------ |
+| API dokümantasyonu                | Springdoc ve Huma ile oluşturulan OpenAPI                          |
+| Kimlik doğrulama ve yetkilendirme | JWT ve rol tabanlı erişim kontrolü (RBAC)                          |
+| Parola özeti                      | BCrypt, maliyet 10                                                 |
+| Veritabanı ve önbellek            | PostgreSQL ve süreç içinde çalışan bellek içi önbellekler          |
+| Gözlemlenebilirlik                | OTLP üzerinden OpenTelemetry                                       |
+| Hata yönetimi                     | [RFC 9457](https://www.rfc-editor.org/rfc/rfc9457) Problem Details |
+| Girdi doğrulama                   | Hatalı biçim için HTTP 400; geçersiz alanlar için HTTP 422         |
+| Uluslararasılaştırma              | `Accept-Language` üzerinden İngilizce ve Türkçe                    |
+| JSON                              | `camelCase`; isteğe bağlı null alanlar hariç tutulur               |
+| Tarih ve saat                     | UTC, [RFC 3339](https://www.rfc-editor.org/rfc/rfc3339)            |
+| Sayfalama                         | Sıfırdan başlayan sayfa 0–999; boyut 1–100, varsayılan 20          |
+
+### Uygulama teknolojileri
+
+| Katman          | Spring Boot JVM             | Spring Boot Native          | Go Fiber             |
+| --------------- | --------------------------- | --------------------------- | -------------------- |
+| Framework       | Spring Boot 4.2.0           | Spring Boot 4.2.0           | Fiber 3.7.0          |
+| Çalışma ortamı  | GraalVM CE JVM, Java 25     | GraalVM CE Native Image     | Go 1.27.5            |
+| HTTP sunucusu   | Tomcat                      | Tomcat                      | FastHTTP             |
+| Eşzamanlılık    | Virtual thread              | Virtual thread              | Goroutine            |
+| ORM             | Spring Data JPA / Hibernate | Spring Data JPA / Hibernate | GORM                 |
+| Bağlantı havuzu | HikariCP                    | HikariCP                    | `database/sql`       |
+| Önbellek        | Caffeine                    | Caffeine                    | Ristretto            |
+| Telemetri       | OpenTelemetry (OTLP)        | OpenTelemetry (OTLP)        | OpenTelemetry (OTLP) |
+| Linter          | Checkstyle                  | Checkstyle                  | GolangCI-Lint        |
+| Kod kalitesi    | SonarCloud                  | SonarCloud                  | SonarCloud           |
+
+### Kullanıcı yolculuğu
+
 Başarılı her yolculuk 12 HTTP isteği gönderiyor: giriş, token yenileme, oluşturma, listeleme, iki okuma, PATCH, doğrulama okuması, PUT, bir doğrulama okuması daha, silme ve çıkış. Tekrarlanan okuma önbellek isabeti için fırsat sağlar; tek başına isabet gerçekleştiğini kanıtlamaz. Senaryo girişten hemen sonra token yeniler ve kullanıcı bekleme süresi içermez; bu nedenle kimlik doğrulama ağırlıklı sentetik bir yüktür.
 
 ## 🧪 Adım 2: Ölçüm ortamını inceleyin
 
-Raporlanan ölçüm Apple M2 Pro, 12 mantıksal CPU, 32 GiB RAM, macOS 26.3, PostgreSQL 19.0 ve k6 2.4.0 ile yapıldı. Uygulamalar, veritabanı, k6 ve gözlemlenebilirlik sistemi aynı makineyi paylaştı. Her aday, container kaynak sınırları olmadan ayrı bir yerel süreç olarak çalıştırıldı.
+### Test ortamı
+
+| Özellik            | Değer                          |
+| ------------------ | ------------------------------ |
+| İşlemci            | Apple M2 Pro, 12 mantıksal CPU |
+| Bellek             | 32 GiB RAM                     |
+| İşletim sistemi    | macOS 26.3                     |
+| Yük üreticisi      | k6 2.4.0                       |
+| Veritabanı         | PostgreSQL 19.0                |
+| Gözlemlenebilirlik | Grafana OTel LGTM 0.42.0       |
+
+Uygulamalar, veritabanı, k6 ve gözlemlenebilirlik sistemi aynı makineyi paylaştı. Her aday, container kaynak sınırları olmadan ayrı bir yerel süreç olarak çalıştırıldı.
 
 Raporda 20 ve 40 yolculuk/s seviyelerinde aşamalı ön ısıtma ve 60 yolculuk/s seviyesinde 30 saniyelik ısıtma sonrasında 60 yolculuk/s ölçüldü. Her aday üç kez 180 saniye ölçüldü ve adayların sırası turlar arasında değiştirildi. Tamamlanan yolculuk başına 12 istekle hedef yaklaşık 720 HTTP istek/s değerine karşılık gelir. Dokuz ölçümün tamamında başarısız istek, başarısız kontrol ve düşen iterasyon sayısı sıfır olarak raporlandı.
 
