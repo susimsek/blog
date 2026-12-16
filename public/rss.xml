@@ -8,9 +8,9 @@
     <docs>https://www.rssboard.org/rss-specification</docs>
     <generator><![CDATA[Şuayb's Blog RSS Generator]]></generator>
     <ttl>60</ttl>
-    <pubDate>Tue, 08 Dec 2026 00:00:00 GMT</pubDate>
-    <lastBuildDate>Tue, 08 Dec 2026 00:00:00 GMT</lastBuildDate>
-    <atom:updated>2026-12-08T00:00:00.000Z</atom:updated>
+    <pubDate>Wed, 16 Dec 2026 00:00:00 GMT</pubDate>
+    <lastBuildDate>Wed, 16 Dec 2026 00:00:00 GMT</lastBuildDate>
+    <atom:updated>2026-12-16T00:00:00.000Z</atom:updated>
     <language>en-US</language>
     <copyright><![CDATA[© 2026 Şuayb Şimşek. All rights reserved.]]></copyright>
     <image>
@@ -19,6 +19,128 @@
       <link>https://suaybsimsek.com</link>
     </image>
     <atom:link rel="self" type="application/rss+xml" href="https://suaybsimsek.com/rss.xml" />
+    <item>
+      <title><![CDATA[Spring Boot vs Go Benchmark]]></title>
+      <link>https://suaybsimsek.com/posts/spring-boot-vs-go-benchmark</link>
+      <description><![CDATA[Compare Spring Boot JVM, Native Image, and Go Fiber using a PostgreSQL-backed Todo API, k6 journeys, and OpenTelemetry metrics.]]></description>
+      <pubDate>Wed, 16 Dec 2026 00:00:00 GMT</pubDate>
+      <atom:updated>2026-12-16T00:00:00.000Z</atom:updated>
+      <guid isPermaLink="true">https://suaybsimsek.com/posts/spring-boot-vs-go-benchmark</guid>
+      <content:encoded><![CDATA[<p>How do Spring Boot on the JVM, Spring Boot Native Image, and Go Fiber behave under the same application workload? This benchmark compares three implementations of a PostgreSQL-backed Todo API, including authentication, cache operations, and observability. The results are useful for understanding this particular workload, not for declaring a universal winner.</p>
+<h2>🌟 What this benchmark compares</h2>
+<p>Each candidate runs separately against the same PostgreSQL schema and seeded data. The two Spring candidates share Java source code; one runs on the JVM and the other is compiled with GraalVM Native Image. The third uses Go Fiber. k6 generates the workload, while the applications export telemetry to Grafana OTel LGTM.</p>
+<p><img src="/images/posts/spring-boot-vs-go-benchmark/overview.webp" alt="Architecture overview showing k6, the three application candidates, PostgreSQL, and Grafana OTel LGTM"></p>
+<p>The <a href="https://github.com/susimsek/spring-vs-go-benchmark">benchmark repository</a> contains the applications, runner, load scripts, and report. It is private at the time of writing, so the link and reproduction commands require access.</p>
+<h2>📋 Prerequisites</h2>
+<ul>
+<li>Access to the repository and a dedicated PostgreSQL 19 benchmark database on macOS.</li>
+<li>GraalVM Community 25.6.5.1 with Java 25, Maven, Go 1.27.5, k6 2.4.0, Python 3, and <code>curl</code>.</li>
+<li>The local Grafana OTel LGTM service configured as described in the repository's <code>scripts/README.md</code>.</li>
+<li>Familiarity with HTTP latency percentiles, application resource measurements, and synthetic load tests.</li>
+</ul>
+<blockquote><p><strong>Warning</strong></p><p>The runner resets and reseeds the configured benchmark database before each candidate. Use an isolated database containing no data you need to keep; do not point it at a shared or production database.</p></blockquote>
+<h2>🛠️ Step 1: Understand the common workload</h2>
+<p>The candidates implement the same Todo API with JWT authentication, role-based access control, BCrypt password verification at cost 10, and the same PostgreSQL schema and seed data. Spring uses Spring Data JPA, HikariCP, virtual threads, and Caffeine. Go uses GORM, <code>database/sql</code>, goroutines, and Ristretto. Pool limits are configured as 4 minimum and 32 maximum, although the pool implementations do not have identical idle-connection semantics.</p>
+<p>Each successful journey makes 12 HTTP requests: login, refresh, create, list, two reads, PATCH, a verification read, PUT, another verification read, delete, and logout. The repeat read provides an opportunity for a cache hit; it does not prove that a hit occurred. The workload refreshes immediately after login and has no user think time, so it is authentication-heavy synthetic traffic rather than a model of every production application.</p>
+<h2>🧪 Step 2: Read the measurement setup</h2>
+<p>The reported run used an Apple M2 Pro with 12 logical CPUs, 32 GiB RAM, macOS 26.3, PostgreSQL 19.0, and k6 2.4.0. Applications, the database, k6, and the observability stack shared that machine. Each candidate ran as a separate local process, without container resource limits.</p>
+<p>The report measured 60 journeys/s after staged prewarming at 20 and 40 journeys/s and a 30-second warm-up at 60 journeys/s. Each candidate had three 180-second measurements, with the order rotated between rounds. At 12 requests per completed journey, the target corresponds to approximately 720 HTTP requests/s. All nine measurements reported zero failed requests, failed checks, and dropped iterations.</p>
+<p>The latency table uses the median of each statistic across three runs. For example, p95 is the median of three per-run p95 values, not a percentile calculated from all pooled requests. CPU and resident memory are sampled application-process measurements; PostgreSQL, k6, and observability overhead are not included in those application figures.</p>
+<h3>Results at 60 journeys per second</h3>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<table><thead><tr><th>Metric</th><th align="right">Spring Boot JVM</th><th align="right">Spring Boot Native</th><th align="right">Go Fiber</th></tr></thead><tbody><tr><td>HTTP throughput (requests/s)</td><td align="right">719.66</td><td align="right">719.66</td><td align="right">719.79</td></tr><tr><td>HTTP average (ms)</td><td align="right">9.24</td><td align="right">8.69</td><td align="right">5.97</td></tr><tr><td>HTTP p50 (ms)</td><td align="right">1.88</td><td align="right">1.02</td><td align="right">0.62</td></tr><tr><td>HTTP p95 (ms)</td><td align="right">87.79</td><td align="right">89.87</td><td align="right">62.24</td></tr><tr><td>HTTP p99 (ms)</td><td align="right">93.32</td><td align="right">92.96</td><td align="right">62.93</td></tr><tr><td>HTTP errors (%)</td><td align="right">0.00</td><td align="right">0.00</td><td align="right">0.00</td></tr><tr><td>Average application CPU (cores)</td><td align="right">5.91</td><td align="right">5.64</td><td align="right">3.89</td></tr><tr><td>Average application memory (MiB)</td><td align="right">590.2</td><td align="right">270.8</td><td align="right">62.4</td></tr><tr><td>Startup time (ms)</td><td align="right">3,279</td><td align="right">283</td><td align="right">23</td></tr><tr><td>Compressed image download size (MiB)</td><td align="right">135.0</td><td align="right">77.0</td><td align="right">13.8</td></tr></tbody></table>
+<p>Source: the repository's <code>docs/benchmark-results.md</code>, dated December 12, 2026. Image sizes were checked on December 14, 2026, for Linux/amd64 Docker Hub tags. The local load test did not run those images; download size is not unpacked disk usage. Startup was measured separately from load, and the Spring and Go measurements use different lifecycle boundaries, so treat that row as indicative rather than a perfectly equivalent comparison.</p>
+<h3>Interpret the results</h3>
+<p>At the selected rate all three candidates delivered roughly the requested throughput. Go Fiber had the lowest reported overall p95, application CPU, and resident memory in this run; Native Image used less application memory than the JVM candidate. These numbers do not isolate the effect of one language or framework: the implementations also differ in web server, ORM, connection pool, and cache.</p>
+<p>Login is a significant part of the aggregate latency. Its reported p95 was 95.74 ms for JVM, 112.53 ms for Native, and 63.24 ms for Go. A workload with longer sessions and fewer logins can have a different latency distribution. Review per-operation metrics and actual cache hit rates before attributing the difference to one component.</p>
+<blockquote><p><strong>Note</strong></p><p>The shared machine also ran the load generator, database, and telemetry stack. Only this offered rate is reported here; the results establish neither maximum throughput nor the latency your own deployment will achieve. The raw <code>results/</code> directory is not included in the repository.</p></blockquote>
+<h2>▶️ Step 3: Run the default sweep</h2>
+<p>With repository access and the prerequisites configured, run from the checkout root:</p>
+<pre><code class="language-bash">source "$HOME/.sdkman/bin/sdkman-init.sh"
+sdk env
+test -f .env || cp .env.example .env
+./scripts/run-benchmarks.sh
+</code></pre>
+<p>Configure <code>.env</code> for the isolated benchmark database and local telemetry service before starting. The runner checks the existing Homebrew PostgreSQL 19 installation and database, builds local artifacts, resets the fixture between candidates, and waits for readiness. Its default sweep uses 20, 40, and 60 journeys/s, a 30-second warm-up, and three 60-second measurements per rate. Those defaults differ from the 180-second measurements in the reported run above; consult <code>scripts/README.md</code> before attempting a like-for-like repeat.</p>
+<p>Inspect <code>results/&#x3C;timestamp>/runs.tsv</code>, per-run <code>summary.json</code> and <code>run-metadata.json</code>, logs, and CPU/RSS samples. Verify that requests and checks succeeded and that <code>dropped_iterations</code> is zero before comparing latency. The runner leaves PostgreSQL running; its contents remain benchmark fixture data.</p>
+<hr>
+<h2>🏁 Conclusion</h2>
+<p>The comparison shows how deployment model and implementation choices affect this PostgreSQL-backed, authentication-heavy workload at a fixed arrival rate. Use it as a repeatable starting point: vary the workload, isolate the load generator and database when possible, and measure your own latency, resource use, and correctness before choosing a stack.</p>]]></content:encoded>
+      <category><![CDATA[Spring Boot]]></category>
+      <category><![CDATA[Go]]></category>
+      <category><![CDATA[Performance]]></category>
+      <media:thumbnail url="https://suaybsimsek.com/images/spring-boot-vs-go-benchmark-thumbnail.webp" />
+    </item>
     <item>
       <title><![CDATA[Spring Boot Change Data Capture with Debezium]]></title>
       <link>https://suaybsimsek.com/posts/spring-boot-change-data-capture-debezium</link>

@@ -8,9 +8,9 @@
     <docs>https://www.rssboard.org/rss-specification</docs>
     <generator><![CDATA[Şuayb's Blog RSS Generator]]></generator>
     <ttl>60</ttl>
-    <pubDate>Tue, 08 Dec 2026 00:00:00 GMT</pubDate>
-    <lastBuildDate>Tue, 08 Dec 2026 00:00:00 GMT</lastBuildDate>
-    <atom:updated>2026-12-08T00:00:00.000Z</atom:updated>
+    <pubDate>Wed, 16 Dec 2026 00:00:00 GMT</pubDate>
+    <lastBuildDate>Wed, 16 Dec 2026 00:00:00 GMT</lastBuildDate>
+    <atom:updated>2026-12-16T00:00:00.000Z</atom:updated>
     <language>tr-TR</language>
     <copyright><![CDATA[© 2026 Şuayb Şimşek. Tüm hakları saklıdır.]]></copyright>
     <image>
@@ -19,6 +19,128 @@
       <link>https://suaybsimsek.com/tr</link>
     </image>
     <atom:link rel="self" type="application/rss+xml" href="https://suaybsimsek.com/tr/rss.xml" />
+    <item>
+      <title><![CDATA[Spring Boot ve Go Performans Karşılaştırması]]></title>
+      <link>https://suaybsimsek.com/tr/posts/spring-boot-vs-go-benchmark</link>
+      <description><![CDATA[Spring Boot JVM, Native Image ve Go Fiber uygulamalarını PostgreSQL destekli Todo API, k6 yolculukları ve OpenTelemetry metrikleriyle karşılaştırın.]]></description>
+      <pubDate>Wed, 16 Dec 2026 00:00:00 GMT</pubDate>
+      <atom:updated>2026-12-16T00:00:00.000Z</atom:updated>
+      <guid isPermaLink="true">https://suaybsimsek.com/tr/posts/spring-boot-vs-go-benchmark</guid>
+      <content:encoded><![CDATA[<p>Spring Boot JVM, Spring Boot Native Image ve Go Fiber aynı uygulama yükünde nasıl davranıyor? Bu benchmark, kimlik doğrulama, önbellek işlemleri ve gözlemlenebilirlik içeren PostgreSQL destekli üç Todo API uygulamasını karşılaştırıyor. Sonuçlar bu belirli iş yükünü anlamak için yararlı; her ortam için genel bir kazanan belirlemiyor.</p>
+<h2>🌟 Bu benchmark neyi karşılaştırıyor?</h2>
+<p>Her aday, aynı PostgreSQL şeması ve başlangıç verileriyle ayrı olarak çalıştırılıyor. İki Spring adayı aynı Java kaynak kodunu paylaşıyor; biri JVM üzerinde, diğeri GraalVM Native Image ile derlenmiş olarak çalışıyor. Üçüncü aday Go Fiber kullanıyor. Yükü k6 oluştururken uygulamalar telemetriyi Grafana OTel LGTM'ye gönderiyor.</p>
+<p><img src="/images/posts/spring-boot-vs-go-benchmark/overview.webp" alt="k6, üç uygulama adayı, PostgreSQL ve Grafana OTel LGTM içeren benchmark mimarisi"></p>
+<p><a href="https://github.com/susimsek/spring-vs-go-benchmark">Benchmark deposu</a> uygulamaları, çalıştırıcıyı, yük senaryolarını ve raporu içeriyor. Depo yazının hazırlandığı sırada özeldir; bağlantıyı ve yeniden çalıştırma komutlarını kullanmak için erişim gerekir.</p>
+<h2>📋 Gereksinimler</h2>
+<ul>
+<li>Depoya erişim ve macOS üzerinde ayrılmış bir PostgreSQL 19 benchmark veritabanı.</li>
+<li>Java 25 ile GraalVM Community 25.6.5.1, Maven, Go 1.27.5, k6 2.4.0, Python 3 ve <code>curl</code>.</li>
+<li>Depodaki <code>scripts/README.md</code> açıklamalarına göre yapılandırılmış yerel Grafana OTel LGTM servisi.</li>
+<li>HTTP gecikme yüzdelikleri, uygulama kaynak ölçümleri ve sentetik yük testleri hakkında temel bilgi.</li>
+</ul>
+<blockquote><p><strong>Uyarı</strong></p><p>Çalıştırıcı, her adaydan önce yapılandırılmış benchmark veritabanını sıfırlar ve başlangıç verileriyle doldurur. Saklamanız gereken veri içermeyen, yalıtılmış bir veritabanı kullanın; paylaşılan veya üretim veritabanını seçmeyin.</p></blockquote>
+<h2>🛠️ Adım 1: Ortak iş yükünü anlayın</h2>
+<p>Adaylar, JWT ile kimlik doğrulama, rol tabanlı yetkilendirme, maliyeti 10 olan BCrypt parola doğrulaması ve aynı PostgreSQL şeması ve başlangıç verileriyle aynı Todo API'yi uyguluyor. Spring; Spring Data JPA, HikariCP, virtual thread ve Caffeine kullanıyor. Go tarafında GORM, <code>database/sql</code>, goroutine ve Ristretto bulunuyor. Havuz sınırları minimum 4, maksimum 32 olarak ayarlanmış olsa da havuzların boş bağlantı davranışları birebir aynı değil.</p>
+<p>Başarılı her yolculuk 12 HTTP isteği gönderiyor: giriş, token yenileme, oluşturma, listeleme, iki okuma, PATCH, doğrulama okuması, PUT, bir doğrulama okuması daha, silme ve çıkış. Tekrarlanan okuma önbellek isabeti için fırsat sağlar; tek başına isabet gerçekleştiğini kanıtlamaz. Senaryo girişten hemen sonra token yeniler ve kullanıcı bekleme süresi içermez; bu nedenle kimlik doğrulama ağırlıklı sentetik bir yüktür.</p>
+<h2>🧪 Adım 2: Ölçüm ortamını inceleyin</h2>
+<p>Raporlanan ölçüm Apple M2 Pro, 12 mantıksal CPU, 32 GiB RAM, macOS 26.3, PostgreSQL 19.0 ve k6 2.4.0 ile yapıldı. Uygulamalar, veritabanı, k6 ve gözlemlenebilirlik sistemi aynı makineyi paylaştı. Her aday, container kaynak sınırları olmadan ayrı bir yerel süreç olarak çalıştırıldı.</p>
+<p>Raporda 20 ve 40 yolculuk/s seviyelerinde aşamalı ön ısıtma ve 60 yolculuk/s seviyesinde 30 saniyelik ısıtma sonrasında 60 yolculuk/s ölçüldü. Her aday üç kez 180 saniye ölçüldü ve adayların sırası turlar arasında değiştirildi. Tamamlanan yolculuk başına 12 istekle hedef yaklaşık 720 HTTP istek/s değerine karşılık gelir. Dokuz ölçümün tamamında başarısız istek, başarısız kontrol ve düşen iterasyon sayısı sıfır olarak raporlandı.</p>
+<p>Gecikme tablosundaki her değer, üç çalışmanın ilgili istatistiğinin medyanıdır. Örneğin p95, birleştirilmiş tüm isteklerden hesaplanan bir yüzdelik değil, üç çalışmanın p95 değerlerinin medyanıdır. CPU ve yerleşik bellek, uygulama süreçlerinden örneklenmiştir; PostgreSQL, k6 ve telemetri sisteminin kaynak kullanımı bu uygulama değerlerine dahil değildir.</p>
+<h3>Saniyede 60 yolculuk sonuçları</h3>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<table><thead><tr><th>Metrik</th><th align="right">Spring Boot JVM</th><th align="right">Spring Boot Native</th><th align="right">Go Fiber</th></tr></thead><tbody><tr><td>HTTP işlem hacmi (istek/s)</td><td align="right">719.66</td><td align="right">719.66</td><td align="right">719.79</td></tr><tr><td>HTTP ortalaması (ms)</td><td align="right">9.24</td><td align="right">8.69</td><td align="right">5.97</td></tr><tr><td>HTTP p50 (ms)</td><td align="right">1.88</td><td align="right">1.02</td><td align="right">0.62</td></tr><tr><td>HTTP p95 (ms)</td><td align="right">87.79</td><td align="right">89.87</td><td align="right">62.24</td></tr><tr><td>HTTP p99 (ms)</td><td align="right">93.32</td><td align="right">92.96</td><td align="right">62.93</td></tr><tr><td>HTTP hataları (%)</td><td align="right">0.00</td><td align="right">0.00</td><td align="right">0.00</td></tr><tr><td>Ortalama uygulama CPU kullanımı (çekirdek)</td><td align="right">5.91</td><td align="right">5.64</td><td align="right">3.89</td></tr><tr><td>Ortalama uygulama belleği (MiB)</td><td align="right">590.2</td><td align="right">270.8</td><td align="right">62.4</td></tr><tr><td>Başlangıç süresi (ms)</td><td align="right">3,279</td><td align="right">283</td><td align="right">23</td></tr><tr><td>Sıkıştırılmış imaj indirme boyutu (MiB)</td><td align="right">135.0</td><td align="right">77.0</td><td align="right">13.8</td></tr></tbody></table>
+<p>Kaynak: depodaki 12 Aralık 2026 tarihli <code>docs/benchmark-results.md</code> raporu. İmaj boyutları Linux/amd64 Docker Hub etiketleri için 14 Aralık 2026'da kontrol edildi. Yerel yük testinde bu imajlar kullanılmadı; indirme boyutu, açılmış disk kullanımıyla aynı değildir. Başlangıç süresi yük testinden ayrı ölçüldü ve Spring ile Go farklı yaşam döngüsü sınırlarını kullanıyor; bu satırı birebir eşdeğer bir karşılaştırma olarak değerlendirmeyin.</p>
+<h3>Sonuçları yorumlayın</h3>
+<p>Seçilen hızda üç aday da istenen işlem hacmine yaklaşık olarak ulaştı. Bu çalışmada Go Fiber en düşük toplam p95, uygulama CPU ve yerleşik bellek değerlerini gösterdi; Native Image ise JVM adayından daha az uygulama belleği kullandı. Değerler yalnızca dil veya framework farkını ayırmaz: web sunucusu, ORM, bağlantı havuzu ve önbellek uygulamaları da farklıdır.</p>
+<p>Giriş işlemi toplam gecikmenin önemli bir bölümünü oluşturuyor. Raporlanan giriş p95 değerleri JVM için 95.74 ms, Native için 112.53 ms ve Go için 63.24 ms. Daha uzun oturumlar ve daha seyrek girişler içeren bir iş yükünün gecikme dağılımı farklı olabilir. Farkı tek bir bileşene bağlamadan önce işlem bazlı metrikleri ve gerçek önbellek isabet oranlarını inceleyin.</p>
+<blockquote><p><strong>Not</strong></p><p>Aynı makine yük üreticisini, veritabanını ve telemetri sistemini de çalıştırdı. Burada yalnızca seçilen yük raporlanıyor; sonuçlar maksimum işlem hacmini veya başka bir ortamda elde edilecek gecikmeyi kanıtlamaz. Ham <code>results/</code> dizini depoda bulunmuyor.</p></blockquote>
+<h2>▶️ Adım 3: Varsayılan testi çalıştırın</h2>
+<p>Depoya erişiminiz ve gereksinimleriniz hazırsa proje kök dizininde çalıştırın:</p>
+<pre><code class="language-bash">source "$HOME/.sdkman/bin/sdkman-init.sh"
+sdk env
+test -f .env || cp .env.example .env
+./scripts/run-benchmarks.sh
+</code></pre>
+<p>Başlamadan önce <code>.env</code> dosyasını yalıtılmış benchmark veritabanı ve yerel telemetri servisi için yapılandırın. Çalıştırıcı mevcut Homebrew PostgreSQL 19 kurulumunu ve veritabanını kontrol eder, yerel çalıştırılabilir dosyaları derler, adaylar arasında başlangıç verilerini sıfırlar ve hazır olma kontrolünü bekler. Varsayılan test 20, 40 ve 60 yolculuk/s seviyelerini, 30 saniye ısıtmayı ve her seviyede üç adet 60 saniyelik ölçümü kullanır. Bu varsayılanlar yukarıdaki raporun 180 saniyelik ölçümlerinden farklıdır; aynı koşulları tekrarlamadan önce <code>scripts/README.md</code> dosyasını inceleyin.</p>
+<p><code>results/&#x3C;timestamp>/runs.tsv</code>, her çalışmanın <code>summary.json</code> ve <code>run-metadata.json</code> dosyalarını, günlükleri ve CPU/RSS örneklerini inceleyin. Gecikmeleri karşılaştırmadan önce istek ve kontrollerin başarılı olduğunu, <code>dropped_iterations</code> değerinin sıfır olduğunu doğrulayın. Çalıştırıcı PostgreSQL'i açık bırakır; veritabanında benchmark başlangıç verileri kalır.</p>
+<hr>
+<h2>🏁 Sonuç</h2>
+<p>Bu karşılaştırma, sabit bir geliş hızında PostgreSQL destekli ve kimlik doğrulama ağırlıklı bir iş yükünün dağıtım modeli ve uygulama tercihlerinden nasıl etkilendiğini gösteriyor. Bunu tekrarlanabilir bir başlangıç olarak kullanın: iş yükünü değiştirin, mümkünse yük üreticisi ve veritabanını ayırın, teknoloji seçmeden önce kendi gecikme, kaynak kullanımı ve doğruluk ölçümlerinizi yapın.</p>]]></content:encoded>
+      <category><![CDATA[Spring Boot]]></category>
+      <category><![CDATA[Go]]></category>
+      <category><![CDATA[Performans]]></category>
+      <media:thumbnail url="https://suaybsimsek.com/images/spring-boot-vs-go-benchmark-thumbnail.webp" />
+    </item>
     <item>
       <title><![CDATA[Spring Boot ile Debezium Change Data Capture]]></title>
       <link>https://suaybsimsek.com/tr/posts/spring-boot-change-data-capture-debezium</link>

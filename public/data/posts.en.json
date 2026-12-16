@@ -1,5 +1,39 @@
 [
   {
+    "id": "spring-boot-vs-go-benchmark",
+    "title": "Spring Boot vs Go Benchmark",
+    "publishedDate": "2026-12-16",
+    "updatedDate": "2026-12-16",
+    "category": {
+      "id": "programming",
+      "name": "Programming",
+      "color": "blue",
+      "icon": "code"
+    },
+    "summary": "Compare Spring Boot JVM, Native Image, and Go Fiber using a PostgreSQL-backed Todo API, k6 journeys, and OpenTelemetry metrics.",
+    "thumbnail": "/images/spring-boot-vs-go-benchmark-thumbnail.webp",
+    "topics": [
+      {
+        "id": "spring-boot",
+        "name": "Spring Boot",
+        "color": "green"
+      },
+      {
+        "id": "go",
+        "name": "Go",
+        "color": "brown"
+      },
+      {
+        "id": "performance",
+        "name": "Performance",
+        "color": "purple"
+      }
+    ],
+    "readingTimeMin": 4,
+    "source": "blog",
+    "searchText": "spring boot vs go benchmark compare spring boot jvm native image and go fiber using a postgresql backed todo api k6 journeys and opentelemetry metrics spring boot go performance"
+  },
+  {
     "id": "spring-boot-change-data-capture-debezium",
     "title": "Spring Boot Change Data Capture with Debezium",
     "publishedDate": "2026-12-08",
