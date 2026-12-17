@@ -229,7 +229,9 @@ forge test
 
 ## 🛠️ Adım 5: İmzayı Gerçek Eyleme Bağlayın
 
+:::warning
 Örnek imza sahibini doğrular ve nonce tüketir; bir faturayı onaylamaz. Geçerli imzayı ele geçiren herhangi biri herkese açık doğrulayıcıyı önce çağırıp nonce'u tüketebilir; böylece aynı imzaya dayanan ayrı bir sonraki eylem engellenebilir. Bu deseni gerçek bir eylemde kullanmadan önce varlık, tutar, alıcı ve gerekiyorsa relayer kısıtı gibi yetkiyi etkileyen tüm alanları typed struct'a ekleyin. Doğrulamayı ve nonce tüketimini yetkili eylemin iç parçası yapın ve durum değişikliğini aynı transaction içinde atomik olarak gerçekleştirin.
+:::
 
 İmza baytlarını benzersiz istek kimliği olarak kullanmayın. Tekrarı nonce önler, son kullanma zamanı yetkinin ne kadar geçerli olacağını sınırlar, EIP-712 domain'i ise contract ve ağı ayırır. Yanlış imzalayan, değiştirilmiş alan, süresi dolmuş imza, nonce tekrarı ve gerçek eylem için test ekleyin.
 

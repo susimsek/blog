@@ -136,7 +136,8 @@ Alternatif değer, gösterim için başarısız bir sorguyu sıfıra dönüştü
 
 ## 🧪 Adım 3: Zaman Aşımı ve Kaynak Sınırlarını Anlama
 
-Bekleyen future normal olarak hiç tamamlanmadığı için `orTimeout`, sürenin sonunda aynı future'ı istisnayla tamamlar. `CompletableFuture` üzerinde zaman aşımı veya `cancel(true)`, alttaki işin duracağını ya da iş parçacığının kesileceğini **garanti etmez**. Gerçek HTTP istemcisinde, veritabanı sürücüsünde veya diğer işlemde de zaman aşımı ve iptali yapılandırın; iş durana kadar executor'ı açık tutun. `allOf`, bir giriş başarısız olduğunda bile tüm girişleri bekler ve diğerlerini otomatik iptal etmez.
+> [!WARNING]
+> Bekleyen future normal olarak hiç tamamlanmadığı için `orTimeout`, sürenin sonunda aynı future'ı istisnayla tamamlar. `CompletableFuture` üzerinde zaman aşımı veya `cancel(true)`, alttaki işin duracağını ya da iş parçacığının kesileceğini **garanti etmez**. Gerçek HTTP istemcisinde, veritabanı sürücüsünde veya diğer işlemde de zaman aşımı ve iptali yapılandırın; iş durana kadar executor'ı açık tutun. `allOf`, bir giriş başarısız olduğunda bile tüm girişleri bekler ve diğerlerini otomatik iptal etmez.
 
 Örnek kendi executor'ına sahiptir; `finally` içinde kapatır, tamamlanmasını bekler ve gerekirse kesinti ister. Kesinti iş birliğine bağlıdır: kod ve harici istemciler buna yanıt vermelidir. Paylaşılan bir uygulama executor'ını ise uygulama kapanırken sahibi kapatmalıdır. Açık bir executor verilmediğinde async metotlar genellikle ortak fork-join havuzunu kullanır; async olmayan devam işlemleri tamamlayan iş parçacığında veya başka bir çağıranda çalışabilir. Bloklayan işler için uygun bir executor kullanın, iş parçacıklarını ve kuyruğu bağımlı sistemlerin kapasitesine göre boyutlandırın ve yük altında iş gönderirken `RejectedExecutionException` hatasını yönetin.
 

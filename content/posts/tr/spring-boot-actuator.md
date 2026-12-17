@@ -88,7 +88,11 @@ implementation 'org.springframework.boot:spring-boot-starter-security'
 
 ## 🛠️ Adım 2: Actuator Endpointlerini Etkinleştirin
 
-Seçilen endpoint'leri `application.properties` içinde HTTP üzerinden erişime açın. Erişime açmak tek başına güvenlik sağlamaz; aşağıdaki yapılandırma yönetici yetkisi gerektirir.
+Seçilen endpoint'leri `application.properties` içinde HTTP üzerinden erişime açın.
+
+:::warning
+Erişime açmak tek başına güvenlik sağlamaz; aşağıdaki yapılandırma yönetici yetkisi gerektirir.
+:::
 
 ### Örnek Konfigürasyon:
 

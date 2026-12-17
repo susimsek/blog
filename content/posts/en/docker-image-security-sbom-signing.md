@@ -30,6 +30,14 @@ An SBOM (software bill of materials) is an inventory of software components. Bui
 
 The flow below builds once, pushes to GitHub Container Registry (GHCR), signs the digest returned by the build action, then verifies that digest against an exact workflow identity and issuer. Deployment systems should consume that same digest rather than resolving a tag again.
 
+```mermaid
+flowchart LR
+  Build[Build and push] --> Digest[Image digest]
+  Digest --> Sign[Sign digest]
+  Sign --> Verify[Verify identity and issuer]
+  Verify --> Deploy[Deploy verified digest]
+```
+
 ## 📋 Prerequisites
 
 - A Dockerfile and build context that produce the image you intend to publish. Review its base-image references, package installation, and build stages before automating the release.

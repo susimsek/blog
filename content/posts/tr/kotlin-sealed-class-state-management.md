@@ -33,7 +33,7 @@ Bu yaklaşım, bir değerin bilinen seçeneklerden tam olarak biri olması gerek
 
 `InventoryState.kt` dosyasını oluşturun. Sealed class, doğrudan alt sınıflarını aynı paket ve modülle sınırlar. Ek veri taşımayan durumlar için `object`, duruma özgü değerler için `data class` kullanılır.
 
-```kotlin filename="InventoryState.kt"
+```kotlin filename="InventoryState.kt" {8-13}
 sealed class InventoryState {
     object Idle : InventoryState()
     object Loading : InventoryState()

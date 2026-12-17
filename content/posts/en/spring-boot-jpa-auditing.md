@@ -128,7 +128,11 @@ fun main(args: Array<String>) {
 
 ## 🛠️ Step 3: Create AuditorAware Bean
 
-This bean tells the auditing infrastructure which auditor to record. The fixed name below is for a local demonstration; it does not read or authenticate the current user. A real application needs an authenticated principal or explicit system identity; see the [Spring Data auditing reference](https://docs.spring.io/spring-data/jpa/reference/auditing.html).
+This bean tells the auditing infrastructure which auditor to record.
+
+:::warning
+The fixed name below is for a local demonstration; it does not read or authenticate the current user. A real application needs an authenticated principal or explicit system identity; see the [Spring Data auditing reference](https://docs.spring.io/spring-data/jpa/reference/auditing.html).
+:::
 
 <Tabs groupId="language">
 

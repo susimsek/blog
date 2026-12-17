@@ -1190,7 +1190,8 @@ rm -r docker-cache-demo
 <li>A shell and an empty working directory. No AWS account or credentials are needed for the mock test.</li>
 </ul>
 <h2>🛠️ Step 1: Define the Configuration</h2>
-<p>Create a new directory, enter it, and save the following as <code>main.tf</code>. The sample ARNs are syntactically valid placeholders, not real resources. Do not run <code>terraform apply</code> against AWS with them.</p>
+<p>Create a new directory, enter it, and save the following as <code>main.tf</code>.</p>
+<blockquote><p><strong>Warning</strong></p><p>The sample ARNs are syntactically valid placeholders, not real resources. Do not run <code>terraform apply</code> against AWS with them.</p></blockquote>
 <pre><code class="language-hcl">terraform {
   required_version = ">= 1.7.0"
 
@@ -2067,10 +2068,13 @@ go run ./app
 <p>Workspace membership trusts local source code; it is not a dependency sandbox. Review local changes and third-party dependencies before running them, keep credentials out of the example, and use your organization's proxy and private-module policies for real dependencies. This example does not configure private repositories or authentication.</p>
 <h2>🛠️ Step 5: Clean Up</h2>
 <p>From inside <code>go-workspace-demo</code>, return to its parent and remove only this disposable directory:</p>
+<blockquote>
+<p>[!WARNING]
+Check your current directory and the target before running the removal command. This does not clear Go's shared module or build caches.</p>
+</blockquote>
 <pre><code class="language-bash">cd ..
 rm -rf go-workspace-demo
 </code></pre>
-<p>Check your current directory and the target before running the removal command. This does not clear Go's shared module or build caches.</p>
 <hr>
 <h2>🏁 Conclusion</h2>
 <p>You created and tested two modules together with a workspace, then exposed why an unpublished dependency cannot stand alone. A real release still needs published versions and independent module checks.</p>]]></content:encoded>
@@ -2087,7 +2091,7 @@ rm -rf go-workspace-demo
       <content:encoded><![CDATA[<p>When capacity is scarce, a pending Pod may need to run before less important work. Kubernetes priority influences scheduling order and can allow the scheduler to remove lower-priority Pods to make room.</p>
 <h2>🌟 What You Will Learn</h2>
 <p>You will create two PriorityClasses and observe a higher-priority Pod displace a lower-priority Pod in a disposable, single-node cluster. Priority is an ordering mechanism, not reserved capacity or a guarantee that a Pod will run.</p>
-<p>Preemption terminates victim Pods and can interrupt requests or lose unfinished work. A PodDisruptionBudget (PDB) is only best effort during preemption: the scheduler tries to avoid violating it, but may still choose victims protected by one. Do not run this experiment on an existing cluster, especially a shared or production cluster.</p>
+<blockquote><p><strong>Warning</strong></p><p>Preemption terminates victim Pods and can interrupt requests or lose unfinished work. A PodDisruptionBudget (PDB) is only best effort during preemption: the scheduler tries to avoid violating it, but may still choose victims protected by one. Do not run this experiment on an existing cluster, especially a shared or production cluster.</p></blockquote>
 <h2>📋 Prerequisites</h2>
 <ul>
 <li>A machine with a running Docker engine, at least 2 CPUs and 4 GB of available memory, and permission to download container images.</li>
@@ -2203,6 +2207,10 @@ unset KIND_EXPERIMENTAL_PROVIDER
 <h2>🌟 Overview</h2>
 <p>We will start PostgreSQL, wait for its health check, run an idempotent schema step, and then start a worker that queries the table. The worker retries when the database becomes unavailable. All three services use the official PostgreSQL image, so there is no application build or host database installation.</p>
 <p>Compose provides three useful dependency conditions: <code>service_started</code> waits for the container to start, <code>service_healthy</code> waits for a passing health check, and <code>service_completed_successfully</code> waits for a one-shot service to exit with code zero. See Docker's <a href="https://docs.docker.com/compose/how-tos/startup-order/">startup order documentation</a>.</p>
+<pre><code class="language-mermaid">flowchart LR
+  DB[PostgreSQL] -->|healthy| Migrate[Schema step]
+  Migrate -->|completed successfully| Worker[Worker]
+</code></pre>
 <h2>📋 Prerequisites</h2>
 <ul>
 <li>Docker Engine or Docker Desktop running with the Docker Compose plugin and access to pull <code>postgres:17-alpine</code>.</li>
@@ -3184,7 +3192,10 @@ All checks passed
 </code></pre>
 <p>The fallback deliberately converts a failed lookup to zero for demonstration. In a real inventory system, an unknown stock count is not necessarily zero: preserve the error or return an explicit unavailable status when that distinction matters. <code>exceptionally</code> sees exceptional completion, including cancellation; do not hide errors without logging or a deliberate recovery policy.</p>
 <h2>🧪 Step 3: Understand Timeouts and Resource Limits</h2>
-<p>The pending future never completes normally, so <code>orTimeout</code> completes that same future exceptionally after the deadline. A timeout or <code>cancel(true)</code> on a <code>CompletableFuture</code> does <strong>not</strong> guarantee that underlying work stops or that its thread is interrupted. Configure timeouts and cancellation on the actual HTTP client, database driver, or other operation as well; keep the executor alive until work has stopped. <code>allOf</code> waits for all inputs even when one fails and does not cancel siblings automatically.</p>
+<blockquote>
+<p>[!WARNING]
+The pending future never completes normally, so <code>orTimeout</code> completes that same future exceptionally after the deadline. A timeout or <code>cancel(true)</code> on a <code>CompletableFuture</code> does <strong>not</strong> guarantee that underlying work stops or that its thread is interrupted. Configure timeouts and cancellation on the actual HTTP client, database driver, or other operation as well; keep the executor alive until work has stopped. <code>allOf</code> waits for all inputs even when one fails and does not cancel siblings automatically.</p>
+</blockquote>
 <p>The example owns its executor and shuts it down in <code>finally</code>, waits for completion, and requests interruption if needed. Interruption is cooperative: code and external clients must respond to it. A shared application executor should instead be shut down by its owner during application shutdown. Without an explicit executor, async methods generally use the common fork-join pool; non-async continuations may run on the completing thread or another caller. Use a suitable executor for blocking work, size its threads and queue against downstream capacity, and handle <code>RejectedExecutionException</code> at submission under load.</p>
 <p>For real inputs, validate identifiers and impose request and concurrency limits. Keep credentials out of source and logs, use authenticated encrypted connections, and avoid exposing internal exception details to callers. Do not infer a speedup from this small in-memory sample; measure representative workloads and downstream limits before choosing a pool size.</p>
 <p>Remove the demo files when finished:</p>
@@ -3252,7 +3263,11 @@ All checks passed
 </code></pre>
 <p>PDFBox and its transitive dependencies are resolved by Maven. See the <a href="https://pdfbox.apache.org/3.0/getting-started.html">PDFBox getting-started guide</a> and <a href="https://www.mojohaus.org/exec-maven-plugin/usage.html">Exec Maven Plugin usage</a> for their configuration.</p>
 <h2>🛠️ Step 2: Write and Verify the Report</h2>
-<p>Create <code>src/main/java/example/PdfReport.java</code> with the complete program below. The input font is supplied as an argument; the output is the fixed path <code>report.pdf</code> in the working directory. <strong>An existing <code>report.pdf</code> will be overwritten.</strong></p>
+<p>Create <code>src/main/java/example/PdfReport.java</code> with the complete program below. The input font is supplied as an argument; the output is the fixed path <code>report.pdf</code> in the working directory.</p>
+<blockquote>
+<p>[!WARNING]
+An existing <code>report.pdf</code> will be overwritten.</p>
+</blockquote>
 <pre><code class="language-java">package example;
 
 import java.io.IOException;
@@ -3371,7 +3386,7 @@ public class PdfReport {
 <li>A free local port <code>9092</code> and no existing container named <code>kafka-ordering-demo</code>.</li>
 <li>Basic familiarity with topics, producers, and consumers. All Kafka tools in this exercise run inside the container; no local Java installation or application dependencies are required.</li>
 </ul>
-<p>This is an isolated, disposable, single-broker lab. Its plaintext listener has no authentication or encryption; the port is bound to loopback. Do not expose it to a network or use real customer data. The single replica provides no broker-failure tolerance.</p>
+<blockquote><p><strong>Warning</strong></p><p>This is an isolated, disposable, single-broker lab. Its plaintext listener has no authentication or encryption; the port is bound to loopback. Do not expose it to a network or use real customer data. The single replica provides no broker-failure tolerance.</p></blockquote>
 <h2>▶️ Step 1: Start a Broker and Create a Topic</h2>
 <p>Start the <a href="https://kafka.apache.org/quickstart/">official Kafka image</a> and wait until the topic command succeeds. Initial startup may take a little time; inspect <code>docker logs kafka-ordering-demo</code> if it does not become ready.</p>
 <pre><code class="language-bash">docker run -d --name kafka-ordering-demo \
@@ -3517,7 +3532,10 @@ fun main() {
 <h2>🛠️ Step 2: Choose the Error Boundary</h2>
 <p>The <code>try</code> block either produces <code>Result.success(value)</code> or one of the <code>Result.failure(error)</code> values. <code>toIntOrNull()</code> avoids throwing for malformed or overflowing numbers; <code>require</code> makes missing, malformed, and out-of-range values the same validation failure. <code>IOException</code> remains distinguishable, and the original exception remains available through <code>exceptionOrNull()</code> or <code>getOrThrow()</code>.</p>
 <p><code>map</code> transforms a success and passes an existing failure through unchanged. If its transformation throws, that exception escapes; <code>mapCatching</code> instead captures a thrown <code>Throwable</code> as a failure. <code>fold</code> selects the success or failure branch and returns the branch's value; exceptions thrown by those branches propagate. The sample's final <code>else</code> rethrows unexpected failures rather than pretending they are bad input. See the <a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-result/"><code>Result</code> API</a>.</p>
-<p><code>runCatching { ... }</code> is convenient at a deliberate boundary, but it catches every <code>Throwable</code>, including serious JVM errors and coroutine cancellation. Do not wrap arbitrary suspending work with it without preserving cancellation: catch <code>CancellationException</code> and rethrow it before handling expected exceptions. In coroutines, cancellation is control flow, not an ordinary business failure; see <a href="https://kotlinlang.org/docs/cancellation-and-timeouts.html">cancellation and timeouts</a>. This synchronous example catches only the expected exceptions instead.</p>
+<blockquote>
+<p>[!WARNING]
+<code>runCatching { ... }</code> is convenient at a deliberate boundary, but it catches every <code>Throwable</code>, including serious JVM errors and coroutine cancellation. Do not wrap arbitrary suspending work with it without preserving cancellation: catch <code>CancellationException</code> and rethrow it before handling expected exceptions. In coroutines, cancellation is control flow, not an ordinary business failure; see <a href="https://kotlinlang.org/docs/cancellation-and-timeouts.html">cancellation and timeouts</a>. This synchronous example catches only the expected exceptions instead.</p>
+</blockquote>
 <p>For ordinary user input, a nullable return or a sealed domain error may communicate the contract better than exceptions. Use <code>getOrThrow()</code> when the caller intentionally wants to propagate a failure; use <code>getOrNull()</code> only when discarding the failure reason is acceptable. Avoid logging raw file contents, paths, credentials, or exception details to users. Record diagnostic details only in access-controlled logs with suitable redaction.</p>
 <h2>🧪 Step 3: Compile and Verify</h2>
 <p>From the directory containing <code>Percentage.kt</code>, compile and run the executable JAR:</p>
@@ -4350,7 +4368,7 @@ npm run dev
 <li>Free loopback ports <code>16379</code> for Redis and <code>3000</code> for the API. Run the example in a new disposable directory.</li>
 <li>Basic JavaScript and HTTP knowledge. The example pins <a href="https://github.com/redis/node-redis">node-redis</a> to <code>6.4.0</code> and uses one standalone Redis primary.</li>
 </ul>
-<p>The local Redis instance has no authentication or TLS. Bind it to loopback and never expose it to a network. Its data is disposable.</p>
+<blockquote><p><strong>Warning</strong></p><p>The local Redis instance has no authentication or TLS. Bind it to loopback and never expose it to a network. Its data is disposable.</p></blockquote>
 <h2>🛠️ Step 1: Prepare Redis and the Project</h2>
 <p>In one terminal, start a disposable Redis instance:</p>
 <pre><code class="language-bash">redis-server --bind 127.0.0.1 --port 16379 --save '' --appendonly no
@@ -7857,6 +7875,13 @@ rm -i pvc-recovery-lab.tar
       <content:encoded><![CDATA[<p>A request that works from your laptop can still fail between Pods. Instead of changing DNS, a Service, and a NetworkPolicy at once, test each hop from the actual client and compare the results.</p>
 <h2>🌟 What We Will Trace</h2>
 <p>We will run an HTTP server and a client in an isolated namespace, then compare direct Pod IP, Service ClusterIP, and DNS requests. We will deliberately break the Service selector and restrict ingress, restore both, and use EndpointSlices and readiness to interpret the results. These checks follow the Kubernetes guides for <a href="https://kubernetes.io/docs/tasks/debug/debug-application/debug-service/">debugging Services</a>, <a href="https://kubernetes.io/docs/tasks/administer-cluster/dns-debugging-resolution/">DNS</a>, and <a href="https://kubernetes.io/docs/concepts/services-networking/network-policies/">NetworkPolicy</a>.</p>
+<pre><code class="language-mermaid">flowchart LR
+    Client[Client Pod] -->|DNS lookup| DNS[Cluster DNS]
+    DNS -->|Service ClusterIP| Client
+    Client -->|HTTP :8080| Service[Service]
+    Service -->|HTTP :80| Backend[Web Pod]
+    Client -->|Direct HTTP :80| Backend
+</code></pre>
 <h2>📋 Prerequisites</h2>
 <ul>
 <li>A disposable Kubernetes cluster with DNS, a working Pod network, and <code>kubectl</code> configured for the intended cluster. These examples use <code>apps/v1</code>, <code>discovery.k8s.io/v1</code>, and <code>networking.k8s.io/v1</code> APIs; a supported Kubernetes release and a compatible <code>kubectl</code> are recommended.</li>
@@ -9264,7 +9289,7 @@ contract IremItems is ERC1155, Ownable {
 }
 </code></pre>
 <p>The deployer becomes the initial owner. Both methods accept any ID and amount; <code>POTION</code> and <code>RELIC</code> are convenient labels, not a whitelist. The batch arrays must have matching lengths. The inherited methods reject the zero recipient and check whether a recipient contract accepts ERC-1155 tokens. Single and batch operations emit the standard transfer events; see the <a href="https://docs.openzeppelin.com/contracts/5.x/api/token/erc1155">ERC-1155 API</a>.</p>
-<p>An owner can transfer its authority or renounce it through <code>Ownable</code>. Renouncing ownership permanently disables these owner-only mint methods unless the design changes; a compromised owner can issue arbitrary amounts. For a real deployment, choose an appropriate multisig or governance model, define issuance limits, and review the contract independently.</p>
+<blockquote><p><strong>Warning</strong></p><p>An owner can transfer its authority or renounce it through <code>Ownable</code>. Renouncing ownership permanently disables these owner-only mint methods unless the design changes; a compromised owner can issue arbitrary amounts. For a real deployment, choose an appropriate multisig or governance model, define issuance limits, and review the contract independently.</p></blockquote>
 <h2>🛠️ Step 3: Understand Metadata</h2>
 <p>Pass a URI template such as <code>ipfs://YOUR_METADATA_DIRECTORY_CID/{id}.json</code> to the constructor after replacing the placeholder CID. <code>uri(id)</code> returns that same template, even for an ID that has not been minted; it does not check whether a metadata file exists. Clients replace <code>{id}</code> with the lowercase hexadecimal ID, without <code>0x</code>, left-padded to 64 characters. Thus ID <code>1</code> resolves to a file named <code>0000000000000000000000000000000000000000000000000000000000000001.json</code> in the metadata directory.</p>
 <p>A sample file for ID <code>1</code> is shown below. Replace the image CID with one you control, and publish the JSON and image separately. The example CIDs in the tests are placeholders, not accessible assets.</p>
@@ -10251,6 +10276,9 @@ func TestRecoverAbortsCommittedResponse(t *testing.T) {
       <content:encoded><![CDATA[<p>A command-line tool becomes hard to operate when every option is global and configuration sources silently override one another. Go's standard <code>flag</code> package can give each subcommand its own flags, while a small configuration loader can make precedence explicit. We will build a <code>blogctl serve</code> command with JSON, environment, and command-line settings.</p>
 <h2>🌟 Make Configuration Precedence Visible</h2>
 <p>The example uses this order: built-in defaults, JSON file, environment variables, then nonempty flags. The final value is validated once before the server starts. Keeping that policy in one function makes local runs and deployments behave consistently.</p>
+<pre><code class="language-mermaid">flowchart LR
+  A[Defaults] --> B[JSON file] --> C[Environment] --> D[Nonempty flags] --> E[Validate]
+</code></pre>
 <p>The standard <code>flag</code> package does not create subcommands automatically. The program selects a command from the first argument and parses the remaining arguments with that command's <code>flag.FlagSet</code>.</p>
 <h2>📋 Prerequisites</h2>
 <ul>
@@ -10479,7 +10507,7 @@ echo $?
       <content:encoded><![CDATA[<p>When one business action changes more than one database row, partial success can leave data inconsistent. Spring's <code>@Transactional</code> defines a boundary around that unit of work so repository calls can participate in the same transaction. This tutorial builds a small account transfer and explains what the annotation does and does not guarantee.</p>
 <h2>🌟 Put the Transaction Around the Business Operation</h2>
 <p>A repository method usually handles one persistence operation. A service method is the better boundary when several reads and writes must succeed or fail together. Spring Data JPA repository calls made inside the service transaction participate in that outer unit of work.</p>
-<p>The transaction manager coordinates database commit and rollback; it does not make remote HTTP calls, email delivery, or message publication part of the same database transaction. Those effects need their own reliability pattern, such as an outbox, when they must stay consistent with a database change.</p>
+<blockquote><p><strong>Warning</strong></p><p>The transaction manager coordinates database commit and rollback; it does not make remote HTTP calls, email delivery, or message publication part of the same database transaction. Those effects need their own reliability pattern, such as an outbox, when they must stay consistent with a database change.</p></blockquote>
 <h2>📋 Prerequisites</h2>
 <ul>
 <li>A Spring Boot application with Spring Data JPA and a configured relational database.</li>
@@ -11527,6 +11555,14 @@ kubectl delete pod startup-flow
 <h2>🌟 What You Will Build</h2>
 <p>The canary example increases the new ReplicaSet in stages and waits at a manual pause. Without a traffic router, <code>setWeight</code> controls the relative number of canary replicas; it is not an exact HTTP traffic percentage. The blue-green example keeps an active Service on the stable ReplicaSet and sends a preview Service to the candidate until you promote it.</p>
 <p>Canary and blue-green are alternative strategies. Argo Rollouts is a separate controller and custom resource from Argo CD, although it can be managed by Argo CD as part of a GitOps workflow.</p>
+<pre><code class="language-mermaid">flowchart LR
+  Canary[Canary update] --> Weight[Increase candidate replicas]
+  Weight --> Pause[Manual pause]
+  Pause --> Decision[Promote or abort]
+  Active[Active Service] --> Stable[Stable ReplicaSet]
+  Preview[Preview Service] --> Candidate[Candidate ReplicaSet]
+  Active -.->|after promotion| Candidate
+</code></pre>
 <p>The <code>--watch</code> commands below keep displaying status. Once the expected healthy or paused state appears, press <code>Ctrl+C</code> to stop watching before continuing; this does not stop the Rollout.</p>
 <h2>📋 Prerequisites</h2>
 <ul>
@@ -12730,7 +12766,7 @@ contract TypedMessageVerifierTest is Test {
 </code></pre>
 <p>Both tests should pass. The first proves the signature is accepted once and the nonce becomes <code>1</code>; its replay reverts. The second proves an expired request is rejected before signature recovery. The test key is deterministic public test data and must never be used to hold assets.</p>
 <h2>🛠️ Step 5: Bind the Signature to the Real Action</h2>
-<p>The sample proves who signed a message and consumes a nonce; it does not execute an invoice approval. Anyone holding a valid signature can call the public verifier first and consume its nonce, so a separate later action relying on that signature can be blocked. Before using this pattern for a real action, put every action parameter that affects authorization into the typed struct, including an asset, amount, recipient, and any relayer restriction your rules require. Make verification and nonce consumption internal to the authorized action, and perform the state change atomically in the same transaction.</p>
+<blockquote><p><strong>Warning</strong></p><p>The sample proves who signed a message and consumes a nonce; it does not execute an invoice approval. Anyone holding a valid signature can call the public verifier first and consume its nonce, so a separate later action relying on that signature can be blocked. Before using this pattern for a real action, put every action parameter that affects authorization into the typed struct, including an asset, amount, recipient, and any relayer restriction your rules require. Make verification and nonce consumption internal to the authorized action, and perform the state change atomically in the same transaction.</p></blockquote>
 <p>Do not use signature bytes as a unique request ID. The nonce is the replay guard, the deadline limits how long the authorization is valid, and the EIP-712 domain separates the contract and chain. Add tests for wrong signers, changed fields, expired deadlines, nonce reuse, and the exact production action.</p>
 <hr>
 <h2>🏁 Conclusion</h2>
@@ -12749,6 +12785,13 @@ contract TypedMessageVerifierTest is Test {
       <content:encoded><![CDATA[<p>A unit test checks a scenario you chose. Fuzzing varies the inputs to one call, while invariant testing explores sequences of calls and checks properties after each call. This tutorial builds both techniques around a small Ether vault.</p>
 <h2>🌟 What You Will Build</h2>
 <p>The vault will track each depositor's credit and total liabilities. A fuzz test will exercise a deposit-and-withdraw round trip with many amounts. A Foundry invariant suite will send generated action sequences through a handler and check that accounting stays consistent and the contract remains solvent.</p>
+<pre><code class="language-mermaid">flowchart LR
+  Amounts[Generated amounts] --> Fuzz[Fuzz test]
+  Fuzz --> RoundTrip[Deposit and withdraw]
+  Actions[Generated actions] --> Handler[Handler]
+  Handler --> Vault[Vault state]
+  Vault --> Invariant[Check accounting and solvency]
+</code></pre>
 <h2>📋 Prerequisites</h2>
 <ul>
 <li>Foundry installed, with a Forge project created using <code>forge init</code>.</li>
@@ -12903,6 +12946,12 @@ contract CreditVaultTest is Test {
       <content:encoded><![CDATA[<p>Offset pagination is easy to start with, but deep offsets can make a database scan and discard many rows. Cursor pagination asks for records after a known position instead. This tutorial builds a forward GraphQL connection backed by a stable database ordering.</p>
 <h2>🌟 What You Will Build</h2>
 <p>The API will return <code>edges</code>, each containing a post and an opaque cursor, plus <code>pageInfo</code> for the next request. The database will sort by <code>created_at</code> and a unique ID, fetch one extra row to detect another page, and use that same ordering in the cursor boundary.</p>
+<pre><code class="language-mermaid">flowchart LR
+  Client[Client] -->|first and after| Resolver[Resolver]
+  Resolver -->|ordered query, first + 1| Database[(Database)]
+  Database -->|rows| Resolver
+  Resolver -->|edges and pageInfo| Client
+</code></pre>
 <h2>📋 Prerequisites</h2>
 <ul>
 <li>A GraphQL schema and resolver for a list of records.</li>
@@ -12954,7 +13003,7 @@ type Query {
   "id": "6b02cf56-0c99-4d80-9d73-ec13af2e4a25"
 }
 </code></pre>
-<p>Keep the timestamp at the same precision returned by the database. Reject malformed cursors, unsupported versions, and IDs or timestamps that do not match the expected types. Reapply the caller's filters and authorization rules on every page; possession of a cursor must never grant access to a record.</p>
+<blockquote><p><strong>Warning</strong></p><p>Keep the timestamp at the same precision returned by the database. Reject malformed cursors, unsupported versions, and IDs or timestamps that do not match the expected types. Reapply the caller's filters and authorization rules on every page; possession of a cursor must never grant access to a record.</p></blockquote>
 <h2>🛠️ Step 4: Fetch One Extra Row</h2>
 <p>The first page has no cursor boundary. For later pages, select rows older than the cursor in descending order. In either case, request <code>first + 1</code> rows so the resolver can determine whether another page exists without a separate count query.</p>
 <pre><code class="language-sql">-- First page
@@ -13052,6 +13101,7 @@ printf '%s\n' \
 <p>For each partition, the output includes a committed current offset and the log-end offset. Their difference is offset lag, not necessarily the number of records left to process: compaction and transactional records can leave gaps in the offsets visible to a consumer. Offsets identify positions, not business record IDs; a committed offset generally points to the next position the group will read. If the group is empty or no offset has been committed yet, inspect its state before drawing conclusions from a missing row.</p>
 <h2>🛠️ Step 4: Preview an Offset Reset</h2>
 <p>Resetting a group's offset changes where it will resume; it does not delete records. Stop all consumers in the group first. Kafka's reset command previews the change by default, and <code>--execute</code> applies it.</p>
+<blockquote><p><strong>Warning</strong></p><p>The preview should list the new position for each affected partition. Resetting to the earliest retained offset can replay business effects, so confirm that downstream writes are idempotent and that the intended retention window still contains the records. The <a href="https://kafka.apache.org/documentation/">Kafka documentation</a> describes consumer-group inspection and offset management.</p></blockquote>
 <pre><code class="language-bash">kafka-consumer-groups.sh \
   --bootstrap-server localhost:9092 \
   --group billing-v1 \
@@ -13068,7 +13118,6 @@ kafka-consumer-groups.sh \
   --to-earliest \
   --execute
 </code></pre>
-<blockquote><p><strong>Warning</strong></p><p>The preview should list the new position for each affected partition. Resetting to the earliest retained offset can replay business effects, so confirm that downstream writes are idempotent and that the intended retention window still contains the records. The <a href="https://kafka.apache.org/documentation/">Kafka documentation</a> describes consumer-group inspection and offset management.</p></blockquote>
 <h2>🛠️ Step 5: Choose Processing and Commit Boundaries</h2>
 <p>An offset records consumer progress; it does not atomically commit a database write or an external API call. If a consumer writes to a database and stops before committing its offset, Kafka can deliver the record again. If it commits first and then stops before the write, the effect can be lost.</p>
 <p>For a database-backed consumer, commit the business change and a deduplication record in one database transaction, then acknowledge the Kafka record. For external side effects, use the receiver's idempotency mechanism or an outbox workflow. Treat group rebalances as normal: finish or safely abort in-flight work before releasing ownership, and monitor lag per partition rather than only as one total.</p>
@@ -13183,6 +13232,16 @@ redis-cli XPENDING email:jobs email-workers
 <p>Compute the fingerprint from a canonical, validated representation of the operation input, not raw JSON bytes whose whitespace or property order may differ. Store the response fields needed to replay the endpoint contract, such as status and body. Do not store credentials or log raw keys unnecessarily.</p>
 <h2>🛠️ Step 3: Claim the Key and Apply the Business Change Atomically</h2>
 <p>The uniqueness constraint arbitrates simultaneous requests for the same scoped key. In PostgreSQL's usual read-committed transaction flow, an insert that conflicts with an uncommitted key waits for that transaction to finish; the retry can then read the completed result.</p>
+<pre><code class="language-mermaid">flowchart TD
+    A[Request with scoped key and payload] --> B[Attempt to claim key]
+    B --> C{Key claimed?}
+    C -->|Yes| D[Create payment and store response]
+    D --> E[Commit transaction]
+    C -->|No| F[Read stored request hash and response]
+    F --> G{Hash matches?}
+    G -->|Yes| H[Replay stored response]
+    G -->|No| I[Return 422]
+</code></pre>
 <pre><code class="language-sql">BEGIN;
 
 INSERT INTO api_idempotency (
@@ -14021,7 +14080,7 @@ All checks passed.
       <content:encoded><![CDATA[<p>A new application version can expect a database schema that the current version has not created yet. A Helm hook can run a Kubernetes Job at the right point in the release lifecycle, before the regular application resources change. This tutorial adds that Job to a chart and shows how to inspect failures without treating a database migration as reversible.</p>
 <h2>🌟 Run Schema Changes Before the Application Changes</h2>
 <p>Helm's <code>pre-upgrade</code> hook runs after Helm renders the new chart, but before it updates the release's regular resources. A migration Job can therefore use the new application image to prepare the database before the new Deployment starts. Helm waits for a hook Job to complete; if it fails, the release operation fails too. See the <a href="https://helm.sh/docs/topics/charts_hooks/">Helm chart hooks guide</a>.</p>
-<p>The hook is an orchestration point, not a database transaction manager. A Job may retry, a process may lose its connection after committing a change, and an operator may run the upgrade again. Design migrations to be safe to resume, and do not assume they execute exactly once. A Helm rollback can restore Kubernetes resources, but it cannot automatically reverse a schema change or data transformation.</p>
+<blockquote><p><strong>Warning</strong></p><p>The hook is an orchestration point, not a database transaction manager. A Job may retry, a process may lose its connection after committing a change, and an operator may run the upgrade again. Design migrations to be safe to resume, and do not assume they execute exactly once. A Helm rollback can restore Kubernetes resources, but it cannot automatically reverse a schema change or data transformation.</p></blockquote>
 <h2>📋 Prerequisites</h2>
 <ul>
 <li>Helm CLI and <code>kubectl</code> configured for a disposable or non-production Kubernetes namespace. Check them with <code>helm version</code> and <code>kubectl config current-context</code>; the commands should print the installed Helm version and the selected cluster context.</li>
@@ -14623,6 +14682,12 @@ forge test --match-contract IremCollectionTest -vv
 <h2>🌟 Build an Image You Can Inspect and Authenticate</h2>
 <p>An SBOM (software bill of materials) is an inventory of software components. BuildKit can attach an SPDX SBOM and build provenance to an image; Cosign can sign the image digest with GitHub's OIDC identity. These controls answer different questions: the SBOM describes contents, provenance describes the build, and a verified signature establishes that a trusted workflow signed this particular digest. None proves that the software is vulnerability-free. See Docker's <a href="https://docs.docker.com/build/metadata/attestations/sbom/">SBOM attestation guide</a> and Sigstore's <a href="https://docs.sigstore.dev/cosign/signing/signing_with_containers/">container signing guide</a>.</p>
 <p>The flow below builds once, pushes to GitHub Container Registry (GHCR), signs the digest returned by the build action, then verifies that digest against an exact workflow identity and issuer. Deployment systems should consume that same digest rather than resolving a tag again.</p>
+<pre><code class="language-mermaid">flowchart LR
+  Build[Build and push] --> Digest[Image digest]
+  Digest --> Sign[Sign digest]
+  Sign --> Verify[Verify identity and issuer]
+  Verify --> Deploy[Deploy verified digest]
+</code></pre>
 <h2>📋 Prerequisites</h2>
 <ul>
 <li>A Dockerfile and build context that produce the image you intend to publish. Review its base-image references, package installation, and build stages before automating the release.</li>
@@ -16840,7 +16905,7 @@ export const config = {
 </code></pre>
 <p>Save that component as <code>app/forbidden/page.tsx</code>.</p>
 <h2>🛠️ Step 5: Authorize in the Data Layer and Server Components</h2>
-<p>The data-access layer (DAL) is the durable boundary for reads. It calls <code>auth()</code> itself, returns a small application DTO, and checks the administrator policy again. Server Components should load private data through this layer instead of treating a successful Proxy pass as proof of authorization.</p>
+<blockquote><p><strong>Warning</strong></p><p>The data-access layer (DAL) is the durable boundary for reads. It calls <code>auth()</code> itself, returns a small application DTO, and checks the administrator policy again. Server Components should load private data through this layer instead of treating a successful Proxy pass as proof of authorization.</p></blockquote>
 <pre><code class="language-typescript">import 'server-only';
 import { auth } from '@/auth';
 import { isAdminId } from '@/lib/access';
@@ -18625,6 +18690,12 @@ chmod 600 "$NEXT_PUBLIC_KEYRING"
       <content:encoded><![CDATA[<p>An upgradeable contract keeps a stable address while its implementation code changes. That flexibility also makes storage layout and upgrade authority part of the security boundary. This tutorial builds a UUPS proxy with Solidity 0.8.x and OpenZeppelin Contracts 5.x, then validates and tests an upgrade that preserves existing state.</p>
 <h2>🌟 Overview</h2>
 <p>The proxy receives a call and delegates execution to an implementation. The implementation supplies code, while the proxy retains the application state. We will deploy a <code>BoxV1</code>, initialize it atomically, append one field in <code>BoxV2</code>, and prove that the old value remains available after the upgrade.</p>
+<pre><code class="language-mermaid">flowchart LR
+  Caller -->|call| Proxy
+  Proxy -->|delegatecall| Implementation
+  Proxy --- Storage[Application storage]
+  Implementation -->|executes in proxy context| Storage
+</code></pre>
 <h3><code>delegatecall</code> context</h3>
 <p>With <code>delegatecall</code>, code at the implementation address runs in the proxy's execution context. Storage writes, <code>address(this)</code>, and the contract balance belong to the proxy; <code>msg.sender</code> and <code>msg.value</code> remain those of the original call. A constructor on the implementation therefore cannot initialize the proxy's storage. Solidity documents these execution semantics in its <a href="https://docs.soliditylang.org/en/latest/introduction-to-smart-contracts.html#delegatecall-and-libraries">delegatecall guidance</a>.</p>
 <h3>ERC-1967 slots</h3>
@@ -20014,7 +20085,8 @@ contract CounterTest is Test {
 <p>In a second terminal, start Anvil and leave it running while you deploy. It listens locally and creates prefunded development accounts. Use an account address printed by Anvil in the next step; an address is public, unlike the corresponding private key.</p>
 <pre><code class="language-bash">anvil
 </code></pre>
-<p>The node should report that it is listening on <code>127.0.0.1:8545</code> and list development accounts. Treat every default Anvil key as public test data. Never reuse it on a testnet or mainnet, and do not paste the startup output into a public log. See the <a href="https://www.getfoundry.sh/anvil">Anvil documentation</a>.</p>
+<p>The node should report that it is listening on <code>127.0.0.1:8545</code> and list development accounts. See the <a href="https://www.getfoundry.sh/anvil">Anvil documentation</a>.</p>
+<blockquote><p><strong>Warning</strong></p><p>Treat every default Anvil key as public test data. Never reuse it on a testnet or mainnet, and do not paste the startup output into a public log.</p></blockquote>
 <h2>🛠️ Step 5: Create a Deployment Script</h2>
 <p>Add <code>script/Deploy.s.sol</code>. <code>vm.startBroadcast()</code> marks contract creation and subsequent eligible calls for broadcast; <code>vm.stopBroadcast()</code> ends that scope. The script does not embed a key or select a production signer.</p>
 <pre><code class="language-solidity">// SPDX-License-Identifier: MIT
@@ -21366,7 +21438,7 @@ terraform plan -input=false -var='bucket_name=replace-with-a-unique-bucket-name'
 <p>Treat this as a credentialed environment check, not a unit test. A plan can read from a provider and may expose sensitive values in logs or saved plan artifacts, so restrict access and retention. Do not make untrusted pull-request code inherit deployment credentials.</p>
 <h2>▶️ Step 5: Separate Real-Provider Integration Tests</h2>
 <p>Mocking answers whether your configuration expresses the expected intent. It cannot verify real permissions, provider API compatibility, or service-side constraints. For those questions, use a dedicated test account or isolated project, tightly scoped credentials, disposable names, and explicit spending limits.</p>
-<p>Terraform's test framework can run real apply operations. By default, a <code>run</code> block uses <code>command = apply</code>; after a test file completes, Terraform attempts to destroy the resources it created. Cleanup can fail, so inspect the output and retain a manual cleanup procedure. Do not run apply-based tests against a production account or a shared state file.</p>
+<blockquote><p><strong>Warning</strong></p><p>Terraform's test framework can run real apply operations. By default, a <code>run</code> block uses <code>command = apply</code>; after a test file completes, Terraform attempts to destroy the resources it created. Cleanup can fail, so inspect the output and retain a manual cleanup procedure. Do not run apply-based tests against a production account or a shared state file.</p></blockquote>
 <p>Keep mocked unit-style tests and real-provider tests distinct in CI. Run the mocked suite on ordinary changes; run integration tests only in a protected job with the required credentials and cleanup monitoring. This keeps routine feedback fast while preserving a place to test real provider behavior.</p>
 <hr>
 <h2>🏁 Conclusion</h2>
@@ -21553,6 +21625,11 @@ go test -fuzz='^FuzzParseHexColor$' -fuzztime=30s
 <h2>🌟 Why Shutdown and Health Checks Belong Together</h2>
 <p>Liveness answers whether the process is still able to run; readiness answers whether it should receive new traffic. Keeping the checks separate prevents a temporary dependency outage from making an orchestrator repeatedly restart an otherwise healthy process. A service can return a successful status from <code>/livez</code> while returning <code>503</code> from <code>/readyz</code> during startup, dependency recovery, or shutdown.</p>
 <p>On termination, the service first marks itself unready, leaves a short window for routing changes to propagate, then asks <code>http.Server</code> to drain ordinary requests. The deadline is essential: a stuck handler must not keep the process alive beyond the runtime's termination budget.</p>
+<pre><code class="language-mermaid">flowchart LR
+  A[Termination signal] --> B[Readiness false] --> C[Drain delay] --> D[Shutdown with timeout]
+  D -->|Completed| E[Exit]
+  D -->|Error or timeout| F[Close active connections]
+</code></pre>
 <h2>📋 Prerequisites</h2>
 <ul>
 <li>Go 1.19 or later; the example uses <code>sync/atomic.Bool</code> for readiness shared between handlers and shutdown code.</li>
@@ -21782,6 +21859,14 @@ curl -i http://127.0.0.1:8080/readyz
 <h2>🌟 What Each Metrics Path Is For</h2>
 <p>Metrics Server collects recent CPU and memory usage from kubelets and makes it available through the Kubernetes Metrics API. Commands such as <code>kubectl top</code> and resource-based HPA scaling use that API. It is a short-lived resource signal, not a historical monitoring database.</p>
 <p>Prometheus scrapes configured targets and stores timestamped samples for queries, graphs, and alert rules. It can observe application metrics and cluster exporters over time, but it does not automatically become an HPA metrics source. The Kubernetes <a href="https://kubernetes.io/docs/concepts/cluster-administration/observability/">observability guide</a> and <a href="https://kubernetes.io/docs/tasks/debug/debug-cluster/resource-metrics-pipeline/">resource metrics pipeline</a> describe the built-in metrics path and its limits.</p>
+<pre><code class="language-mermaid">flowchart LR
+    Kubelet[Kubelets] --> Metrics[Metrics Server]
+    Metrics --> API[Metrics API]
+    API --> HPA[Resource-based HPA]
+    API --> Top[kubectl top]
+    Targets[Configured targets] --> Prometheus[Prometheus]
+    Prometheus --> Rules[Queries and alert rules]
+</code></pre>
 <h2>📋 Prerequisites</h2>
 <ul>
 <li>A reachable Kubernetes cluster and <code>kubectl</code> configured for the intended context.</li>
@@ -24277,7 +24362,7 @@ terraform validate
 terraform show -no-color tfplan
 </code></pre>
 <p>The first plan should show one resource to add: <code>local_file.tutorial</code>. Review the full output, including any replacement or destroy actions, before proceeding. For a change-free run, Terraform reports <code>No changes.</code> and the plan contains no infrastructure changes.</p>
-<p>A saved plan is not just a harmless summary. It can contain configuration values, planned values, and sensitive data in cleartext, even when normal CLI output marks some values as sensitive. Restrict access to <code>tfplan</code>, avoid uploading it to public artifacts or logs, set a short retention period, and delete it after the run. Treat <code>terraform show</code> output with the same care. HashiCorp documents the saved-plan workflow in its <a href="https://developer.hashicorp.com/terraform/tutorials/cli/plan">CLI plan tutorial</a>.</p>
+<blockquote><p><strong>Warning</strong></p><p>A saved plan is not just a harmless summary. It can contain configuration values, planned values, and sensitive data in cleartext, even when normal CLI output marks some values as sensitive. Restrict access to <code>tfplan</code>, avoid uploading it to public artifacts or logs, set a short retention period, and delete it after the run. Treat <code>terraform show</code> output with the same care. HashiCorp documents the saved-plan workflow in its <a href="https://developer.hashicorp.com/terraform/tutorials/cli/plan">CLI plan tutorial</a>.</p></blockquote>
 <h2>▶️ Step 4: Apply the Reviewed Plan and Verify the Result</h2>
 <p>After the review or required approval, apply the exact plan file and inspect the file Terraform manages.</p>
 <pre><code class="language-bash">terraform apply tfplan
@@ -24355,6 +24440,12 @@ esac
       <content:encoded><![CDATA[<p>Concurrent Go code is easy to start and surprisingly easy to leave blocked. This tutorial builds a small worker pool that limits parallel work, returns results in input order, stops when its caller is canceled, and reports the first work error without abandoning goroutines.</p>
 <h2>🌟 What You Will Build</h2>
 <p>The example processes a list of integers with a fixed number of goroutines. An unbuffered jobs channel applies backpressure, a results channel carries completed work to one collector, and a context lets the caller stop the pipeline. The pattern transfers to bounded API calls, file processing, and other independent tasks; it does not replace synchronization when goroutines truly share mutable state. See <a href="https://go.dev/doc/effective_go#concurrency">Effective Go's concurrency guidance</a> for the broader channel and goroutine model.</p>
+<pre><code class="language-mermaid">flowchart LR
+  P[Producer] -->|jobs| W[Workers]
+  W -->|results| C[Collector]
+  X[Context] -. cancellation .-> P
+  X -. cancellation .-> W
+</code></pre>
 <h2>📋 Prerequisites</h2>
 <ul>
 <li>A working Go installation and a directory initialized as a Go module.</li>
@@ -27585,6 +27676,7 @@ kubectl get deployment rollout-demo -o jsonpath='{.spec.template.spec.containers
 </ul>
 <hr>
 <h2>📋 Prerequisites</h2>
+<blockquote><p><strong>Warning</strong></p><p>The development configuration contains a published JWT secret, and the <code>grpcurl</code> examples use plaintext connections. Use them only for local testing; provide a separate secret and secure transport for deployment.</p></blockquote>
 <ul>
 <li>☕ Java Development Kit (JDK) 25</li>
 <li>📦 Maven Wrapper with <code>./mvnw</code></li>
@@ -27929,8 +28021,8 @@ grpc.validation.constraints.string.max_len=Uzunluk en fazla {0} karakter olmalı
 grpc.validation.constraints.string.min_len=Uzunluk en az {0} karakter olmalıdır.
 grpc.auth.invalidCredentials=kullanıcı adı veya parola geçersiz
 grpc.auth.invalidToken=Token geçersiz veya süresi dolmuş.
-grpc.auth.unauthenticated=Authentication failed.
-grpc.auth.accessDenied=Access denied.
+grpc.auth.unauthenticated=Kimlik doğrulama başarısız oldu.
+grpc.auth.accessDenied=Erişim reddedildi.
 grpc.todo.notFound=id''si {0} olan todo bulunamadı
 grpc.internal=Beklenmeyen bir hata oluştu. Lütfen daha sonra tekrar deneyin.
 </code></pre>
@@ -28705,6 +28797,47 @@ message Token {
   string access_token = 1;
   string token_type = 2;
   int64 expires_in = 3;
+}
+</code></pre>
+<ul>
+<li><code>src/main/proto/util/pagination.proto</code>
+Defines the shared pagination request. A zero or omitted size uses the service's default of 20; nonzero sizes must be between 1 and 100. The contract includes <code>orders</code>, but the service below does not apply sorting.</li>
+</ul>
+<pre><code class="language-proto">syntax = "proto3";
+
+import "buf/validate/validate.proto";
+
+option java_multiple_files = true;
+option java_package = "io.github.susimsek.springgrpcsamples.proto";
+option java_outer_classname = "PaginationProto";
+
+package util;
+
+enum Direction {
+  ASC = 0;
+  DESC = 1;
+}
+
+message Order {
+  Direction direction = 1;
+  string property = 2;
+}
+
+message PageRequest {
+  int32 page = 1 [
+    (buf.validate.field).int32 = {
+      gte: 0
+    }
+  ];
+  int32 size = 2 [
+    (buf.validate.field).ignore = IGNORE_IF_ZERO_VALUE,
+    (buf.validate.field).int32 = {
+      gte: 1
+      lte: 100
+    }
+  ];
+
+  repeated Order orders = 3;
 }
 </code></pre>
 <ul>
@@ -31712,7 +31845,7 @@ data class AppProperties(
   )
 }
 </code></pre>
-<p>Note: you need a Bean Validation implementation on the classpath (e.g., <code>spring-boot-starter-validation</code>) for these constraints to be enforced.</p>
+<blockquote><p><strong>Note</strong></p><p>You need a Bean Validation implementation on the classpath (e.g., <code>spring-boot-starter-validation</code>) for these constraints to be enforced.</p></blockquote>
 <hr>
 <h2>🛠️ Step 5: Use profile-specific files (<code>application-{profile}.yml</code>)</h2>
 <p>Spring Boot loads <code>application.yml</code> and then applies profile-specific overrides.</p>
@@ -31767,6 +31900,7 @@ app:
 </ul>
 <hr>
 <h2>📋 Prerequisites</h2>
+<blockquote><p><strong>Warning</strong></p><p>The private keys and credentials shown in this example are public. Use separate keys and credentials for each deployment, store private keys securely, and use HTTPS. The decoder does not configure an expected issuer or audience validator; add and verify those checks for your token contract.</p></blockquote>
 <p>In this section, we clarify Prerequisites and summarize the key points you will apply in implementation.</p>
 <ul>
 <li>☕ Java Development Kit (JDK) 17 or higher</li>
@@ -36994,7 +37128,7 @@ public class CookieBearerTokenResolver implements BearerTokenResolver {
 
     private String resolveFromAuthorizationHeader(HttpServletRequest request) {
         String authorization = request.getHeader(this.bearerTokenHeaderName);
-        if (!StringUtils.hasText(authorization) || !authorization.toLowerCase().startsWith("bearer")) {
+        if (!StringUtils.hasText(authorization) || !authorization.regionMatches(true, 0, "Bearer", 0, 6)) {
             return null;
         }
         Matcher matcher = AUTHORIZATION_PATTERN.matcher(authorization.trim());
@@ -37035,6 +37169,7 @@ public class CookieBearerTokenResolver implements BearerTokenResolver {
     }
 
     private String resolveToken(String... tokens) {
+        if (tokens == null) return null;
         String found = null;
         for (String token : tokens) {
             if (token == null) continue;
@@ -37102,8 +37237,8 @@ class CookieBearerTokenResolver : BearerTokenResolver {
 
     private fun resolveFromAuthorizationHeader(request: HttpServletRequest): String? {
         val auth = request.getHeader(bearerTokenHeaderName) ?: return null
-        if (!auth.startsWith("Bearer ", true)) return null
-        val matcher = AUTHORIZATION_PATTERN.matcher(auth.trim())
+        if (!auth.startsWith("Bearer", ignoreCase = true)) return null
+        val matcher = AUTHORIZATION_PATTERN.matcher(auth.trim { it &#x3C;= ' ' })
         return if (matcher.matches()) matcher.group("token")
         else throw OAuth2AuthenticationException(BearerTokenErrors.invalidToken("Malformed token"))
     }
@@ -37114,10 +37249,11 @@ class CookieBearerTokenResolver : BearerTokenResolver {
     }
 
     private fun resolveToken(tokens: Array&#x3C;String>): String? {
-        return tokens.filter { it.isNotBlank() }.let {
+        return tokens.toList().let {
             when {
                 it.isEmpty() -> null
                 it.size > 1   -> throw OAuth2AuthenticationException(BearerTokenErrors.invalidRequest("Multiple tokens"))
+                it[0].isBlank() -> throw OAuth2AuthenticationException(BearerTokenErrors.invalidRequest("The requested token parameter is an empty string"))
                 else          -> it[0]
             }
         }
@@ -38762,7 +38898,7 @@ public class CookieBearerTokenResolver implements BearerTokenResolver {
 
     private String resolveFromAuthorizationHeader(HttpServletRequest request) {
         String authorization = request.getHeader(this.bearerTokenHeaderName);
-        if (!StringUtils.hasText(authorization) || !authorization.toLowerCase().startsWith("bearer")) {
+        if (!StringUtils.hasText(authorization) || !authorization.regionMatches(true, 0, "Bearer", 0, 6)) {
             return null;
         }
         Matcher matcher = AUTHORIZATION_PATTERN.matcher(authorization.trim());
@@ -38803,6 +38939,7 @@ public class CookieBearerTokenResolver implements BearerTokenResolver {
     }
 
     private String resolveToken(String... tokens) {
+        if (tokens == null) return null;
         String found = null;
         for (String token : tokens) {
             if (token == null) continue;
@@ -38862,7 +38999,7 @@ class CookieBearerTokenResolver : BearerTokenResolver {
         val cookie = if (header == null &#x26;&#x26; query == null &#x26;&#x26; body == null)
             resolveFromCookie(request)
         else null
-      return listOf(header, query, body, cookie).filterNotNull().let {
+        return listOf(header, query, body, cookie).filterNotNull().let {
             if (it.size > 1) throw OAuth2AuthenticationException(BearerTokenErrors.invalidRequest("Found multiple bearer tokens"))
             it.firstOrNull()?: null
         }
@@ -38870,8 +39007,8 @@ class CookieBearerTokenResolver : BearerTokenResolver {
 
     private fun resolveFromAuthorizationHeader(request: HttpServletRequest): String? {
         val auth = request.getHeader(bearerTokenHeaderName) ?: return null
-        if (!auth.startsWith("Bearer ", true)) return null
-        val matcher = AUTHORIZATION_PATTERN.matcher(auth.trim())
+        if (!auth.startsWith("Bearer", ignoreCase = true)) return null
+        val matcher = AUTHORIZATION_PATTERN.matcher(auth.trim { it &#x3C;= ' ' })
         return if (matcher.matches()) matcher.group("token")
         else throw OAuth2AuthenticationException(BearerTokenErrors.invalidToken("Malformed token"))
     }
@@ -38882,10 +39019,11 @@ class CookieBearerTokenResolver : BearerTokenResolver {
     }
 
     private fun resolveToken(tokens: Array&#x3C;String>): String? {
-        return tokens.filter { it.isNotBlank() }.let {
+        return tokens.toList().let {
             when {
                 it.isEmpty() -> null
                 it.size > 1   -> throw OAuth2AuthenticationException(BearerTokenErrors.invalidRequest("Multiple tokens"))
+                it[0].isBlank() -> throw OAuth2AuthenticationException(BearerTokenErrors.invalidRequest("The requested token parameter is an empty string"))
                 else          -> it[0]
             }
         }
@@ -40385,7 +40523,7 @@ public class CookieBearerTokenResolver implements BearerTokenResolver {
 
     private String resolveFromAuthorizationHeader(HttpServletRequest request) {
         String authorization = request.getHeader(this.bearerTokenHeaderName);
-        if (!StringUtils.hasText(authorization) || !authorization.toLowerCase().startsWith("bearer")) {
+        if (!StringUtils.hasText(authorization) || !authorization.regionMatches(true, 0, "Bearer", 0, 6)) {
             return null;
         }
         Matcher matcher = AUTHORIZATION_PATTERN.matcher(authorization.trim());
@@ -40426,6 +40564,7 @@ public class CookieBearerTokenResolver implements BearerTokenResolver {
     }
 
     private String resolveToken(String... tokens) {
+        if (tokens == null) return null;
         String found = null;
         for (String token : tokens) {
             if (token == null) continue;
@@ -40485,7 +40624,7 @@ class CookieBearerTokenResolver : BearerTokenResolver {
         val cookie = if (header == null &#x26;&#x26; query == null &#x26;&#x26; body == null)
             resolveFromCookie(request)
         else null
-      return listOf(header, query, body, cookie).filterNotNull().let {
+        return listOf(header, query, body, cookie).filterNotNull().let {
             if (it.size > 1) throw OAuth2AuthenticationException(BearerTokenErrors.invalidRequest("Found multiple bearer tokens"))
             it.firstOrNull()?: null
         }
@@ -40493,8 +40632,8 @@ class CookieBearerTokenResolver : BearerTokenResolver {
 
     private fun resolveFromAuthorizationHeader(request: HttpServletRequest): String? {
         val auth = request.getHeader(bearerTokenHeaderName) ?: return null
-        if (!auth.startsWith("Bearer ", true)) return null
-        val matcher = AUTHORIZATION_PATTERN.matcher(auth.trim())
+        if (!auth.startsWith("Bearer", ignoreCase = true)) return null
+        val matcher = AUTHORIZATION_PATTERN.matcher(auth.trim { it &#x3C;= ' ' })
         return if (matcher.matches()) matcher.group("token")
         else throw OAuth2AuthenticationException(BearerTokenErrors.invalidToken("Malformed token"))
     }
@@ -40505,10 +40644,11 @@ class CookieBearerTokenResolver : BearerTokenResolver {
     }
 
     private fun resolveToken(tokens: Array&#x3C;String>): String? {
-        return tokens.filter { it.isNotBlank() }.let {
+        return tokens.toList().let {
             when {
                 it.isEmpty() -> null
                 it.size > 1   -> throw OAuth2AuthenticationException(BearerTokenErrors.invalidRequest("Multiple tokens"))
+                it[0].isBlank() -> throw OAuth2AuthenticationException(BearerTokenErrors.invalidRequest("The requested token parameter is an empty string"))
                 else          -> it[0]
             }
         }
@@ -41724,7 +41864,8 @@ class AsyncVirtualController(private val service: AsyncVirtualService) {
   }
 }
 </code></pre>
-<p>The <code>/run</code> response confirms dispatch, not successful completion; configure an <code>AsyncUncaughtExceptionHandler</code> or use a future when failures must be observed. The other endpoint returns the future to Spring MVC instead of blocking the request thread with <code>get()</code>.</p>
+<blockquote><p><strong>Warning</strong></p><p>The <code>/run</code> response confirms dispatch, not successful completion; configure an <code>AsyncUncaughtExceptionHandler</code> or use a future when failures must be observed.</p></blockquote>
+<p>The other endpoint returns the future to Spring MVC instead of blocking the request thread with <code>get()</code>.</p>
 <hr>
 <h2>▶️ Run the App</h2>
 <pre><code class="language-bash">./mvnw spring-boot:run
@@ -41825,7 +41966,7 @@ gradle bootRun
         options:
           model: gpt-4.1-mini
 </code></pre>
-<p>The endpoint is a local demonstration: a real deployment needs authentication, rate and spending limits, input validation, and a policy for sensitive prompts. Model access and responses depend on the provider account; do not commit the API key.</p>
+<blockquote><p><strong>Warning</strong></p><p>The endpoint is a local demonstration: a real deployment needs authentication, rate and spending limits, input validation, and a policy for sensitive prompts. Model access and responses depend on the provider account; do not commit the API key.</p></blockquote>
 <hr>
 <h2>🛠️ Step 3: Implement the Service Layer</h2>
 <p>Create an <code>AIService</code> to wrap your ChatClient. Inject <code>ChatClient.Builder</code> and build the client.</p>
@@ -42004,7 +42145,8 @@ fun main(args: Array&#x3C;String>) {
 </code></pre>
 <hr>
 <h2>🛠️ Step 3: Create AuditorAware Bean</h2>
-<p>This bean tells the auditing infrastructure which auditor to record. The fixed name below is for a local demonstration; it does not read or authenticate the current user. A real application needs an authenticated principal or explicit system identity; see the <a href="https://docs.spring.io/spring-data/jpa/reference/auditing.html">Spring Data auditing reference</a>.</p>
+<p>This bean tells the auditing infrastructure which auditor to record.</p>
+<blockquote><p><strong>Warning</strong></p><p>The fixed name below is for a local demonstration; it does not read or authenticate the current user. A real application needs an authenticated principal or explicit system identity; see the <a href="https://docs.spring.io/spring-data/jpa/reference/auditing.html">Spring Data auditing reference</a>.</p></blockquote>
 <h3>Java</h3>
 <pre><code class="language-java">import java.util.Optional;
 import org.springframework.context.annotation.Bean;
@@ -43246,7 +43388,8 @@ fun main(args: Array&#x3C;String>) {
 <hr>
 <h2>🛠️ Step 3: Create an Async Task</h2>
 <p>Define an asynchronous method using <code>@Async</code>.</p>
-<p>For Kotlin, use a Spring Initializr project with the <code>kotlin-spring</code> compiler plugin so the service can be proxied. Invoke the method through another Spring bean, as the controller below does; a call from within the same instance bypasses the proxy.</p>
+<p>For Kotlin, use a Spring Initializr project with the <code>kotlin-spring</code> compiler plugin so the service can be proxied.</p>
+<blockquote><p><strong>Warning</strong></p><p>Invoke the method through another Spring bean, as the controller below does; a call from within the same instance bypasses the proxy.</p></blockquote>
 <h3>Java</h3>
 <pre><code class="language-java">package com.example.async;
 
@@ -43957,7 +44100,8 @@ class KafkaController(private val kafkaProducer: KafkaProducer) {
 -H "Content-Type: application/json" \
 -d '{"id": "123", "content": "Hello Kafka!"}'
 </code></pre>
-<p>The endpoint should respond with <code>Message sent to topic: my-topic</code>, and the consumer should log the message. The producer sends asynchronously, so the HTTP response alone does not confirm that Kafka persisted it; check the consumer output and broker connectivity.</p>
+<p>The endpoint should respond with <code>Message sent to topic: my-topic</code>, and the consumer should log the message.</p>
+<blockquote><p><strong>Warning</strong></p><p>The producer sends asynchronously, so the HTTP response alone does not confirm that Kafka persisted it; check the consumer output and broker connectivity.</p></blockquote>
 <hr>
 <h2>🏁 Conclusion</h2>
 <p>The producer publishes JSON messages to Kafka, and the consumer reads them from the configured topic. Send a request to the controller and inspect the consumer output.</p>]]></content:encoded>
@@ -44696,7 +44840,8 @@ spring.freemarker.cache=false
 </code></pre>
 <hr>
 <h2>🛠️ Step 3: Debugging Enhancements</h2>
-<p>Use your IDE's debugger to set breakpoints in the locally running application. DevTools remote support is a separate feature, not a remote debugger, and should never be enabled in production. For its client and security requirements, see the <a href="https://docs.spring.io/spring-boot/reference/using/devtools.html#using.devtools.remote">Spring Boot DevTools documentation</a>.</p>
+<p>Use your IDE's debugger to set breakpoints in the locally running application.</p>
+<blockquote><p><strong>Warning</strong></p><p>DevTools remote support is a separate feature, not a remote debugger, and should never be enabled in production. For its client and security requirements, see the <a href="https://docs.spring.io/spring-boot/reference/using/devtools.html#using.devtools.remote">Spring Boot DevTools documentation</a>.</p></blockquote>
 <hr>
 <h2>▶️ Running the Application</h2>
 <p>Run the application using the following command:</p>
@@ -44772,7 +44917,8 @@ implementation 'org.springframework.boot:spring-boot-starter-security'
 </code></pre>
 <hr>
 <h2>🛠️ Step 2: Enable Actuator Endpoints</h2>
-<p>Expose the selected endpoints over HTTP in <code>application.properties</code>. Exposure alone does not secure them; the security configuration below requires an administrator.</p>
+<p>Expose the selected endpoints over HTTP in <code>application.properties</code>.</p>
+<blockquote><p><strong>Warning</strong></p><p>Exposure alone does not secure them; the security configuration below requires an administrator.</p></blockquote>
 <h3>Configuration Example:</h3>
 <p>Use this configuration as a baseline and adjust values for your local or production environment.</p>
 <pre><code class="language-properties">management.endpoints.web.exposure.include=health,info,metrics
@@ -45115,13 +45261,13 @@ Run the application with either stack to confirm the baseline setup is working b
 <hr>
 <h2>🛠️ Step 1: Add Dependencies</h2>
 <p>Include the necessary Spring Boot dependencies:</p>
-<p>Maven:</p>
+<h3>Maven</h3>
 <pre><code class="language-xml">&#x3C;dependency>
   &#x3C;groupId>org.springframework.boot&#x3C;/groupId>
   &#x3C;artifactId>spring-boot-starter-web&#x3C;/artifactId>
 &#x3C;/dependency>
 </code></pre>
-<p>Gradle:</p>
+<h3>Gradle</h3>
 <pre><code class="language-groovy">implementation 'org.springframework.boot:spring-boot-starter-web'
 </code></pre>
 <hr>
@@ -45278,9 +45424,7 @@ Run the application with either stack to confirm the baseline setup is working b
 <p>To set up a Spring Boot project and integrate ORM, follow these steps:</p>
 <h3>Add Dependencies</h3>
 <p>For Spring Boot projects, include the following dependencies in your project:</p>
-<ul>
-<li>Maven:</li>
-</ul>
+<h3>Maven</h3>
 <pre><code class="language-xml">&#x3C;dependency>
   &#x3C;groupId>org.springframework.boot&#x3C;/groupId>
   &#x3C;artifactId>spring-boot-starter-data-jpa&#x3C;/artifactId>
@@ -45290,9 +45434,7 @@ Run the application with either stack to confirm the baseline setup is working b
   &#x3C;artifactId>postgresql&#x3C;/artifactId>
 &#x3C;/dependency>
 </code></pre>
-<ul>
-<li>Gradle:</li>
-</ul>
+<h3>Gradle</h3>
 <pre><code class="language-groovy">implementation 'org.springframework.boot:spring-boot-starter-data-jpa'
 implementation 'org.postgresql:postgresql'
 </code></pre>
@@ -45559,17 +45701,13 @@ func main() {
 <hr>
 <h2>🧪 Step 1: Add Validation Dependencies</h2>
 <p>For Spring Boot projects, include the following dependencies:</p>
-<ul>
-<li>Maven:</li>
-</ul>
+<h3>Maven</h3>
 <pre><code class="language-xml">&#x3C;dependency>
   &#x3C;groupId>org.springframework.boot&#x3C;/groupId>
   &#x3C;artifactId>spring-boot-starter-validation&#x3C;/artifactId>
 &#x3C;/dependency>
 </code></pre>
-<ul>
-<li>Gradle:</li>
-</ul>
+<h3>Gradle</h3>
 <pre><code class="language-groovy">implementation 'org.springframework.boot:spring-boot-starter-validation'
 </code></pre>
 <p>For the Gin example, create a module and the directories used by the examples below. The module path is an example; if you change it, update the imports as well. These dependency versions support Go 1.21.</p>
@@ -46169,7 +46307,8 @@ func main() {
 <li>Dependencies: Spring Web, Spring Boot DevTools, Lombok</li>
 </ul>
 <p>Download the project, open it in your IDE, and get ready to run it.</p>
-<p>For Kotlin, retain the generated Kotlin Spring plugin and Jackson Kotlin module. The in-memory list is reset whenever the application restarts.</p>
+<p>For Kotlin, retain the generated Kotlin Spring plugin and Jackson Kotlin module.</p>
+<blockquote><p><strong>Warning</strong></p><p>The in-memory list is reset whenever the application restarts.</p></blockquote>
 <hr>
 <h2>🛠️ Step 2: Create a Model Class</h2>
 <p>Create a model class for a <code>Todo</code> object:</p>

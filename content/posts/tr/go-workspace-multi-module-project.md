@@ -141,12 +141,13 @@ Workspace üyeliği yerel kaynak koduna güvenir; bağımlılıkları yalıtan b
 
 `go-workspace-demo` içindeyken üst dizine dönüp yalnızca bu geçici dizini silin:
 
+> [!WARNING]
+> Silme komutundan önce bulunduğunuz dizini ve hedefi kontrol edin. Bu işlem Go'nun paylaşılan modül veya derleme önbelleğini temizlemez.
+
 ```bash
 cd ..
 rm -rf go-workspace-demo
 ```
-
-Silme komutundan önce bulunduğunuz dizini ve hedefi kontrol edin. Bu işlem Go'nun paylaşılan modül veya derleme önbelleğini temizlemez.
 
 ---
 

@@ -30,6 +30,13 @@ Liveness, sürecin çalışabilir durumda olup olmadığını; readiness ise yen
 
 Sonlandırma sinyali alındığında servis önce kendisini hazır değil olarak işaretler. Yönlendirme katmanının bu değişikliği görmesi için kısa bir süre tanır, ardından `http.Server` üzerinden normal isteklerin tamamlanmasını bekler. Bekleme süresine sınır koymak önemlidir; takılı kalan bir handler, sürecin çalışma ortamının sonlandırma süresini aşmasına neden olmamalıdır.
 
+```mermaid
+flowchart LR
+  A[Sonlandırma sinyali] --> B[Readiness kapalı] --> C[Boşaltma beklemesi] --> D[Zaman sınırlı Shutdown]
+  D -->|Tamamlandı| E[Çıkış]
+  D -->|Hata veya zaman aşımı| F[Aktif bağlantıları kapat]
+```
+
 ## 📋 Gereksinimler
 
 - `sync/atomic.Bool` kullanıldığı için Go 1.19 veya üzeri.

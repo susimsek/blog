@@ -32,7 +32,9 @@ Lua script'i sayaç artışını, sona erme süresinin ayarlanmasını ve TTL ok
 - Redis için boş `16379`, API için boş `3000` loopback portu. Örneği yeni ve geçici bir dizinde çalıştırın.
 - Temel JavaScript ve HTTP bilgisi. Örnek [node-redis](https://github.com/redis/node-redis) istemcisini `6.4.0` sürümüne sabitler ve tek bir bağımsız Redis primary kullanır.
 
+:::warning
 Yerel Redis sunucusunda kimlik doğrulama ve TLS yoktur. Yalnızca loopback adresine bağlayın ve ağa açmayın. Verileri geçicidir.
+:::
 
 ## 🛠️ Adım 1: Redis'i ve Projeyi Hazırlayın
 

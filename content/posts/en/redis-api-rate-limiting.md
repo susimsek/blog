@@ -32,7 +32,9 @@ The Lua script runs the increment, expiry setup, and TTL read atomically on the 
 - Free loopback ports `16379` for Redis and `3000` for the API. Run the example in a new disposable directory.
 - Basic JavaScript and HTTP knowledge. The example pins [node-redis](https://github.com/redis/node-redis) to `6.4.0` and uses one standalone Redis primary.
 
+:::warning
 The local Redis instance has no authentication or TLS. Bind it to loopback and never expose it to a network. Its data is disposable.
+:::
 
 ## 🛠️ Step 1: Prepare Redis and the Project
 

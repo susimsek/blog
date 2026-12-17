@@ -65,6 +65,18 @@ Parmak izini boşlukları veya property sırası değişebilen ham JSON baytlar�
 
 Unique constraint aynı kapsamlı key ile eşzamanlı gelen istekleri sıraya koyar. PostgreSQL’in olağan read-committed transaction akışında, commit edilmemiş key ile çakışan insert ilk transaction tamamlanana kadar bekler; retry daha sonra tamamlanmış sonucu okuyabilir.
 
+```mermaid
+flowchart TD
+    A[Kapsamlı key ve payload ile istek] --> B[Key kaydını almayı dene]
+    B --> C{Key alındı mı?}
+    C -->|Evet| D[Payment oluştur ve yanıtı kaydet]
+    D --> E[Transaction commit]
+    C -->|Hayır| F[Saklanan istek hash ve yanıtını oku]
+    F --> G{Hash eşleşiyor mu?}
+    G -->|Evet| H[Saklanan yanıtı döndür]
+    G -->|Hayır| I[422 döndür]
+```
+
 ```sql filename="idempotency.sql"
 BEGIN;
 

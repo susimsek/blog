@@ -27,6 +27,16 @@ Metrics Server collects recent CPU and memory usage from kubelets and makes it a
 
 Prometheus scrapes configured targets and stores timestamped samples for queries, graphs, and alert rules. It can observe application metrics and cluster exporters over time, but it does not automatically become an HPA metrics source. The Kubernetes [observability guide](https://kubernetes.io/docs/concepts/cluster-administration/observability/) and [resource metrics pipeline](https://kubernetes.io/docs/tasks/debug/debug-cluster/resource-metrics-pipeline/) describe the built-in metrics path and its limits.
 
+```mermaid
+flowchart LR
+    Kubelet[Kubelets] --> Metrics[Metrics Server]
+    Metrics --> API[Metrics API]
+    API --> HPA[Resource-based HPA]
+    API --> Top[kubectl top]
+    Targets[Configured targets] --> Prometheus[Prometheus]
+    Prometheus --> Rules[Queries and alert rules]
+```
+
 ## 📋 Prerequisites
 
 - A reachable Kubernetes cluster and `kubectl` configured for the intended context.

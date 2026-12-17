@@ -62,7 +62,7 @@ Outside the `if`, the compiler knows `result` is still a `SearchResult`, so read
 
 As the union grows, a `switch` statement makes each supported case visible. Add an `assertNever` helper and replace `formatResult` in `src/search.ts` with the version below. Its default branch accepts only `never`, a type with no possible values. If you later add a third member to `SearchResult` but forget to handle it, the compiler reports an error at that branch.
 
-```typescript filename="search.ts"
+```typescript filename="search.ts" {15-16}
 export type SearchResult =
   | { kind: 'book'; id: string; title: string; isbn: string }
   | { kind: 'author'; id: string; name: string; bookCount: number };

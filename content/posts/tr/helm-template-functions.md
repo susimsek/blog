@@ -81,7 +81,7 @@ Adı `_` ile başlayan dosyalar bağımsız kaynak olarak render edilmez, yardı
 
 `template-lab/templates/configmap.yaml` dosyasını oluşturun:
 
-```yaml filename="configmap.yaml"
+```yaml filename="configmap.yaml" {6-10,14,20-21}
 apiVersion: v1
 kind: ConfigMap
 metadata:

@@ -28,7 +28,9 @@ Yeni bir uygulama sürümü, mevcut sürümün henüz oluşturmadığı bir veri
 
 Helm’in `pre-upgrade` hook’u yeni chart render edildikten sonra, release’in normal kaynakları güncellenmeden önce çalışır. Böylece migration Job’u yeni uygulama image’ını kullanarak yeni Deployment başlamadan veritabanını hazırlar. Helm, hook olarak çalışan Job’un tamamlanmasını bekler; Job başarısız olursa release işlemi de başarısız olur. Ayrıntılar için [Helm chart hook kılavuzuna](https://helm.sh/docs/topics/charts_hooks/) bakın.
 
+:::warning
 Hook bir orkestrasyon noktasıdır, veritabanı transaction yöneticisi değildir. Job yeniden denenebilir, bir süreç değişikliği commit ettikten sonra bağlantısını kaybedebilir veya operatör upgrade’i tekrar çalıştırabilir. Migration’ları kaldığı yerden güvenle devam edebilecek biçimde tasarlayın; tam olarak bir kez çalışacaklarını varsaymayın. Helm rollback’i Kubernetes kaynaklarını eski sürüme döndürebilir ancak şema değişikliğini veya veri dönüşümünü kendiliğinden geri alamaz.
+:::
 
 ## 📋 Gereksinimler
 

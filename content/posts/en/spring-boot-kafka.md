@@ -329,7 +329,11 @@ curl -X POST "http://localhost:8080/kafka/publish?topic=my-topic" \
 -d '{"id": "123", "content": "Hello Kafka!"}'
 ```
 
-The endpoint should respond with `Message sent to topic: my-topic`, and the consumer should log the message. The producer sends asynchronously, so the HTTP response alone does not confirm that Kafka persisted it; check the consumer output and broker connectivity.
+The endpoint should respond with `Message sent to topic: my-topic`, and the consumer should log the message.
+
+:::warning
+The producer sends asynchronously, so the HTTP response alone does not confirm that Kafka persisted it; check the consumer output and broker connectivity.
+:::
 
 ---
 

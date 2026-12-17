@@ -125,7 +125,9 @@ spring:
           model: gpt-4.1-mini
 ```
 
+:::warning
 The endpoint is a local demonstration: a real deployment needs authentication, rate and spending limits, input validation, and a policy for sensitive prompts. Model access and responses depend on the provider account; do not commit the API key.
+:::
 
 ---
 

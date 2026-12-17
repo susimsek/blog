@@ -25,7 +25,9 @@ You will create a three-partition topic, publish events keyed by order ID, and i
 - A free local port `9092` and no existing container named `kafka-ordering-demo`.
 - Basic familiarity with topics, producers, and consumers. All Kafka tools in this exercise run inside the container; no local Java installation or application dependencies are required.
 
+:::warning
 This is an isolated, disposable, single-broker lab. Its plaintext listener has no authentication or encryption; the port is bound to loopback. Do not expose it to a network or use real customer data. The single replica provides no broker-failure tolerance.
+:::
 
 ## ▶️ Step 1: Start a Broker and Create a Topic
 

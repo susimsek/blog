@@ -104,7 +104,7 @@ export async function getAuthenticatedUserId(): Promise<string | null> {
 
 For this example, the authorization policy is explicit: any signed-in account may create a request for itself, but not for another account. `FormData` is untrusted even when the UI is private. Read only the two expected keys, reject duplicate values and files, and take `ownerId` exclusively from the authenticated session.
 
-```typescript filename="actions.ts"
+```typescript filename="actions.ts" {22,37,62}
 'use server';
 
 import { revalidatePath } from 'next/cache';

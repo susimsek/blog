@@ -100,7 +100,11 @@ spring.devtools.restart.exclude=static/**,public/**
 
 ## 🛠️ Adım 3: Hata Ayıklama İyileştirmeleri
 
-Yerel çalışan uygulamada kesme noktaları kullanmak için IDE'nizin hata ayıklayıcısını kullanın. DevTools uzaktan desteği ayrı bir özelliktir, uzaktan hata ayıklayıcı değildir ve üretimde kesinlikle etkinleştirilmemelidir. İstemci ve güvenlik gereksinimleri için [Spring Boot DevTools belgelerine](https://docs.spring.io/spring-boot/reference/using/devtools.html#using.devtools.remote) bakın.
+Yerel çalışan uygulamada kesme noktaları kullanmak için IDE'nizin hata ayıklayıcısını kullanın.
+
+:::warning
+DevTools uzaktan desteği ayrı bir özelliktir, uzaktan hata ayıklayıcı değildir ve üretimde kesinlikle etkinleştirilmemelidir. İstemci ve güvenlik gereksinimleri için [Spring Boot DevTools belgelerine](https://docs.spring.io/spring-boot/reference/using/devtools.html#using.devtools.remote) bakın.
+:::
 
 ---
 

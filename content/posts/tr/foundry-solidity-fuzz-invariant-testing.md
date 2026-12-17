@@ -25,6 +25,15 @@ Birim testi sizin seçtiğiniz bir senaryoyu kontrol eder. Fuzz testi tek bir ç
 
 Kasa, her yatıranın alacağını ve toplam yükümlülüğü takip edecek. Fuzz testi farklı tutarlarla yatırma ve çekme işlemlerini deneyecek. Foundry invariant test grubu ise handler üzerinden eylem dizileri üreterek muhasebenin tutarlı ve kasanın ödeme gücünü koruduğunu kontrol edecek.
 
+```mermaid
+flowchart LR
+  Amounts[Üretilen tutarlar] --> Fuzz[Fuzz testi]
+  Fuzz --> RoundTrip[Yatırma ve çekme]
+  Actions[Üretilen eylemler] --> Handler[Handler]
+  Handler --> Vault[Kasa durumu]
+  Vault --> Invariant[Muhasebe ve ödeme gücü kontrolü]
+```
+
 ## 📋 Gereksinimler
 
 - Foundry kurulu olmalı ve `forge init` ile oluşturulmuş bir Forge projesi bulunmalı.

@@ -112,7 +112,7 @@ contract CreditVault is ReentrancyGuard {
 
 Savunmasız örüntü bakiyeyi okur, Ether'i gönderir ve bakiyeyi bundan sonra sıfırlar. Kötü niyetli bir alıcı, `receive` fonksiyonundan `withdraw` fonksiyonunu tekrar çağırabilir; çünkü eski bakiye hâlâ görünürdür. Sözleşmede yeterli Ether varsa yinelenen callback'ler diğer kullanıcıların yatırımlarını da tüketebilir.
 
-```solidity
+```solidity {4-6}
 // Savunmasız: kontrol alıcıya geçtikten sonra durum güncelleniyor.
 function unsafeWithdraw() external {
     uint256 amount = credit[msg.sender];

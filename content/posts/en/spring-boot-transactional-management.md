@@ -22,7 +22,9 @@ When one business action changes more than one database row, partial success can
 
 A repository method usually handles one persistence operation. A service method is the better boundary when several reads and writes must succeed or fail together. Spring Data JPA repository calls made inside the service transaction participate in that outer unit of work.
 
+:::warning
 The transaction manager coordinates database commit and rollback; it does not make remote HTTP calls, email delivery, or message publication part of the same database transaction. Those effects need their own reliability pattern, such as an outbox, when they must stay consistent with a database change.
+:::
 
 ## 📋 Prerequisites
 

@@ -56,7 +56,8 @@ Dependency Injection allows developers to manage and inject dependencies into cl
 
 Include the necessary Spring Boot dependencies:
 
-Maven:
+<Tabs groupId="build-tool">
+<TabItem value="maven" label="Maven">
 
 ```xml filename="pom.xml"
 <dependency>
@@ -65,11 +66,15 @@ Maven:
 </dependency>
 ```
 
-Gradle:
+</TabItem>
+<TabItem value="gradle" label="Gradle">
 
 ```groovy filename="build.gradle"
 implementation 'org.springframework.boot:spring-boot-starter-web'
 ```
+
+</TabItem>
+</Tabs>
 
 ---
 
@@ -141,7 +146,7 @@ Use annotations to inject the service into other components.
 
 Controller
 
-```java filename="UserController.java"
+```java filename="UserController.java" {13-17}
 package com.example.demo.controller;
 
 import com.example.demo.service.UserService;
@@ -178,7 +183,7 @@ public class UserController {
 
 Controller
 
-```kotlin filename="UserController.kt"
+```kotlin filename="UserController.kt" {10-12}
 package com.example.demo.controller
 
 import com.example.demo.service.UserService

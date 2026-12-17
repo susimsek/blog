@@ -160,7 +160,7 @@ Place this file at `app/posts/page.tsx` and the data module at `lib/posts.ts` (o
 
 When the CMS confirms a publish or update, it can send a `POST` request to a Route Handler. Keep the endpoint narrow: accept no arbitrary tag or path from the request, require a bearer secret, and revalidate only the collection and route used by this example.
 
-```typescript filename="route.ts"
+```typescript filename="route.ts" {9-14}
 import { revalidatePath, revalidateTag } from 'next/cache';
 
 export async function POST(request: Request) {

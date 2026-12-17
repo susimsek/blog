@@ -94,7 +94,9 @@ terraform show -no-color tfplan
 
 İlk plan tek bir kaynak eklemeyi önermelidir: `local_file.tutorial`. Devam etmeden önce replacement veya destroy işlemleri dâhil tüm çıktıyı inceleyin. Değişiklik yoksa Terraform `No changes.` bildirir ve planda uygulanacak altyapı değişikliği bulunmaz.
 
+:::warning
 Kaydedilmiş plan yalnızca zararsız bir özet değildir. CLI normal çıktıda hassas olarak işaretlese bile yapılandırma değerlerini, planlanan değerleri ve gizli verileri açık metin olarak içerebilir. `tfplan` erişimini kısıtlayın, herkese açık artifact’lere veya log’lara yüklemeyin, saklama süresini kısa tutun ve çalıştırma sonrasında silin. `terraform show` çıktısını da aynı hassasiyetle ele alın. Kaydedilmiş plan iş akışı HashiCorp’un [CLI plan eğitiminde](https://developer.hashicorp.com/terraform/tutorials/cli/plan) açıklanır.
+:::
 
 ## ▶️ Adım 4: İncelenen Planı Uygulayın ve Sonucu Doğrulayın
 

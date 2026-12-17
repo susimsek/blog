@@ -54,7 +54,7 @@ fallbackRegion: unknown
 
 Sonraki içeriği `lookup-demo/templates/result.yaml` olarak kaydedin. Sorgu release namespace'ini kullanır; `default dict`, `data` eksik veya null olduğunda erişimi korur.
 
-```yaml filename="result.yaml"
+```yaml filename="result.yaml" {1-6}
 {{- $source := lookup "v1" "ConfigMap" .Release.Namespace .Values.sourceName -}}
 {{- $region := .Values.fallbackRegion -}}
 {{- if $source -}}

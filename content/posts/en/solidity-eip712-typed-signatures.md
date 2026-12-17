@@ -229,7 +229,9 @@ Both tests should pass. The first proves the signature is accepted once and the 
 
 ## 🛠️ Step 5: Bind the Signature to the Real Action
 
+:::warning
 The sample proves who signed a message and consumes a nonce; it does not execute an invoice approval. Anyone holding a valid signature can call the public verifier first and consume its nonce, so a separate later action relying on that signature can be blocked. Before using this pattern for a real action, put every action parameter that affects authorization into the typed struct, including an asset, amount, recipient, and any relayer restriction your rules require. Make verification and nonce consumption internal to the authorized action, and perform the state change atomically in the same transaction.
+:::
 
 Do not use signature bytes as a unique request ID. The nonce is the replay guard, the deadline limits how long the authorization is valid, and the EIP-712 domain separates the contract and chain. Add tests for wrong signers, changed fields, expired deadlines, nonce reuse, and the exact production action.
 

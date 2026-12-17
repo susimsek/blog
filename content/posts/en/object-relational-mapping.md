@@ -68,7 +68,8 @@ To set up a Spring Boot project and integrate ORM, follow these steps:
 
 For Spring Boot projects, include the following dependencies in your project:
 
-- Maven:
+<Tabs groupId="build-tool">
+<TabItem value="maven" label="Maven">
 
 ```xml filename="pom.xml"
 <dependency>
@@ -81,12 +82,16 @@ For Spring Boot projects, include the following dependencies in your project:
 </dependency>
 ```
 
-- Gradle:
+</TabItem>
+<TabItem value="gradle" label="Gradle">
 
 ```groovy filename="build.gradle"
 implementation 'org.springframework.boot:spring-boot-starter-data-jpa'
 implementation 'org.postgresql:postgresql'
 ```
+
+</TabItem>
+</Tabs>
 
 ### Configure the Database
 

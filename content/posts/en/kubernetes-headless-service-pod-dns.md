@@ -43,7 +43,7 @@ kubectl create namespace dns-demo
 
 Save the following as `headless.yaml` in your working directory. The Service selector matches the Pod labels, and the StatefulSet's `serviceName` points to that Service. The HTTP readiness probe prevents an unready Pod from being advertised by default.
 
-```yaml filename="headless.yaml"
+```yaml filename="headless.yaml" {6,20}
 apiVersion: v1
 kind: Service
 metadata:

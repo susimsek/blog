@@ -30,7 +30,11 @@ Bir dış `action` bloğu ve iç içe `target_group` bloklarıyla ağırlıklı 
 
 ## 🛠️ Adım 1: Yapılandırmayı Tanımlayın
 
-Yeni bir dizin oluşturup içine girin ve aşağıdaki içeriği `main.tf` olarak kaydedin. Örnek ARN'ler sözdizimi geçerli yer tutuculardır, gerçek kaynak değildir. Bunlarla AWS üzerinde `terraform apply` çalıştırmayın.
+Yeni bir dizin oluşturup içine girin ve aşağıdaki içeriği `main.tf` olarak kaydedin.
+
+:::warning
+Örnek ARN'ler sözdizimi geçerli yer tutuculardır, gerçek kaynak değildir. Bunlarla AWS üzerinde `terraform apply` çalıştırmayın.
+:::
 
 ```hcl filename="main.tf"
 terraform {

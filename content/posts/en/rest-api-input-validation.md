@@ -61,7 +61,8 @@ For the Spring examples, use a project with Spring Web; the Java variant also re
 
 For Spring Boot projects, include the following dependencies:
 
-- Maven:
+<Tabs groupId="build-tool">
+<TabItem value="maven" label="Maven">
 
 ```xml filename="pom.xml"
 <dependency>
@@ -70,11 +71,15 @@ For Spring Boot projects, include the following dependencies:
 </dependency>
 ```
 
-- Gradle:
+</TabItem>
+<TabItem value="gradle" label="Gradle">
 
 ```groovy filename="build.gradle"
 implementation 'org.springframework.boot:spring-boot-starter-validation'
 ```
+
+</TabItem>
+</Tabs>
 
 For the Gin example, create a module and the directories used by the examples below. The module path is an example; if you change it, update the imports as well. These dependency versions support Go 1.21.
 

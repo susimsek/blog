@@ -25,6 +25,15 @@ A unit test checks a scenario you chose. Fuzzing varies the inputs to one call, 
 
 The vault will track each depositor's credit and total liabilities. A fuzz test will exercise a deposit-and-withdraw round trip with many amounts. A Foundry invariant suite will send generated action sequences through a handler and check that accounting stays consistent and the contract remains solvent.
 
+```mermaid
+flowchart LR
+  Amounts[Generated amounts] --> Fuzz[Fuzz test]
+  Fuzz --> RoundTrip[Deposit and withdraw]
+  Actions[Generated actions] --> Handler[Handler]
+  Handler --> Vault[Vault state]
+  Vault --> Invariant[Check accounting and solvency]
+```
+
 ## 📋 Prerequisites
 
 - Foundry installed, with a Forge project created using `forge init`.

@@ -55,6 +55,10 @@ Spring Boot lets you expose protobuf-defined RPC methods as Spring-managed servi
 
 ## 📋 Prerequisites
 
+:::warning
+The development configuration contains a published JWT secret, and the `grpcurl` examples use plaintext connections. Use them only for local testing; provide a separate secret and secure transport for deployment.
+:::
+
 - ☕ Java Development Kit (JDK) 25
 - 📦 Maven Wrapper with `./mvnw`
 - 🔤 IDE (IntelliJ IDEA, Eclipse, VS Code)
@@ -416,8 +420,8 @@ grpc.validation.constraints.string.max_len=Uzunluk en fazla {0} karakter olmalı
 grpc.validation.constraints.string.min_len=Uzunluk en az {0} karakter olmalıdır.
 grpc.auth.invalidCredentials=kullanıcı adı veya parola geçersiz
 grpc.auth.invalidToken=Token geçersiz veya süresi dolmuş.
-grpc.auth.unauthenticated=Authentication failed.
-grpc.auth.accessDenied=Access denied.
+grpc.auth.unauthenticated=Kimlik doğrulama başarısız oldu.
+grpc.auth.accessDenied=Erişim reddedildi.
 grpc.todo.notFound=id''si {0} olan todo bulunamadı
 grpc.internal=Beklenmeyen bir hata oluştu. Lütfen daha sonra tekrar deneyin.
 ```
@@ -1309,6 +1313,48 @@ message Token {
   string access_token = 1;
   string token_type = 2;
   int64 expires_in = 3;
+}
+```
+
+- `src/main/proto/util/pagination.proto`
+  Defines the shared pagination request. A zero or omitted size uses the service's default of 20; nonzero sizes must be between 1 and 100. The contract includes `orders`, but the service below does not apply sorting.
+
+```proto filename="pagination.proto"
+syntax = "proto3";
+
+import "buf/validate/validate.proto";
+
+option java_multiple_files = true;
+option java_package = "io.github.susimsek.springgrpcsamples.proto";
+option java_outer_classname = "PaginationProto";
+
+package util;
+
+enum Direction {
+  ASC = 0;
+  DESC = 1;
+}
+
+message Order {
+  Direction direction = 1;
+  string property = 2;
+}
+
+message PageRequest {
+  int32 page = 1 [
+    (buf.validate.field).int32 = {
+      gte: 0
+    }
+  ];
+  int32 size = 2 [
+    (buf.validate.field).ignore = IGNORE_IF_ZERO_VALUE,
+    (buf.validate.field).int32 = {
+      gte: 1
+      lte: 100
+    }
+  ];
+
+  repeated Order orders = 3;
 }
 ```
 

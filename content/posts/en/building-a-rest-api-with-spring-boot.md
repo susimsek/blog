@@ -71,7 +71,11 @@ You can create a Spring Boot project using [Spring Initializr](https://start.spr
 
 Download the project, open it in your IDE, and get ready to run it.
 
-For Kotlin, retain the generated Kotlin Spring plugin and Jackson Kotlin module. The in-memory list is reset whenever the application restarts.
+For Kotlin, retain the generated Kotlin Spring plugin and Jackson Kotlin module.
+
+:::warning
+The in-memory list is reset whenever the application restarts.
+:::
 
 ---
 

@@ -315,7 +315,11 @@ class AsyncVirtualController(private val service: AsyncVirtualService) {
 
 </Tabs>
 
-`/run` yanıtı işin başarıyla tamamlandığını değil, executor'a gönderildiğini gösterir; hataları gözlemlemek için `AsyncUncaughtExceptionHandler` yapılandırın veya future kullanın. Diğer endpoint, istek thread'ini `get()` ile bekletmek yerine future'ı Spring MVC'ye döndürür.
+:::warning
+`/run` yanıtı işin başarıyla tamamlandığını değil, executor'a gönderildiğini gösterir; hataları gözlemlemek için `AsyncUncaughtExceptionHandler` yapılandırın veya future kullanın.
+:::
+
+Diğer endpoint, istek thread'ini `get()` ile bekletmek yerine future'ı Spring MVC'ye döndürür.
 
 ---
 

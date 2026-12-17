@@ -22,6 +22,15 @@ A request that works from your laptop can still fail between Pods. Instead of ch
 
 We will run an HTTP server and a client in an isolated namespace, then compare direct Pod IP, Service ClusterIP, and DNS requests. We will deliberately break the Service selector and restrict ingress, restore both, and use EndpointSlices and readiness to interpret the results. These checks follow the Kubernetes guides for [debugging Services](https://kubernetes.io/docs/tasks/debug/debug-application/debug-service/), [DNS](https://kubernetes.io/docs/tasks/administer-cluster/dns-debugging-resolution/), and [NetworkPolicy](https://kubernetes.io/docs/concepts/services-networking/network-policies/).
 
+```mermaid
+flowchart LR
+    Client[Client Pod] -->|DNS lookup| DNS[Cluster DNS]
+    DNS -->|Service ClusterIP| Client
+    Client -->|HTTP :8080| Service[Service]
+    Service -->|HTTP :80| Backend[Web Pod]
+    Client -->|Direct HTTP :80| Backend
+```
+
 ## 📋 Prerequisites
 
 - A disposable Kubernetes cluster with DNS, a working Pod network, and `kubectl` configured for the intended cluster. These examples use `apps/v1`, `discovery.k8s.io/v1`, and `networking.k8s.io/v1` APIs; a supported Kubernetes release and a compatible `kubectl` are recommended.

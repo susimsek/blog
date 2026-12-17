@@ -58,7 +58,7 @@ Restart the development server after changing configuration. Cache Components is
 
 Create `lib/posts.ts`. The cached scope fetches public data, checks the shape at runtime, and returns only the fields this page needs. The generation timestamp is part of the cached output, so a cache hit keeps the same timestamp; it is a useful observation point, not a claim about when the visitor loaded the page.
 
-```typescript filename="posts.ts"
+```typescript filename="posts.ts" {27,29-30}
 import { cacheLife, cacheTag } from 'next/cache';
 
 export type BlogPost = {

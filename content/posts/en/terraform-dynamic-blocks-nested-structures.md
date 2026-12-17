@@ -30,7 +30,11 @@ You will describe a weighted AWS Application Load Balancer listener rule with an
 
 ## 🛠️ Step 1: Define the Configuration
 
-Create a new directory, enter it, and save the following as `main.tf`. The sample ARNs are syntactically valid placeholders, not real resources. Do not run `terraform apply` against AWS with them.
+Create a new directory, enter it, and save the following as `main.tf`.
+
+:::warning
+The sample ARNs are syntactically valid placeholders, not real resources. Do not run `terraform apply` against AWS with them.
+:::
 
 ```hcl filename="main.tf"
 terraform {

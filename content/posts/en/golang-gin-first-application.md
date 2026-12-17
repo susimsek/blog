@@ -69,7 +69,7 @@ Let’s write a simple endpoint to say hello:
 
 Create a file named `main.go` with the following content:
 
-```go filename="main.go"
+```go filename="main.go" {10-14}
 package main
 
 import (

@@ -22,7 +22,9 @@ When capacity is scarce, a pending Pod may need to run before less important wor
 
 You will create two PriorityClasses and observe a higher-priority Pod displace a lower-priority Pod in a disposable, single-node cluster. Priority is an ordering mechanism, not reserved capacity or a guarantee that a Pod will run.
 
+:::warning
 Preemption terminates victim Pods and can interrupt requests or lose unfinished work. A PodDisruptionBudget (PDB) is only best effort during preemption: the scheduler tries to avoid violating it, but may still choose victims protected by one. Do not run this experiment on an existing cluster, especially a shared or production cluster.
+:::
 
 ## 📋 Prerequisites
 

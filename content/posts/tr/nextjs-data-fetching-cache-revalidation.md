@@ -160,7 +160,7 @@ Bu dosyayı `app/posts/page.tsx`, veri modülünü `lib/posts.ts` konumuna yerle
 
 CMS bir yayın veya güncelleme işlemini onaylayınca Route Handler’a `POST` gönderebilir. Uç noktayı dar kapsamlı tutun: istekten gelişigüzel etiket veya yol kabul etmeyin, bearer sırrı zorunlu kılın ve yalnızca bu örnekte kullanılan koleksiyon ile yolu yeniden doğrulayın.
 
-```typescript filename="route.ts"
+```typescript filename="route.ts" {9-14}
 import { revalidatePath, revalidateTag } from 'next/cache';
 
 export async function POST(request: Request) {

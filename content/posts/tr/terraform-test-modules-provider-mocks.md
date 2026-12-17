@@ -83,7 +83,7 @@ output "bucket_name" {
 
 Testi `tests/bucket.tftest.hcl` yoluna koyun. Terraform, root dizindeki ve varsayılan `tests` dizinindeki `.tftest.hcl` dosyalarını bulur. `mock_provider "aws" {}` çalıştırmanın canlı bir AWS provider’ı yapılandırmasını önler; doğrulama ise planlanan kaynaktan gelen değeri kontrol eder.
 
-```hcl
+```hcl filename="bucket.tftest.hcl" {1,4,11}
 mock_provider "aws" {}
 
 run "istenen_bucket_adini_kullanir" {
@@ -142,7 +142,9 @@ Bu aşamayı birim testi değil, kimlik bilgisi kullanan ortam kontrolü olarak 
 
 Mocking, yapılandırmanızın beklenen niyeti ifade edip etmediğini yanıtlar. Gerçek izinleri, provider API uyumluluğunu veya servis tarafındaki kısıtları doğrulayamaz. Bu sınırlar için özel bir test hesabı ya da izole proje, kapsamı sınırlı kimlik bilgileri, geçici kaynak adları ve açık harcama limitleri kullanın.
 
+:::warning
 Terraform test çatısı gerçek `apply` işlemleri çalıştırabilir. Varsayılan olarak `run` bloğu `command = apply` kullanır; test dosyası tamamlandıktan sonra Terraform oluşturduğu kaynakları silmeye çalışır. Temizlik başarısız olabilir; çıktıyı inceleyin ve elle temizlik prosedürünü hazır tutun. Apply tabanlı testleri üretim hesabında veya paylaşılan state dosyasında çalıştırmayın.
+:::
 
 Sahte birim tarzı testlerle gerçek provider testlerini CI’da birbirinden ayırın. Sahte testleri olağan değişikliklerde, entegrasyon testlerini ise gerekli kimlik bilgilerine ve temizlik takibine sahip korumalı bir işte çalıştırın. Böylece rutin geri bildirim hızlı kalırken gerçek provider davranışını sınayacak bir aşama da korunur.
 

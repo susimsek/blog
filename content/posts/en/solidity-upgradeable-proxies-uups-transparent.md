@@ -28,6 +28,14 @@ An upgradeable contract keeps a stable address while its implementation code cha
 
 The proxy receives a call and delegates execution to an implementation. The implementation supplies code, while the proxy retains the application state. We will deploy a `BoxV1`, initialize it atomically, append one field in `BoxV2`, and prove that the old value remains available after the upgrade.
 
+```mermaid
+flowchart LR
+  Caller -->|call| Proxy
+  Proxy -->|delegatecall| Implementation
+  Proxy --- Storage[Application storage]
+  Implementation -->|executes in proxy context| Storage
+```
+
 ### `delegatecall` context
 
 With `delegatecall`, code at the implementation address runs in the proxy's execution context. Storage writes, `address(this)`, and the contract balance belong to the proxy; `msg.sender` and `msg.value` remain those of the original call. A constructor on the implementation therefore cannot initialize the proxy's storage. Solidity documents these execution semantics in its [delegatecall guidance](https://docs.soliditylang.org/en/latest/introduction-to-smart-contracts.html#delegatecall-and-libraries).

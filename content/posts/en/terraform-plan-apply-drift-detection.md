@@ -94,7 +94,9 @@ terraform show -no-color tfplan
 
 The first plan should show one resource to add: `local_file.tutorial`. Review the full output, including any replacement or destroy actions, before proceeding. For a change-free run, Terraform reports `No changes.` and the plan contains no infrastructure changes.
 
+:::warning
 A saved plan is not just a harmless summary. It can contain configuration values, planned values, and sensitive data in cleartext, even when normal CLI output marks some values as sensitive. Restrict access to `tfplan`, avoid uploading it to public artifacts or logs, set a short retention period, and delete it after the run. Treat `terraform show` output with the same care. HashiCorp documents the saved-plan workflow in its [CLI plan tutorial](https://developer.hashicorp.com/terraform/tutorials/cli/plan).
+:::
 
 ## ▶️ Step 4: Apply the Reviewed Plan and Verify the Result
 

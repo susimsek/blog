@@ -69,7 +69,7 @@ Basit bir "hello" mesajı gönderen bir endpoint yazalım:
 
 `main.go` adında bir dosya oluşturun ve aşağıdaki içeriği ekleyin:
 
-```go filename="main.go"
+```go filename="main.go" {10-14}
 package main
 
 import (

@@ -217,7 +217,7 @@ export default function BlogIndexPage() {
 
 Add the dynamic page next. `generateStaticParams` tells the build which article slugs to prerender; `dynamicParams = false` makes unknown slugs return not-found instead of attempting on-demand generation.
 
-```tsx filename="page.tsx"
+```tsx filename="page.tsx" {4-8}
 import { notFound } from 'next/navigation';
 import { getPostBySlug, getPosts } from '@/lib/posts';
 

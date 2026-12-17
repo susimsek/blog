@@ -104,7 +104,7 @@ export async function getAuthenticatedUserId(): Promise<string | null> {
 
 Bu örnekte yetkilendirme politikası açıktır: oturum açmış her hesap kendi adına talep oluşturabilir, başka bir hesap adına oluşturamaz. Arayüz kapalı olsa bile `FormData` güvenilmezdir. Yalnızca beklenen iki anahtarı okuyun, yinelenen değerleri ve dosyaları reddedin; `ownerId` değerini yalnızca doğrulanmış oturumdan alın.
 
-```typescript filename="actions.ts"
+```typescript filename="actions.ts" {22,37,62}
 'use server';
 
 import { revalidatePath } from 'next/cache';

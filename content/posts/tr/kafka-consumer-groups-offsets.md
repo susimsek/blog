@@ -79,6 +79,10 @@ kafka-consumer-groups.sh \
 
 Group offset’ini resetlemek kayıtları silmez; consumer’ın nereden devam edeceğini değiştirir. Önce group’taki tüm consumer’ları durdurun. Kafka reset komutu varsayılan olarak değişikliği önizler; `--execute` ise uygular.
 
+:::warning
+Önizleme, etkilenen her partition için yeni konumu listelemelidir. Saklanan en eski offset’e resetlemek iş etkilerini yeniden oynatabilir. Bu nedenle sonraki yazımların idempotent olduğunu ve istenen kayıtların hâlâ retention süresinde bulunduğunu doğrulayın. [Kafka belgeleri](https://kafka.apache.org/documentation/), consumer group inceleme ve offset yönetimini açıklar.
+:::
+
 ```bash
 kafka-consumer-groups.sh \
   --bootstrap-server localhost:9092 \
@@ -96,10 +100,6 @@ kafka-consumer-groups.sh \
   --to-earliest \
   --execute
 ```
-
-:::warning
-Önizleme, etkilenen her partition için yeni konumu listelemelidir. Saklanan en eski offset’e resetlemek iş etkilerini yeniden oynatabilir. Bu nedenle sonraki yazımların idempotent olduğunu ve istenen kayıtların hâlâ retention süresinde bulunduğunu doğrulayın. [Kafka belgeleri](https://kafka.apache.org/documentation/), consumer group inceleme ve offset yönetimini açıklar.
-:::
 
 ## 🛠️ Adım 5: İşleme ve Commit Sınırını Belirleyin
 

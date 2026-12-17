@@ -28,6 +28,14 @@ Go’da eşzamanlı iş başlatmak kolaydır; ancak işin tamamlandığından em
 
 Örnek, bir tamsayı listesini sabit sayıda goroutine ile işler. `jobs` channel’ı üreticiyle worker’lar arasında geri basınç sağlar; `results` channel’ındaki sonuçları tek bir toplayıcı ele alır; `context` ise çağıranın hattı durdurmasına imkân verir. Bu yaklaşım bağımsız API çağrılarına ve dosya işlerine uyarlanabilir, ancak gerçekten paylaşılan değişkenleri eşzamanlamak için ayrıca senkronizasyon gerekebilir. Goroutine ve channel modelinin genel çerçevesi için [Effective Go eşzamanlılık bölümüne](https://go.dev/doc/effective_go#concurrency) bakabilirsiniz.
 
+```mermaid
+flowchart LR
+  P[Üretici] -->|jobs| W[Worker'lar]
+  W -->|results| C[Toplayıcı]
+  X[Context] -. iptal .-> P
+  X -. iptal .-> W
+```
+
 ## 📋 Gereksinimler
 
 - Go kurulumu ve Go modülü başlatılmış bir çalışma dizini.

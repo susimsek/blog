@@ -57,6 +57,10 @@ In this section, we clarify Why Use GraphQL + JWE Authentication? and summarize 
 
 ## 📋 Prerequisites
 
+:::warning
+The private keys and credentials shown in this example are public. Use separate keys and credentials for each deployment, store private keys securely, and use HTTPS. The decoder does not configure an expected issuer or audience validator; add and verify those checks for your token contract.
+:::
+
 In this section, we clarify Prerequisites and summarize the key points you will apply in implementation.
 
 - ☕ Java Development Kit (JDK) 17 or higher

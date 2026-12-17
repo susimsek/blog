@@ -217,7 +217,7 @@ export default function BlogIndexPage() {
 
 Ardından dynamic sayfayı ekleyin. `generateStaticParams`, build sırasında hangi makale slug’larının önceden üretileceğini bildirir; `dynamicParams = false` bilinmeyen slug’larda istek anında üretim yapmak yerine not-found sonucu verir.
 
-```tsx filename="page.tsx"
+```tsx filename="page.tsx" {4-8}
 import { notFound } from 'next/navigation';
 import { getPostBySlug, getPosts } from '@/lib/posts';
 

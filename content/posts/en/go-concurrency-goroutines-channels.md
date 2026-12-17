@@ -28,6 +28,14 @@ Concurrent Go code is easy to start and surprisingly easy to leave blocked. This
 
 The example processes a list of integers with a fixed number of goroutines. An unbuffered jobs channel applies backpressure, a results channel carries completed work to one collector, and a context lets the caller stop the pipeline. The pattern transfers to bounded API calls, file processing, and other independent tasks; it does not replace synchronization when goroutines truly share mutable state. See [Effective Go's concurrency guidance](https://go.dev/doc/effective_go#concurrency) for the broader channel and goroutine model.
 
+```mermaid
+flowchart LR
+  P[Producer] -->|jobs| W[Workers]
+  W -->|results| C[Collector]
+  X[Context] -. cancellation .-> P
+  X -. cancellation .-> W
+```
+
 ## 📋 Prerequisites
 
 - A working Go installation and a directory initialized as a Go module.

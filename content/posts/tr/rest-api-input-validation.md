@@ -63,7 +63,8 @@ Spring örnekleri için Spring Web içeren bir proje kullanın; Java örneği ay
 
 Önce validation starter bağımlılığını ekleyerek anotasyon tabanlı doğrulama altyapısını aktif hale getirin.
 
-- Maven:
+<Tabs groupId="build-tool">
+<TabItem value="maven" label="Maven">
 
 ```xml filename="pom.xml"
 <dependency>
@@ -72,11 +73,15 @@ Spring örnekleri için Spring Web içeren bir proje kullanın; Java örneği ay
 </dependency>
 ```
 
-- Gradle:
+</TabItem>
+<TabItem value="gradle" label="Gradle">
 
 ```groovy filename="build.gradle"
 implementation 'org.springframework.boot:spring-boot-starter-validation'
 ```
+
+</TabItem>
+</Tabs>
 
 ### Gin Framework (Go) için:
 

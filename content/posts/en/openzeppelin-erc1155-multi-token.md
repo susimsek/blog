@@ -96,7 +96,9 @@ contract IremItems is ERC1155, Ownable {
 
 The deployer becomes the initial owner. Both methods accept any ID and amount; `POTION` and `RELIC` are convenient labels, not a whitelist. The batch arrays must have matching lengths. The inherited methods reject the zero recipient and check whether a recipient contract accepts ERC-1155 tokens. Single and batch operations emit the standard transfer events; see the [ERC-1155 API](https://docs.openzeppelin.com/contracts/5.x/api/token/erc1155).
 
+:::warning
 An owner can transfer its authority or renounce it through `Ownable`. Renouncing ownership permanently disables these owner-only mint methods unless the design changes; a compromised owner can issue arbitrary amounts. For a real deployment, choose an appropriate multisig or governance model, define issuance limits, and review the contract independently.
+:::
 
 ## 🛠️ Step 3: Understand Metadata
 

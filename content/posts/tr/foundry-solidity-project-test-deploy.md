@@ -121,7 +121,11 @@ forge test
 anvil
 ```
 
-Düğümün `127.0.0.1:8545` üzerinde dinlediğini ve geliştirme hesaplarını listelediğini görmelisiniz. Varsayılan Anvil anahtarlarının tamamını herkese açık test verisi sayın. Bunları testnet veya mainnet üzerinde asla yeniden kullanmayın ve başlangıç çıktısını herkese açık log’lara yapıştırmayın. Ayrıntılar [Anvil belgelerinde](https://www.getfoundry.sh/anvil) yer alır.
+Düğümün `127.0.0.1:8545` üzerinde dinlediğini ve geliştirme hesaplarını listelediğini görmelisiniz. Ayrıntılar [Anvil belgelerinde](https://www.getfoundry.sh/anvil) yer alır.
+
+:::warning
+Varsayılan Anvil anahtarlarının tamamını herkese açık test verisi sayın. Bunları testnet veya mainnet üzerinde asla yeniden kullanmayın ve başlangıç çıktısını herkese açık log’lara yapıştırmayın.
+:::
 
 ## 🛠️ Adım 5: Dağıtım Betiği Oluşturun
 

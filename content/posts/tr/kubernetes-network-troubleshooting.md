@@ -22,6 +22,15 @@ Bilgisayarınızdan çalışan bir istek, Pod’lar arasında başarısız olabi
 
 Yalıtılmış bir ad alanında HTTP sunucusu ve istemci çalıştırıp doğrudan Pod IP’si, Service ClusterIP’si ve DNS üzerinden yapılan istekleri karşılaştıracağız. Service selector’ını bilerek bozacak, ingress trafiğini sınırlayacak ve ikisini de geri alacağız; sonuçları EndpointSlice ve readiness bilgileriyle yorumlayacağız. Kontroller, Kubernetes’in [Service hata ayıklama](https://kubernetes.io/docs/tasks/debug/debug-application/debug-service/), [DNS](https://kubernetes.io/docs/tasks/administer-cluster/dns-debugging-resolution/) ve [NetworkPolicy](https://kubernetes.io/docs/concepts/services-networking/network-policies/) rehberlerini izler.
 
+```mermaid
+flowchart LR
+    Client[İstemci Pod] -->|DNS sorgusu| DNS[Küme DNS'i]
+    DNS -->|Service ClusterIP| Client
+    Client -->|HTTP :8080| Service[Service]
+    Service -->|HTTP :80| Backend[Web Pod]
+    Client -->|Doğrudan HTTP :80| Backend
+```
+
 ## 📋 Gereksinimler
 
 - DNS ve çalışan bir Pod ağı bulunan, geçici kullanıma uygun bir Kubernetes kümesi ve doğru kümeye ayarlanmış `kubectl`. Örnekler `apps/v1`, `discovery.k8s.io/v1` ve `networking.k8s.io/v1` API’lerini kullanır; desteklenen bir Kubernetes sürümü ve uyumlu `kubectl` önerilir.

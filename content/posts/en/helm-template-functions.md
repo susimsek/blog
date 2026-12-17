@@ -81,7 +81,7 @@ Files beginning with `_` are parsed as helpers rather than rendered as standalon
 
 Create `template-lab/templates/configmap.yaml`:
 
-```yaml filename="configmap.yaml"
+```yaml filename="configmap.yaml" {6-10,14,20-21}
 apiVersion: v1
 kind: ConfigMap
 metadata:

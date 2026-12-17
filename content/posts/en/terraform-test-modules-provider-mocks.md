@@ -83,7 +83,7 @@ The example pins the AWS provider to the 5.x minor-compatible range; `terraform 
 
 Place the test under `tests/bucket.tftest.hcl`. Terraform discovers `.tftest.hcl` files in the root and its default `tests` directory. `mock_provider "aws" {}` prevents the run from configuring a live AWS provider, while the assertion verifies a value that comes directly from the module's planned resource.
 
-```hcl
+```hcl filename="bucket.tftest.hcl" {1,4,11}
 mock_provider "aws" {}
 
 run "uses_the_requested_bucket_name" {
@@ -142,7 +142,9 @@ Treat this as a credentialed environment check, not a unit test. A plan can read
 
 Mocking answers whether your configuration expresses the expected intent. It cannot verify real permissions, provider API compatibility, or service-side constraints. For those questions, use a dedicated test account or isolated project, tightly scoped credentials, disposable names, and explicit spending limits.
 
+:::warning
 Terraform's test framework can run real apply operations. By default, a `run` block uses `command = apply`; after a test file completes, Terraform attempts to destroy the resources it created. Cleanup can fail, so inspect the output and retain a manual cleanup procedure. Do not run apply-based tests against a production account or a shared state file.
+:::
 
 Keep mocked unit-style tests and real-provider tests distinct in CI. Run the mocked suite on ordinary changes; run integration tests only in a protected job with the required credentials and cleanup monitoring. This keeps routine feedback fast while preserving a place to test real provider behavior.
 

@@ -121,7 +121,11 @@ In a second terminal, start Anvil and leave it running while you deploy. It list
 anvil
 ```
 
-The node should report that it is listening on `127.0.0.1:8545` and list development accounts. Treat every default Anvil key as public test data. Never reuse it on a testnet or mainnet, and do not paste the startup output into a public log. See the [Anvil documentation](https://www.getfoundry.sh/anvil).
+The node should report that it is listening on `127.0.0.1:8545` and list development accounts. See the [Anvil documentation](https://www.getfoundry.sh/anvil).
+
+:::warning
+Treat every default Anvil key as public test data. Never reuse it on a testnet or mainnet, and do not paste the startup output into a public log.
+:::
 
 ## 🛠️ Step 5: Create a Deployment Script
 

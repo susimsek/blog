@@ -100,7 +100,11 @@ spring.devtools.restart.exclude=static/**,public/**
 
 ## 🛠️ Step 3: Debugging Enhancements
 
-Use your IDE's debugger to set breakpoints in the locally running application. DevTools remote support is a separate feature, not a remote debugger, and should never be enabled in production. For its client and security requirements, see the [Spring Boot DevTools documentation](https://docs.spring.io/spring-boot/reference/using/devtools.html#using.devtools.remote).
+Use your IDE's debugger to set breakpoints in the locally running application.
+
+:::warning
+DevTools remote support is a separate feature, not a remote debugger, and should never be enabled in production. For its client and security requirements, see the [Spring Boot DevTools documentation](https://docs.spring.io/spring-boot/reference/using/devtools.html#using.devtools.remote).
+:::
 
 ---
 

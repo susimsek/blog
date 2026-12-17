@@ -30,6 +30,13 @@ Liveness answers whether the process is still able to run; readiness answers whe
 
 On termination, the service first marks itself unready, leaves a short window for routing changes to propagate, then asks `http.Server` to drain ordinary requests. The deadline is essential: a stuck handler must not keep the process alive beyond the runtime's termination budget.
 
+```mermaid
+flowchart LR
+  A[Termination signal] --> B[Readiness false] --> C[Drain delay] --> D[Shutdown with timeout]
+  D -->|Completed| E[Exit]
+  D -->|Error or timeout| F[Close active connections]
+```
+
 ## 📋 Prerequisites
 
 - Go 1.19 or later; the example uses `sync/atomic.Bool` for readiness shared between handlers and shutdown code.

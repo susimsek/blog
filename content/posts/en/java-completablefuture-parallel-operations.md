@@ -136,7 +136,8 @@ The fallback deliberately converts a failed lookup to zero for demonstration. In
 
 ## 🧪 Step 3: Understand Timeouts and Resource Limits
 
-The pending future never completes normally, so `orTimeout` completes that same future exceptionally after the deadline. A timeout or `cancel(true)` on a `CompletableFuture` does **not** guarantee that underlying work stops or that its thread is interrupted. Configure timeouts and cancellation on the actual HTTP client, database driver, or other operation as well; keep the executor alive until work has stopped. `allOf` waits for all inputs even when one fails and does not cancel siblings automatically.
+> [!WARNING]
+> The pending future never completes normally, so `orTimeout` completes that same future exceptionally after the deadline. A timeout or `cancel(true)` on a `CompletableFuture` does **not** guarantee that underlying work stops or that its thread is interrupted. Configure timeouts and cancellation on the actual HTTP client, database driver, or other operation as well; keep the executor alive until work has stopped. `allOf` waits for all inputs even when one fails and does not cancel siblings automatically.
 
 The example owns its executor and shuts it down in `finally`, waits for completion, and requests interruption if needed. Interruption is cooperative: code and external clients must respond to it. A shared application executor should instead be shut down by its owner during application shutdown. Without an explicit executor, async methods generally use the common fork-join pool; non-async continuations may run on the completing thread or another caller. Use a suitable executor for blocking work, size its threads and queue against downstream capacity, and handle `RejectedExecutionException` at submission under load.
 

@@ -261,7 +261,9 @@ data class AppProperties(
 
 </Tabs>
 
-Not: Bu doğrulamanın çalışması için classpath’te bir Bean Validation implementasyonu olmalı (örn. `spring-boot-starter-validation`).
+:::note
+Bu doğrulamanın çalışması için classpath’te bir Bean Validation implementasyonu olmalı (örn. `spring-boot-starter-validation`).
+:::
 
 ---
 

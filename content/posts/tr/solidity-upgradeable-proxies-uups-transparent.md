@@ -28,6 +28,14 @@ Upgradeable bir contract, implementation kodu değişirken sabit bir adresi koru
 
 Proxy çağrıyı alır ve implementation koduna devreder. Kod implementation’dan gelir, uygulama durumu ise proxy’de kalır. `BoxV1` dağıtıp atomik biçimde başlatacak, `BoxV2` içine yeni bir alan ekleyecek ve yükseltmeden sonra eski değerin korunduğunu kanıtlayacağız.
 
+```mermaid
+flowchart LR
+  Caller[Çağıran] -->|call| Proxy
+  Proxy -->|delegatecall| Implementation
+  Proxy --- Storage[Uygulama storage alanı]
+  Implementation -->|proxy bağlamında çalışır| Storage
+```
+
 ### `delegatecall` bağlamı
 
 `delegatecall` ile implementation adresindeki kod, proxy’nin yürütme bağlamında çalışır. Storage yazımları, `address(this)` ve contract bakiyesi proxy’ye aittir; `msg.sender` ve `msg.value` ilk çağrıdaki değerlerini korur. Bu nedenle implementation constructor’ı proxy’nin storage’ını başlatamaz. Solidity bu yürütme semantiğini [delegatecall belgesinde](https://docs.soliditylang.org/en/latest/introduction-to-smart-contracts.html#delegatecall-and-libraries) açıklar.

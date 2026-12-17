@@ -71,7 +71,11 @@ Spring Boot projesini [Spring Initializr](https://start.spring.io/) kullanarak o
 
 Projeyi indirin, IDE'nizde açın ve çalıştırmaya hazırlanın.
 
-Kotlin için oluşturulan Kotlin Spring eklentisini ve Jackson Kotlin modülünü koruyun. Bellekteki liste uygulama her yeniden başladığında sıfırlanır.
+Kotlin için oluşturulan Kotlin Spring eklentisini ve Jackson Kotlin modülünü koruyun.
+
+:::warning
+Bellekteki liste uygulama her yeniden başladığında sıfırlanır.
+:::
 
 ---
 

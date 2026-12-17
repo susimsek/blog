@@ -205,7 +205,9 @@ Bu bileşeni `app/forbidden/page.tsx` konumuna kaydedin.
 
 ## 🛠️ Adım 5: Veri Katmanında ve Server Component’lerde Yetkilendirin
 
+:::warning
 Okumalar için kalıcı sınır veri erişim katmanıdır (DAL). Bu katman `auth()` işlevini kendisi çağırır, uygulamanın kullanacağı küçük bir DTO döndürür ve yönetici politikasını yeniden denetler. Server Component’ler, Proxy’den geçilmiş olmasını yetkilendirme kanıtı saymak yerine özel veriyi bu katmandan yüklemelidir.
+:::
 
 ```typescript filename="dal.ts"
 import 'server-only';

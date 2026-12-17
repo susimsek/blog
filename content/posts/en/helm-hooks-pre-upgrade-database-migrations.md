@@ -28,7 +28,9 @@ A new application version can expect a database schema that the current version 
 
 Helm's `pre-upgrade` hook runs after Helm renders the new chart, but before it updates the release's regular resources. A migration Job can therefore use the new application image to prepare the database before the new Deployment starts. Helm waits for a hook Job to complete; if it fails, the release operation fails too. See the [Helm chart hooks guide](https://helm.sh/docs/topics/charts_hooks/).
 
+:::warning
 The hook is an orchestration point, not a database transaction manager. A Job may retry, a process may lose its connection after committing a change, and an operator may run the upgrade again. Design migrations to be safe to resume, and do not assume they execute exactly once. A Helm rollback can restore Kubernetes resources, but it cannot automatically reverse a schema change or data transformation.
+:::
 
 ## 📋 Prerequisites
 

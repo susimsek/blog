@@ -319,7 +319,11 @@ class AsyncVirtualController(private val service: AsyncVirtualService) {
 
 </Tabs>
 
-The `/run` response confirms dispatch, not successful completion; configure an `AsyncUncaughtExceptionHandler` or use a future when failures must be observed. The other endpoint returns the future to Spring MVC instead of blocking the request thread with `get()`.
+:::warning
+The `/run` response confirms dispatch, not successful completion; configure an `AsyncUncaughtExceptionHandler` or use a future when failures must be observed.
+:::
+
+The other endpoint returns the future to Spring MVC instead of blocking the request thread with `get()`.
 
 ---
 

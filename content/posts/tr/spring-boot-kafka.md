@@ -329,7 +329,11 @@ curl -X POST "http://localhost:8080/kafka/publish?topic=my-topic" \
 -d '{"id": "123", "content": "Hello Kafka!"}'
 ```
 
-Endpoint `Message sent to topic: my-topic` yanıtını vermeli, consumer ise mesajı loglamalıdır. Producer asenkron gönderim yaptığı için HTTP yanıtı tek başına Kafka'nın mesajı kaydettiğini doğrulamaz; consumer çıktısını ve broker bağlantısını kontrol edin.
+Endpoint `Message sent to topic: my-topic` yanıtını vermeli, consumer ise mesajı loglamalıdır.
+
+:::warning
+Producer asenkron gönderim yaptığı için HTTP yanıtı tek başına Kafka'nın mesajı kaydettiğini doğrulamaz; consumer çıktısını ve broker bağlantısını kontrol edin.
+:::
 
 ---
 

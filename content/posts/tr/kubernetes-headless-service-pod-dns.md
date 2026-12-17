@@ -43,7 +43,7 @@ kubectl create namespace dns-demo
 
 Aşağıdaki dosyayı çalışma dizininizde `headless.yaml` adıyla kaydedin. Service seçicisi Pod etiketleriyle eşleşir ve StatefulSet'in `serviceName` alanı bu Service'i gösterir. HTTP readiness probe, hazır olmayan bir Pod'un varsayılan olarak yayımlanmasını engeller.
 
-```yaml filename="headless.yaml"
+```yaml filename="headless.yaml" {6,20}
 apiVersion: v1
 kind: Service
 metadata:

@@ -57,6 +57,10 @@ Bu bölümde GraphQL + JWE Kimlik Doğrulaması Neden Kullanılmalı? konusunu n
 
 ## 📋 Gereksinimler
 
+:::warning
+Bu örnekte gösterilen özel anahtarlar ve kimlik bilgileri herkese açıktır. Her dağıtım için ayrı anahtar ve kimlik bilgisi kullanın, özel anahtarları güvenli saklayın ve HTTPS kullanın. Decoder, beklenen issuer veya audience için doğrulayıcı yapılandırmaz; token sözleşmenize uygun kontrolleri ekleyip doğrulayın.
+:::
+
 Bu bölümde Gereksinimler konusunu netleştirip uygulamada kullanacağınız temel noktaları özetliyoruz.
 
 - ☕ JDK 17 veya üzeri
@@ -3548,7 +3552,7 @@ class CookieAuthenticationWebSocketInterceptor(
 
 ---
 
-## 🧪 Adım 6: Kimlik Doğrulama ve Güvenli Endpointler
+## 🛠️ Adım 6: Kimlik Doğrulama ve Güvenli Endpointler
 
 Bu bölümde, aşağıdaki GraphQL controller ve DTO’ları tanımlıyoruz:
 

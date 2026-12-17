@@ -19,6 +19,11 @@ Her seçeneğin global olduğu ve yapılandırma kaynaklarının sessizce birbir
 
 Örnek şu sırayı kullanır: yerleşik varsayılanlar, JSON dosyası, ortam değişkenleri ve son olarak boş olmayan flag’ler. Sunucu başlamadan önce son değer doğrulanır. Bu politikayı tek bir fonksiyonda tutmak, yerel çalıştırmalarla dağıtımların tutarlı davranmasını sağlar.
 
+```mermaid
+flowchart LR
+  A[Varsayılanlar] --> B[JSON dosyası] --> C[Ortam değişkenleri] --> D[Boş olmayan flag'ler] --> E[Doğrulama]
+```
+
 Standart `flag` paketi kendiliğinden alt komut oluşturmaz. Program ilk argümandan komutu seçer ve kalan argümanları o komutun `flag.FlagSet` nesnesiyle ayrıştırır.
 
 ## 📋 Gereksinimler

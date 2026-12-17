@@ -126,7 +126,11 @@ fun main(args: Array<String>) {
 
 `@Async` anotasyonunu kullanarak bir asenkron metot tanımlayın.
 
-Kotlin için servisin proxy ile kullanılabilmesi amacıyla `kotlin-spring` derleyici eklentisini içeren bir Spring Initializr projesi kullanın. Metodu aşağıdaki controller gibi başka bir Spring bean üzerinden çağırın; aynı nesnenin içinden yapılan çağrı proxy'yi atlar.
+Kotlin için servisin proxy ile kullanılabilmesi amacıyla `kotlin-spring` derleyici eklentisini içeren bir Spring Initializr projesi kullanın.
+
+:::warning
+Metodu aşağıdaki controller gibi başka bir Spring bean üzerinden çağırın; aynı nesnenin içinden yapılan çağrı proxy'yi atlar.
+:::
 
 <Tabs groupId="language">
 

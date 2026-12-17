@@ -30,6 +30,16 @@ Canary örneği yeni ReplicaSet’i aşamalar halinde büyütür ve manuel bir a
 
 Canary ve blue-green alternatif stratejilerdir. Argo Rollouts, Argo CD’den ayrı bir controller ve custom resource’tur; ancak GitOps iş akışında Argo CD tarafından yönetilebilir.
 
+```mermaid
+flowchart LR
+  Canary[Canary güncellemesi] --> Weight[Aday replica sayısını artır]
+  Weight --> Pause[Manuel bekleme]
+  Pause --> Decision[Promotion veya abort]
+  Active[Active Service] --> Stable[Kararlı ReplicaSet]
+  Preview[Preview Service] --> Candidate[Aday ReplicaSet]
+  Active -.->|promotion sonrası| Candidate
+```
+
 Buradaki `--watch` komutları durumu izlemeye devam eder. Beklenen sağlıklı veya duraklatılmış durum göründüğünde devam etmeden önce `Ctrl+C` ile izlemeyi durdurun; bu işlem Rollout'u durdurmaz.
 
 ## 📋 Gereksinimler
@@ -140,7 +150,7 @@ Abort, ilerlemeyi durdurur ve stratejiye göre trafik/replica sahipliğini karar
 
 Blue-green iki Service kullanır. `activeService` üretim trafiğini, `previewService` ise promotion öncesinde adayı temsil eder. Otomatik promotion’ı kapatmak, adayı elle doğrulayabilmeniz için bekletir.
 
-```yaml filename="rollout-blue-green.yaml"
+```yaml filename="rollout-blue-green.yaml" {47-50}
 apiVersion: v1
 kind: Service
 metadata:

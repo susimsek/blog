@@ -26,6 +26,12 @@ PostgreSQL'i başlatacak, sağlık kontrolünü bekleyecek, tekrarlanabilir bir 
 
 Compose üç yararlı bağımlılık koşulu sunar: `service_started` konteynerin başlamasını, `service_healthy` sağlık kontrolünün başarılı olmasını, `service_completed_successfully` ise tek seferlik servisin sıfır çıkış koduyla tamamlanmasını bekler. Docker'ın [başlangıç sırası dokümantasyonuna](https://docs.docker.com/compose/how-tos/startup-order/) bakabilirsiniz.
 
+```mermaid
+flowchart LR
+  DB[PostgreSQL] -->|sağlıklı| Migrate[Şema adımı]
+  Migrate -->|başarıyla tamamlandı| Worker[Worker]
+```
+
 ## 📋 Gereksinimler
 
 - Docker Compose eklentisiyle çalışan Docker Engine veya Docker Desktop ve `postgres:17-alpine` imajını çekmek için erişim.

@@ -75,7 +75,10 @@ PDFBox and its transitive dependencies are resolved by Maven. See the [PDFBox ge
 
 ## 🛠️ Step 2: Write and Verify the Report
 
-Create `src/main/java/example/PdfReport.java` with the complete program below. The input font is supplied as an argument; the output is the fixed path `report.pdf` in the working directory. **An existing `report.pdf` will be overwritten.**
+Create `src/main/java/example/PdfReport.java` with the complete program below. The input font is supplied as an argument; the output is the fixed path `report.pdf` in the working directory.
+
+> [!WARNING]
+> An existing `report.pdf` will be overwritten.
 
 ```java filename="src/main/java/example/PdfReport.java"
 package example;

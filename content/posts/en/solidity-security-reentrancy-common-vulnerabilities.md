@@ -112,7 +112,7 @@ The code checks `call`'s result; failure reverts the accounting too. Because `ca
 
 The vulnerable pattern reads a balance, sends Ether, and clears the balance afterward. A malicious receiver can call `withdraw` again from its `receive` function while the old balance is still visible. If the contract has enough Ether, repeated callbacks can drain other users' deposits too.
 
-```solidity
+```solidity {4-6}
 // Vulnerable: state is updated after control is handed to the recipient.
 function unsafeWithdraw() external {
     uint256 amount = credit[msg.sender];

@@ -62,7 +62,7 @@ export function formatResult(result: SearchResult): string {
 
 Union genişledikçe `switch` her desteklenen durumu görünür kılar. `assertNever` yardımcısını ekleyin ve `src/search.ts` içindeki `formatResult` fonksiyonunu aşağıdaki sürümle değiştirin. Varsayılan dal yalnızca mümkün değeri olmayan `never` türünü kabul eder. `SearchResult` türüne yeni bir üye ekleyip karşılığını unutursanız derleyici bu dalda hata verir.
 
-```typescript filename="search.ts"
+```typescript filename="search.ts" {15-16}
 export type SearchResult =
   | { kind: 'book'; id: string; title: string; isbn: string }
   | { kind: 'author'; id: string; name: string; bookCount: number };

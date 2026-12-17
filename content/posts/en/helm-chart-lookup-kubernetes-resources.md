@@ -54,7 +54,7 @@ fallbackRegion: unknown
 
 Save the following as `lookup-demo/templates/result.yaml`. The lookup uses the release namespace, and `default dict` protects access when `data` is absent or null.
 
-```yaml filename="result.yaml"
+```yaml filename="result.yaml" {1-6}
 {{- $source := lookup "v1" "ConfigMap" .Release.Namespace .Values.sourceName -}}
 {{- $region := .Values.fallbackRegion -}}
 {{- if $source -}}

@@ -22,7 +22,9 @@ Bir iş işlemi birden fazla veritabanı satırını değiştirdiğinde kısmi b
 
 Bir repository metodu genellikle tek bir kalıcılık işlemini yürütür. Birkaç okuma ve yazmanın birlikte başarılı ya da başarısız olması gerekiyorsa daha uygun sınır servis metodudur. Servis transaction’ı içindeki Spring Data JPA repository çağrıları bu dış iş birimine katılır.
 
+:::warning
 Transaction manager veritabanı commit ve rollback işlemlerini koordine eder; uzak HTTP çağrılarını, e-posta gönderimini veya mesaj yayınlamayı aynı veritabanı transaction’ına dahil etmez. Bu etkilerin veritabanı değişikliğiyle tutarlı kalması gerekiyorsa outbox gibi ayrı bir güvenilirlik yaklaşımı gerekir.
+:::
 
 ## 📋 Gereksinimler
 

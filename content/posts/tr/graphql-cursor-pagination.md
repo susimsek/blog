@@ -19,6 +19,14 @@ Offset ile sayfalama kolay başlar; ancak yüksek offset değerlerinde veritaban
 
 API, her biri bir yazı ve opak cursor içeren `edges` ile sonraki isteği anlatan `pageInfo` döndürecek. Veritabanı `created_at` ve benzersiz bir kimliğe göre sıralayacak, sonraki sayfa olup olmadığını anlamak için bir fazla satır alacak ve aynı sıralamayı cursor sınırında kullanacak.
 
+```mermaid
+flowchart LR
+  Client[İstemci] -->|first ve after| Resolver[Resolver]
+  Resolver -->|sıralı sorgu, first + 1| Database[(Veritabanı)]
+  Database -->|satırlar| Resolver
+  Resolver -->|edges ve pageInfo| Client
+```
+
 ## 📋 Gereksinimler
 
 - Kayıt listesini döndüren GraphQL şeması ve resolver.
@@ -85,13 +93,15 @@ Cursor, sıralama değerlerini ve biçim sürümünü içeren base64url kodlu bi
 }
 ```
 
+:::warning
 Zaman damgasını veritabanının döndürdüğü hassasiyetle koruyun. Hatalı cursor’ı, desteklenmeyen sürümü ve beklenen türlerle eşleşmeyen kimlik veya zaman damgalarını reddedin. Her sayfada kullanıcının filtrelerini ve yetki kurallarını yeniden uygulayın; cursor sahibi olmak bir kayda erişim yetkisi vermemelidir.
+:::
 
 ## 🛠️ Adım 4: Bir Fazla Satır Getirin
 
 İlk sayfada cursor sınırı yoktur. Sonraki sayfalarda azalan sıradaki cursor’dan daha eski kayıtları seçin. Her iki durumda da `first + 1` satır isteyin; böylece ayrı bir count sorgusu olmadan başka sayfa olup olmadığını anlarsınız.
 
-```sql filename="posts.sql"
+```sql filename="posts.sql" {10-11}
 -- İlk sayfa
 SELECT id, title, created_at
 FROM posts

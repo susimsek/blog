@@ -22,7 +22,9 @@ Kapasite kısıtlı olduğunda bekleyen bir Pod'un daha az önemli işlerden ön
 
 İki PriorityClass oluşturup tek kullanımlık, tek düğümlü bir kümede yüksek öncelikli Pod'un düşük öncelikli Pod'u nasıl yerinden çıkardığını gözlemleyeceksiniz. Öncelik, kapasite rezervasyonu veya Pod'un çalışacağına dair bir garanti değil, sıralama mekanizmasıdır.
 
+:::warning
 Preemption kurban seçilen Pod'ları sonlandırır; istekleri kesebilir veya tamamlanmamış işlerin kaybına yol açabilir. PodDisruptionBudget (PDB), preemption sırasında yalnızca mümkün olduğunca dikkate alınır: zamanlayıcı PDB ihlalinden kaçınmaya çalışsa da PDB ile korunan Pod'ları yine de kurban seçebilir. Bu deneyi mevcut bir kümede, özellikle paylaşılan veya üretim kümesinde çalıştırmayın.
+:::
 
 ## 📋 Gereksinimler
 

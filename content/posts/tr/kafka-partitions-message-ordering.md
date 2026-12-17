@@ -25,7 +25,9 @@ Bir sipariş oluşturuldu, ödendi ve gönderildi durumlarından geçebilir; bu 
 - Boş bir yerel `9092` portu ve `kafka-ordering-demo` adlı mevcut bir container olmaması.
 - Topic, producer ve consumer kavramlarına temel aşinalık. Bu alıştırmadaki Kafka araçlarının tamamı container içinde çalışır; yerel Java kurulumu veya uygulama bağımlılığı gerekmez.
 
+:::warning
 Bu ortam yalıtılmış, geçici ve tek brokerlı bir laboratuvardır. Düz metin listener kimlik doğrulama veya şifreleme kullanmaz; port yalnızca loopback adresine bağlanır. Ortamı ağa açmayın veya gerçek müşteri verisi kullanmayın. Tek replica, broker arızasına karşı dayanıklılık sağlamaz.
+:::
 
 ## ▶️ Adım 1: Broker Başlatın ve Topic Oluşturun
 

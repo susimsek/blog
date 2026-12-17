@@ -1190,7 +1190,8 @@ rm -r docker-cache-demo
 <li>Bir kabuk ve boş bir çalışma dizini. Sahte sağlayıcı testi için AWS hesabı veya kimlik bilgisi gerekmez.</li>
 </ul>
 <h2>🛠️ Adım 1: Yapılandırmayı Tanımlayın</h2>
-<p>Yeni bir dizin oluşturup içine girin ve aşağıdaki içeriği <code>main.tf</code> olarak kaydedin. Örnek ARN'ler sözdizimi geçerli yer tutuculardır, gerçek kaynak değildir. Bunlarla AWS üzerinde <code>terraform apply</code> çalıştırmayın.</p>
+<p>Yeni bir dizin oluşturup içine girin ve aşağıdaki içeriği <code>main.tf</code> olarak kaydedin.</p>
+<blockquote><p><strong>Uyarı</strong></p><p>Örnek ARN'ler sözdizimi geçerli yer tutuculardır, gerçek kaynak değildir. Bunlarla AWS üzerinde <code>terraform apply</code> çalıştırmayın.</p></blockquote>
 <pre><code class="language-hcl">terraform {
   required_version = ">= 1.7.0"
 
@@ -2067,10 +2068,13 @@ go run ./app
 <p>Workspace üyeliği yerel kaynak koduna güvenir; bağımlılıkları yalıtan bir güvenlik ortamı değildir. Çalıştırmadan önce yerel değişiklikleri ve üçüncü taraf bağımlılıkları inceleyin, kimlik bilgilerini örneğe koymayın ve gerçek bağımlılıklarda kurumunuzun proxy ve özel modül politikalarını uygulayın. Bu örnek özel depoları veya kimlik doğrulamayı yapılandırmaz.</p>
 <h2>🛠️ Adım 5: Temizlik</h2>
 <p><code>go-workspace-demo</code> içindeyken üst dizine dönüp yalnızca bu geçici dizini silin:</p>
+<blockquote>
+<p>[!WARNING]
+Silme komutundan önce bulunduğunuz dizini ve hedefi kontrol edin. Bu işlem Go'nun paylaşılan modül veya derleme önbelleğini temizlemez.</p>
+</blockquote>
 <pre><code class="language-bash">cd ..
 rm -rf go-workspace-demo
 </code></pre>
-<p>Silme komutundan önce bulunduğunuz dizini ve hedefi kontrol edin. Bu işlem Go'nun paylaşılan modül veya derleme önbelleğini temizlemez.</p>
 <hr>
 <h2>🏁 Sonuç</h2>
 <p>İki modülü workspace ile birlikte oluşturup test ettiniz ve yayımlanmamış bir bağımlılığın neden tek başına çözülemediğini gördünüz. Gerçek bir sürüm için yayımlanmış sürümler ve bağımsız modül kontrolleri hâlâ gereklidir.</p>]]></content:encoded>
@@ -2087,7 +2091,7 @@ rm -rf go-workspace-demo
       <content:encoded><![CDATA[<p>Kapasite kısıtlı olduğunda bekleyen bir Pod'un daha az önemli işlerden önce çalışması gerekebilir. Kubernetes önceliği zamanlama sırasını etkiler ve yer açmak için zamanlayıcının daha düşük öncelikli Pod'ları kaldırmasına izin verebilir.</p>
 <h2>🌟 Neler Öğreneceksiniz?</h2>
 <p>İki PriorityClass oluşturup tek kullanımlık, tek düğümlü bir kümede yüksek öncelikli Pod'un düşük öncelikli Pod'u nasıl yerinden çıkardığını gözlemleyeceksiniz. Öncelik, kapasite rezervasyonu veya Pod'un çalışacağına dair bir garanti değil, sıralama mekanizmasıdır.</p>
-<p>Preemption kurban seçilen Pod'ları sonlandırır; istekleri kesebilir veya tamamlanmamış işlerin kaybına yol açabilir. PodDisruptionBudget (PDB), preemption sırasında yalnızca mümkün olduğunca dikkate alınır: zamanlayıcı PDB ihlalinden kaçınmaya çalışsa da PDB ile korunan Pod'ları yine de kurban seçebilir. Bu deneyi mevcut bir kümede, özellikle paylaşılan veya üretim kümesinde çalıştırmayın.</p>
+<blockquote><p><strong>Uyarı</strong></p><p>Preemption kurban seçilen Pod'ları sonlandırır; istekleri kesebilir veya tamamlanmamış işlerin kaybına yol açabilir. PodDisruptionBudget (PDB), preemption sırasında yalnızca mümkün olduğunca dikkate alınır: zamanlayıcı PDB ihlalinden kaçınmaya çalışsa da PDB ile korunan Pod'ları yine de kurban seçebilir. Bu deneyi mevcut bir kümede, özellikle paylaşılan veya üretim kümesinde çalıştırmayın.</p></blockquote>
 <h2>📋 Gereksinimler</h2>
 <ul>
 <li>Çalışan Docker motoru, en az 2 CPU ve 4 GB kullanılabilir belleği olan ve konteyner imajlarını indirebilen bir makine.</li>
@@ -2203,6 +2207,10 @@ unset KIND_EXPERIMENTAL_PROVIDER
 <h2>🌟 Genel Bakış</h2>
 <p>PostgreSQL'i başlatacak, sağlık kontrolünü bekleyecek, tekrarlanabilir bir şema adımı çalıştıracak ve ardından tabloyu sorgulayan bir worker başlatacağız. Veritabanına ulaşılamadığında worker yeniden deneyecek. Üç servis de resmi PostgreSQL imajını kullanır; uygulama imajı derlemek veya ana makineye veritabanı kurmak gerekmez.</p>
 <p>Compose üç yararlı bağımlılık koşulu sunar: <code>service_started</code> konteynerin başlamasını, <code>service_healthy</code> sağlık kontrolünün başarılı olmasını, <code>service_completed_successfully</code> ise tek seferlik servisin sıfır çıkış koduyla tamamlanmasını bekler. Docker'ın <a href="https://docs.docker.com/compose/how-tos/startup-order/">başlangıç sırası dokümantasyonuna</a> bakabilirsiniz.</p>
+<pre><code class="language-mermaid">flowchart LR
+  DB[PostgreSQL] -->|sağlıklı| Migrate[Şema adımı]
+  Migrate -->|başarıyla tamamlandı| Worker[Worker]
+</code></pre>
 <h2>📋 Gereksinimler</h2>
 <ul>
 <li>Docker Compose eklentisiyle çalışan Docker Engine veya Docker Desktop ve <code>postgres:17-alpine</code> imajını çekmek için erişim.</li>
@@ -3184,7 +3192,10 @@ All checks passed
 </code></pre>
 <p>Alternatif değer, gösterim için başarısız bir sorguyu sıfıra dönüştürür. Gerçek bir envanter sisteminde bilinmeyen stok mutlaka sıfır değildir: bu ayrım önemliyse hatayı koruyun veya açık bir erişilemiyor durumu döndürün. <code>exceptionally</code>, iptal dâhil istisnai tamamlanmayı görür; kayıt tutmadan veya bilinçli bir kurtarma politikası olmadan hataları gizlemeyin.</p>
 <h2>🧪 Adım 3: Zaman Aşımı ve Kaynak Sınırlarını Anlama</h2>
-<p>Bekleyen future normal olarak hiç tamamlanmadığı için <code>orTimeout</code>, sürenin sonunda aynı future'ı istisnayla tamamlar. <code>CompletableFuture</code> üzerinde zaman aşımı veya <code>cancel(true)</code>, alttaki işin duracağını ya da iş parçacığının kesileceğini <strong>garanti etmez</strong>. Gerçek HTTP istemcisinde, veritabanı sürücüsünde veya diğer işlemde de zaman aşımı ve iptali yapılandırın; iş durana kadar executor'ı açık tutun. <code>allOf</code>, bir giriş başarısız olduğunda bile tüm girişleri bekler ve diğerlerini otomatik iptal etmez.</p>
+<blockquote>
+<p>[!WARNING]
+Bekleyen future normal olarak hiç tamamlanmadığı için <code>orTimeout</code>, sürenin sonunda aynı future'ı istisnayla tamamlar. <code>CompletableFuture</code> üzerinde zaman aşımı veya <code>cancel(true)</code>, alttaki işin duracağını ya da iş parçacığının kesileceğini <strong>garanti etmez</strong>. Gerçek HTTP istemcisinde, veritabanı sürücüsünde veya diğer işlemde de zaman aşımı ve iptali yapılandırın; iş durana kadar executor'ı açık tutun. <code>allOf</code>, bir giriş başarısız olduğunda bile tüm girişleri bekler ve diğerlerini otomatik iptal etmez.</p>
+</blockquote>
 <p>Örnek kendi executor'ına sahiptir; <code>finally</code> içinde kapatır, tamamlanmasını bekler ve gerekirse kesinti ister. Kesinti iş birliğine bağlıdır: kod ve harici istemciler buna yanıt vermelidir. Paylaşılan bir uygulama executor'ını ise uygulama kapanırken sahibi kapatmalıdır. Açık bir executor verilmediğinde async metotlar genellikle ortak fork-join havuzunu kullanır; async olmayan devam işlemleri tamamlayan iş parçacığında veya başka bir çağıranda çalışabilir. Bloklayan işler için uygun bir executor kullanın, iş parçacıklarını ve kuyruğu bağımlı sistemlerin kapasitesine göre boyutlandırın ve yük altında iş gönderirken <code>RejectedExecutionException</code> hatasını yönetin.</p>
 <p>Gerçek girdiler için kimlikleri doğrulayın, istek ve eşzamanlılık sınırları uygulayın. Kimlik bilgilerini kaynak koddan ve kayıtlardan uzak tutun, kimlik doğrulamalı şifreli bağlantılar kullanın ve iç istisna ayrıntılarını çağıranlara göstermeyin. Bu küçük bellek içi örnekten hızlanma sonucu çıkarmayın; havuz boyutu seçmeden önce gerçekçi iş yüklerini ve bağımlı sistem sınırlarını ölçün.</p>
 <p>İşiniz bittiğinde örnek dosyalarını kaldırın:</p>
@@ -3252,7 +3263,11 @@ All checks passed
 </code></pre>
 <p>Maven, PDFBox'ı ve geçişli bağımlılıklarını indirir. Yapılandırma için <a href="https://pdfbox.apache.org/3.0/getting-started.html">PDFBox başlangıç kılavuzuna</a> ve <a href="https://www.mojohaus.org/exec-maven-plugin/usage.html">Exec Maven Plugin kullanımına</a> bakabilirsiniz.</p>
 <h2>🛠️ Adım 2: Raporu Yazma ve Doğrulama</h2>
-<p><code>src/main/java/example/PdfReport.java</code> dosyasını aşağıdaki programın tamamıyla oluşturun. Girdi yazı tipi argüman olarak verilir; çıktı, çalışma dizinindeki sabit <code>report.pdf</code> yoludur. <strong>Mevcut bir <code>report.pdf</code> dosyasının üzerine yazılır.</strong></p>
+<p><code>src/main/java/example/PdfReport.java</code> dosyasını aşağıdaki programın tamamıyla oluşturun. Girdi yazı tipi argüman olarak verilir; çıktı, çalışma dizinindeki sabit <code>report.pdf</code> yoludur.</p>
+<blockquote>
+<p>[!WARNING]
+Mevcut bir <code>report.pdf</code> dosyasının üzerine yazılır.</p>
+</blockquote>
 <pre><code class="language-java">package example;
 
 import java.io.IOException;
@@ -3371,7 +3386,7 @@ public class PdfReport {
 <li>Boş bir yerel <code>9092</code> portu ve <code>kafka-ordering-demo</code> adlı mevcut bir container olmaması.</li>
 <li>Topic, producer ve consumer kavramlarına temel aşinalık. Bu alıştırmadaki Kafka araçlarının tamamı container içinde çalışır; yerel Java kurulumu veya uygulama bağımlılığı gerekmez.</li>
 </ul>
-<p>Bu ortam yalıtılmış, geçici ve tek brokerlı bir laboratuvardır. Düz metin listener kimlik doğrulama veya şifreleme kullanmaz; port yalnızca loopback adresine bağlanır. Ortamı ağa açmayın veya gerçek müşteri verisi kullanmayın. Tek replica, broker arızasına karşı dayanıklılık sağlamaz.</p>
+<blockquote><p><strong>Uyarı</strong></p><p>Bu ortam yalıtılmış, geçici ve tek brokerlı bir laboratuvardır. Düz metin listener kimlik doğrulama veya şifreleme kullanmaz; port yalnızca loopback adresine bağlanır. Ortamı ağa açmayın veya gerçek müşteri verisi kullanmayın. Tek replica, broker arızasına karşı dayanıklılık sağlamaz.</p></blockquote>
 <h2>▶️ Adım 1: Broker Başlatın ve Topic Oluşturun</h2>
 <p><a href="https://kafka.apache.org/quickstart/">Resmi Kafka imajını</a> başlatın ve topic komutu başarılı olana kadar bekleyin. İlk açılış biraz sürebilir; hazır hale gelmezse <code>docker logs kafka-ordering-demo</code> çıktısını inceleyin.</p>
 <pre><code class="language-bash">docker run -d --name kafka-ordering-demo \
@@ -3517,7 +3532,10 @@ fun main() {
 <h2>🛠️ Adım 2: Hata Sınırını Belirleyin</h2>
 <p><code>try</code> bloğu ya <code>Result.success(value)</code> ya da <code>Result.failure(error)</code> üretir. <code>toIntOrNull()</code>, hatalı biçimli veya taşan sayılar için exception fırlatmaz; <code>require</code> eksik, hatalı ve aralık dışı değerleri aynı doğrulama hatasına dönüştürür. <code>IOException</code> ayırt edilebilir durumda kalır ve özgün exception'a <code>exceptionOrNull()</code> veya <code>getOrThrow()</code> ile erişilebilir.</p>
 <p><code>map</code>, başarılı değeri dönüştürür ve mevcut hatayı değiştirmeden aktarır. Dönüşüm exception fırlatırsa exception dışarı çıkar; <code>mapCatching</code> ise fırlatılan <code>Throwable</code> değerini hata olarak yakalar. <code>fold</code>, başarı veya hata dalını seçer ve o dalın değerini döndürür; dalların fırlattığı exception'lar dışarı aktarılır. Örneğin sonundaki <code>else</code>, beklenmeyen hataları geçersiz girdi gibi göstermek yerine yeniden fırlatır. <a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-result/"><code>Result</code> API'sine</a> bakabilirsiniz.</p>
-<p><code>runCatching { ... }</code>, bilinçli seçilmiş bir sınırda kullanışlıdır ancak ciddi JVM hataları ve coroutine iptali dahil her <code>Throwable</code> değerini yakalar. Rastgele suspend işlemlerini iptali korumadan bununla sarmalamayın: beklenen exception'ları ele almadan önce <code>CancellationException</code> yakalayıp yeniden fırlatın. Coroutine'lerde iptal sıradan bir iş hatası değil, kontrol akışıdır; <a href="https://kotlinlang.org/docs/cancellation-and-timeouts.html">iptal ve zaman aşımı belgelerine</a> bakın. Bu senkron örnek yalnızca beklenen exception'ları yakalar.</p>
+<blockquote>
+<p>[!WARNING]
+<code>runCatching { ... }</code>, bilinçli seçilmiş bir sınırda kullanışlıdır ancak ciddi JVM hataları ve coroutine iptali dahil her <code>Throwable</code> değerini yakalar. Rastgele suspend işlemlerini iptali korumadan bununla sarmalamayın: beklenen exception'ları ele almadan önce <code>CancellationException</code> yakalayıp yeniden fırlatın. Coroutine'lerde iptal sıradan bir iş hatası değil, kontrol akışıdır; <a href="https://kotlinlang.org/docs/cancellation-and-timeouts.html">iptal ve zaman aşımı belgelerine</a> bakın. Bu senkron örnek yalnızca beklenen exception'ları yakalar.</p>
+</blockquote>
 <p>Sıradan kullanıcı girdilerinde nullable bir dönüş veya sealed bir iş alanı hatası sözleşmeyi exception'lardan daha iyi anlatabilir. Hatanın yayılmasını özellikle istediğinizde <code>getOrThrow()</code>, hata nedenini kaybetmek kabul edilebilirse <code>getOrNull()</code> kullanın. Ham dosya içeriğini, yolları, kimlik bilgilerini veya exception ayrıntılarını kullanıcılara göstermeyin. Tanılama ayrıntılarını yalnızca erişimi kısıtlı ve uygun şekilde hassas verilerden arındırılmış loglarda kaydedin.</p>
 <h2>🧪 Adım 3: Derleyin ve Doğrulayın</h2>
 <p><code>Percentage.kt</code> dosyasının bulunduğu dizinde çalıştırılabilir JAR'ı derleyip çalıştırın:</p>
@@ -4350,7 +4368,7 @@ npm run dev
 <li>Redis için boş <code>16379</code>, API için boş <code>3000</code> loopback portu. Örneği yeni ve geçici bir dizinde çalıştırın.</li>
 <li>Temel JavaScript ve HTTP bilgisi. Örnek <a href="https://github.com/redis/node-redis">node-redis</a> istemcisini <code>6.4.0</code> sürümüne sabitler ve tek bir bağımsız Redis primary kullanır.</li>
 </ul>
-<p>Yerel Redis sunucusunda kimlik doğrulama ve TLS yoktur. Yalnızca loopback adresine bağlayın ve ağa açmayın. Verileri geçicidir.</p>
+<blockquote><p><strong>Uyarı</strong></p><p>Yerel Redis sunucusunda kimlik doğrulama ve TLS yoktur. Yalnızca loopback adresine bağlayın ve ağa açmayın. Verileri geçicidir.</p></blockquote>
 <h2>🛠️ Adım 1: Redis'i ve Projeyi Hazırlayın</h2>
 <p>Bir terminalde geçici Redis sunucusunu başlatın:</p>
 <pre><code class="language-bash">redis-server --bind 127.0.0.1 --port 16379 --save '' --appendonly no
@@ -7857,6 +7875,13 @@ rm -i pvc-recovery-lab.tar
       <content:encoded><![CDATA[<p>Bilgisayarınızdan çalışan bir istek, Pod’lar arasında başarısız olabilir. DNS, Service ve NetworkPolicy ayarlarını aynı anda değiştirmek yerine her aşamayı gerçek istemciden sınayıp sonuçları karşılaştırın.</p>
 <h2>🌟 Neyi İzleyeceğiz?</h2>
 <p>Yalıtılmış bir ad alanında HTTP sunucusu ve istemci çalıştırıp doğrudan Pod IP’si, Service ClusterIP’si ve DNS üzerinden yapılan istekleri karşılaştıracağız. Service selector’ını bilerek bozacak, ingress trafiğini sınırlayacak ve ikisini de geri alacağız; sonuçları EndpointSlice ve readiness bilgileriyle yorumlayacağız. Kontroller, Kubernetes’in <a href="https://kubernetes.io/docs/tasks/debug/debug-application/debug-service/">Service hata ayıklama</a>, <a href="https://kubernetes.io/docs/tasks/administer-cluster/dns-debugging-resolution/">DNS</a> ve <a href="https://kubernetes.io/docs/concepts/services-networking/network-policies/">NetworkPolicy</a> rehberlerini izler.</p>
+<pre><code class="language-mermaid">flowchart LR
+    Client[İstemci Pod] -->|DNS sorgusu| DNS[Küme DNS'i]
+    DNS -->|Service ClusterIP| Client
+    Client -->|HTTP :8080| Service[Service]
+    Service -->|HTTP :80| Backend[Web Pod]
+    Client -->|Doğrudan HTTP :80| Backend
+</code></pre>
 <h2>📋 Gereksinimler</h2>
 <ul>
 <li>DNS ve çalışan bir Pod ağı bulunan, geçici kullanıma uygun bir Kubernetes kümesi ve doğru kümeye ayarlanmış <code>kubectl</code>. Örnekler <code>apps/v1</code>, <code>discovery.k8s.io/v1</code> ve <code>networking.k8s.io/v1</code> API’lerini kullanır; desteklenen bir Kubernetes sürümü ve uyumlu <code>kubectl</code> önerilir.</li>
@@ -9264,7 +9289,7 @@ contract IremItems is ERC1155, Ownable {
 }
 </code></pre>
 <p>Sözleşmeyi dağıtan adres ilk sahip olur. Her iki metot da herhangi bir ID ve miktarı kabul eder; <code>POTION</code> ve <code>RELIC</code> kolaylık sağlayan isimlerdir, izin verilen ID listesi değildir. Toplu işlem dizilerinin uzunlukları eşit olmalıdır. Kalıtılan metotlar sıfır alıcı adresini reddeder ve alıcı bir sözleşmeyse ERC-1155 token'larını kabul edip etmediğini kontrol eder. Tekli ve toplu işlemler standart transfer olaylarını üretir; ayrıntılar için <a href="https://docs.openzeppelin.com/contracts/5.x/api/token/erc1155">ERC-1155 API dokümantasyonuna</a> bakın.</p>
-<p>Sahip, yetkisini <code>Ownable</code> üzerinden devredebilir veya sahiplikten vazgeçebilir. Tasarım değiştirilmedikçe sahiplikten vazgeçmek yalnızca sahibin çağırabildiği mint metotlarını kalıcı olarak devre dışı bırakır; ele geçirilen bir sahip hesabı ise sınırsız miktarda token üretebilir. Gerçek bir dağıtım için uygun bir çoklu imza veya yönetişim modeli seçin, üretim sınırlarını belirleyin ve sözleşmeyi bağımsız olarak inceletin.</p>
+<blockquote><p><strong>Uyarı</strong></p><p>Sahip, yetkisini <code>Ownable</code> üzerinden devredebilir veya sahiplikten vazgeçebilir. Tasarım değiştirilmedikçe sahiplikten vazgeçmek yalnızca sahibin çağırabildiği mint metotlarını kalıcı olarak devre dışı bırakır; ele geçirilen bir sahip hesabı ise sınırsız miktarda token üretebilir. Gerçek bir dağıtım için uygun bir çoklu imza veya yönetişim modeli seçin, üretim sınırlarını belirleyin ve sözleşmeyi bağımsız olarak inceletin.</p></blockquote>
 <h2>🛠️ Adım 3: Metadatayı Anlayın</h2>
 <p>Yer tutucu CID'yi değiştirdikten sonra constructor'a <code>ipfs://YOUR_METADATA_DIRECTORY_CID/{id}.json</code> gibi bir URI şablonu verin. <code>uri(id)</code> henüz mint edilmemiş ID'ler için bile aynı şablonu döndürür; metadata dosyasının varlığını kontrol etmez. İstemciler <code>{id}</code> yerine ID'nin <code>0x</code> içermeyen, küçük harfli ve soldan sıfırlarla 64 karaktere tamamlanmış onaltılık karşılığını koyar. Dolayısıyla ID <code>1</code>, metadata dizinindeki <code>0000000000000000000000000000000000000000000000000000000000000001.json</code> dosyasına karşılık gelir.</p>
 <p>Aşağıda ID <code>1</code> için örnek bir dosya bulunuyor. Görsel CID'sini kontrol ettiğiniz bir CID ile değiştirin; JSON ve görseli ayrı olarak yayımlayın. Testlerdeki örnek CID'ler yer tutucudur, erişilebilir varlıklar değildir.</p>
@@ -10251,6 +10276,9 @@ func TestRecoverAbortsCommittedResponse(t *testing.T) {
       <content:encoded><![CDATA[<p>Her seçeneğin global olduğu ve yapılandırma kaynaklarının sessizce birbirini ezdiği bir komut satırı aracını işletmek zorlaşır. Go’nun standart <code>flag</code> paketi her alt komuta ayrı flag’ler verebilir; küçük bir yapılandırma yükleyicisi de öncelik sırasını açık hâle getirir. JSON, ortam değişkeni ve komut satırı ayarlarıyla çalışan <code>blogctl serve</code> komutunu oluşturacağız.</p>
 <h2>🌟 Yapılandırma Önceliğini Açıkça Belirleyin</h2>
 <p>Örnek şu sırayı kullanır: yerleşik varsayılanlar, JSON dosyası, ortam değişkenleri ve son olarak boş olmayan flag’ler. Sunucu başlamadan önce son değer doğrulanır. Bu politikayı tek bir fonksiyonda tutmak, yerel çalıştırmalarla dağıtımların tutarlı davranmasını sağlar.</p>
+<pre><code class="language-mermaid">flowchart LR
+  A[Varsayılanlar] --> B[JSON dosyası] --> C[Ortam değişkenleri] --> D[Boş olmayan flag'ler] --> E[Doğrulama]
+</code></pre>
 <p>Standart <code>flag</code> paketi kendiliğinden alt komut oluşturmaz. Program ilk argümandan komutu seçer ve kalan argümanları o komutun <code>flag.FlagSet</code> nesnesiyle ayrıştırır.</p>
 <h2>📋 Gereksinimler</h2>
 <ul>
@@ -10479,7 +10507,7 @@ echo $?
       <content:encoded><![CDATA[<p>Bir iş işlemi birden fazla veritabanı satırını değiştirdiğinde kısmi başarı veriyi tutarsız bırakabilir. Spring’in <code>@Transactional</code> anotasyonu, repository çağrılarının aynı transaction’a katılabileceği bir sınır tanımlar. Bu öğreticide basit bir hesap transferi oluşturup anotasyonun neleri garanti edip etmediğini açıklayacağız.</p>
 <h2>🌟 Transaction’ı İş Operasyonunun Çevresine Koyun</h2>
 <p>Bir repository metodu genellikle tek bir kalıcılık işlemini yürütür. Birkaç okuma ve yazmanın birlikte başarılı ya da başarısız olması gerekiyorsa daha uygun sınır servis metodudur. Servis transaction’ı içindeki Spring Data JPA repository çağrıları bu dış iş birimine katılır.</p>
-<p>Transaction manager veritabanı commit ve rollback işlemlerini koordine eder; uzak HTTP çağrılarını, e-posta gönderimini veya mesaj yayınlamayı aynı veritabanı transaction’ına dahil etmez. Bu etkilerin veritabanı değişikliğiyle tutarlı kalması gerekiyorsa outbox gibi ayrı bir güvenilirlik yaklaşımı gerekir.</p>
+<blockquote><p><strong>Uyarı</strong></p><p>Transaction manager veritabanı commit ve rollback işlemlerini koordine eder; uzak HTTP çağrılarını, e-posta gönderimini veya mesaj yayınlamayı aynı veritabanı transaction’ına dahil etmez. Bu etkilerin veritabanı değişikliğiyle tutarlı kalması gerekiyorsa outbox gibi ayrı bir güvenilirlik yaklaşımı gerekir.</p></blockquote>
 <h2>📋 Gereksinimler</h2>
 <ul>
 <li>Spring Data JPA ve yapılandırılmış ilişkisel veritabanı kullanan bir Spring Boot uygulaması.</li>
@@ -11531,6 +11559,14 @@ kubectl delete pod startup-flow
 <h2>🌟 Neler Oluşturacaksınız?</h2>
 <p>Canary örneği yeni ReplicaSet’i aşamalar halinde büyütür ve manuel bir adımda bekler. Trafik yönlendirici yoksa <code>setWeight</code>, canary replica sayısının oranını belirler; kesin bir HTTP trafik yüzdesi sağlamaz. Blue-green örneğinde aktif Service kararlı ReplicaSet’e, preview Service ise promotion gerçekleşene kadar adaya yönelir.</p>
 <p>Canary ve blue-green alternatif stratejilerdir. Argo Rollouts, Argo CD’den ayrı bir controller ve custom resource’tur; ancak GitOps iş akışında Argo CD tarafından yönetilebilir.</p>
+<pre><code class="language-mermaid">flowchart LR
+  Canary[Canary güncellemesi] --> Weight[Aday replica sayısını artır]
+  Weight --> Pause[Manuel bekleme]
+  Pause --> Decision[Promotion veya abort]
+  Active[Active Service] --> Stable[Kararlı ReplicaSet]
+  Preview[Preview Service] --> Candidate[Aday ReplicaSet]
+  Active -.->|promotion sonrası| Candidate
+</code></pre>
 <p>Buradaki <code>--watch</code> komutları durumu izlemeye devam eder. Beklenen sağlıklı veya duraklatılmış durum göründüğünde devam etmeden önce <code>Ctrl+C</code> ile izlemeyi durdurun; bu işlem Rollout'u durdurmaz.</p>
 <h2>📋 Gereksinimler</h2>
 <ul>
@@ -12734,7 +12770,7 @@ contract TypedMessageVerifierTest is Test {
 </code></pre>
 <p>İki test de geçmelidir. İlk test imzanın bir kez kabul edildiğini ve nonce'un <code>1</code> olduğunu doğrular; tekrarında çağrı revert olur. İkinci test, imza kurtarılmadan önce süresi geçmiş mesajın reddedildiğini gösterir. Test anahtarı tahmin edilebilir ve herkese açık test verisidir; varlık tutmak için asla kullanmayın.</p>
 <h2>🛠️ Adım 5: İmzayı Gerçek Eyleme Bağlayın</h2>
-<p>Örnek imza sahibini doğrular ve nonce tüketir; bir faturayı onaylamaz. Geçerli imzayı ele geçiren herhangi biri herkese açık doğrulayıcıyı önce çağırıp nonce'u tüketebilir; böylece aynı imzaya dayanan ayrı bir sonraki eylem engellenebilir. Bu deseni gerçek bir eylemde kullanmadan önce varlık, tutar, alıcı ve gerekiyorsa relayer kısıtı gibi yetkiyi etkileyen tüm alanları typed struct'a ekleyin. Doğrulamayı ve nonce tüketimini yetkili eylemin iç parçası yapın ve durum değişikliğini aynı transaction içinde atomik olarak gerçekleştirin.</p>
+<blockquote><p><strong>Uyarı</strong></p><p>Örnek imza sahibini doğrular ve nonce tüketir; bir faturayı onaylamaz. Geçerli imzayı ele geçiren herhangi biri herkese açık doğrulayıcıyı önce çağırıp nonce'u tüketebilir; böylece aynı imzaya dayanan ayrı bir sonraki eylem engellenebilir. Bu deseni gerçek bir eylemde kullanmadan önce varlık, tutar, alıcı ve gerekiyorsa relayer kısıtı gibi yetkiyi etkileyen tüm alanları typed struct'a ekleyin. Doğrulamayı ve nonce tüketimini yetkili eylemin iç parçası yapın ve durum değişikliğini aynı transaction içinde atomik olarak gerçekleştirin.</p></blockquote>
 <p>İmza baytlarını benzersiz istek kimliği olarak kullanmayın. Tekrarı nonce önler, son kullanma zamanı yetkinin ne kadar geçerli olacağını sınırlar, EIP-712 domain'i ise contract ve ağı ayırır. Yanlış imzalayan, değiştirilmiş alan, süresi dolmuş imza, nonce tekrarı ve gerçek eylem için test ekleyin.</p>
 <hr>
 <h2>🏁 Sonuç</h2>
@@ -12753,6 +12789,13 @@ contract TypedMessageVerifierTest is Test {
       <content:encoded><![CDATA[<p>Birim testi sizin seçtiğiniz bir senaryoyu kontrol eder. Fuzz testi tek bir çağrının girdilerini değiştirir; invariant testi ise çağrı dizileri üretip her çağrıdan sonra doğru kalması gereken özellikleri denetler. Bu eğitimde iki yöntemi küçük bir Ether kasası üzerinde uygulayacağız.</p>
 <h2>🌟 Neler Yapacağız</h2>
 <p>Kasa, her yatıranın alacağını ve toplam yükümlülüğü takip edecek. Fuzz testi farklı tutarlarla yatırma ve çekme işlemlerini deneyecek. Foundry invariant test grubu ise handler üzerinden eylem dizileri üreterek muhasebenin tutarlı ve kasanın ödeme gücünü koruduğunu kontrol edecek.</p>
+<pre><code class="language-mermaid">flowchart LR
+  Amounts[Üretilen tutarlar] --> Fuzz[Fuzz testi]
+  Fuzz --> RoundTrip[Yatırma ve çekme]
+  Actions[Üretilen eylemler] --> Handler[Handler]
+  Handler --> Vault[Kasa durumu]
+  Vault --> Invariant[Muhasebe ve ödeme gücü kontrolü]
+</code></pre>
 <h2>📋 Gereksinimler</h2>
 <ul>
 <li>Foundry kurulu olmalı ve <code>forge init</code> ile oluşturulmuş bir Forge projesi bulunmalı.</li>
@@ -12907,6 +12950,12 @@ contract CreditVaultTest is Test {
       <content:encoded><![CDATA[<p>Offset ile sayfalama kolay başlar; ancak yüksek offset değerlerinde veritabanı çok sayıda satırı tarayıp atabilir. Cursor sayfalama, bilinen bir konumdan sonraki kayıtları ister. Bu eğitimde kararlı veritabanı sıralamasına dayanan ileri yönlü bir GraphQL connection kuracağız.</p>
 <h2>🌟 Neler Yapacağız</h2>
 <p>API, her biri bir yazı ve opak cursor içeren <code>edges</code> ile sonraki isteği anlatan <code>pageInfo</code> döndürecek. Veritabanı <code>created_at</code> ve benzersiz bir kimliğe göre sıralayacak, sonraki sayfa olup olmadığını anlamak için bir fazla satır alacak ve aynı sıralamayı cursor sınırında kullanacak.</p>
+<pre><code class="language-mermaid">flowchart LR
+  Client[İstemci] -->|first ve after| Resolver[Resolver]
+  Resolver -->|sıralı sorgu, first + 1| Database[(Veritabanı)]
+  Database -->|satırlar| Resolver
+  Resolver -->|edges ve pageInfo| Client
+</code></pre>
 <h2>📋 Gereksinimler</h2>
 <ul>
 <li>Kayıt listesini döndüren GraphQL şeması ve resolver.</li>
@@ -12958,7 +13007,7 @@ type Query {
   "id": "6b02cf56-0c99-4d80-9d73-ec13af2e4a25"
 }
 </code></pre>
-<p>Zaman damgasını veritabanının döndürdüğü hassasiyetle koruyun. Hatalı cursor’ı, desteklenmeyen sürümü ve beklenen türlerle eşleşmeyen kimlik veya zaman damgalarını reddedin. Her sayfada kullanıcının filtrelerini ve yetki kurallarını yeniden uygulayın; cursor sahibi olmak bir kayda erişim yetkisi vermemelidir.</p>
+<blockquote><p><strong>Uyarı</strong></p><p>Zaman damgasını veritabanının döndürdüğü hassasiyetle koruyun. Hatalı cursor’ı, desteklenmeyen sürümü ve beklenen türlerle eşleşmeyen kimlik veya zaman damgalarını reddedin. Her sayfada kullanıcının filtrelerini ve yetki kurallarını yeniden uygulayın; cursor sahibi olmak bir kayda erişim yetkisi vermemelidir.</p></blockquote>
 <h2>🛠️ Adım 4: Bir Fazla Satır Getirin</h2>
 <p>İlk sayfada cursor sınırı yoktur. Sonraki sayfalarda azalan sıradaki cursor’dan daha eski kayıtları seçin. Her iki durumda da <code>first + 1</code> satır isteyin; böylece ayrı bir count sorgusu olmadan başka sayfa olup olmadığını anlarsınız.</p>
 <pre><code class="language-sql">-- İlk sayfa
@@ -13056,6 +13105,7 @@ printf '%s\n' \
 <p>Çıktıda her partition için commit edilmiş mevcut offset ile log’un son offset’i bulunur. Aralarındaki fark offset lag’dir; mutlaka işlenecek kayıt sayısına eşit değildir. Compaction ve transaction kayıtları, consumer’ın gördüğü offset’lerde boşluklar oluşturabilir. Offset’ler iş kaydı kimliğini değil, log içindeki konumu belirtir; commit edilmiş bir offset genellikle group’un sonraki okuyacağı konumu gösterir. Group boşsa veya henüz offset commit edilmemişse eksik satırdan sonuç çıkarmadan önce group durumunu inceleyin.</p>
 <h2>🛠️ Adım 4: Offset Reset İşlemini Önizleyin</h2>
 <p>Group offset’ini resetlemek kayıtları silmez; consumer’ın nereden devam edeceğini değiştirir. Önce group’taki tüm consumer’ları durdurun. Kafka reset komutu varsayılan olarak değişikliği önizler; <code>--execute</code> ise uygular.</p>
+<blockquote><p><strong>Uyarı</strong></p><p>Önizleme, etkilenen her partition için yeni konumu listelemelidir. Saklanan en eski offset’e resetlemek iş etkilerini yeniden oynatabilir. Bu nedenle sonraki yazımların idempotent olduğunu ve istenen kayıtların hâlâ retention süresinde bulunduğunu doğrulayın. <a href="https://kafka.apache.org/documentation/">Kafka belgeleri</a>, consumer group inceleme ve offset yönetimini açıklar.</p></blockquote>
 <pre><code class="language-bash">kafka-consumer-groups.sh \
   --bootstrap-server localhost:9092 \
   --group billing-v1 \
@@ -13072,7 +13122,6 @@ kafka-consumer-groups.sh \
   --to-earliest \
   --execute
 </code></pre>
-<blockquote><p><strong>Uyarı</strong></p><p>Önizleme, etkilenen her partition için yeni konumu listelemelidir. Saklanan en eski offset’e resetlemek iş etkilerini yeniden oynatabilir. Bu nedenle sonraki yazımların idempotent olduğunu ve istenen kayıtların hâlâ retention süresinde bulunduğunu doğrulayın. <a href="https://kafka.apache.org/documentation/">Kafka belgeleri</a>, consumer group inceleme ve offset yönetimini açıklar.</p></blockquote>
 <h2>🛠️ Adım 5: İşleme ve Commit Sınırını Belirleyin</h2>
 <p>Offset consumer ilerlemesini kaydeder; veritabanı yazımını veya harici API çağrısını atomik olarak commit etmez. Consumer veritabanına yazıp offset’i commit etmeden durursa Kafka kaydı yeniden iletebilir. Önce offset’i commit edip sonra yazımdan önce durursa iş etkisi kaybolabilir.</p>
 <p>Veritabanı kullanan bir consumer’da iş değişikliğini ve yinelenen kayıtları tanıyan bir deduplication kaydını aynı veritabanı transaction’ında commit edin, ardından Kafka kaydını onaylayın. Harici etkiler için karşı sistemin idempotency mekanizmasını veya outbox akışını kullanın. Group rebalance’lerini olağan durum olarak ele alın: sahiplik bırakılmadan önce devam eden işi tamamlayın ya da güvenle iptal edin; yalnızca toplam lag’i değil partition başına lag’i de izleyin.</p>
@@ -13187,6 +13236,16 @@ redis-cli XPENDING email:jobs email-workers
 <p>Parmak izini boşlukları veya property sırası değişebilen ham JSON baytlarından değil, normalize edilmiş ve doğrulanmış işlem girdisinden hesaplayın. Endpoint sözleşmesini yeniden oynatmak için gereken status ve body gibi yanıt alanlarını saklayın. Kimlik bilgilerini saklamayın ve ham key’leri gereksiz yere loglamayın.</p>
 <h2>🛠️ Adım 3: Key’i Alıp İş Değişikliğini Atomik Uygulayın</h2>
 <p>Unique constraint aynı kapsamlı key ile eşzamanlı gelen istekleri sıraya koyar. PostgreSQL’in olağan read-committed transaction akışında, commit edilmemiş key ile çakışan insert ilk transaction tamamlanana kadar bekler; retry daha sonra tamamlanmış sonucu okuyabilir.</p>
+<pre><code class="language-mermaid">flowchart TD
+    A[Kapsamlı key ve payload ile istek] --> B[Key kaydını almayı dene]
+    B --> C{Key alındı mı?}
+    C -->|Evet| D[Payment oluştur ve yanıtı kaydet]
+    D --> E[Transaction commit]
+    C -->|Hayır| F[Saklanan istek hash ve yanıtını oku]
+    F --> G{Hash eşleşiyor mu?}
+    G -->|Evet| H[Saklanan yanıtı döndür]
+    G -->|Hayır| I[422 döndür]
+</code></pre>
 <pre><code class="language-sql">BEGIN;
 
 INSERT INTO api_idempotency (
@@ -14025,7 +14084,7 @@ All checks passed.
       <content:encoded><![CDATA[<p>Yeni bir uygulama sürümü, mevcut sürümün henüz oluşturmadığı bir veritabanı şemasını bekleyebilir. Helm hook’u, release yaşam döngüsünün doğru anında bir Kubernetes Job çalıştırarak normal uygulama kaynakları değişmeden önce migration’ı tamamlayabilir. Bu rehberde Job’u bir chart’a ekleyip veritabanı değişikliğinin geri alınabilir olduğunu varsaymadan hataları inceleyeceğiz.</p>
 <h2>🌟 Uygulama Değişmeden Önce Şemayı Güncelleyin</h2>
 <p>Helm’in <code>pre-upgrade</code> hook’u yeni chart render edildikten sonra, release’in normal kaynakları güncellenmeden önce çalışır. Böylece migration Job’u yeni uygulama image’ını kullanarak yeni Deployment başlamadan veritabanını hazırlar. Helm, hook olarak çalışan Job’un tamamlanmasını bekler; Job başarısız olursa release işlemi de başarısız olur. Ayrıntılar için <a href="https://helm.sh/docs/topics/charts_hooks/">Helm chart hook kılavuzuna</a> bakın.</p>
-<p>Hook bir orkestrasyon noktasıdır, veritabanı transaction yöneticisi değildir. Job yeniden denenebilir, bir süreç değişikliği commit ettikten sonra bağlantısını kaybedebilir veya operatör upgrade’i tekrar çalıştırabilir. Migration’ları kaldığı yerden güvenle devam edebilecek biçimde tasarlayın; tam olarak bir kez çalışacaklarını varsaymayın. Helm rollback’i Kubernetes kaynaklarını eski sürüme döndürebilir ancak şema değişikliğini veya veri dönüşümünü kendiliğinden geri alamaz.</p>
+<blockquote><p><strong>Uyarı</strong></p><p>Hook bir orkestrasyon noktasıdır, veritabanı transaction yöneticisi değildir. Job yeniden denenebilir, bir süreç değişikliği commit ettikten sonra bağlantısını kaybedebilir veya operatör upgrade’i tekrar çalıştırabilir. Migration’ları kaldığı yerden güvenle devam edebilecek biçimde tasarlayın; tam olarak bir kez çalışacaklarını varsaymayın. Helm rollback’i Kubernetes kaynaklarını eski sürüme döndürebilir ancak şema değişikliğini veya veri dönüşümünü kendiliğinden geri alamaz.</p></blockquote>
 <h2>📋 Gereksinimler</h2>
 <ul>
 <li>Helm CLI kurulu ve <code>kubectl</code> geçici ya da üretim dışı bir Kubernetes namespace’ine bağlı olmalı. <code>helm version</code> ve <code>kubectl config current-context</code> komutları kurulu Helm sürümünü ve seçili cluster context’ini göstermelidir.</li>
@@ -14627,6 +14686,12 @@ forge test --match-contract IremCollectionTest -vv
 <h2>🌟 İncelenebilir ve Kimliği Doğrulanabilir Bir İmaj Oluşturun</h2>
 <p>SBOM (yazılım malzeme listesi), yazılım bileşenlerinin envanteridir. BuildKit, SPDX SBOM’ını ve build provenance bilgisini imaja ekleyebilir; Cosign ise GitHub’ın OIDC kimliğiyle imaj digest’ini imzalayabilir. Bu kontroller farklı soruları yanıtlar: SBOM içeriği, provenance build sürecini açıklar, doğrulanmış imza da güvenilen bir iş akışının bu digest’i imzaladığını kanıtlar. Bunların hiçbiri yazılımın güvenlik açığı içermediğini kanıtlamaz. Ayrıntılar için Docker’ın <a href="https://docs.docker.com/build/metadata/attestations/sbom/">SBOM attestation rehberine</a> ve Sigstore’un <a href="https://docs.sigstore.dev/cosign/signing/signing_with_containers/">konteyner imzalama rehberine</a> bakın.</p>
 <p>Aşağıdaki akış imajı bir kez build eder, GitHub Container Registry’ye (GHCR) gönderir, build eyleminin döndürdüğü digest’i imzalar ve ardından bu digest’i tam iş akışı kimliğiyle ve issuer değeriyle doğrular. Dağıtım sistemi etiketi yeniden çözmek yerine aynı digest’i kullanmalıdır.</p>
+<pre><code class="language-mermaid">flowchart LR
+  Build[Build ve yayınlama] --> Digest[İmaj digest'i]
+  Digest --> Sign[Digest'i imzala]
+  Sign --> Verify[Kimlik ve issuer doğrula]
+  Verify --> Deploy[Doğrulanmış digest'i dağıt]
+</code></pre>
 <h2>📋 Gereksinimler</h2>
 <ul>
 <li>Dağıtmayı planladığınız imajı üreten bir Dockerfile ve build bağlamı. Otomasyona geçmeden önce temel imaj referanslarını, paket kurulumlarını ve build aşamalarını gözden geçirin.</li>
@@ -16847,7 +16912,7 @@ export const config = {
 </code></pre>
 <p>Bu bileşeni <code>app/forbidden/page.tsx</code> konumuna kaydedin.</p>
 <h2>🛠️ Adım 5: Veri Katmanında ve Server Component’lerde Yetkilendirin</h2>
-<p>Okumalar için kalıcı sınır veri erişim katmanıdır (DAL). Bu katman <code>auth()</code> işlevini kendisi çağırır, uygulamanın kullanacağı küçük bir DTO döndürür ve yönetici politikasını yeniden denetler. Server Component’ler, Proxy’den geçilmiş olmasını yetkilendirme kanıtı saymak yerine özel veriyi bu katmandan yüklemelidir.</p>
+<blockquote><p><strong>Uyarı</strong></p><p>Okumalar için kalıcı sınır veri erişim katmanıdır (DAL). Bu katman <code>auth()</code> işlevini kendisi çağırır, uygulamanın kullanacağı küçük bir DTO döndürür ve yönetici politikasını yeniden denetler. Server Component’ler, Proxy’den geçilmiş olmasını yetkilendirme kanıtı saymak yerine özel veriyi bu katmandan yüklemelidir.</p></blockquote>
 <pre><code class="language-typescript">import 'server-only';
 import { auth } from '@/auth';
 import { isAdminId } from '@/lib/access';
@@ -18633,6 +18698,12 @@ chmod 600 "$NEXT_PUBLIC_KEYRING"
       <content:encoded><![CDATA[<p>Upgradeable bir contract, implementation kodu değişirken sabit bir adresi korur. Bu esneklik, storage düzenini ve yükseltme yetkisini de güvenlik sınırının parçası hâline getirir. Bu eğitimde Solidity 0.8.x ve OpenZeppelin Contracts 5.x ile UUPS proxy kuracak, ardından mevcut durumu koruyan bir yükseltmeyi doğrulayıp test edeceğiz.</p>
 <h2>🌟 Genel Bakış</h2>
 <p>Proxy çağrıyı alır ve implementation koduna devreder. Kod implementation’dan gelir, uygulama durumu ise proxy’de kalır. <code>BoxV1</code> dağıtıp atomik biçimde başlatacak, <code>BoxV2</code> içine yeni bir alan ekleyecek ve yükseltmeden sonra eski değerin korunduğunu kanıtlayacağız.</p>
+<pre><code class="language-mermaid">flowchart LR
+  Caller[Çağıran] -->|call| Proxy
+  Proxy -->|delegatecall| Implementation
+  Proxy --- Storage[Uygulama storage alanı]
+  Implementation -->|proxy bağlamında çalışır| Storage
+</code></pre>
 <h3><code>delegatecall</code> bağlamı</h3>
 <p><code>delegatecall</code> ile implementation adresindeki kod, proxy’nin yürütme bağlamında çalışır. Storage yazımları, <code>address(this)</code> ve contract bakiyesi proxy’ye aittir; <code>msg.sender</code> ve <code>msg.value</code> ilk çağrıdaki değerlerini korur. Bu nedenle implementation constructor’ı proxy’nin storage’ını başlatamaz. Solidity bu yürütme semantiğini <a href="https://docs.soliditylang.org/en/latest/introduction-to-smart-contracts.html#delegatecall-and-libraries">delegatecall belgesinde</a> açıklar.</p>
 <h3>ERC-1967 slotları</h3>
@@ -20022,7 +20093,8 @@ contract CounterTest is Test {
 <p>İkinci bir terminalde Anvil’i başlatın ve dağıtım boyunca çalışır durumda bırakın. Anvil yerelde dinler ve önceden fonlanmış geliştirme hesapları oluşturur. Sonraki adımda Anvil çıktısında listelenen hesaplardan birinin adresini kullanın; adres herkese açıktır, ona ait özel anahtar değildir.</p>
 <pre><code class="language-bash">anvil
 </code></pre>
-<p>Düğümün <code>127.0.0.1:8545</code> üzerinde dinlediğini ve geliştirme hesaplarını listelediğini görmelisiniz. Varsayılan Anvil anahtarlarının tamamını herkese açık test verisi sayın. Bunları testnet veya mainnet üzerinde asla yeniden kullanmayın ve başlangıç çıktısını herkese açık log’lara yapıştırmayın. Ayrıntılar <a href="https://www.getfoundry.sh/anvil">Anvil belgelerinde</a> yer alır.</p>
+<p>Düğümün <code>127.0.0.1:8545</code> üzerinde dinlediğini ve geliştirme hesaplarını listelediğini görmelisiniz. Ayrıntılar <a href="https://www.getfoundry.sh/anvil">Anvil belgelerinde</a> yer alır.</p>
+<blockquote><p><strong>Uyarı</strong></p><p>Varsayılan Anvil anahtarlarının tamamını herkese açık test verisi sayın. Bunları testnet veya mainnet üzerinde asla yeniden kullanmayın ve başlangıç çıktısını herkese açık log’lara yapıştırmayın.</p></blockquote>
 <h2>🛠️ Adım 5: Dağıtım Betiği Oluşturun</h2>
 <p><code>script/Deploy.s.sol</code> dosyasını ekleyin. <code>vm.startBroadcast()</code>, sözleşme oluşturma işlemini ve sonraki uygun çağrıları yayınlanmak üzere işaretler; <code>vm.stopBroadcast()</code> bu kapsamı bitirir. Betik bir anahtar içermez ve üretim imzalayıcısı seçmez.</p>
 <pre><code class="language-solidity">// SPDX-License-Identifier: MIT
@@ -21374,7 +21446,7 @@ terraform plan -input=false -var='bucket_name=replace-with-a-unique-bucket-name'
 <p>Bu aşamayı birim testi değil, kimlik bilgisi kullanan ortam kontrolü olarak değerlendirin. Plan provider’dan veri okuyabilir; hassas değerler loglara veya saklanan plan dosyalarına girebilir. Erişimi ve saklama süresini kısıtlayın; güvenilmeyen pull request kodlarına dağıtım kimlik bilgilerini vermeyin.</p>
 <h2>▶️ Adım 5: Gerçek Provider Entegrasyon Testlerini Ayırın</h2>
 <p>Mocking, yapılandırmanızın beklenen niyeti ifade edip etmediğini yanıtlar. Gerçek izinleri, provider API uyumluluğunu veya servis tarafındaki kısıtları doğrulayamaz. Bu sınırlar için özel bir test hesabı ya da izole proje, kapsamı sınırlı kimlik bilgileri, geçici kaynak adları ve açık harcama limitleri kullanın.</p>
-<p>Terraform test çatısı gerçek <code>apply</code> işlemleri çalıştırabilir. Varsayılan olarak <code>run</code> bloğu <code>command = apply</code> kullanır; test dosyası tamamlandıktan sonra Terraform oluşturduğu kaynakları silmeye çalışır. Temizlik başarısız olabilir; çıktıyı inceleyin ve elle temizlik prosedürünü hazır tutun. Apply tabanlı testleri üretim hesabında veya paylaşılan state dosyasında çalıştırmayın.</p>
+<blockquote><p><strong>Uyarı</strong></p><p>Terraform test çatısı gerçek <code>apply</code> işlemleri çalıştırabilir. Varsayılan olarak <code>run</code> bloğu <code>command = apply</code> kullanır; test dosyası tamamlandıktan sonra Terraform oluşturduğu kaynakları silmeye çalışır. Temizlik başarısız olabilir; çıktıyı inceleyin ve elle temizlik prosedürünü hazır tutun. Apply tabanlı testleri üretim hesabında veya paylaşılan state dosyasında çalıştırmayın.</p></blockquote>
 <p>Sahte birim tarzı testlerle gerçek provider testlerini CI’da birbirinden ayırın. Sahte testleri olağan değişikliklerde, entegrasyon testlerini ise gerekli kimlik bilgilerine ve temizlik takibine sahip korumalı bir işte çalıştırın. Böylece rutin geri bildirim hızlı kalırken gerçek provider davranışını sınayacak bir aşama da korunur.</p>
 <hr>
 <h2>🏁 Sonuç</h2>
@@ -21561,6 +21633,11 @@ go test -fuzz='^FuzzParseHexColor$' -fuzztime=30s
 <h2>🌟 Health Check ve Düzenli Kapatma Neden Birlikte Ele Alınmalı?</h2>
 <p>Liveness, sürecin çalışabilir durumda olup olmadığını; readiness ise yeni trafik alıp almaması gerektiğini bildirir. Bu kontrolleri ayırmak, geçici bir bağımlılık arızasının sağlıklı süreçleri tekrar tekrar başlatmasına engel olur. Başlangıçta, bağımlılıklar toparlanırken veya kapatma sırasında servis <code>/livez</code> için başarılı bir durum kodu, <code>/readyz</code> için <code>503</code> döndürebilir.</p>
 <p>Sonlandırma sinyali alındığında servis önce kendisini hazır değil olarak işaretler. Yönlendirme katmanının bu değişikliği görmesi için kısa bir süre tanır, ardından <code>http.Server</code> üzerinden normal isteklerin tamamlanmasını bekler. Bekleme süresine sınır koymak önemlidir; takılı kalan bir handler, sürecin çalışma ortamının sonlandırma süresini aşmasına neden olmamalıdır.</p>
+<pre><code class="language-mermaid">flowchart LR
+  A[Sonlandırma sinyali] --> B[Readiness kapalı] --> C[Boşaltma beklemesi] --> D[Zaman sınırlı Shutdown]
+  D -->|Tamamlandı| E[Çıkış]
+  D -->|Hata veya zaman aşımı| F[Aktif bağlantıları kapat]
+</code></pre>
 <h2>📋 Gereksinimler</h2>
 <ul>
 <li><code>sync/atomic.Bool</code> kullanıldığı için Go 1.19 veya üzeri.</li>
@@ -21790,6 +21867,14 @@ curl -i http://127.0.0.1:8080/readyz
 <h2>🌟 İki Metrik Akışı Ne İçin Kullanılır?</h2>
 <p>Metrics Server, kubelet'lerden yakın zamana ait CPU ve bellek kullanımını toplar ve Kubernetes Metrics API üzerinden sunar. <code>kubectl top</code> komutu ve kaynak metriklerine dayalı HPA bu API'yi kullanır. Bu akış kısa süreli kaynak ölçümleri içindir; geçmişi tutan bir izleme veritabanı değildir.</p>
 <p>Prometheus ise yapılandırılmış hedeflerden düzenli aralıklarla metrik toplar; zaman damgalı verileri sorgu, grafik ve alarm için saklar. Uygulama metriklerini ve dışa aktarıcıları zaman içinde izleyebilir, ancak varsayılan olarak HPA'nın metrik kaynağı haline gelmez. Kubernetes'in <a href="https://kubernetes.io/docs/concepts/cluster-administration/observability/">gözlemlenebilirlik kılavuzu</a> ile <a href="https://kubernetes.io/docs/tasks/debug/debug-cluster/resource-metrics-pipeline/">kaynak metrik hattı</a> yerleşik metrik akışını ve sınırlarını açıklar.</p>
+<pre><code class="language-mermaid">flowchart LR
+    Kubelet[Kubelet'ler] --> Metrics[Metrics Server]
+    Metrics --> API[Metrics API]
+    API --> HPA[Kaynak metrikli HPA]
+    API --> Top[kubectl top]
+    Targets[Yapılandırılmış hedefler] --> Prometheus[Prometheus]
+    Prometheus --> Rules[Sorgular ve alarm kuralları]
+</code></pre>
 <h2>📋 Gereksinimler</h2>
 <ul>
 <li>Erişilebilir bir Kubernetes kümesi ve hedef bağlama ayarlı <code>kubectl</code>.</li>
@@ -24295,7 +24380,7 @@ terraform validate
 terraform show -no-color tfplan
 </code></pre>
 <p>İlk plan tek bir kaynak eklemeyi önermelidir: <code>local_file.tutorial</code>. Devam etmeden önce replacement veya destroy işlemleri dâhil tüm çıktıyı inceleyin. Değişiklik yoksa Terraform <code>No changes.</code> bildirir ve planda uygulanacak altyapı değişikliği bulunmaz.</p>
-<p>Kaydedilmiş plan yalnızca zararsız bir özet değildir. CLI normal çıktıda hassas olarak işaretlese bile yapılandırma değerlerini, planlanan değerleri ve gizli verileri açık metin olarak içerebilir. <code>tfplan</code> erişimini kısıtlayın, herkese açık artifact’lere veya log’lara yüklemeyin, saklama süresini kısa tutun ve çalıştırma sonrasında silin. <code>terraform show</code> çıktısını da aynı hassasiyetle ele alın. Kaydedilmiş plan iş akışı HashiCorp’un <a href="https://developer.hashicorp.com/terraform/tutorials/cli/plan">CLI plan eğitiminde</a> açıklanır.</p>
+<blockquote><p><strong>Uyarı</strong></p><p>Kaydedilmiş plan yalnızca zararsız bir özet değildir. CLI normal çıktıda hassas olarak işaretlese bile yapılandırma değerlerini, planlanan değerleri ve gizli verileri açık metin olarak içerebilir. <code>tfplan</code> erişimini kısıtlayın, herkese açık artifact’lere veya log’lara yüklemeyin, saklama süresini kısa tutun ve çalıştırma sonrasında silin. <code>terraform show</code> çıktısını da aynı hassasiyetle ele alın. Kaydedilmiş plan iş akışı HashiCorp’un <a href="https://developer.hashicorp.com/terraform/tutorials/cli/plan">CLI plan eğitiminde</a> açıklanır.</p></blockquote>
 <h2>▶️ Adım 4: İncelenen Planı Uygulayın ve Sonucu Doğrulayın</h2>
 <p>İnceleme veya gerekli onay tamamlandıktan sonra aynı plan dosyasını uygulayın ve Terraform’un yönettiği dosyayı kontrol edin.</p>
 <pre><code class="language-bash">terraform apply tfplan
@@ -24373,6 +24458,12 @@ esac
       <content:encoded><![CDATA[<p>Go’da eşzamanlı iş başlatmak kolaydır; ancak işin tamamlandığından emin olmak ve iptal geldiğinde goroutine’leri çalışmaya devam eder durumda bırakmamak daha fazla özen ister. Bu yazıda paralel iş sayısını sınırlayan, sonuçları giriş sırasına göre döndüren ve çağıran iptal ettiğinde kapanan küçük bir iş havuzu kuracağız.</p>
 <h2>🌟 Bu Örnekte Neler Kuracağız?</h2>
 <p>Örnek, bir tamsayı listesini sabit sayıda goroutine ile işler. <code>jobs</code> channel’ı üreticiyle worker’lar arasında geri basınç sağlar; <code>results</code> channel’ındaki sonuçları tek bir toplayıcı ele alır; <code>context</code> ise çağıranın hattı durdurmasına imkân verir. Bu yaklaşım bağımsız API çağrılarına ve dosya işlerine uyarlanabilir, ancak gerçekten paylaşılan değişkenleri eşzamanlamak için ayrıca senkronizasyon gerekebilir. Goroutine ve channel modelinin genel çerçevesi için <a href="https://go.dev/doc/effective_go#concurrency">Effective Go eşzamanlılık bölümüne</a> bakabilirsiniz.</p>
+<pre><code class="language-mermaid">flowchart LR
+  P[Üretici] -->|jobs| W[Worker'lar]
+  W -->|results| C[Toplayıcı]
+  X[Context] -. iptal .-> P
+  X -. iptal .-> W
+</code></pre>
 <h2>📋 Gereksinimler</h2>
 <ul>
 <li>Go kurulumu ve Go modülü başlatılmış bir çalışma dizini.</li>
@@ -27603,6 +27694,7 @@ kubectl get deployment rollout-demo -o jsonpath='{.spec.template.spec.containers
 </ul>
 <hr>
 <h2>📋 Gereksinimler</h2>
+<blockquote><p><strong>Uyarı</strong></p><p>Geliştirme yapılandırması yayımlanmış bir JWT anahtarı içerir ve <code>grpcurl</code> örnekleri şifrelenmemiş bağlantı kullanır. Bunları yalnızca yerel testte kullanın; dağıtım için ayrı bir anahtar ve güvenli aktarım sağlayın.</p></blockquote>
 <ul>
 <li>☕ Java Development Kit (JDK) 25</li>
 <li>📦 <code>./mvnw</code> ile Maven Wrapper</li>
@@ -27947,8 +28039,8 @@ grpc.validation.constraints.string.max_len=Uzunluk en fazla {0} karakter olmalı
 grpc.validation.constraints.string.min_len=Uzunluk en az {0} karakter olmalıdır.
 grpc.auth.invalidCredentials=kullanıcı adı veya parola geçersiz
 grpc.auth.invalidToken=Token geçersiz veya süresi dolmuş.
-grpc.auth.unauthenticated=Authentication failed.
-grpc.auth.accessDenied=Access denied.
+grpc.auth.unauthenticated=Kimlik doğrulama başarısız oldu.
+grpc.auth.accessDenied=Erişim reddedildi.
 grpc.todo.notFound=id''si {0} olan todo bulunamadı
 grpc.internal=Beklenmeyen bir hata oluştu. Lütfen daha sonra tekrar deneyin.
 </code></pre>
@@ -28721,6 +28813,47 @@ message Token {
   string access_token = 1;
   string token_type = 2;
   int64 expires_in = 3;
+}
+</code></pre>
+<ul>
+<li><code>src/main/proto/util/pagination.proto</code>
+Ortak sayfalama isteğini tanımlar. Boyut sıfır olduğunda veya belirtilmediğinde servis varsayılan 20 değerini kullanır; sıfır dışındaki boyutlar 1 ile 100 arasında olmalıdır. Sözleşmede <code>orders</code> bulunsa da aşağıdaki servis sıralama uygulamaz.</li>
+</ul>
+<pre><code class="language-proto">syntax = "proto3";
+
+import "buf/validate/validate.proto";
+
+option java_multiple_files = true;
+option java_package = "io.github.susimsek.springgrpcsamples.proto";
+option java_outer_classname = "PaginationProto";
+
+package util;
+
+enum Direction {
+  ASC = 0;
+  DESC = 1;
+}
+
+message Order {
+  Direction direction = 1;
+  string property = 2;
+}
+
+message PageRequest {
+  int32 page = 1 [
+    (buf.validate.field).int32 = {
+      gte: 0
+    }
+  ];
+  int32 size = 2 [
+    (buf.validate.field).ignore = IGNORE_IF_ZERO_VALUE,
+    (buf.validate.field).int32 = {
+      gte: 1
+      lte: 100
+    }
+  ];
+
+  repeated Order orders = 3;
 }
 </code></pre>
 <ul>
@@ -31728,7 +31861,7 @@ data class AppProperties(
   )
 }
 </code></pre>
-<p>Not: Bu doğrulamanın çalışması için classpath’te bir Bean Validation implementasyonu olmalı (örn. <code>spring-boot-starter-validation</code>).</p>
+<blockquote><p><strong>Not</strong></p><p>Bu doğrulamanın çalışması için classpath’te bir Bean Validation implementasyonu olmalı (örn. <code>spring-boot-starter-validation</code>).</p></blockquote>
 <hr>
 <h2>🛠️ Adım 5: Profile-specific dosyaları kullan (<code>application-{profile}.yml</code>)</h2>
 <p>Spring Boot önce <code>application.yml</code>’ı okur, sonra aktif profile’a göre override dosyalarını uygular.</p>
@@ -31783,6 +31916,7 @@ app:
 </ul>
 <hr>
 <h2>📋 Gereksinimler</h2>
+<blockquote><p><strong>Uyarı</strong></p><p>Bu örnekte gösterilen özel anahtarlar ve kimlik bilgileri herkese açıktır. Her dağıtım için ayrı anahtar ve kimlik bilgisi kullanın, özel anahtarları güvenli saklayın ve HTTPS kullanın. Decoder, beklenen issuer veya audience için doğrulayıcı yapılandırmaz; token sözleşmenize uygun kontrolleri ekleyip doğrulayın.</p></blockquote>
 <p>Bu bölümde Gereksinimler konusunu netleştirip uygulamada kullanacağınız temel noktaları özetliyoruz.</p>
 <ul>
 <li>☕ JDK 17 veya üzeri</li>
@@ -34875,7 +35009,7 @@ class CookieAuthenticationWebSocketInterceptor(
 }
 </code></pre>
 <hr>
-<h2>🧪 Adım 6: Kimlik Doğrulama ve Güvenli Endpointler</h2>
+<h2>🛠️ Adım 6: Kimlik Doğrulama ve Güvenli Endpointler</h2>
 <p>Bu bölümde, aşağıdaki GraphQL controller ve DTO’ları tanımlıyoruz:</p>
 <ul>
 <li>AuthController: Kullanıcıları doğrular, JWE token'ı GraphQL mutationu ile oluşturur ve GraphQLContext içine <code>accessToken</code> veya <code>clearAccessToken</code> flaglerini ekler.</li>
@@ -37010,7 +37144,7 @@ public class CookieBearerTokenResolver implements BearerTokenResolver {
 
     private String resolveFromAuthorizationHeader(HttpServletRequest request) {
         String authorization = request.getHeader(this.bearerTokenHeaderName);
-        if (!StringUtils.hasText(authorization) || !authorization.toLowerCase().startsWith("bearer")) {
+        if (!StringUtils.hasText(authorization) || !authorization.regionMatches(true, 0, "Bearer", 0, 6)) {
             return null;
         }
         Matcher matcher = AUTHORIZATION_PATTERN.matcher(authorization.trim());
@@ -37051,6 +37185,7 @@ public class CookieBearerTokenResolver implements BearerTokenResolver {
     }
 
     private String resolveToken(String... tokens) {
+        if (tokens == null) return null;
         String found = null;
         for (String token : tokens) {
             if (token == null) continue;
@@ -37118,8 +37253,8 @@ class CookieBearerTokenResolver : BearerTokenResolver {
 
     private fun resolveFromAuthorizationHeader(request: HttpServletRequest): String? {
         val auth = request.getHeader(bearerTokenHeaderName) ?: return null
-        if (!auth.startsWith("Bearer ", true)) return null
-        val matcher = AUTHORIZATION_PATTERN.matcher(auth.trim())
+        if (!auth.startsWith("Bearer", ignoreCase = true)) return null
+        val matcher = AUTHORIZATION_PATTERN.matcher(auth.trim { it &#x3C;= ' ' })
         return if (matcher.matches()) matcher.group("token")
         else throw OAuth2AuthenticationException(BearerTokenErrors.invalidToken("Malformed token"))
     }
@@ -37130,10 +37265,11 @@ class CookieBearerTokenResolver : BearerTokenResolver {
     }
 
     private fun resolveToken(tokens: Array&#x3C;String>): String? {
-        return tokens.filter { it.isNotBlank() }.let {
+        return tokens.toList().let {
             when {
                 it.isEmpty() -> null
                 it.size > 1   -> throw OAuth2AuthenticationException(BearerTokenErrors.invalidRequest("Multiple tokens"))
+                it[0].isBlank() -> throw OAuth2AuthenticationException(BearerTokenErrors.invalidRequest("The requested token parameter is an empty string"))
                 else          -> it[0]
             }
         }
@@ -37625,7 +37761,7 @@ class SpringSecurityAuditorAware : AuditorAware&#x3C;String> {
 }
 </code></pre>
 <hr>
-<h2>🧪 Adım 6: Kimlik Doğrulama ve Güvenli Endpointler</h2>
+<h2>🛠️ Adım 6: Kimlik Doğrulama ve Güvenli Endpointler</h2>
 <p>Bu bölümde, aşağıdakileri gerçekleştirmek için gerekli REST controller ve DTO’ları tanımlıyoruz:</p>
 <ul>
 <li>AuthController: Kullanıcıları doğrular, JWE tokenları oluşturur ve güvenli çerez ayarlar.</li>
@@ -38695,35 +38831,6 @@ class JwtProperties {
   lateinit var expirationDuration: Duration
 }
 </code></pre>
-<p>UserProperties</p>
-<h3>Java</h3>
-<pre><code class="language-java">package io.github.susimsek.springbootldapjwedemo.config;
-
-import lombok.Data;
-import org.springframework.boot.context.properties.ConfigurationProperties;
-import org.springframework.context.annotation.Configuration;
-
-@Configuration
-@ConfigurationProperties(prefix = "security.user")
-@Data
-public class UserProperties {
-    private String username;
-    private String password;
-}
-</code></pre>
-<h3>Kotlin</h3>
-<pre><code class="language-kotlin">package io.github.susimsek.springbootldapjwedemo.config
-
-import org.springframework.boot.context.properties.ConfigurationProperties
-import org.springframework.context.annotation.Configuration
-
-@Configuration
-@ConfigurationProperties(prefix = "security.user")
-class UserProperties {
-  lateinit var username: String
-  lateinit var password: String
-}
-</code></pre>
 <hr>
 <h2>🛠️ Adım 4: Güvenli JWE Token Yardımcı Sınıfları Oluşturun</h2>
 <p>Bu bölümde, Spring Boot uygulamanızda JSON Web Encryption (JWE) tokenları oluşturmak, şifrelemek ve çözmek için gereken temel yardımcı sınıfları ve sabitleri tanımlıyoruz. Bu bileşenler şunları sağlar:</p>
@@ -38808,7 +38915,7 @@ public class CookieBearerTokenResolver implements BearerTokenResolver {
 
     private String resolveFromAuthorizationHeader(HttpServletRequest request) {
         String authorization = request.getHeader(this.bearerTokenHeaderName);
-        if (!StringUtils.hasText(authorization) || !authorization.toLowerCase().startsWith("bearer")) {
+        if (!StringUtils.hasText(authorization) || !authorization.regionMatches(true, 0, "Bearer", 0, 6)) {
             return null;
         }
         Matcher matcher = AUTHORIZATION_PATTERN.matcher(authorization.trim());
@@ -38849,6 +38956,7 @@ public class CookieBearerTokenResolver implements BearerTokenResolver {
     }
 
     private String resolveToken(String... tokens) {
+        if (tokens == null) return null;
         String found = null;
         for (String token : tokens) {
             if (token == null) continue;
@@ -38916,8 +39024,8 @@ class CookieBearerTokenResolver : BearerTokenResolver {
 
     private fun resolveFromAuthorizationHeader(request: HttpServletRequest): String? {
         val auth = request.getHeader(bearerTokenHeaderName) ?: return null
-        if (!auth.startsWith("Bearer ", true)) return null
-        val matcher = AUTHORIZATION_PATTERN.matcher(auth.trim())
+        if (!auth.startsWith("Bearer", ignoreCase = true)) return null
+        val matcher = AUTHORIZATION_PATTERN.matcher(auth.trim { it &#x3C;= ' ' })
         return if (matcher.matches()) matcher.group("token")
         else throw OAuth2AuthenticationException(BearerTokenErrors.invalidToken("Malformed token"))
     }
@@ -38928,10 +39036,11 @@ class CookieBearerTokenResolver : BearerTokenResolver {
     }
 
     private fun resolveToken(tokens: Array&#x3C;String>): String? {
-        return tokens.filter { it.isNotBlank() }.let {
+        return tokens.toList().let {
             when {
                 it.isEmpty() -> null
                 it.size > 1   -> throw OAuth2AuthenticationException(BearerTokenErrors.invalidRequest("Multiple tokens"))
+                it[0].isBlank() -> throw OAuth2AuthenticationException(BearerTokenErrors.invalidRequest("The requested token parameter is an empty string"))
                 else          -> it[0]
             }
         }
@@ -39311,7 +39420,7 @@ object SecurityUtils {
 }
 </code></pre>
 <hr>
-<h2>🧪 Adım 5: Kimlik Doğrulama ve Güvenli Endpointler</h2>
+<h2>🛠️ Adım 5: Kimlik Doğrulama ve Güvenli Endpointler</h2>
 <p>Bu bölümde, aşağıdakileri gerçekleştirmek için gerekli REST controller ve DTO’ları tanımlıyoruz:</p>
 <ul>
 <li>AuthController: Kullanıcıları doğrular, JWE tokenları oluşturur ve güvenli çerez ayarlar.</li>
@@ -40432,7 +40541,7 @@ public class CookieBearerTokenResolver implements BearerTokenResolver {
 
     private String resolveFromAuthorizationHeader(HttpServletRequest request) {
         String authorization = request.getHeader(this.bearerTokenHeaderName);
-        if (!StringUtils.hasText(authorization) || !authorization.toLowerCase().startsWith("bearer")) {
+        if (!StringUtils.hasText(authorization) || !authorization.regionMatches(true, 0, "Bearer", 0, 6)) {
             return null;
         }
         Matcher matcher = AUTHORIZATION_PATTERN.matcher(authorization.trim());
@@ -40473,6 +40582,7 @@ public class CookieBearerTokenResolver implements BearerTokenResolver {
     }
 
     private String resolveToken(String... tokens) {
+        if (tokens == null) return null;
         String found = null;
         for (String token : tokens) {
             if (token == null) continue;
@@ -40540,8 +40650,8 @@ class CookieBearerTokenResolver : BearerTokenResolver {
 
     private fun resolveFromAuthorizationHeader(request: HttpServletRequest): String? {
         val auth = request.getHeader(bearerTokenHeaderName) ?: return null
-        if (!auth.startsWith("Bearer ", true)) return null
-        val matcher = AUTHORIZATION_PATTERN.matcher(auth.trim())
+        if (!auth.startsWith("Bearer", ignoreCase = true)) return null
+        val matcher = AUTHORIZATION_PATTERN.matcher(auth.trim { it &#x3C;= ' ' })
         return if (matcher.matches()) matcher.group("token")
         else throw OAuth2AuthenticationException(BearerTokenErrors.invalidToken("Malformed token"))
     }
@@ -40552,10 +40662,11 @@ class CookieBearerTokenResolver : BearerTokenResolver {
     }
 
     private fun resolveToken(tokens: Array&#x3C;String>): String? {
-        return tokens.filter { it.isNotBlank() }.let {
+        return tokens.toList().let {
             when {
                 it.isEmpty() -> null
                 it.size > 1   -> throw OAuth2AuthenticationException(BearerTokenErrors.invalidRequest("Multiple tokens"))
+                it[0].isBlank() -> throw OAuth2AuthenticationException(BearerTokenErrors.invalidRequest("The requested token parameter is an empty string"))
                 else          -> it[0]
             }
         }
@@ -40935,7 +41046,7 @@ object SecurityUtils {
 }
 </code></pre>
 <hr>
-<h2>🧪 Adım 5: Kimlik Doğrulama ve Güvenli Endpointler</h2>
+<h2>🛠️ Adım 5: Kimlik Doğrulama ve Güvenli Endpointler</h2>
 <p>Bu bölümde, aşağıdakileri gerçekleştirmek için gerekli REST controller ve DTO’ları tanımlıyoruz:</p>
 <ul>
 <li>AuthController: Kullanıcıları doğrular, JWE tokenları oluşturur ve güvenli çerez ayarlar.</li>
@@ -41768,7 +41879,8 @@ class AsyncVirtualController(private val service: AsyncVirtualService) {
     }
 }
 </code></pre>
-<p><code>/run</code> yanıtı işin başarıyla tamamlandığını değil, executor'a gönderildiğini gösterir; hataları gözlemlemek için <code>AsyncUncaughtExceptionHandler</code> yapılandırın veya future kullanın. Diğer endpoint, istek thread'ini <code>get()</code> ile bekletmek yerine future'ı Spring MVC'ye döndürür.</p>
+<blockquote><p><strong>Uyarı</strong></p><p><code>/run</code> yanıtı işin başarıyla tamamlandığını değil, executor'a gönderildiğini gösterir; hataları gözlemlemek için <code>AsyncUncaughtExceptionHandler</code> yapılandırın veya future kullanın.</p></blockquote>
+<p>Diğer endpoint, istek thread'ini <code>get()</code> ile bekletmek yerine future'ı Spring MVC'ye döndürür.</p>
 <hr>
 <h2>▶️ Uygulamayı Çalıştır</h2>
 <pre><code class="language-bash">./mvnw spring-boot:run
@@ -41869,7 +41981,7 @@ gradle bootRun
         options:
           model: gpt-4.1-mini
 </code></pre>
-<p>Endpoint yerel bir gösterimdir: gerçek dağıtımda kimlik doğrulama, hız ve harcama sınırları, girdi doğrulaması ve hassas istemler için politika gerekir. Model erişimi ve yanıtları sağlayıcı hesabına bağlıdır; API anahtarını depoya eklemeyin.</p>
+<blockquote><p><strong>Uyarı</strong></p><p>Endpoint yerel bir gösterimdir: gerçek dağıtımda kimlik doğrulama, hız ve harcama sınırları, girdi doğrulaması ve hassas istemler için politika gerekir. Model erişimi ve yanıtları sağlayıcı hesabına bağlıdır; API anahtarını depoya eklemeyin.</p></blockquote>
 <hr>
 <h2>🛠️ Adım 3: Servis Katmanını Uygulama</h2>
 <p><code>ChatClient.Builder</code> ile ChatClient’i oluşturup sarmalayan bir <code>AIService</code> sınıfı yazın.</p>
@@ -42046,7 +42158,8 @@ fun main(args: Array&#x3C;String>) {
 </code></pre>
 <hr>
 <h2>🛠️ Adım 3: AuditorAware Bean'i Oluşturun</h2>
-<p>Bu bean, auditing altyapısına kaydedilecek kimliği bildirir. Aşağıdaki sabit ad yerel gösterim içindir; geçerli kullanıcıyı okumaz veya doğrulamaz. Gerçek uygulamada doğrulanmış kullanıcı veya açık sistem kimliği gerekir; bkz. <a href="https://docs.spring.io/spring-data/jpa/reference/auditing.html">Spring Data auditing rehberi</a>.</p>
+<p>Bu bean, auditing altyapısına kaydedilecek kimliği bildirir.</p>
+<blockquote><p><strong>Uyarı</strong></p><p>Aşağıdaki sabit ad yerel gösterim içindir; geçerli kullanıcıyı okumaz veya doğrulamaz. Gerçek uygulamada doğrulanmış kullanıcı veya açık sistem kimliği gerekir; bkz. <a href="https://docs.spring.io/spring-data/jpa/reference/auditing.html">Spring Data auditing rehberi</a>.</p></blockquote>
 <h3>Java</h3>
 <pre><code class="language-java">import java.util.Optional;
 import org.springframework.context.annotation.Bean;
@@ -43287,7 +43400,8 @@ fun main(args: Array&#x3C;String>) {
 <hr>
 <h2>🛠️ Adım 3: Asenkron Bir Görev Tanımlayın</h2>
 <p><code>@Async</code> anotasyonunu kullanarak bir asenkron metot tanımlayın.</p>
-<p>Kotlin için servisin proxy ile kullanılabilmesi amacıyla <code>kotlin-spring</code> derleyici eklentisini içeren bir Spring Initializr projesi kullanın. Metodu aşağıdaki controller gibi başka bir Spring bean üzerinden çağırın; aynı nesnenin içinden yapılan çağrı proxy'yi atlar.</p>
+<p>Kotlin için servisin proxy ile kullanılabilmesi amacıyla <code>kotlin-spring</code> derleyici eklentisini içeren bir Spring Initializr projesi kullanın.</p>
+<blockquote><p><strong>Uyarı</strong></p><p>Metodu aşağıdaki controller gibi başka bir Spring bean üzerinden çağırın; aynı nesnenin içinden yapılan çağrı proxy'yi atlar.</p></blockquote>
 <h3>Java</h3>
 <pre><code class="language-java">package com.example.async;
 
@@ -43997,7 +44111,8 @@ class KafkaController(private val kafkaProducer: KafkaProducer) {
 -H "Content-Type: application/json" \
 -d '{"id": "123", "content": "Hello Kafka!"}'
 </code></pre>
-<p>Endpoint <code>Message sent to topic: my-topic</code> yanıtını vermeli, consumer ise mesajı loglamalıdır. Producer asenkron gönderim yaptığı için HTTP yanıtı tek başına Kafka'nın mesajı kaydettiğini doğrulamaz; consumer çıktısını ve broker bağlantısını kontrol edin.</p>
+<p>Endpoint <code>Message sent to topic: my-topic</code> yanıtını vermeli, consumer ise mesajı loglamalıdır.</p>
+<blockquote><p><strong>Uyarı</strong></p><p>Producer asenkron gönderim yaptığı için HTTP yanıtı tek başına Kafka'nın mesajı kaydettiğini doğrulamaz; consumer çıktısını ve broker bağlantısını kontrol edin.</p></blockquote>
 <hr>
 <h2>🏁 Sonuç</h2>
 <p>Producer, JSON mesajlarını Kafka'ya gönderiyor; consumer ise yapılandırılan topic'ten okuyor. Controller'a istek gönderip consumer çıktısını inceleyin.</p>]]></content:encoded>
@@ -44737,7 +44852,8 @@ spring.freemarker.cache=false
 </code></pre>
 <hr>
 <h2>🛠️ Adım 3: Hata Ayıklama İyileştirmeleri</h2>
-<p>Yerel çalışan uygulamada kesme noktaları kullanmak için IDE'nizin hata ayıklayıcısını kullanın. DevTools uzaktan desteği ayrı bir özelliktir, uzaktan hata ayıklayıcı değildir ve üretimde kesinlikle etkinleştirilmemelidir. İstemci ve güvenlik gereksinimleri için <a href="https://docs.spring.io/spring-boot/reference/using/devtools.html#using.devtools.remote">Spring Boot DevTools belgelerine</a> bakın.</p>
+<p>Yerel çalışan uygulamada kesme noktaları kullanmak için IDE'nizin hata ayıklayıcısını kullanın.</p>
+<blockquote><p><strong>Uyarı</strong></p><p>DevTools uzaktan desteği ayrı bir özelliktir, uzaktan hata ayıklayıcı değildir ve üretimde kesinlikle etkinleştirilmemelidir. İstemci ve güvenlik gereksinimleri için <a href="https://docs.spring.io/spring-boot/reference/using/devtools.html#using.devtools.remote">Spring Boot DevTools belgelerine</a> bakın.</p></blockquote>
 <hr>
 <h2>▶️ Uygulamayı Çalıştırma</h2>
 <p>Uygulamayı aşağıdaki komutla çalıştırın:</p>
@@ -44813,7 +44929,8 @@ implementation 'org.springframework.boot:spring-boot-starter-security'
 </code></pre>
 <hr>
 <h2>🛠️ Adım 2: Actuator Endpointlerini Etkinleştirin</h2>
-<p>Seçilen endpoint'leri <code>application.properties</code> içinde HTTP üzerinden erişime açın. Erişime açmak tek başına güvenlik sağlamaz; aşağıdaki yapılandırma yönetici yetkisi gerektirir.</p>
+<p>Seçilen endpoint'leri <code>application.properties</code> içinde HTTP üzerinden erişime açın.</p>
+<blockquote><p><strong>Uyarı</strong></p><p>Erişime açmak tek başına güvenlik sağlamaz; aşağıdaki yapılandırma yönetici yetkisi gerektirir.</p></blockquote>
 <h3>Örnek Konfigürasyon:</h3>
 <p>Bu yapılandırmayı başlangıç noktası olarak alın, sonra ortamınıza göre değerleri uyarlayın.</p>
 <pre><code class="language-properties">management.endpoints.web.exposure.include=health,info,metrics
@@ -45154,13 +45271,13 @@ Kurulumun doğru çalıştığını doğrulamak için uygulamayı tercih ettiği
 <hr>
 <h2>🛠️ Adım 1: Bağımlılıkları Ekleyin</h2>
 <p>Gerekli Spring Boot bağımlılıklarını ekleyin:</p>
-<p>Maven:</p>
+<h3>Maven</h3>
 <pre><code class="language-xml">&#x3C;dependency>
   &#x3C;groupId>org.springframework.boot&#x3C;/groupId>
   &#x3C;artifactId>spring-boot-starter-web&#x3C;/artifactId>
 &#x3C;/dependency>
 </code></pre>
-<p>Gradle:</p>
+<h3>Gradle</h3>
 <pre><code class="language-groovy">implementation 'org.springframework.boot:spring-boot-starter-web'
 </code></pre>
 <hr>
@@ -45317,9 +45434,7 @@ Kurulumun doğru çalıştığını doğrulamak için uygulamayı tercih ettiği
 <p>Spring Boot projesi kurmak ve ORM entegrasyonu sağlamak için şu adımları izleyin:</p>
 <h3>Bağımlılıkları Ekleme</h3>
 <p>Spring Boot projeleri için aşağıdaki bağımlılıkları projenize ekleyin:</p>
-<ul>
-<li>Maven:</li>
-</ul>
+<h3>Maven</h3>
 <pre><code class="language-xml">&#x3C;dependency>
   &#x3C;groupId>org.springframework.boot&#x3C;/groupId>
   &#x3C;artifactId>spring-boot-starter-data-jpa&#x3C;/artifactId>
@@ -45329,9 +45444,7 @@ Kurulumun doğru çalıştığını doğrulamak için uygulamayı tercih ettiği
   &#x3C;artifactId>postgresql&#x3C;/artifactId>
 &#x3C;/dependency>
 </code></pre>
-<ul>
-<li>Gradle:</li>
-</ul>
+<h3>Gradle</h3>
 <pre><code class="language-groovy">implementation 'org.springframework.boot:spring-boot-starter-data-jpa'
 implementation 'org.postgresql:postgresql'
 </code></pre>
@@ -45599,17 +45712,13 @@ func main() {
 <h2>🧪 Adım 1: Doğrulama Bağımlılıklarını Ekleyin</h2>
 <h3>Spring Boot Projeleri için:</h3>
 <p>Önce validation starter bağımlılığını ekleyerek anotasyon tabanlı doğrulama altyapısını aktif hale getirin.</p>
-<ul>
-<li>Maven:</li>
-</ul>
+<h3>Maven</h3>
 <pre><code class="language-xml">&#x3C;dependency>
     &#x3C;groupId>org.springframework.boot&#x3C;/groupId>
     &#x3C;artifactId>spring-boot-starter-validation&#x3C;/artifactId>
 &#x3C;/dependency>
 </code></pre>
-<ul>
-<li>Gradle:</li>
-</ul>
+<h3>Gradle</h3>
 <pre><code class="language-groovy">implementation 'org.springframework.boot:spring-boot-starter-validation'
 </code></pre>
 <h3>Gin Framework (Go) için:</h3>
@@ -46210,7 +46319,8 @@ func main() {
 <li>Bağımlılıklar: Spring Web, Spring Boot DevTools, Lombok</li>
 </ul>
 <p>Projeyi indirin, IDE'nizde açın ve çalıştırmaya hazırlanın.</p>
-<p>Kotlin için oluşturulan Kotlin Spring eklentisini ve Jackson Kotlin modülünü koruyun. Bellekteki liste uygulama her yeniden başladığında sıfırlanır.</p>
+<p>Kotlin için oluşturulan Kotlin Spring eklentisini ve Jackson Kotlin modülünü koruyun.</p>
+<blockquote><p><strong>Uyarı</strong></p><p>Bellekteki liste uygulama her yeniden başladığında sıfırlanır.</p></blockquote>
 <hr>
 <h2>🛠️ Adım 2: Model Sınıfı Oluşturma</h2>
 <p><code>Todo</code> nesnesi için bir model sınıfı oluşturun:</p>

@@ -128,7 +128,11 @@ fun main(args: Array<String>) {
 
 ## 🛠️ Adım 3: AuditorAware Bean'i Oluşturun
 
-Bu bean, auditing altyapısına kaydedilecek kimliği bildirir. Aşağıdaki sabit ad yerel gösterim içindir; geçerli kullanıcıyı okumaz veya doğrulamaz. Gerçek uygulamada doğrulanmış kullanıcı veya açık sistem kimliği gerekir; bkz. [Spring Data auditing rehberi](https://docs.spring.io/spring-data/jpa/reference/auditing.html).
+Bu bean, auditing altyapısına kaydedilecek kimliği bildirir.
+
+:::warning
+Aşağıdaki sabit ad yerel gösterim içindir; geçerli kullanıcıyı okumaz veya doğrulamaz. Gerçek uygulamada doğrulanmış kullanıcı veya açık sistem kimliği gerekir; bkz. [Spring Data auditing rehberi](https://docs.spring.io/spring-data/jpa/reference/auditing.html).
+:::
 
 <Tabs groupId="language">
 

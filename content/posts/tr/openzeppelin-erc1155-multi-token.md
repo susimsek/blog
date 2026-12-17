@@ -96,7 +96,9 @@ contract IremItems is ERC1155, Ownable {
 
 Sözleşmeyi dağıtan adres ilk sahip olur. Her iki metot da herhangi bir ID ve miktarı kabul eder; `POTION` ve `RELIC` kolaylık sağlayan isimlerdir, izin verilen ID listesi değildir. Toplu işlem dizilerinin uzunlukları eşit olmalıdır. Kalıtılan metotlar sıfır alıcı adresini reddeder ve alıcı bir sözleşmeyse ERC-1155 token'larını kabul edip etmediğini kontrol eder. Tekli ve toplu işlemler standart transfer olaylarını üretir; ayrıntılar için [ERC-1155 API dokümantasyonuna](https://docs.openzeppelin.com/contracts/5.x/api/token/erc1155) bakın.
 
+:::warning
 Sahip, yetkisini `Ownable` üzerinden devredebilir veya sahiplikten vazgeçebilir. Tasarım değiştirilmedikçe sahiplikten vazgeçmek yalnızca sahibin çağırabildiği mint metotlarını kalıcı olarak devre dışı bırakır; ele geçirilen bir sahip hesabı ise sınırsız miktarda token üretebilir. Gerçek bir dağıtım için uygun bir çoklu imza veya yönetişim modeli seçin, üretim sınırlarını belirleyin ve sözleşmeyi bağımsız olarak inceletin.
+:::
 
 ## 🛠️ Adım 3: Metadatayı Anlayın
 

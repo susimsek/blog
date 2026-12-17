@@ -65,6 +65,18 @@ Compute the fingerprint from a canonical, validated representation of the operat
 
 The uniqueness constraint arbitrates simultaneous requests for the same scoped key. In PostgreSQL's usual read-committed transaction flow, an insert that conflicts with an uncommitted key waits for that transaction to finish; the retry can then read the completed result.
 
+```mermaid
+flowchart TD
+    A[Request with scoped key and payload] --> B[Attempt to claim key]
+    B --> C{Key claimed?}
+    C -->|Yes| D[Create payment and store response]
+    D --> E[Commit transaction]
+    C -->|No| F[Read stored request hash and response]
+    F --> G{Hash matches?}
+    G -->|Yes| H[Replay stored response]
+    G -->|No| I[Return 422]
+```
+
 ```sql filename="idempotency.sql"
 BEGIN;
 

@@ -79,6 +79,10 @@ For each partition, the output includes a committed current offset and the log-e
 
 Resetting a group's offset changes where it will resume; it does not delete records. Stop all consumers in the group first. Kafka's reset command previews the change by default, and `--execute` applies it.
 
+:::warning
+The preview should list the new position for each affected partition. Resetting to the earliest retained offset can replay business effects, so confirm that downstream writes are idempotent and that the intended retention window still contains the records. The [Kafka documentation](https://kafka.apache.org/documentation/) describes consumer-group inspection and offset management.
+:::
+
 ```bash
 kafka-consumer-groups.sh \
   --bootstrap-server localhost:9092 \
@@ -96,10 +100,6 @@ kafka-consumer-groups.sh \
   --to-earliest \
   --execute
 ```
-
-:::warning
-The preview should list the new position for each affected partition. Resetting to the earliest retained offset can replay business effects, so confirm that downstream writes are idempotent and that the intended retention window still contains the records. The [Kafka documentation](https://kafka.apache.org/documentation/) describes consumer-group inspection and offset management.
-:::
 
 ## 🛠️ Step 5: Choose Processing and Commit Boundaries
 

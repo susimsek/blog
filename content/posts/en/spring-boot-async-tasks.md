@@ -126,7 +126,11 @@ fun main(args: Array<String>) {
 
 Define an asynchronous method using `@Async`.
 
-For Kotlin, use a Spring Initializr project with the `kotlin-spring` compiler plugin so the service can be proxied. Invoke the method through another Spring bean, as the controller below does; a call from within the same instance bypasses the proxy.
+For Kotlin, use a Spring Initializr project with the `kotlin-spring` compiler plugin so the service can be proxied.
+
+:::warning
+Invoke the method through another Spring bean, as the controller below does; a call from within the same instance bypasses the proxy.
+:::
 
 <Tabs groupId="language">
 

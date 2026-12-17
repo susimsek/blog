@@ -30,6 +30,14 @@ SBOM (yazılım malzeme listesi), yazılım bileşenlerinin envanteridir. BuildK
 
 Aşağıdaki akış imajı bir kez build eder, GitHub Container Registry’ye (GHCR) gönderir, build eyleminin döndürdüğü digest’i imzalar ve ardından bu digest’i tam iş akışı kimliğiyle ve issuer değeriyle doğrular. Dağıtım sistemi etiketi yeniden çözmek yerine aynı digest’i kullanmalıdır.
 
+```mermaid
+flowchart LR
+  Build[Build ve yayınlama] --> Digest[İmaj digest'i]
+  Digest --> Sign[Digest'i imzala]
+  Sign --> Verify[Kimlik ve issuer doğrula]
+  Verify --> Deploy[Doğrulanmış digest'i dağıt]
+```
+
 ## 📋 Gereksinimler
 
 - Dağıtmayı planladığınız imajı üreten bir Dockerfile ve build bağlamı. Otomasyona geçmeden önce temel imaj referanslarını, paket kurulumlarını ve build aşamalarını gözden geçirin.

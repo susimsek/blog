@@ -205,7 +205,9 @@ Save that component as `app/forbidden/page.tsx`.
 
 ## 🛠️ Step 5: Authorize in the Data Layer and Server Components
 
+:::warning
 The data-access layer (DAL) is the durable boundary for reads. It calls `auth()` itself, returns a small application DTO, and checks the administrator policy again. Server Components should load private data through this layer instead of treating a successful Proxy pass as proof of authorization.
+:::
 
 ```typescript filename="dal.ts"
 import 'server-only';

@@ -19,6 +19,14 @@ Offset pagination is easy to start with, but deep offsets can make a database sc
 
 The API will return `edges`, each containing a post and an opaque cursor, plus `pageInfo` for the next request. The database will sort by `created_at` and a unique ID, fetch one extra row to detect another page, and use that same ordering in the cursor boundary.
 
+```mermaid
+flowchart LR
+  Client[Client] -->|first and after| Resolver[Resolver]
+  Resolver -->|ordered query, first + 1| Database[(Database)]
+  Database -->|rows| Resolver
+  Resolver -->|edges and pageInfo| Client
+```
+
 ## 📋 Prerequisites
 
 - A GraphQL schema and resolver for a list of records.
@@ -85,13 +93,15 @@ A cursor can be a base64url-encoded JSON object containing the ordering values a
 }
 ```
 
+:::warning
 Keep the timestamp at the same precision returned by the database. Reject malformed cursors, unsupported versions, and IDs or timestamps that do not match the expected types. Reapply the caller's filters and authorization rules on every page; possession of a cursor must never grant access to a record.
+:::
 
 ## 🛠️ Step 4: Fetch One Extra Row
 
 The first page has no cursor boundary. For later pages, select rows older than the cursor in descending order. In either case, request `first + 1` rows so the resolver can determine whether another page exists without a separate count query.
 
-```sql filename="posts.sql"
+```sql filename="posts.sql" {10-11}
 -- First page
 SELECT id, title, created_at
 FROM posts

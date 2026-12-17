@@ -30,6 +30,16 @@ The canary example increases the new ReplicaSet in stages and waits at a manual 
 
 Canary and blue-green are alternative strategies. Argo Rollouts is a separate controller and custom resource from Argo CD, although it can be managed by Argo CD as part of a GitOps workflow.
 
+```mermaid
+flowchart LR
+  Canary[Canary update] --> Weight[Increase candidate replicas]
+  Weight --> Pause[Manual pause]
+  Pause --> Decision[Promote or abort]
+  Active[Active Service] --> Stable[Stable ReplicaSet]
+  Preview[Preview Service] --> Candidate[Candidate ReplicaSet]
+  Active -.->|after promotion| Candidate
+```
+
 The `--watch` commands below keep displaying status. Once the expected healthy or paused state appears, press `Ctrl+C` to stop watching before continuing; this does not stop the Rollout.
 
 ## 📋 Prerequisites
@@ -140,7 +150,7 @@ An abort stops progression and returns traffic/replica ownership toward the stab
 
 Blue-green uses two Services. The `activeService` represents production traffic; the `previewService` points to the candidate before promotion. Disabling auto-promotion keeps that preview available for manual verification.
 
-```yaml filename="rollout-blue-green.yaml"
+```yaml filename="rollout-blue-green.yaml" {47-50}
 apiVersion: v1
 kind: Service
 metadata:

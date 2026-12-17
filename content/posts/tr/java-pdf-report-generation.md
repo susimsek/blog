@@ -75,7 +75,10 @@ Maven, PDFBox'ı ve geçişli bağımlılıklarını indirir. Yapılandırma iç
 
 ## 🛠️ Adım 2: Raporu Yazma ve Doğrulama
 
-`src/main/java/example/PdfReport.java` dosyasını aşağıdaki programın tamamıyla oluşturun. Girdi yazı tipi argüman olarak verilir; çıktı, çalışma dizinindeki sabit `report.pdf` yoludur. **Mevcut bir `report.pdf` dosyasının üzerine yazılır.**
+`src/main/java/example/PdfReport.java` dosyasını aşağıdaki programın tamamıyla oluşturun. Girdi yazı tipi argüman olarak verilir; çıktı, çalışma dizinindeki sabit `report.pdf` yoludur.
+
+> [!WARNING]
+> Mevcut bir `report.pdf` dosyasının üzerine yazılır.
 
 ```java filename="src/main/java/example/PdfReport.java"
 package example;

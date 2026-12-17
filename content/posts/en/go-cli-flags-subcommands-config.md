@@ -19,6 +19,11 @@ A command-line tool becomes hard to operate when every option is global and conf
 
 The example uses this order: built-in defaults, JSON file, environment variables, then nonempty flags. The final value is validated once before the server starts. Keeping that policy in one function makes local runs and deployments behave consistently.
 
+```mermaid
+flowchart LR
+  A[Defaults] --> B[JSON file] --> C[Environment] --> D[Nonempty flags] --> E[Validate]
+```
+
 The standard `flag` package does not create subcommands automatically. The program selects a command from the first argument and parses the remaining arguments with that command's `flag.FlagSet`.
 
 ## 📋 Prerequisites

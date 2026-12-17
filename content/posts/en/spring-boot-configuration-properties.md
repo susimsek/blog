@@ -261,7 +261,9 @@ data class AppProperties(
 
 </Tabs>
 
-Note: you need a Bean Validation implementation on the classpath (e.g., `spring-boot-starter-validation`) for these constraints to be enforced.
+:::note
+You need a Bean Validation implementation on the classpath (e.g., `spring-boot-starter-validation`) for these constraints to be enforced.
+:::
 
 ---
 

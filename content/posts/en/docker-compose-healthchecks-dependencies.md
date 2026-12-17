@@ -26,6 +26,12 @@ We will start PostgreSQL, wait for its health check, run an idempotent schema st
 
 Compose provides three useful dependency conditions: `service_started` waits for the container to start, `service_healthy` waits for a passing health check, and `service_completed_successfully` waits for a one-shot service to exit with code zero. See Docker's [startup order documentation](https://docs.docker.com/compose/how-tos/startup-order/).
 
+```mermaid
+flowchart LR
+  DB[PostgreSQL] -->|healthy| Migrate[Schema step]
+  Migrate -->|completed successfully| Worker[Worker]
+```
+
 ## 📋 Prerequisites
 
 - Docker Engine or Docker Desktop running with the Docker Compose plugin and access to pull `postgres:17-alpine`.

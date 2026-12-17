@@ -33,7 +33,7 @@ This approach is useful when a value must be exactly one of a known set of alter
 
 Create `InventoryState.kt`. The sealed class keeps its direct subclasses in the same package and module. `object` represents a state without additional data; `data class` carries values needed by a particular state.
 
-```kotlin filename="InventoryState.kt"
+```kotlin filename="InventoryState.kt" {8-13}
 sealed class InventoryState {
     object Idle : InventoryState()
     object Loading : InventoryState()

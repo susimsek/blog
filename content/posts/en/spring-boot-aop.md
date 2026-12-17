@@ -144,7 +144,7 @@ Define an aspect to log method execution details.
 
 Aspect
 
-```java filename="LoggingAspect.java"
+```java filename="LoggingAspect.java" {15}
 package com.example.demo.aspect;
 
 import org.aspectj.lang.annotation.Aspect;
@@ -172,7 +172,7 @@ public class LoggingAspect {
 
 Aspect
 
-```kotlin filename="LoggingAspect.kt"
+```kotlin filename="LoggingAspect.kt" {14}
 package com.example.demo.aspect
 
 import org.aspectj.lang.annotation.Aspect

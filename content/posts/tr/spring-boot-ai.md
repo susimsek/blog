@@ -125,7 +125,9 @@ spring:
           model: gpt-4.1-mini
 ```
 
+:::warning
 Endpoint yerel bir gösterimdir: gerçek dağıtımda kimlik doğrulama, hız ve harcama sınırları, girdi doğrulaması ve hassas istemler için politika gerekir. Model erişimi ve yanıtları sağlayıcı hesabına bağlıdır; API anahtarını depoya eklemeyin.
+:::
 
 ---
 

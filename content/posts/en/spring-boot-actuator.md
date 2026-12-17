@@ -88,7 +88,11 @@ implementation 'org.springframework.boot:spring-boot-starter-security'
 
 ## 🛠️ Step 2: Enable Actuator Endpoints
 
-Expose the selected endpoints over HTTP in `application.properties`. Exposure alone does not secure them; the security configuration below requires an administrator.
+Expose the selected endpoints over HTTP in `application.properties`.
+
+:::warning
+Exposure alone does not secure them; the security configuration below requires an administrator.
+:::
 
 ### Configuration Example:
 

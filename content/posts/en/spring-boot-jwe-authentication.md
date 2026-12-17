@@ -952,7 +952,7 @@ public class CookieBearerTokenResolver implements BearerTokenResolver {
 
     private String resolveFromAuthorizationHeader(HttpServletRequest request) {
         String authorization = request.getHeader(this.bearerTokenHeaderName);
-        if (!StringUtils.hasText(authorization) || !authorization.toLowerCase().startsWith("bearer")) {
+        if (!StringUtils.hasText(authorization) || !authorization.regionMatches(true, 0, "Bearer", 0, 6)) {
             return null;
         }
         Matcher matcher = AUTHORIZATION_PATTERN.matcher(authorization.trim());
@@ -993,6 +993,7 @@ public class CookieBearerTokenResolver implements BearerTokenResolver {
     }
 
     private String resolveToken(String... tokens) {
+        if (tokens == null) return null;
         String found = null;
         for (String token : tokens) {
             if (token == null) continue;
@@ -1057,7 +1058,7 @@ class CookieBearerTokenResolver : BearerTokenResolver {
         val cookie = if (header == null && query == null && body == null)
             resolveFromCookie(request)
         else null
-      return listOf(header, query, body, cookie).filterNotNull().let {
+        return listOf(header, query, body, cookie).filterNotNull().let {
             if (it.size > 1) throw OAuth2AuthenticationException(BearerTokenErrors.invalidRequest("Found multiple bearer tokens"))
             it.firstOrNull()?: null
         }
@@ -1065,8 +1066,8 @@ class CookieBearerTokenResolver : BearerTokenResolver {
 
     private fun resolveFromAuthorizationHeader(request: HttpServletRequest): String? {
         val auth = request.getHeader(bearerTokenHeaderName) ?: return null
-        if (!auth.startsWith("Bearer ", true)) return null
-        val matcher = AUTHORIZATION_PATTERN.matcher(auth.trim())
+        if (!auth.startsWith("Bearer", ignoreCase = true)) return null
+        val matcher = AUTHORIZATION_PATTERN.matcher(auth.trim { it <= ' ' })
         return if (matcher.matches()) matcher.group("token")
         else throw OAuth2AuthenticationException(BearerTokenErrors.invalidToken("Malformed token"))
     }
@@ -1077,10 +1078,11 @@ class CookieBearerTokenResolver : BearerTokenResolver {
     }
 
     private fun resolveToken(tokens: Array<String>): String? {
-        return tokens.filter { it.isNotBlank() }.let {
+        return tokens.toList().let {
             when {
                 it.isEmpty() -> null
                 it.size > 1   -> throw OAuth2AuthenticationException(BearerTokenErrors.invalidRequest("Multiple tokens"))
+                it[0].isBlank() -> throw OAuth2AuthenticationException(BearerTokenErrors.invalidRequest("The requested token parameter is an empty string"))
                 else          -> it[0]
             }
         }

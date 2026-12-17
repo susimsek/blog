@@ -58,7 +58,7 @@ Yapılandırmayı değiştirdikten sonra geliştirme sunucusunu yeniden başlat�
 
 `lib/posts.ts` dosyasını oluşturun. Önbellek kapsamı herkese açık veriyi alır, yanıtın yapısını çalışma zamanında denetler ve yalnızca sayfanın ihtiyaç duyduğu alanları döndürür. Oluşturulma zamanı da önbelleğe alınan çıktının parçasıdır; dolayısıyla önbellek isabetinde aynı zaman görünür. Bu değer ziyaretçinin sayfayı açtığı zamanı değil, önbellek çıktısının üretildiği zamanı gösterir.
 
-```typescript filename="posts.ts"
+```typescript filename="posts.ts" {27,29-30}
 import { cacheLife, cacheTag } from 'next/cache';
 
 export type BlogPost = {

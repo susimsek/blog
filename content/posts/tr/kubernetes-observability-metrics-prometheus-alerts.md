@@ -27,6 +27,16 @@ Metrics Server, kubelet'lerden yakın zamana ait CPU ve bellek kullanımını to
 
 Prometheus ise yapılandırılmış hedeflerden düzenli aralıklarla metrik toplar; zaman damgalı verileri sorgu, grafik ve alarm için saklar. Uygulama metriklerini ve dışa aktarıcıları zaman içinde izleyebilir, ancak varsayılan olarak HPA'nın metrik kaynağı haline gelmez. Kubernetes'in [gözlemlenebilirlik kılavuzu](https://kubernetes.io/docs/concepts/cluster-administration/observability/) ile [kaynak metrik hattı](https://kubernetes.io/docs/tasks/debug/debug-cluster/resource-metrics-pipeline/) yerleşik metrik akışını ve sınırlarını açıklar.
 
+```mermaid
+flowchart LR
+    Kubelet[Kubelet'ler] --> Metrics[Metrics Server]
+    Metrics --> API[Metrics API]
+    API --> HPA[Kaynak metrikli HPA]
+    API --> Top[kubectl top]
+    Targets[Yapılandırılmış hedefler] --> Prometheus[Prometheus]
+    Prometheus --> Rules[Sorgular ve alarm kuralları]
+```
+
 ## 📋 Gereksinimler
 
 - Erişilebilir bir Kubernetes kümesi ve hedef bağlama ayarlı `kubectl`.

@@ -141,12 +141,13 @@ Workspace membership trusts local source code; it is not a dependency sandbox. R
 
 From inside `go-workspace-demo`, return to its parent and remove only this disposable directory:
 
+> [!WARNING]
+> Check your current directory and the target before running the removal command. This does not clear Go's shared module or build caches.
+
 ```bash
 cd ..
 rm -rf go-workspace-demo
 ```
-
-Check your current directory and the target before running the removal command. This does not clear Go's shared module or build caches.
 
 ---
 
