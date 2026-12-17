@@ -81,8 +81,7 @@ describe('SortDropdown', () => {
     const button = screen.getByRole('button', { name: 'common.sort.newest' });
     const label = button.querySelector('span span:last-child');
     expect(label).toHaveTextContent('common.sort.newest');
-    expect(label).toHaveStyle({ whiteSpace: 'normal', overflowWrap: 'anywhere', minWidth: '0' });
-    expect(label?.parentElement).toHaveStyle({ width: 'auto', maxWidth: 'calc(100% - 1em)' });
+    expect(label?.parentElement).toHaveClass('text-nowrap');
   });
 
   test('calls onChange with "desc" when selected', async () => {

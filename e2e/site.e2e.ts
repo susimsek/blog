@@ -244,10 +244,40 @@ test.describe('site and admin user journeys', () => {
 });
 
 for (const locale of [
-  { prefix: '', today: 'Today' },
-  { prefix: '/tr', today: 'Bugün' },
+  { prefix: '', today: 'Today', newest: 'Newest First', oldest: 'Oldest First' },
+  { prefix: '/tr', today: 'Bugün', newest: 'En Yeni Önce', oldest: 'En Eski Önce' },
 ]) {
   for (const width of [320, 1024, 1440]) {
+    test(`sort filter stays on one line at ${width}px in ${locale.prefix || 'English'}`, async ({ page, baseURL }) => {
+      await page.setViewportSize({ width, height: 900 });
+      const origin = new URL(baseURL!);
+      origin.hostname = 'localhost';
+      await page.goto(`${origin.origin}${locale.prefix || '/'}`);
+      await expect(page.locator('#date-range-dropdown')).toBeVisible();
+      const toggle = page.locator('#sort-dropdown');
+
+      for (const label of [locale.newest, locale.oldest]) {
+        if (label === locale.oldest) {
+          await toggle.click();
+          await page.getByRole('button', { name: label, exact: true }).click();
+        }
+        await expect(toggle).toContainText(label);
+        const dimensions = await toggle.evaluate(element => {
+          const label = element.querySelector('span > span');
+          if (!label) return null;
+          const range = document.createRange();
+          range.selectNodeContents(label);
+          const text = label.getBoundingClientRect();
+          const button = element.getBoundingClientRect();
+          return {
+            lines: range.getClientRects().length,
+            fits: text.left >= button.left && text.right <= button.right && text.bottom <= button.bottom,
+          };
+        });
+        expect(dimensions).toEqual({ lines: 1, fits: true });
+      }
+    });
+
     test(`date filter fits at ${width}px in ${locale.prefix || 'English'}`, async ({ page, baseURL }) => {
       await page.setViewportSize({ width, height: 900 });
       const origin = new URL(baseURL!);
