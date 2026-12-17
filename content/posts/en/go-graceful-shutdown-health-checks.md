@@ -32,6 +32,8 @@ On termination, the service first marks itself unready, leaves a short window fo
 
 ```mermaid
 flowchart LR
+  accTitle: Graceful shutdown sequence
+  accDescr: A termination signal marks readiness false, waits for draining, and starts shutdown with a timeout. Completion exits; an error or timeout closes active connections.
   A[Termination signal] --> B[Readiness false] --> C[Drain delay] --> D[Shutdown with timeout]
   D -->|Completed| E[Exit]
   D -->|Error or timeout| F[Close active connections]

@@ -21,6 +21,8 @@ The example uses this order: built-in defaults, JSON file, environment variables
 
 ```mermaid
 flowchart LR
+  accTitle: Configuration precedence
+  accDescr: Configuration is applied in order from defaults to JSON file, environment, and nonempty flags, then validated.
   A[Defaults] --> B[JSON file] --> C[Environment] --> D[Nonempty flags] --> E[Validate]
 ```
 

@@ -28,6 +28,8 @@ Compose provides three useful dependency conditions: `service_started` waits for
 
 ```mermaid
 flowchart LR
+  accTitle: Compose startup order
+  accDescr: PostgreSQL becomes healthy before the schema step runs; the worker starts after that step completes successfully.
   DB[PostgreSQL] -->|healthy| Migrate[Schema step]
   Migrate -->|completed successfully| Worker[Worker]
 ```

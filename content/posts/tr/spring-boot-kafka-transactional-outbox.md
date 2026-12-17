@@ -30,6 +30,8 @@ Bir siparişi veritabanına yazmak ve olayını Kafka’ya yayımlamak iki ayrı
 
 ```mermaid
 flowchart LR
+  accTitle: Transactional outbox ve inbox akışı
+  accDescr: Sipariş ve outbox kaydı tek veritabanı işleminde yazılır. Relay olayı Kafka'ya yayınlar; consumer inbox kaydı ve iş etkisini başka bir işlemde kaydeder.
   A[Sipariş isteği] --> B[Sipariş ve outbox satırı tek veritabanı transactionında]
   B --> C[Röle olayı alır ve yayımlar]
   C --> D[Kafka]

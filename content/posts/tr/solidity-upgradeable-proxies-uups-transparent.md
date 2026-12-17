@@ -30,6 +30,8 @@ Proxy çağrıyı alır ve implementation koduna devreder. Kod implementation’
 
 ```mermaid
 flowchart LR
+  accTitle: Yükseltilebilir proxy çağrı akışı
+  accDescr: Çağıran proxy'ye istek gönderir. Proxy çağrıyı implementation koduna devreder; kod proxy bağlamında çalışır ve proxy'nin uygulama storage alanını kullanır.
   Caller[Çağıran] -->|call| Proxy
   Proxy -->|delegatecall| Implementation
   Proxy --- Storage[Uygulama storage alanı]

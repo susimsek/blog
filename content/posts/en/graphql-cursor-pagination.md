@@ -21,6 +21,8 @@ The API will return `edges`, each containing a post and an opaque cursor, plus `
 
 ```mermaid
 flowchart LR
+  accTitle: Cursor pagination request flow
+  accDescr: The client sends first and after to the resolver. The resolver queries one extra ordered row, then returns edges and pageInfo to the client.
   Client[Client] -->|first and after| Resolver[Resolver]
   Resolver -->|ordered query, first + 1| Database[(Database)]
   Database -->|rows| Resolver

@@ -228,6 +228,8 @@ volumes:
 
 ```mermaid
 flowchart LR
+  accTitle: Local Compose service connections
+  accDescr: The host reaches the app on port 3000; the app connects to PostgreSQL on port 5432 and Redis on port 6379.
   Host["Host :3000"] --> App["app :3000"]
   App --> DB["db :5432"]
   App --> Redis["redis :6379"]

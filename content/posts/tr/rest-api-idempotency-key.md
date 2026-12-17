@@ -67,6 +67,8 @@ Unique constraint aynı kapsamlı key ile eşzamanlı gelen istekleri sıraya ko
 
 ```mermaid
 flowchart TD
+  accTitle: Idempotency key istek işleme
+  accDescr: İstek kapsamlı bir anahtarı almaya çalışır. Yeni anahtar ödeme oluşturup yanıtı commit eder; mevcut anahtarda hash eşleşirse kayıtlı yanıt döner, eşleşmezse 422 döner.
     A[Kapsamlı key ve payload ile istek] --> B[Key kaydını almayı dene]
     B --> C{Key alındı mı?}
     C -->|Evet| D[Payment oluştur ve yanıtı kaydet]

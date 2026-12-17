@@ -27,6 +27,8 @@ Kasa, her yatıranın alacağını ve toplam yükümlülüğü takip edecek. Fuz
 
 ```mermaid
 flowchart LR
+  accTitle: Fuzz ve invariant test akışları
+  accDescr: Fuzz testleri üretilen tutarlarla yatırma ve çekmeyi dener. Üretilen eylemler handler üzerinden kasa durumunu değiştirir; muhasebe ve ödeme gücü invariant olarak kontrol edilir.
   Amounts[Üretilen tutarlar] --> Fuzz[Fuzz testi]
   Fuzz --> RoundTrip[Yatırma ve çekme]
   Actions[Üretilen eylemler] --> Handler[Handler]

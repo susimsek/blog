@@ -32,6 +32,8 @@ The flow below builds once, pushes to GitHub Container Registry (GHCR), signs th
 
 ```mermaid
 flowchart LR
+  accTitle: Container image signing workflow
+  accDescr: Build and push an image, sign its digest, verify the signer identity and issuer, then deploy the verified digest.
   Build[Build and push] --> Digest[Image digest]
   Digest --> Sign[Sign digest]
   Sign --> Verify[Verify identity and issuer]

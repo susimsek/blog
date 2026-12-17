@@ -30,6 +30,8 @@ Go’da eşzamanlı iş başlatmak kolaydır; ancak işin tamamlandığından em
 
 ```mermaid
 flowchart LR
+  accTitle: Eşzamanlı worker hattı
+  accDescr: Producer işleri worker'lara gönderir; worker'lar sonuçları collector'a iletir. Context iptali producer ve worker'ları durdurabilir.
   P[Üretici] -->|jobs| W[Worker'lar]
   W -->|results| C[Toplayıcı]
   X[Context] -. iptal .-> P

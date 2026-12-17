@@ -29,6 +29,8 @@ Trace, tek bir işlemin uçtan uca kaydıdır. Span’ler her sınırdaki işi g
 
 ```mermaid
 flowchart LR
+  accTitle: Dağıtık izleme istek akışı
+  accDescr: İstemci checkout-api'yi çağırır; checkout-api izleme bağlamıyla inventory-api'yi çağırır. Her iki servis OTLP trace verilerini Jaeger'a gönderir.
   Client[İstemci] --> Checkout[checkout-api]
   Checkout -->|Trace bağlamıyla HTTP| Inventory[inventory-api]
   Checkout -.->|OTLP trace| Jaeger[Jaeger]

@@ -29,6 +29,8 @@ Prometheus ise yapılandırılmış hedeflerden düzenli aralıklarla metrik top
 
 ```mermaid
 flowchart LR
+  accTitle: Kubernetes metrikleri ve alarmları
+  accDescr: Kubelet metrikleri Metrics Server ve Metrics API üzerinden HPA ile kubectl top'a ulaşır. Prometheus ise sorgular ve alarm kuralları için yapılandırılmış hedeflerden ayrıca veri toplar.
     Kubelet[Kubelet'ler] --> Metrics[Metrics Server]
     Metrics --> API[Metrics API]
     API --> HPA[Kaynak metrikli HPA]

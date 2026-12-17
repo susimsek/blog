@@ -21,6 +21,8 @@ Her seçeneğin global olduğu ve yapılandırma kaynaklarının sessizce birbir
 
 ```mermaid
 flowchart LR
+  accTitle: Yapılandırma önceliği
+  accDescr: Yapılandırma sırayla varsayılanlardan, JSON dosyasından, ortam değişkenlerinden ve boş olmayan flag değerlerinden uygulanır, ardından doğrulanır.
   A[Varsayılanlar] --> B[JSON dosyası] --> C[Ortam değişkenleri] --> D[Boş olmayan flag'ler] --> E[Doğrulama]
 ```
 

@@ -30,6 +30,8 @@ The example processes a list of integers with a fixed number of goroutines. An u
 
 ```mermaid
 flowchart LR
+  accTitle: Concurrent worker pipeline
+  accDescr: A producer sends jobs to workers, which send results to a collector. Context cancellation can stop the producer and workers.
   P[Producer] -->|jobs| W[Workers]
   W -->|results| C[Collector]
   X[Context] -. cancellation .-> P

@@ -30,6 +30,8 @@ The example uses Spring Boot, PostgreSQL, and Kafka. A transaction inserts an or
 
 ```mermaid
 flowchart LR
+  accTitle: Transactional outbox and inbox flow
+  accDescr: An order and outbox row are written in one database transaction. A relay publishes to Kafka; the consumer records an inbox entry and its business effect in another transaction.
   A[Order request] --> B[Order and outbox row in one database transaction]
   B --> C[Relay claims and publishes event]
   C --> D[Kafka]

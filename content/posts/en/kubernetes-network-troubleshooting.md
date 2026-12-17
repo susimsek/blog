@@ -24,6 +24,8 @@ We will run an HTTP server and a client in an isolated namespace, then compare d
 
 ```mermaid
 flowchart LR
+  accTitle: Kubernetes network paths
+  accDescr: A client Pod resolves the Service through cluster DNS and sends HTTP traffic through the Service to the web Pod; it can also reach the web Pod directly.
     Client[Client Pod] -->|DNS lookup| DNS[Cluster DNS]
     DNS -->|Service ClusterIP| Client
     Client -->|HTTP :8080| Service[Service]

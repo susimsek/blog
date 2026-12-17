@@ -11979,6 +11979,49 @@ aside.markdown-alert {
 }
 
 .mermaid-diagram {
+  position: relative;
+  max-width: 100%;
+}
+
+.mermaid-diagram-actions,
+.mermaid-toolbar {
+  display: flex;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+  margin-bottom: 0.5rem;
+}
+
+.mermaid-diagram-figure {
   overflow-x: auto;
   max-width: 100%;
+}
+.mermaid-modal {
+  z-index: 1250;
+}
+.mermaid-modal .modal-content {
+  background-color: var(--main-bg);
+  color: var(--text-color);
+}
+.mermaid-modal .modal-header {
+  border-color: var(--border-color);
+}
+.mermaid-modal-body {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+.mermaid-viewport {
+  overflow: auto;
+  flex: 1;
+  min-height: 0;
+}
+.mermaid-zoom-content {
+  min-width: 0;
+}
+.mermaid-zoom-content svg {
+  display: block;
+  width: 100%;
+  max-width: none !important;
+  height: auto;
 }

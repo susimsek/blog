@@ -204,6 +204,21 @@
       "showLineNumbers": "Show line numbers",
       "hideLineNumbers": "Hide line numbers"
     },
+    "mermaid": {
+      "title": "Diagram",
+      "expand": "Expand diagram",
+      "copy": "Copy diagram source",
+      "copyFailed": "Could not copy diagram source",
+      "close": "Close",
+      "controls": "Diagram controls",
+      "zoomIn": "Zoom in",
+      "zoomOut": "Zoom out",
+      "reset": "Reset view",
+      "panLeft": "Pan left",
+      "panRight": "Pan right",
+      "panUp": "Pan up",
+      "panDown": "Pan down"
+    },
     "selected": "Selected",
     "selectAll": "Select All",
     "clearAll": "Clear All",

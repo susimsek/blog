@@ -32,6 +32,8 @@ Canary and blue-green are alternative strategies. Argo Rollouts is a separate co
 
 ```mermaid
 flowchart LR
+  accTitle: Rollout strategies
+  accDescr: Canary increases candidate replicas, pauses, then promotes or aborts. Active Service routes to the stable ReplicaSet and preview Service to the candidate; promotion switches active traffic.
   Canary[Canary update] --> Weight[Increase candidate replicas]
   Weight --> Pause[Manual pause]
   Pause --> Decision[Promote or abort]

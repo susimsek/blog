@@ -2208,6 +2208,8 @@ unset KIND_EXPERIMENTAL_PROVIDER
 <p>We will start PostgreSQL, wait for its health check, run an idempotent schema step, and then start a worker that queries the table. The worker retries when the database becomes unavailable. All three services use the official PostgreSQL image, so there is no application build or host database installation.</p>
 <p>Compose provides three useful dependency conditions: <code>service_started</code> waits for the container to start, <code>service_healthy</code> waits for a passing health check, and <code>service_completed_successfully</code> waits for a one-shot service to exit with code zero. See Docker's <a href="https://docs.docker.com/compose/how-tos/startup-order/">startup order documentation</a>.</p>
 <pre><code class="language-mermaid">flowchart LR
+  accTitle: Compose startup order
+  accDescr: PostgreSQL becomes healthy before the schema step runs; the worker starts after that step completes successfully.
   DB[PostgreSQL] -->|healthy| Migrate[Schema step]
   Migrate -->|completed successfully| Worker[Worker]
 </code></pre>
@@ -7876,6 +7878,8 @@ rm -i pvc-recovery-lab.tar
 <h2>🌟 What We Will Trace</h2>
 <p>We will run an HTTP server and a client in an isolated namespace, then compare direct Pod IP, Service ClusterIP, and DNS requests. We will deliberately break the Service selector and restrict ingress, restore both, and use EndpointSlices and readiness to interpret the results. These checks follow the Kubernetes guides for <a href="https://kubernetes.io/docs/tasks/debug/debug-application/debug-service/">debugging Services</a>, <a href="https://kubernetes.io/docs/tasks/administer-cluster/dns-debugging-resolution/">DNS</a>, and <a href="https://kubernetes.io/docs/concepts/services-networking/network-policies/">NetworkPolicy</a>.</p>
 <pre><code class="language-mermaid">flowchart LR
+  accTitle: Kubernetes network paths
+  accDescr: A client Pod resolves the Service through cluster DNS and sends HTTP traffic through the Service to the web Pod; it can also reach the web Pod directly.
     Client[Client Pod] -->|DNS lookup| DNS[Cluster DNS]
     DNS -->|Service ClusterIP| Client
     Client -->|HTTP :8080| Service[Service]
@@ -10277,6 +10281,8 @@ func TestRecoverAbortsCommittedResponse(t *testing.T) {
 <h2>🌟 Make Configuration Precedence Visible</h2>
 <p>The example uses this order: built-in defaults, JSON file, environment variables, then nonempty flags. The final value is validated once before the server starts. Keeping that policy in one function makes local runs and deployments behave consistently.</p>
 <pre><code class="language-mermaid">flowchart LR
+  accTitle: Configuration precedence
+  accDescr: Configuration is applied in order from defaults to JSON file, environment, and nonempty flags, then validated.
   A[Defaults] --> B[JSON file] --> C[Environment] --> D[Nonempty flags] --> E[Validate]
 </code></pre>
 <p>The standard <code>flag</code> package does not create subcommands automatically. The program selects a command from the first argument and parses the remaining arguments with that command's <code>flag.FlagSet</code>.</p>
@@ -11556,6 +11562,8 @@ kubectl delete pod startup-flow
 <p>The canary example increases the new ReplicaSet in stages and waits at a manual pause. Without a traffic router, <code>setWeight</code> controls the relative number of canary replicas; it is not an exact HTTP traffic percentage. The blue-green example keeps an active Service on the stable ReplicaSet and sends a preview Service to the candidate until you promote it.</p>
 <p>Canary and blue-green are alternative strategies. Argo Rollouts is a separate controller and custom resource from Argo CD, although it can be managed by Argo CD as part of a GitOps workflow.</p>
 <pre><code class="language-mermaid">flowchart LR
+  accTitle: Rollout strategies
+  accDescr: Canary increases candidate replicas, pauses, then promotes or aborts. Active Service routes to the stable ReplicaSet and preview Service to the candidate; promotion switches active traffic.
   Canary[Canary update] --> Weight[Increase candidate replicas]
   Weight --> Pause[Manual pause]
   Pause --> Decision[Promote or abort]
@@ -12786,6 +12794,8 @@ contract TypedMessageVerifierTest is Test {
 <h2>🌟 What You Will Build</h2>
 <p>The vault will track each depositor's credit and total liabilities. A fuzz test will exercise a deposit-and-withdraw round trip with many amounts. A Foundry invariant suite will send generated action sequences through a handler and check that accounting stays consistent and the contract remains solvent.</p>
 <pre><code class="language-mermaid">flowchart LR
+  accTitle: Fuzz and invariant test flows
+  accDescr: Fuzz tests exercise deposit and withdrawal with generated amounts. Generated actions pass through a handler to change vault state, whose accounting and solvency are checked as invariants.
   Amounts[Generated amounts] --> Fuzz[Fuzz test]
   Fuzz --> RoundTrip[Deposit and withdraw]
   Actions[Generated actions] --> Handler[Handler]
@@ -12947,6 +12957,8 @@ contract CreditVaultTest is Test {
 <h2>🌟 What You Will Build</h2>
 <p>The API will return <code>edges</code>, each containing a post and an opaque cursor, plus <code>pageInfo</code> for the next request. The database will sort by <code>created_at</code> and a unique ID, fetch one extra row to detect another page, and use that same ordering in the cursor boundary.</p>
 <pre><code class="language-mermaid">flowchart LR
+  accTitle: Cursor pagination request flow
+  accDescr: The client sends first and after to the resolver. The resolver queries one extra ordered row, then returns edges and pageInfo to the client.
   Client[Client] -->|first and after| Resolver[Resolver]
   Resolver -->|ordered query, first + 1| Database[(Database)]
   Database -->|rows| Resolver
@@ -13139,6 +13151,8 @@ kafka-consumer-groups.sh \
 <h2>🌟 What You Will Build</h2>
 <p>You will create a stream and consumer group, add jobs, read new entries as a worker, acknowledge completed work, and inspect pending entries. Then you will reclaim an entry left behind by a worker that stopped before acknowledging it.</p>
 <pre><code class="language-mermaid">flowchart LR
+  accTitle: Redis Stream pending entry recovery
+  accDescr: A worker reads a stream entry and acknowledges success. If the worker stops, the idle pending entry can be claimed by another worker and acknowledged after processing.
   A[Stream entry] -->|XREADGROUP| B[Pending for worker 1]
   B -->|XACK after success| C[Removed from pending list]
   B -->|Worker stops| D[Pending entry becomes idle]
@@ -13233,6 +13247,8 @@ redis-cli XPENDING email:jobs email-workers
 <h2>🛠️ Step 3: Claim the Key and Apply the Business Change Atomically</h2>
 <p>The uniqueness constraint arbitrates simultaneous requests for the same scoped key. In PostgreSQL's usual read-committed transaction flow, an insert that conflicts with an uncommitted key waits for that transaction to finish; the retry can then read the completed result.</p>
 <pre><code class="language-mermaid">flowchart TD
+  accTitle: Idempotency key request handling
+  accDescr: A request claims a scoped key. A new claim creates a payment and commits its response; an existing key replays the stored response for a matching hash or returns 422 for a mismatch.
     A[Request with scoped key and payload] --> B[Attempt to claim key]
     B --> C{Key claimed?}
     C -->|Yes| D[Create payment and store response]
@@ -14683,6 +14699,8 @@ forge test --match-contract IremCollectionTest -vv
 <p>An SBOM (software bill of materials) is an inventory of software components. BuildKit can attach an SPDX SBOM and build provenance to an image; Cosign can sign the image digest with GitHub's OIDC identity. These controls answer different questions: the SBOM describes contents, provenance describes the build, and a verified signature establishes that a trusted workflow signed this particular digest. None proves that the software is vulnerability-free. See Docker's <a href="https://docs.docker.com/build/metadata/attestations/sbom/">SBOM attestation guide</a> and Sigstore's <a href="https://docs.sigstore.dev/cosign/signing/signing_with_containers/">container signing guide</a>.</p>
 <p>The flow below builds once, pushes to GitHub Container Registry (GHCR), signs the digest returned by the build action, then verifies that digest against an exact workflow identity and issuer. Deployment systems should consume that same digest rather than resolving a tag again.</p>
 <pre><code class="language-mermaid">flowchart LR
+  accTitle: Container image signing workflow
+  accDescr: Build and push an image, sign its digest, verify the signer identity and issuer, then deploy the verified digest.
   Build[Build and push] --> Digest[Image digest]
   Digest --> Sign[Sign digest]
   Sign --> Verify[Verify identity and issuer]
@@ -15330,6 +15348,8 @@ volumes:
   redis_data:
 </code></pre>
 <pre><code class="language-mermaid">flowchart LR
+  accTitle: Local Compose service connections
+  accDescr: The host reaches the app on port 3000; the app connects to PostgreSQL on port 5432 and Redis on port 6379.
   Host["Host :3000"] --> App["app :3000"]
   App --> DB["db :5432"]
   App --> Redis["redis :6379"]
@@ -15667,6 +15687,8 @@ rg -n 'RestTemplate|TestRestTemplate' src
 <h2>🌟 Overview</h2>
 <p>A trace is the end-to-end record of one operation. Its spans describe work at each boundary: the incoming request to <code>checkout-api</code>, the HTTP call it makes, and the request received by <code>inventory-api</code>. A shared trace context connects those spans, so the slow or failed part is visible without guessing from timestamps.</p>
 <pre><code class="language-mermaid">flowchart LR
+  accTitle: Distributed tracing request flow
+  accDescr: A client calls checkout-api, which calls inventory-api with trace context. Both services send OTLP traces to Jaeger.
   Client[Client] --> Checkout[checkout-api]
   Checkout -->|HTTP with trace context| Inventory[inventory-api]
   Checkout -.->|OTLP traces| Jaeger[Jaeger]
@@ -18691,6 +18713,8 @@ chmod 600 "$NEXT_PUBLIC_KEYRING"
 <h2>🌟 Overview</h2>
 <p>The proxy receives a call and delegates execution to an implementation. The implementation supplies code, while the proxy retains the application state. We will deploy a <code>BoxV1</code>, initialize it atomically, append one field in <code>BoxV2</code>, and prove that the old value remains available after the upgrade.</p>
 <pre><code class="language-mermaid">flowchart LR
+  accTitle: Upgradeable proxy call flow
+  accDescr: A caller sends a call to the proxy. The proxy delegates to implementation code, which executes in the proxy context and uses application storage held by the proxy.
   Caller -->|call| Proxy
   Proxy -->|delegatecall| Implementation
   Proxy --- Storage[Application storage]
@@ -20238,6 +20262,8 @@ contract SimpleEscrow {
 <p>The modifiers enforce least privilege at each entry point: only the buyer can deposit, release, or manage a refund request; only the seller can approve that request. In a fixed two-party deal, these explicit checks are enough to demonstrate the policy. Systems with many independently administered roles may benefit from OpenZeppelin’s <a href="https://docs.openzeppelin.com/contracts/5.x/access-control">role-based <code>AccessControl</code></a> instead.</p>
 <h2>🛠️ Step 2: Trace the Deposit, Release, and Refund Paths</h2>
 <pre><code class="language-mermaid">stateDiagram-v2
+  accTitle: Escrow state transitions
+  accDescr: The buyer deposits to fund the escrow, then can release funds or request a refund. A refund request can be cancelled by the buyer or approved by the seller.
     AwaitingDeposit --> Funded: buyer deposits
     Funded --> Released: buyer releases
     Funded --> RefundRequested: buyer requests refund
@@ -20660,6 +20686,8 @@ contract CreditVaultTest is Test {
 <h2>🌟 What You’ll Build</h2>
 <p>The example uses Spring Boot, PostgreSQL, and Kafka. A transaction inserts an order and an outbox row together. A relay claims pending rows, publishes each event with its aggregate ID as the Kafka key, and marks it only after the broker acknowledges it. A consumer records event IDs in an inbox table alongside its own database effect, making redelivery harmless. This is an at-least-once design: it avoids losing committed events, but it does not promise end-to-end exactly-once processing.</p>
 <pre><code class="language-mermaid">flowchart LR
+  accTitle: Transactional outbox and inbox flow
+  accDescr: An order and outbox row are written in one database transaction. A relay publishes to Kafka; the consumer records an inbox entry and its business effect in another transaction.
   A[Order request] --> B[Order and outbox row in one database transaction]
   B --> C[Relay claims and publishes event]
   C --> D[Kafka]
@@ -21626,6 +21654,8 @@ go test -fuzz='^FuzzParseHexColor$' -fuzztime=30s
 <p>Liveness answers whether the process is still able to run; readiness answers whether it should receive new traffic. Keeping the checks separate prevents a temporary dependency outage from making an orchestrator repeatedly restart an otherwise healthy process. A service can return a successful status from <code>/livez</code> while returning <code>503</code> from <code>/readyz</code> during startup, dependency recovery, or shutdown.</p>
 <p>On termination, the service first marks itself unready, leaves a short window for routing changes to propagate, then asks <code>http.Server</code> to drain ordinary requests. The deadline is essential: a stuck handler must not keep the process alive beyond the runtime's termination budget.</p>
 <pre><code class="language-mermaid">flowchart LR
+  accTitle: Graceful shutdown sequence
+  accDescr: A termination signal marks readiness false, waits for draining, and starts shutdown with a timeout. Completion exits; an error or timeout closes active connections.
   A[Termination signal] --> B[Readiness false] --> C[Drain delay] --> D[Shutdown with timeout]
   D -->|Completed| E[Exit]
   D -->|Error or timeout| F[Close active connections]
@@ -21860,6 +21890,8 @@ curl -i http://127.0.0.1:8080/readyz
 <p>Metrics Server collects recent CPU and memory usage from kubelets and makes it available through the Kubernetes Metrics API. Commands such as <code>kubectl top</code> and resource-based HPA scaling use that API. It is a short-lived resource signal, not a historical monitoring database.</p>
 <p>Prometheus scrapes configured targets and stores timestamped samples for queries, graphs, and alert rules. It can observe application metrics and cluster exporters over time, but it does not automatically become an HPA metrics source. The Kubernetes <a href="https://kubernetes.io/docs/concepts/cluster-administration/observability/">observability guide</a> and <a href="https://kubernetes.io/docs/tasks/debug/debug-cluster/resource-metrics-pipeline/">resource metrics pipeline</a> describe the built-in metrics path and its limits.</p>
 <pre><code class="language-mermaid">flowchart LR
+  accTitle: Kubernetes metrics and alerts
+  accDescr: Kubelet metrics pass through Metrics Server and the Metrics API to HPA and kubectl top. Prometheus separately collects configured targets for queries and alert rules.
     Kubelet[Kubelets] --> Metrics[Metrics Server]
     Metrics --> API[Metrics API]
     API --> HPA[Resource-based HPA]
@@ -24231,6 +24263,8 @@ kubectl delete namespace rbac-netpol-demo
 <p>Helm records a revision when a release is installed, upgraded, or rolled back. An upgrade produces a new revision; rollback also creates a new revision that applies the selected older release configuration. It does not erase the newer revision from history.</p>
 <p>For a fresh lab with each command succeeding, the sequence is:</p>
 <pre><code class="language-mermaid">flowchart LR
+  accTitle: Helm release revisions
+  accDescr: An initial install creates revision one, an upgrade creates revision two, and a rollback to revision one creates revision three.
   A["Revision 1: Install"] --> B["Revision 2: Upgrade"]
   B --> C["Revision 3: Rollback to revision 1"]
 </code></pre>
@@ -24441,6 +24475,8 @@ esac
 <h2>🌟 What You Will Build</h2>
 <p>The example processes a list of integers with a fixed number of goroutines. An unbuffered jobs channel applies backpressure, a results channel carries completed work to one collector, and a context lets the caller stop the pipeline. The pattern transfers to bounded API calls, file processing, and other independent tasks; it does not replace synchronization when goroutines truly share mutable state. See <a href="https://go.dev/doc/effective_go#concurrency">Effective Go's concurrency guidance</a> for the broader channel and goroutine model.</p>
 <pre><code class="language-mermaid">flowchart LR
+  accTitle: Concurrent worker pipeline
+  accDescr: A producer sends jobs to workers, which send results to a collector. Context cancellation can stop the producer and workers.
   P[Producer] -->|jobs| W[Workers]
   W -->|results| C[Collector]
   X[Context] -. cancellation .-> P

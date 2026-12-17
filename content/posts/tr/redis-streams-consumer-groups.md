@@ -24,6 +24,8 @@ Bir stream ve consumer group oluşturacak, iş ekleyecek, yeni kayıtları worke
 
 ```mermaid
 flowchart LR
+  accTitle: Redis Stream bekleyen kayıt kurtarma
+  accDescr: Worker bir stream kaydını okur ve başarıyı onaylar. Worker durursa boşta bekleyen kayıt başka bir worker tarafından devralınıp işlemden sonra onaylanabilir.
   A[Stream kaydı] -->|XREADGROUP| B[Worker 1 için pending]
   B -->|Başarı sonrası XACK| C[Pending listesinden çıkarılır]
   B -->|Worker durur| D[Pending kayıt boşta kalır]

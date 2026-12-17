@@ -2208,6 +2208,8 @@ unset KIND_EXPERIMENTAL_PROVIDER
 <p>PostgreSQL'i başlatacak, sağlık kontrolünü bekleyecek, tekrarlanabilir bir şema adımı çalıştıracak ve ardından tabloyu sorgulayan bir worker başlatacağız. Veritabanına ulaşılamadığında worker yeniden deneyecek. Üç servis de resmi PostgreSQL imajını kullanır; uygulama imajı derlemek veya ana makineye veritabanı kurmak gerekmez.</p>
 <p>Compose üç yararlı bağımlılık koşulu sunar: <code>service_started</code> konteynerin başlamasını, <code>service_healthy</code> sağlık kontrolünün başarılı olmasını, <code>service_completed_successfully</code> ise tek seferlik servisin sıfır çıkış koduyla tamamlanmasını bekler. Docker'ın <a href="https://docs.docker.com/compose/how-tos/startup-order/">başlangıç sırası dokümantasyonuna</a> bakabilirsiniz.</p>
 <pre><code class="language-mermaid">flowchart LR
+  accTitle: Compose başlatma sırası
+  accDescr: PostgreSQL sağlıklı olduktan sonra şema adımı çalışır; bu adım başarıyla tamamlanınca worker başlar.
   DB[PostgreSQL] -->|sağlıklı| Migrate[Şema adımı]
   Migrate -->|başarıyla tamamlandı| Worker[Worker]
 </code></pre>
@@ -7876,6 +7878,8 @@ rm -i pvc-recovery-lab.tar
 <h2>🌟 Neyi İzleyeceğiz?</h2>
 <p>Yalıtılmış bir ad alanında HTTP sunucusu ve istemci çalıştırıp doğrudan Pod IP’si, Service ClusterIP’si ve DNS üzerinden yapılan istekleri karşılaştıracağız. Service selector’ını bilerek bozacak, ingress trafiğini sınırlayacak ve ikisini de geri alacağız; sonuçları EndpointSlice ve readiness bilgileriyle yorumlayacağız. Kontroller, Kubernetes’in <a href="https://kubernetes.io/docs/tasks/debug/debug-application/debug-service/">Service hata ayıklama</a>, <a href="https://kubernetes.io/docs/tasks/administer-cluster/dns-debugging-resolution/">DNS</a> ve <a href="https://kubernetes.io/docs/concepts/services-networking/network-policies/">NetworkPolicy</a> rehberlerini izler.</p>
 <pre><code class="language-mermaid">flowchart LR
+  accTitle: Kubernetes ağ yolları
+  accDescr: İstemci Pod, Service adresini cluster DNS üzerinden çözer ve HTTP trafiğini Service üzerinden web Pod'a gönderir; web Pod'a doğrudan da ulaşabilir.
     Client[İstemci Pod] -->|DNS sorgusu| DNS[Küme DNS'i]
     DNS -->|Service ClusterIP| Client
     Client -->|HTTP :8080| Service[Service]
@@ -10277,6 +10281,8 @@ func TestRecoverAbortsCommittedResponse(t *testing.T) {
 <h2>🌟 Yapılandırma Önceliğini Açıkça Belirleyin</h2>
 <p>Örnek şu sırayı kullanır: yerleşik varsayılanlar, JSON dosyası, ortam değişkenleri ve son olarak boş olmayan flag’ler. Sunucu başlamadan önce son değer doğrulanır. Bu politikayı tek bir fonksiyonda tutmak, yerel çalıştırmalarla dağıtımların tutarlı davranmasını sağlar.</p>
 <pre><code class="language-mermaid">flowchart LR
+  accTitle: Yapılandırma önceliği
+  accDescr: Yapılandırma sırayla varsayılanlardan, JSON dosyasından, ortam değişkenlerinden ve boş olmayan flag değerlerinden uygulanır, ardından doğrulanır.
   A[Varsayılanlar] --> B[JSON dosyası] --> C[Ortam değişkenleri] --> D[Boş olmayan flag'ler] --> E[Doğrulama]
 </code></pre>
 <p>Standart <code>flag</code> paketi kendiliğinden alt komut oluşturmaz. Program ilk argümandan komutu seçer ve kalan argümanları o komutun <code>flag.FlagSet</code> nesnesiyle ayrıştırır.</p>
@@ -11560,6 +11566,8 @@ kubectl delete pod startup-flow
 <p>Canary örneği yeni ReplicaSet’i aşamalar halinde büyütür ve manuel bir adımda bekler. Trafik yönlendirici yoksa <code>setWeight</code>, canary replica sayısının oranını belirler; kesin bir HTTP trafik yüzdesi sağlamaz. Blue-green örneğinde aktif Service kararlı ReplicaSet’e, preview Service ise promotion gerçekleşene kadar adaya yönelir.</p>
 <p>Canary ve blue-green alternatif stratejilerdir. Argo Rollouts, Argo CD’den ayrı bir controller ve custom resource’tur; ancak GitOps iş akışında Argo CD tarafından yönetilebilir.</p>
 <pre><code class="language-mermaid">flowchart LR
+  accTitle: Yayına alma stratejileri
+  accDescr: Canary aday replika sayısını artırır, duraklar ve ardından ilerletilir veya iptal edilir. Active Service kararlı ReplicaSet'e, preview Service adaya yönlendirir; ilerletme aktif trafiği değiştirir.
   Canary[Canary güncellemesi] --> Weight[Aday replica sayısını artır]
   Weight --> Pause[Manuel bekleme]
   Pause --> Decision[Promotion veya abort]
@@ -12790,6 +12798,8 @@ contract TypedMessageVerifierTest is Test {
 <h2>🌟 Neler Yapacağız</h2>
 <p>Kasa, her yatıranın alacağını ve toplam yükümlülüğü takip edecek. Fuzz testi farklı tutarlarla yatırma ve çekme işlemlerini deneyecek. Foundry invariant test grubu ise handler üzerinden eylem dizileri üreterek muhasebenin tutarlı ve kasanın ödeme gücünü koruduğunu kontrol edecek.</p>
 <pre><code class="language-mermaid">flowchart LR
+  accTitle: Fuzz ve invariant test akışları
+  accDescr: Fuzz testleri üretilen tutarlarla yatırma ve çekmeyi dener. Üretilen eylemler handler üzerinden kasa durumunu değiştirir; muhasebe ve ödeme gücü invariant olarak kontrol edilir.
   Amounts[Üretilen tutarlar] --> Fuzz[Fuzz testi]
   Fuzz --> RoundTrip[Yatırma ve çekme]
   Actions[Üretilen eylemler] --> Handler[Handler]
@@ -12951,6 +12961,8 @@ contract CreditVaultTest is Test {
 <h2>🌟 Neler Yapacağız</h2>
 <p>API, her biri bir yazı ve opak cursor içeren <code>edges</code> ile sonraki isteği anlatan <code>pageInfo</code> döndürecek. Veritabanı <code>created_at</code> ve benzersiz bir kimliğe göre sıralayacak, sonraki sayfa olup olmadığını anlamak için bir fazla satır alacak ve aynı sıralamayı cursor sınırında kullanacak.</p>
 <pre><code class="language-mermaid">flowchart LR
+  accTitle: Cursor ile sayfalama akışı
+  accDescr: İstemci first ve after değerlerini resolver'a gönderir. Resolver sıralı sorguda bir fazla satır alır ve istemciye edges ile pageInfo döndürür.
   Client[İstemci] -->|first ve after| Resolver[Resolver]
   Resolver -->|sıralı sorgu, first + 1| Database[(Veritabanı)]
   Database -->|satırlar| Resolver
@@ -13143,6 +13155,8 @@ kafka-consumer-groups.sh \
 <h2>🌟 Neler Yapacağız</h2>
 <p>Bir stream ve consumer group oluşturacak, iş ekleyecek, yeni kayıtları worker olarak okuyacak, tamamlanan işleri onaylayacak ve pending kayıtları inceleyeceksiniz. Ardından onay vermeden duran bir worker’ın geride bıraktığı kaydı başka bir worker’a devredeceksiniz.</p>
 <pre><code class="language-mermaid">flowchart LR
+  accTitle: Redis Stream bekleyen kayıt kurtarma
+  accDescr: Worker bir stream kaydını okur ve başarıyı onaylar. Worker durursa boşta bekleyen kayıt başka bir worker tarafından devralınıp işlemden sonra onaylanabilir.
   A[Stream kaydı] -->|XREADGROUP| B[Worker 1 için pending]
   B -->|Başarı sonrası XACK| C[Pending listesinden çıkarılır]
   B -->|Worker durur| D[Pending kayıt boşta kalır]
@@ -13237,6 +13251,8 @@ redis-cli XPENDING email:jobs email-workers
 <h2>🛠️ Adım 3: Key’i Alıp İş Değişikliğini Atomik Uygulayın</h2>
 <p>Unique constraint aynı kapsamlı key ile eşzamanlı gelen istekleri sıraya koyar. PostgreSQL’in olağan read-committed transaction akışında, commit edilmemiş key ile çakışan insert ilk transaction tamamlanana kadar bekler; retry daha sonra tamamlanmış sonucu okuyabilir.</p>
 <pre><code class="language-mermaid">flowchart TD
+  accTitle: Idempotency key istek işleme
+  accDescr: İstek kapsamlı bir anahtarı almaya çalışır. Yeni anahtar ödeme oluşturup yanıtı commit eder; mevcut anahtarda hash eşleşirse kayıtlı yanıt döner, eşleşmezse 422 döner.
     A[Kapsamlı key ve payload ile istek] --> B[Key kaydını almayı dene]
     B --> C{Key alındı mı?}
     C -->|Evet| D[Payment oluştur ve yanıtı kaydet]
@@ -14687,6 +14703,8 @@ forge test --match-contract IremCollectionTest -vv
 <p>SBOM (yazılım malzeme listesi), yazılım bileşenlerinin envanteridir. BuildKit, SPDX SBOM’ını ve build provenance bilgisini imaja ekleyebilir; Cosign ise GitHub’ın OIDC kimliğiyle imaj digest’ini imzalayabilir. Bu kontroller farklı soruları yanıtlar: SBOM içeriği, provenance build sürecini açıklar, doğrulanmış imza da güvenilen bir iş akışının bu digest’i imzaladığını kanıtlar. Bunların hiçbiri yazılımın güvenlik açığı içermediğini kanıtlamaz. Ayrıntılar için Docker’ın <a href="https://docs.docker.com/build/metadata/attestations/sbom/">SBOM attestation rehberine</a> ve Sigstore’un <a href="https://docs.sigstore.dev/cosign/signing/signing_with_containers/">konteyner imzalama rehberine</a> bakın.</p>
 <p>Aşağıdaki akış imajı bir kez build eder, GitHub Container Registry’ye (GHCR) gönderir, build eyleminin döndürdüğü digest’i imzalar ve ardından bu digest’i tam iş akışı kimliğiyle ve issuer değeriyle doğrular. Dağıtım sistemi etiketi yeniden çözmek yerine aynı digest’i kullanmalıdır.</p>
 <pre><code class="language-mermaid">flowchart LR
+  accTitle: Konteyner imajı imzalama akışı
+  accDescr: İmajı oluşturup gönderin, digest değerini imzalayın, imzalayan kimliği ve issuer bilgisini doğrulayın, ardından doğrulanan digest değerini dağıtın.
   Build[Build ve yayınlama] --> Digest[İmaj digest'i]
   Digest --> Sign[Digest'i imzala]
   Sign --> Verify[Kimlik ve issuer doğrula]
@@ -15335,6 +15353,8 @@ volumes:
   redis_data:
 </code></pre>
 <pre><code class="language-mermaid">flowchart LR
+  accTitle: Yerel Compose servis bağlantıları
+  accDescr: Host, 3000 portundan uygulamaya ulaşır; uygulama 5432 portundan PostgreSQL'e ve 6379 portundan Redis'e bağlanır.
   Host["Ana makine :3000"] --> App["app :3000"]
   App --> DB["db :5432"]
   App --> Redis["redis :6379"]
@@ -15672,6 +15692,8 @@ rg -n 'RestTemplate|TestRestTemplate' src
 <h2>🌟 Genel Bakış</h2>
 <p>Trace, tek bir işlemin uçtan uca kaydıdır. Span’ler her sınırdaki işi gösterir: <code>checkout-api</code> servisine gelen istek, onun yaptığı HTTP çağrısı ve <code>inventory-api</code> tarafından alınan istek. Ortak trace bağlamı bu span’leri birbirine bağlar; böylece zaman damgalarından tahmin yürütmeden yavaşlayan veya hata veren bölümü bulabilirsiniz.</p>
 <pre><code class="language-mermaid">flowchart LR
+  accTitle: Dağıtık izleme istek akışı
+  accDescr: İstemci checkout-api'yi çağırır; checkout-api izleme bağlamıyla inventory-api'yi çağırır. Her iki servis OTLP trace verilerini Jaeger'a gönderir.
   Client[İstemci] --> Checkout[checkout-api]
   Checkout -->|Trace bağlamıyla HTTP| Inventory[inventory-api]
   Checkout -.->|OTLP trace| Jaeger[Jaeger]
@@ -18699,6 +18721,8 @@ chmod 600 "$NEXT_PUBLIC_KEYRING"
 <h2>🌟 Genel Bakış</h2>
 <p>Proxy çağrıyı alır ve implementation koduna devreder. Kod implementation’dan gelir, uygulama durumu ise proxy’de kalır. <code>BoxV1</code> dağıtıp atomik biçimde başlatacak, <code>BoxV2</code> içine yeni bir alan ekleyecek ve yükseltmeden sonra eski değerin korunduğunu kanıtlayacağız.</p>
 <pre><code class="language-mermaid">flowchart LR
+  accTitle: Yükseltilebilir proxy çağrı akışı
+  accDescr: Çağıran proxy'ye istek gönderir. Proxy çağrıyı implementation koduna devreder; kod proxy bağlamında çalışır ve proxy'nin uygulama storage alanını kullanır.
   Caller[Çağıran] -->|call| Proxy
   Proxy -->|delegatecall| Implementation
   Proxy --- Storage[Uygulama storage alanı]
@@ -20246,6 +20270,8 @@ contract SimpleEscrow {
 <p>Modifier’lar her fonksiyondaki en az yetki ilkesini uygular: yalnızca alıcı para yatırabilir, satıcıya ödeme yapabilir veya iade isteğini yönetebilir; yalnızca satıcı iadeyi onaylayabilir. Sabit iki taraflı bir işlemde bu açık kontroller politikayı göstermek için yeterlidir. Birden çok rolün farklı yöneticilerce atandığı sistemlerde OpenZeppelin’in <a href="https://docs.openzeppelin.com/contracts/5.x/access-control">rol tabanlı <code>AccessControl</code></a> yaklaşımı daha uygun olabilir.</p>
 <h2>🛠️ Adım 2: Para Yatırma, Ödeme ve İade Akışlarını İzleyin</h2>
 <pre><code class="language-mermaid">stateDiagram-v2
+  accTitle: Escrow durum geçişleri
+  accDescr: Alıcı yatırma yaparak escrow'u fonlar, ardından ödemeyi serbest bırakabilir veya iade isteyebilir. İade isteği alıcı tarafından iptal edilebilir ya da satıcı tarafından onaylanabilir.
     AwaitingDeposit --> Funded: alıcı yatırır
     Funded --> Released: alıcı ödemeyi yapar
     Funded --> RefundRequested: alıcı iade ister
@@ -20668,6 +20694,8 @@ contract CreditVaultTest is Test {
 <h2>🌟 Ne Oluşturacaksınız?</h2>
 <p>Örnekte Spring Boot, PostgreSQL ve Kafka kullanacağız. Bir transaction hem siparişi hem de outbox satırını ekleyecek. Röle bekleyen satırları alacak, her olayı aggregate kimliğini Kafka anahtarı olarak kullanarak yayımlayacak ve yalnızca broker onayından sonra satırı yayımlandı olarak işaretleyecek. Tüketici, kendi veritabanı etkisiyle birlikte olay kimliklerini inbox tablosuna kaydederek yeniden teslimatı zararsız hâle getirecek. Bu, en az bir kez teslimat tasarımıdır: commit edilmiş olayların kaybolmasını önler ancak uçtan uca tam olarak bir kez işleme garantisi vermez.</p>
 <pre><code class="language-mermaid">flowchart LR
+  accTitle: Transactional outbox ve inbox akışı
+  accDescr: Sipariş ve outbox kaydı tek veritabanı işleminde yazılır. Relay olayı Kafka'ya yayınlar; consumer inbox kaydı ve iş etkisini başka bir işlemde kaydeder.
   A[Sipariş isteği] --> B[Sipariş ve outbox satırı tek veritabanı transactionında]
   B --> C[Röle olayı alır ve yayımlar]
   C --> D[Kafka]
@@ -21634,6 +21662,8 @@ go test -fuzz='^FuzzParseHexColor$' -fuzztime=30s
 <p>Liveness, sürecin çalışabilir durumda olup olmadığını; readiness ise yeni trafik alıp almaması gerektiğini bildirir. Bu kontrolleri ayırmak, geçici bir bağımlılık arızasının sağlıklı süreçleri tekrar tekrar başlatmasına engel olur. Başlangıçta, bağımlılıklar toparlanırken veya kapatma sırasında servis <code>/livez</code> için başarılı bir durum kodu, <code>/readyz</code> için <code>503</code> döndürebilir.</p>
 <p>Sonlandırma sinyali alındığında servis önce kendisini hazır değil olarak işaretler. Yönlendirme katmanının bu değişikliği görmesi için kısa bir süre tanır, ardından <code>http.Server</code> üzerinden normal isteklerin tamamlanmasını bekler. Bekleme süresine sınır koymak önemlidir; takılı kalan bir handler, sürecin çalışma ortamının sonlandırma süresini aşmasına neden olmamalıdır.</p>
 <pre><code class="language-mermaid">flowchart LR
+  accTitle: Kontrollü kapanış sırası
+  accDescr: Sonlandırma sinyali readiness durumunu false yapar, drain süresini bekler ve zaman aşımlı kapanışı başlatır. Başarıyla tamamlanırsa çıkılır; hata veya zaman aşımında aktif bağlantılar kapatılır.
   A[Sonlandırma sinyali] --> B[Readiness kapalı] --> C[Boşaltma beklemesi] --> D[Zaman sınırlı Shutdown]
   D -->|Tamamlandı| E[Çıkış]
   D -->|Hata veya zaman aşımı| F[Aktif bağlantıları kapat]
@@ -21868,6 +21898,8 @@ curl -i http://127.0.0.1:8080/readyz
 <p>Metrics Server, kubelet'lerden yakın zamana ait CPU ve bellek kullanımını toplar ve Kubernetes Metrics API üzerinden sunar. <code>kubectl top</code> komutu ve kaynak metriklerine dayalı HPA bu API'yi kullanır. Bu akış kısa süreli kaynak ölçümleri içindir; geçmişi tutan bir izleme veritabanı değildir.</p>
 <p>Prometheus ise yapılandırılmış hedeflerden düzenli aralıklarla metrik toplar; zaman damgalı verileri sorgu, grafik ve alarm için saklar. Uygulama metriklerini ve dışa aktarıcıları zaman içinde izleyebilir, ancak varsayılan olarak HPA'nın metrik kaynağı haline gelmez. Kubernetes'in <a href="https://kubernetes.io/docs/concepts/cluster-administration/observability/">gözlemlenebilirlik kılavuzu</a> ile <a href="https://kubernetes.io/docs/tasks/debug/debug-cluster/resource-metrics-pipeline/">kaynak metrik hattı</a> yerleşik metrik akışını ve sınırlarını açıklar.</p>
 <pre><code class="language-mermaid">flowchart LR
+  accTitle: Kubernetes metrikleri ve alarmları
+  accDescr: Kubelet metrikleri Metrics Server ve Metrics API üzerinden HPA ile kubectl top'a ulaşır. Prometheus ise sorgular ve alarm kuralları için yapılandırılmış hedeflerden ayrıca veri toplar.
     Kubelet[Kubelet'ler] --> Metrics[Metrics Server]
     Metrics --> API[Metrics API]
     API --> HPA[Kaynak metrikli HPA]
@@ -24249,6 +24281,8 @@ kubectl delete namespace rbac-netpol-demo
 <p>Helm; release kurulduğunda, yükseltildiğinde veya geri alındığında bir revision kaydeder. Yükseltme yeni bir revision oluşturur; geri alma da seçilen eski release yapılandırmasını uygulayan yeni bir revision ekler. Önceki revision’ları geçmişten silmez.</p>
 <p>Yeni bir laboratuvarda tüm komutlar başarılı olduğunda sıra şöyledir:</p>
 <pre><code class="language-mermaid">flowchart LR
+  accTitle: Helm release revizyonları
+  accDescr: İlk kurulum birinci revizyonu, yükseltme ikinci revizyonu ve birinci revizyona geri alma üçüncü revizyonu oluşturur.
   A["Revision 1: Kurulum"] --> B["Revision 2: Yükseltme"]
   B --> C["Revision 3: Revision 1'e geri alma"]
 </code></pre>
@@ -24459,6 +24493,8 @@ esac
 <h2>🌟 Bu Örnekte Neler Kuracağız?</h2>
 <p>Örnek, bir tamsayı listesini sabit sayıda goroutine ile işler. <code>jobs</code> channel’ı üreticiyle worker’lar arasında geri basınç sağlar; <code>results</code> channel’ındaki sonuçları tek bir toplayıcı ele alır; <code>context</code> ise çağıranın hattı durdurmasına imkân verir. Bu yaklaşım bağımsız API çağrılarına ve dosya işlerine uyarlanabilir, ancak gerçekten paylaşılan değişkenleri eşzamanlamak için ayrıca senkronizasyon gerekebilir. Goroutine ve channel modelinin genel çerçevesi için <a href="https://go.dev/doc/effective_go#concurrency">Effective Go eşzamanlılık bölümüne</a> bakabilirsiniz.</p>
 <pre><code class="language-mermaid">flowchart LR
+  accTitle: Eşzamanlı worker hattı
+  accDescr: Producer işleri worker'lara gönderir; worker'lar sonuçları collector'a iletir. Context iptali producer ve worker'ları durdurabilir.
   P[Üretici] -->|jobs| W[Worker'lar]
   W -->|results| C[Toplayıcı]
   X[Context] -. iptal .-> P

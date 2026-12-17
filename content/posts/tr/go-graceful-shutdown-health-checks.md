@@ -32,6 +32,8 @@ Sonlandırma sinyali alındığında servis önce kendisini hazır değil olarak
 
 ```mermaid
 flowchart LR
+  accTitle: Kontrollü kapanış sırası
+  accDescr: Sonlandırma sinyali readiness durumunu false yapar, drain süresini bekler ve zaman aşımlı kapanışı başlatır. Başarıyla tamamlanırsa çıkılır; hata veya zaman aşımında aktif bağlantılar kapatılır.
   A[Sonlandırma sinyali] --> B[Readiness kapalı] --> C[Boşaltma beklemesi] --> D[Zaman sınırlı Shutdown]
   D -->|Tamamlandı| E[Çıkış]
   D -->|Hata veya zaman aşımı| F[Aktif bağlantıları kapat]

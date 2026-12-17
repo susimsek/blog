@@ -32,6 +32,8 @@ Aşağıdaki akış imajı bir kez build eder, GitHub Container Registry’ye (G
 
 ```mermaid
 flowchart LR
+  accTitle: Konteyner imajı imzalama akışı
+  accDescr: İmajı oluşturup gönderin, digest değerini imzalayın, imzalayan kimliği ve issuer bilgisini doğrulayın, ardından doğrulanan digest değerini dağıtın.
   Build[Build ve yayınlama] --> Digest[İmaj digest'i]
   Digest --> Sign[Digest'i imzala]
   Sign --> Verify[Kimlik ve issuer doğrula]

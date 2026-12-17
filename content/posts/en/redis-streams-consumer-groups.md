@@ -24,6 +24,8 @@ You will create a stream and consumer group, add jobs, read new entries as a wor
 
 ```mermaid
 flowchart LR
+  accTitle: Redis Stream pending entry recovery
+  accDescr: A worker reads a stream entry and acknowledges success. If the worker stops, the idle pending entry can be claimed by another worker and acknowledged after processing.
   A[Stream entry] -->|XREADGROUP| B[Pending for worker 1]
   B -->|XACK after success| C[Removed from pending list]
   B -->|Worker stops| D[Pending entry becomes idle]

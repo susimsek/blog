@@ -32,6 +32,8 @@ For a fresh lab with each command succeeding, the sequence is:
 
 ```mermaid
 flowchart LR
+  accTitle: Helm release revisions
+  accDescr: An initial install creates revision one, an upgrade creates revision two, and a rollback to revision one creates revision three.
   A["Revision 1: Install"] --> B["Revision 2: Upgrade"]
   B --> C["Revision 3: Rollback to revision 1"]
 ```

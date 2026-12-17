@@ -28,6 +28,8 @@ Compose üç yararlı bağımlılık koşulu sunar: `service_started` konteyneri
 
 ```mermaid
 flowchart LR
+  accTitle: Compose başlatma sırası
+  accDescr: PostgreSQL sağlıklı olduktan sonra şema adımı çalışır; bu adım başarıyla tamamlanınca worker başlar.
   DB[PostgreSQL] -->|sağlıklı| Migrate[Şema adımı]
   Migrate -->|başarıyla tamamlandı| Worker[Worker]
 ```

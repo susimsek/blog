@@ -372,6 +372,29 @@ Goal: visual rhythm and hierarchy stay consistent across all posts without noisy
 - When introducing a language not already supported, check and register its Prism grammar or alias in `src/components/common/CodeBlock.tsx` and add a regression test for rendering it.
 - Check highlighted tokens in every site theme (Light, Dark, Oceanic, and Forest) for readable foreground/background contrast; cover theme contrast in the regression test.
 
+### SVG diagram authoring standard (required)
+
+- Prefer the existing Mermaid renderer for article flow, sequence, state, and architecture diagrams; the Markdown source is the editable source of truth and the renderer generates SVG. Do not introduce a new diagram tool or a checked-in SVG export for an ordinary Mermaid diagram.
+- Base every node, arrow, and label on the article's actual implementation. Choose the diagram type and direction to suit the information; use short labels, consistent shapes for the same meaning, and a clear primary reading direction. Split overcrowded diagrams instead of shrinking text.
+- Use the shared Mermaid configuration and site themes, not hand-picked palettes, decorative backgrounds, or per-diagram styles. Keep text, connectors, and labels legible against the surface in Light, Dark, Oceanic, and Forest. Do not convey meaning by color alone.
+- Keep EN and TR diagrams semantically and structurally aligned. Translate reader-facing labels and accessible descriptions while retaining product names, commands, and identifiers. Provide a nearby textual explanation of essential relationships.
+- When a standalone SVG is genuinely necessary, keep its editable source and exported asset together under `public/images/diagrams/`, use localized filenames when the image contains text, and reference it with meaningful localized Markdown alt text. Keep SVGs self-contained, valid XML with an `xmlns`, a `viewBox`, and a proportionate canvas. Include a meaningful `<title>` and `<desc>`; do not rely on those elements alone in place of image alt text.
+- Do not put scripts, event handlers, `foreignObject`, external network resources, or executable links in standalone SVGs. Never embed untrusted SVG markup. Theme variables from the surrounding page do not automatically style an SVG loaded as an image: explicitly verify each supported theme or provide appropriate theme-specific assets without changing the runtime renderer's security policy.
+- Verify diagram source and accessibility metadata, inspect the rendered SVG in context on desktop and mobile, and test the expanded viewer and keyboard controls when using Mermaid. Check for overlapping labels, clipped content, unreadable text, broken glyphs, and horizontal page overflow. Run the content checks, relevant tests, and static build; when standalone SVGs are added, validate their XML with `xmllint --noout` as well.
+
+References: [GitHub Mermaid diagrams](https://docs.github.com/en/get-started/writing-on-github/working-with-advanced-formatting/creating-diagrams), [Mermaid accessibility](https://mermaid.js.org/config/accessibility), [W3C image text alternatives](https://www.w3.org/WAI/tutorials/images/tips/), [MDN SVG image restrictions](https://developer.mozilla.org/en-US/docs/Web/SVG/Guides/SVG_as_an_image).
+
+### Mermaid diagram standard (required)
+
+- Add a diagram only when it clarifies an actual flow, relationship, or state transition described by the article; do not invent components or guarantees.
+- Use a GitHub-compatible fenced `mermaid` block. Prefer `flowchart LR` for simple flows and choose another supported diagram type when it better represents the subject.
+- Keep diagrams small and labels concise. Use consistent node IDs and direction, label meaningful edges, and explain the key behavior in nearby prose so the information is also available without the image.
+- Include a localized `accTitle` and `accDescr` in diagram types that support them. Keep EN and TR diagrams structurally equivalent, translate reader-facing labels, and retain technical identifiers unchanged.
+- Let the renderer select colors for the current theme. Avoid hard-coded colors, inline theme directives, executable links, and other per-diagram styling that can break theme contrast or security.
+- Validate the syntax against the installed Mermaid version and check GitHub compatibility before relying on version-specific features. Verify the rendered diagram and its expanded viewer at mobile and desktop sizes in Light, Dark, Oceanic, and Forest themes.
+
+References: [GitHub diagrams](https://docs.github.com/en/get-started/writing-on-github/working-with-advanced-formatting/creating-diagrams), [Mermaid accessibility](https://mermaid.js.org/config/accessibility).
+
 ## Conclusion Standard (Required)
 
 All posts should end with a short, consistent conclusion section:

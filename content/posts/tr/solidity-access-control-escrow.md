@@ -126,6 +126,8 @@ Modifier’lar her fonksiyondaki en az yetki ilkesini uygular: yalnızca alıcı
 
 ```mermaid
 stateDiagram-v2
+  accTitle: Escrow durum geçişleri
+  accDescr: Alıcı yatırma yaparak escrow'u fonlar, ardından ödemeyi serbest bırakabilir veya iade isteyebilir. İade isteği alıcı tarafından iptal edilebilir ya da satıcı tarafından onaylanabilir.
     AwaitingDeposit --> Funded: alıcı yatırır
     Funded --> Released: alıcı ödemeyi yapar
     Funded --> RefundRequested: alıcı iade ister

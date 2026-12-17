@@ -204,6 +204,21 @@
       "showLineNumbers": "Satır numaralarını göster",
       "hideLineNumbers": "Satır numaralarını gizle"
     },
+    "mermaid": {
+      "title": "Diyagram",
+      "expand": "Diyagramı genişlet",
+      "copy": "Diyagram kaynağını kopyala",
+      "copyFailed": "Diyagram kaynağı kopyalanamadı",
+      "close": "Kapat",
+      "controls": "Diyagram kontrolleri",
+      "zoomIn": "Yakınlaştır",
+      "zoomOut": "Uzaklaştır",
+      "reset": "Görünümü sıfırla",
+      "panLeft": "Sola kaydır",
+      "panRight": "Sağa kaydır",
+      "panUp": "Yukarı kaydır",
+      "panDown": "Aşağı kaydır"
+    },
     "selected": "Seçildi",
     "selectAll": "Tümünü Seç",
     "clearAll": "Tümünü Temizle",

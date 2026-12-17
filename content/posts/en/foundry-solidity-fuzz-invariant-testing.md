@@ -27,6 +27,8 @@ The vault will track each depositor's credit and total liabilities. A fuzz test 
 
 ```mermaid
 flowchart LR
+  accTitle: Fuzz and invariant test flows
+  accDescr: Fuzz tests exercise deposit and withdrawal with generated amounts. Generated actions pass through a handler to change vault state, whose accounting and solvency are checked as invariants.
   Amounts[Generated amounts] --> Fuzz[Fuzz test]
   Fuzz --> RoundTrip[Deposit and withdraw]
   Actions[Generated actions] --> Handler[Handler]

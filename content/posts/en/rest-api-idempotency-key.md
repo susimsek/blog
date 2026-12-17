@@ -67,6 +67,8 @@ The uniqueness constraint arbitrates simultaneous requests for the same scoped k
 
 ```mermaid
 flowchart TD
+  accTitle: Idempotency key request handling
+  accDescr: A request claims a scoped key. A new claim creates a payment and commits its response; an existing key replays the stored response for a matching hash or returns 422 for a mismatch.
     A[Request with scoped key and payload] --> B[Attempt to claim key]
     B --> C{Key claimed?}
     C -->|Yes| D[Create payment and store response]

@@ -30,6 +30,8 @@ The proxy receives a call and delegates execution to an implementation. The impl
 
 ```mermaid
 flowchart LR
+  accTitle: Upgradeable proxy call flow
+  accDescr: A caller sends a call to the proxy. The proxy delegates to implementation code, which executes in the proxy context and uses application storage held by the proxy.
   Caller -->|call| Proxy
   Proxy -->|delegatecall| Implementation
   Proxy --- Storage[Application storage]

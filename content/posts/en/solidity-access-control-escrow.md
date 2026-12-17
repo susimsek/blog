@@ -126,6 +126,8 @@ The modifiers enforce least privilege at each entry point: only the buyer can de
 
 ```mermaid
 stateDiagram-v2
+  accTitle: Escrow state transitions
+  accDescr: The buyer deposits to fund the escrow, then can release funds or request a refund. A refund request can be cancelled by the buyer or approved by the seller.
     AwaitingDeposit --> Funded: buyer deposits
     Funded --> Released: buyer releases
     Funded --> RefundRequested: buyer requests refund

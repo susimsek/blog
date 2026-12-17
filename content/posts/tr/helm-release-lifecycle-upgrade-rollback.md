@@ -32,6 +32,8 @@ Yeni bir laboratuvarda tüm komutlar başarılı olduğunda sıra şöyledir:
 
 ```mermaid
 flowchart LR
+  accTitle: Helm release revizyonları
+  accDescr: İlk kurulum birinci revizyonu, yükseltme ikinci revizyonu ve birinci revizyona geri alma üçüncü revizyonu oluşturur.
   A["Revision 1: Kurulum"] --> B["Revision 2: Yükseltme"]
   B --> C["Revision 3: Revision 1'e geri alma"]
 ```

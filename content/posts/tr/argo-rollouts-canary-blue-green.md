@@ -32,6 +32,8 @@ Canary ve blue-green alternatif stratejilerdir. Argo Rollouts, Argo CD’den ayr
 
 ```mermaid
 flowchart LR
+  accTitle: Yayına alma stratejileri
+  accDescr: Canary aday replika sayısını artırır, duraklar ve ardından ilerletilir veya iptal edilir. Active Service kararlı ReplicaSet'e, preview Service adaya yönlendirir; ilerletme aktif trafiği değiştirir.
   Canary[Canary güncellemesi] --> Weight[Aday replica sayısını artır]
   Weight --> Pause[Manuel bekleme]
   Pause --> Decision[Promotion veya abort]

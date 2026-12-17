@@ -29,6 +29,8 @@ A trace is the end-to-end record of one operation. Its spans describe work at ea
 
 ```mermaid
 flowchart LR
+  accTitle: Distributed tracing request flow
+  accDescr: A client calls checkout-api, which calls inventory-api with trace context. Both services send OTLP traces to Jaeger.
   Client[Client] --> Checkout[checkout-api]
   Checkout -->|HTTP with trace context| Inventory[inventory-api]
   Checkout -.->|OTLP traces| Jaeger[Jaeger]

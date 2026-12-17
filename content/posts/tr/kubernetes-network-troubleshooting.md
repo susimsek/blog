@@ -24,6 +24,8 @@ Yalıtılmış bir ad alanında HTTP sunucusu ve istemci çalıştırıp doğrud
 
 ```mermaid
 flowchart LR
+  accTitle: Kubernetes ağ yolları
+  accDescr: İstemci Pod, Service adresini cluster DNS üzerinden çözer ve HTTP trafiğini Service üzerinden web Pod'a gönderir; web Pod'a doğrudan da ulaşabilir.
     Client[İstemci Pod] -->|DNS sorgusu| DNS[Küme DNS'i]
     DNS -->|Service ClusterIP| Client
     Client -->|HTTP :8080| Service[Service]

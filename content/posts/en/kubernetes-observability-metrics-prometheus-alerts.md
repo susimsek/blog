@@ -29,6 +29,8 @@ Prometheus scrapes configured targets and stores timestamped samples for queries
 
 ```mermaid
 flowchart LR
+  accTitle: Kubernetes metrics and alerts
+  accDescr: Kubelet metrics pass through Metrics Server and the Metrics API to HPA and kubectl top. Prometheus separately collects configured targets for queries and alert rules.
     Kubelet[Kubelets] --> Metrics[Metrics Server]
     Metrics --> API[Metrics API]
     API --> HPA[Resource-based HPA]

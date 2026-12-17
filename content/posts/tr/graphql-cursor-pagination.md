@@ -21,6 +21,8 @@ API, her biri bir yazı ve opak cursor içeren `edges` ile sonraki isteği anlat
 
 ```mermaid
 flowchart LR
+  accTitle: Cursor ile sayfalama akışı
+  accDescr: İstemci first ve after değerlerini resolver'a gönderir. Resolver sıralı sorguda bir fazla satır alır ve istemciye edges ile pageInfo döndürür.
   Client[İstemci] -->|first ve after| Resolver[Resolver]
   Resolver -->|sıralı sorgu, first + 1| Database[(Veritabanı)]
   Database -->|satırlar| Resolver

@@ -228,6 +228,8 @@ volumes:
 
 ```mermaid
 flowchart LR
+  accTitle: Yerel Compose servis bağlantıları
+  accDescr: Host, 3000 portundan uygulamaya ulaşır; uygulama 5432 portundan PostgreSQL'e ve 6379 portundan Redis'e bağlanır.
   Host["Ana makine :3000"] --> App["app :3000"]
   App --> DB["db :5432"]
   App --> Redis["redis :6379"]

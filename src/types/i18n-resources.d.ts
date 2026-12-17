@@ -1318,6 +1318,21 @@ export default interface Resources {
         }
       },
       "language": "Language",
+      "mermaid": {
+        "close": "Close",
+        "controls": "Diagram controls",
+        "copy": "Copy diagram source",
+        "copyFailed": "Could not copy diagram source",
+        "expand": "Expand diagram",
+        "panDown": "Pan down",
+        "panLeft": "Pan left",
+        "panRight": "Pan right",
+        "panUp": "Pan up",
+        "reset": "Reset view",
+        "title": "Diagram",
+        "zoomIn": "Zoom in",
+        "zoomOut": "Zoom out"
+      },
       "newsletterCallback": {
         "actions": {
           "goHome": "Go to blog",
