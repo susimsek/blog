@@ -76,6 +76,15 @@ describe('SortDropdown', () => {
     expect(screen.getByText('common.sort.newest')).toBeInTheDocument();
   });
 
+  test('keeps the full sort label accessible while reserving room for the indicator', () => {
+    renderComponent('desc');
+    const button = screen.getByRole('button', { name: 'common.sort.newest' });
+    const label = button.querySelector('span span:last-child');
+    expect(label).toHaveTextContent('common.sort.newest');
+    expect(label).toHaveStyle({ whiteSpace: 'normal', overflowWrap: 'anywhere', minWidth: '0' });
+    expect(label?.parentElement).toHaveStyle({ width: 'auto', maxWidth: 'calc(100% - 1em)' });
+  });
+
   test('calls onChange with "desc" when selected', async () => {
     renderComponent('asc');
 

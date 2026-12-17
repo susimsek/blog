@@ -33,9 +33,12 @@ export default function CategoryDropdown({ value, onChange }: Readonly<CategoryD
       align="start"
       flip={false}
       title={
-        <span>
-          <FontAwesomeIcon icon={titleIcon} className="me-2" />
-          {title}
+        <span
+          className="d-inline-flex align-items-center align-middle"
+          style={{ width: 'auto', maxWidth: 'calc(100% - 1em)' }}
+        >
+          <FontAwesomeIcon icon={titleIcon} className="me-2 flex-shrink-0" />
+          <span style={{ minWidth: 0, whiteSpace: 'normal', overflowWrap: 'anywhere' }}>{title}</span>
         </span>
       }
       onSelect={eventKey => eventKey && onChange(eventKey)}

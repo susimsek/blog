@@ -199,7 +199,13 @@ export default function DateRangePicker({
       return;
     }
 
-    setSelectedOption('customDate');
+    setSelectedOption(current => {
+      if (current && current !== 'customDate') {
+        const selectedRange = resolveSelectedDateRange(current, new Date(), { startDate: null, endDate: null });
+        if (selectedRange.startDate === value?.startDate && selectedRange.endDate === value?.endDate) return current;
+      }
+      return 'customDate';
+    });
     setIsConfirmed(true);
   }, [value?.endDate, value?.startDate]);
 
@@ -210,9 +216,6 @@ export default function DateRangePicker({
 
   const handleToggle = (isOpen: boolean) => {
     setShowDropdown(isOpen);
-    if (!isOpen) {
-      setIsConfirmed(false);
-    }
   };
 
   const validateCustomDateRange = useCallback((): boolean => {
@@ -313,9 +316,9 @@ export default function DateRangePicker({
         align="start"
         flip={false}
         title={
-          <span>
-            <FontAwesomeIcon icon="calendar-alt" className="me-2" />
-            {dropdownTitle}
+          <span className={styles.datePickerTitle}>
+            <FontAwesomeIcon icon="calendar-alt" />
+            <span className={styles.datePickerTitleText}>{dropdownTitle}</span>
           </span>
         }
         show={showDropdown}

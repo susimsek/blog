@@ -156,6 +156,16 @@ describe('TopicsDropdown', () => {
     expect(screen.getByText('React')).toBeInTheDocument();
   });
 
+  test('constrains long selected topic titles without losing their accessible text', () => {
+    const name = 'A very long selected topic name for narrow filter buttons';
+    renderComponent(['long'], [{ id: 'long', name, color: 'blue' }]);
+    const button = screen.getByRole('button', { name });
+    const label = button.querySelector('span span:last-child');
+    expect(label).toHaveTextContent(name);
+    expect(label).toHaveStyle({ whiteSpace: 'normal', overflowWrap: 'anywhere', minWidth: '0' });
+    expect(label?.parentElement).toHaveStyle({ width: 'auto', maxWidth: 'calc(100% - 1em)' });
+  });
+
   test('does not match topic by id', async () => {
     const topicsWithIdOnlyMatch: Topic[] = [...mockTopics, { id: 'rbac-auth', name: 'Authorization', color: 'gray' }];
     renderComponent([], topicsWithIdOnlyMatch);

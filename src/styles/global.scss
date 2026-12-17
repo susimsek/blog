@@ -1453,6 +1453,7 @@ body {
 
 .post-list-filters-inline {
   margin-bottom: var(--space-12);
+  container-type: inline-size;
 }
 
 .post-list-filters-col,
@@ -1522,6 +1523,12 @@ body {
     max-width: 100%;
     width: 100%;
   }
+}
+
+.post-list-filters-inline .post-filters-main-grid > form .dropdown,
+.post-list-filters-inline .post-filters-main-grid > form .dropdown > .btn {
+  width: 100%;
+  min-width: 0;
 }
 
 .post-filters-sort-slot {
@@ -1929,7 +1936,7 @@ body {
   .post-filters-main-grid {
     grid-area: main;
     display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     align-items: start;
     gap: 0.6rem;
     width: 100%;
@@ -2015,6 +2022,14 @@ body {
   }
 }
 
+@media (min-width: 992px) {
+  @container (min-width: 56rem) {
+    .post-list-filters-inline .post-filters-main-grid {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+  }
+}
+
 @media (max-width: 575.98px) {
   .post-list-results--editorial {
     .admin-media-library-meta-grid {
@@ -2041,6 +2056,7 @@ body {
     align-items: start;
 
     .post-summary-card {
+      min-width: 0;
       margin-bottom: 0;
       height: 100%;
       align-items: stretch;
@@ -2053,13 +2069,6 @@ body {
 
   .post-filters-main-grid {
     gap: 0.55rem;
-  }
-
-  .post-filters-main-grid > form,
-  .post-filters-main-grid > form .dropdown,
-  .post-filters-main-grid > form .dropdown > .btn {
-    width: 100%;
-    min-width: 0;
   }
 
   .post-filters-main-grid .dropdown > .btn,

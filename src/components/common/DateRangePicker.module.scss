@@ -2,6 +2,31 @@
   min-width: min(200px, calc(100vw - 2rem));
 }
 
+.datePickerDropdown :global(.dropdown-toggle) {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.datePickerDropdown :global(.dropdown-toggle) > .datePickerTitle {
+  display: flex;
+  flex: 1 1 auto;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+  min-width: 0;
+}
+
+.datePickerTitle > :global(svg) {
+  flex: 0 0 auto;
+}
+
+.datePickerTitleText {
+  min-width: 0;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
 .datePickerClearButtonContainer {
   padding: 0 12px;
 }

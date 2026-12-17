@@ -78,4 +78,15 @@ describe('CategoryDropdown', () => {
 
     expect(container).toBeEmptyDOMElement();
   });
+
+  it('constrains a long selected title while retaining its full text', () => {
+    const name = 'A very long category name for narrow filter buttons';
+    getAllPostCategoriesMock.mockReturnValue([{ id: 'programming', name, icon: 'code' }]);
+    render(<CategoryDropdown value="programming" onChange={jest.fn()} />);
+
+    const label = screen.getByTestId('category-dropdown-trigger').querySelector('span span:last-child');
+    expect(label).toHaveTextContent(name);
+    expect(label).toHaveStyle({ whiteSpace: 'normal', overflowWrap: 'anywhere', minWidth: '0' });
+    expect(label?.parentElement).toHaveStyle({ width: 'auto', maxWidth: 'calc(100% - 1em)' });
+  });
 });

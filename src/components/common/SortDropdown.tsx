@@ -19,9 +19,14 @@ export function SortDropdown({ sortOrder, onChange }: Readonly<SortDropdownProps
       align="start"
       flip={false}
       title={
-        <span>
-          <FontAwesomeIcon icon="sort" className="me-2" />
-          {sortOrder === 'asc' ? t('common.sort.oldest') : t('common.sort.newest')}
+        <span
+          className="d-inline-flex align-items-center align-middle"
+          style={{ width: 'auto', maxWidth: 'calc(100% - 1em)' }}
+        >
+          <FontAwesomeIcon icon="sort" className="me-2 flex-shrink-0" />
+          <span style={{ minWidth: 0, whiteSpace: 'normal', overflowWrap: 'anywhere' }}>
+            {sortOrder === 'asc' ? t('common.sort.oldest') : t('common.sort.newest')}
+          </span>
         </span>
       }
       onSelect={e => e && onChange(e as 'asc' | 'desc')}

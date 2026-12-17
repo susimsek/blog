@@ -109,9 +109,12 @@ export function TopicsDropdown({ topics, selectedTopics, onTopicsChange }: Reado
       flip={false}
       align="start"
       title={
-        <span>
-          <FontAwesomeIcon icon="tags" className="me-2" />
-          {dropdownTitle}
+        <span
+          className="d-inline-flex align-items-center align-middle"
+          style={{ width: 'auto', maxWidth: 'calc(100% - 1em)' }}
+        >
+          <FontAwesomeIcon icon="tags" className="me-2 flex-shrink-0" />
+          <span style={{ minWidth: 0, whiteSpace: 'normal', overflowWrap: 'anywhere' }}>{dropdownTitle}</span>
         </span>
       }
       show={showDropdown}

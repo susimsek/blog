@@ -147,6 +147,18 @@ describe('DateRangePicker', () => {
     expect(mockOnRangeChange).toHaveBeenCalledWith({ startDate: today, endDate: today });
   });
 
+  it.each(['today', 'yesterday', 'last7Days', 'last30Days'])(
+    'preserves the %s label when the controlled range is updated',
+    async option => {
+      const { container, rerender } = render(<DateRangePicker {...defaultProps} value={{}} />);
+      await click(screen.getByRole('button', { name: /common.datePicker.selectDate/i }));
+      await click(screen.getByText(`common.datePicker.${option}`));
+      const range = mockOnRangeChange.mock.lastCall?.[0];
+      rerender(<DateRangePicker {...defaultProps} value={range} />);
+      expect(container.querySelector('#date-range-dropdown')).toHaveTextContent(`common.datePicker.${option}`);
+    },
+  );
+
   it('calls onRangeChange with yesterday\'s date when "Yesterday" is selected', async () => {
     render(<DateRangePicker {...defaultProps} />);
     await click(screen.getByRole('button', { name: /common.datePicker.selectDate/i }));

@@ -242,3 +242,35 @@ test.describe('site and admin user journeys', () => {
     expect(apiMockState.calls.some(call => call.operation === 'AdminUpdateContentPostContentMutation')).toBe(true);
   });
 });
+
+for (const locale of [
+  { prefix: '', today: 'Today' },
+  { prefix: '/tr', today: 'Bugün' },
+]) {
+  for (const width of [320, 1024, 1440]) {
+    test(`date filter fits at ${width}px in ${locale.prefix || 'English'}`, async ({ page, baseURL }) => {
+      await page.setViewportSize({ width, height: 900 });
+      const origin = new URL(baseURL!);
+      origin.hostname = 'localhost';
+      await page.goto(`${origin.origin}${locale.prefix || '/'}`);
+      const toggle = page.locator('#date-range-dropdown');
+      await toggle.click();
+      await page.getByText(locale.today, { exact: true }).click();
+      await expect(toggle).toContainText(locale.today);
+
+      await page.goto(`${origin.origin}${locale.prefix}/?startDate=2024-01-01&endDate=2026-12-17`);
+      await expect(toggle).toContainText('2024');
+      await expect(toggle).toContainText('2026');
+      const dimensions = await toggle.evaluate(element => {
+        const label = element.querySelector('span > span');
+        const button = element.getBoundingClientRect();
+        const text = label?.getBoundingClientRect();
+        return {
+          overflow: document.documentElement.scrollWidth > document.documentElement.clientWidth,
+          fits: !!text && text.left >= button.left && text.right <= button.right && text.bottom <= button.bottom,
+        };
+      });
+      expect(dimensions).toEqual({ overflow: false, fits: true });
+    });
+  }
+}

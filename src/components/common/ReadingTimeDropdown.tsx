@@ -27,9 +27,12 @@ export default function ReadingTimeDropdown({ value, onChange }: Readonly<Readin
       align="start"
       flip={false}
       title={
-        <span>
-          <FontAwesomeIcon icon="clock" className="me-2" />
-          {title}
+        <span
+          className="d-inline-flex align-items-center align-middle"
+          style={{ width: 'auto', maxWidth: 'calc(100% - 1em)' }}
+        >
+          <FontAwesomeIcon icon="clock" className="me-2 flex-shrink-0" />
+          <span style={{ minWidth: 0, whiteSpace: 'normal', overflowWrap: 'anywhere' }}>{title}</span>
         </span>
       }
       onSelect={e => e && onChange(e as ReadingTimeRange)}

@@ -64,6 +64,14 @@ describe('ReadingTimeDropdown', () => {
     expect(onChange).toHaveBeenCalledWith('8-12');
   });
 
+  it('reserves space for the dropdown indicator and allows the title to wrap', () => {
+    render(<ReadingTimeDropdown value="any" onChange={jest.fn()} />);
+    const label = screen.getByTestId('reading-time-title').querySelector('span span:last-child');
+    expect(label).toHaveTextContent('common.readingTimeFilter.any');
+    expect(label).toHaveStyle({ whiteSpace: 'normal', overflowWrap: 'anywhere', minWidth: '0' });
+    expect(label?.parentElement).toHaveStyle({ width: 'auto', maxWidth: 'calc(100% - 1em)' });
+  });
+
   it('does not call onChange when empty selection is emitted', () => {
     const onChange = jest.fn();
     render(<ReadingTimeDropdown value="any" onChange={onChange} />);
