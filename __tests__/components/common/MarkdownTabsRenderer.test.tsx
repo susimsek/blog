@@ -9,9 +9,13 @@ jest.mock('react-markdown', () => {
 
 jest.mock('@/config/customIcons', () => ({
   customIcons: {
-    java: () => <div data-testid="java-icon" />,
-    kotlin: () => <div data-testid="kotlin-icon" />,
-    go: () => <div data-testid="go-icon" />,
+    java: (props: React.SVGProps<SVGSVGElement>) => <svg data-testid="java-icon" {...props} />,
+    kotlin: (props: React.SVGProps<SVGSVGElement>) => <svg data-testid="kotlin-icon" {...props} />,
+    go: (props: React.SVGProps<SVGSVGElement>) => <svg data-testid="go-icon" {...props} />,
+    maven: (props: React.SVGProps<SVGSVGElement>) => <svg data-testid="maven-icon" {...props} />,
+    gradle: (props: React.SVGProps<SVGSVGElement>) => <svg data-testid="gradle-icon" {...props} />,
+    javascript: (props: React.SVGProps<SVGSVGElement>) => <svg data-testid="javascript-icon" {...props} />,
+    typescript: (props: React.SVGProps<SVGSVGElement>) => <svg data-testid="typescript-icon" {...props} />,
   },
 }));
 
@@ -21,6 +25,16 @@ const group = (names: string[], groupName?: string): MdxTabGroup => ({
 });
 
 describe('MarkdownTabsRenderer', () => {
+  it.each(['java', 'kotlin', 'go', 'maven', 'gradle', 'javascript', 'typescript'])(
+    'uses consistent dimensions and spacing for the %s tab icon',
+    name => {
+      render(<MarkdownTabsRenderer group={group([name])} components={{}} />);
+      const icon = screen.getByTestId(`${name}-icon`);
+      expect(icon).toHaveStyle({ width: '20px', height: '20px', flexShrink: 0 });
+      expect(icon).toHaveAttribute('aria-hidden', 'true');
+      expect(icon.parentElement).toHaveStyle({ display: 'inline-flex', gap: '8px' });
+    },
+  );
   it('applies custom classes and lazily mounts only the selected panel', () => {
     render(
       <MarkdownTabsRenderer
@@ -30,6 +44,7 @@ describe('MarkdownTabsRenderer', () => {
     );
     expect(screen.getByRole('tablist')).toHaveClass('custom-tabs');
     expect(screen.getByText('Maven example')).toBeInTheDocument();
+    expect(screen.getByRole('tabpanel')).toHaveClass('p-3');
     expect(screen.queryByText('Gradle example')).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole('tab', { name: 'Gradle' }));
     expect(screen.getByText('Gradle example')).toBeInTheDocument();

@@ -129,9 +129,10 @@ export default function MarkdownTabsRenderer({
           <Tab
             eventKey={tab.value}
             key={tab.value}
+            className="p-3"
             title={
-              <span style={{ display: 'flex', alignItems: 'center' }}>
-                {Icon && <Icon style={{ height: '20px', marginRight: '8px' }} />}
+              <span style={{ display: 'inline-flex', alignItems: 'center', gap: '8px' }}>
+                {Icon && <Icon style={{ width: '20px', height: '20px', flexShrink: 0 }} aria-hidden="true" />}
                 {tab.label}
               </span>
             }
